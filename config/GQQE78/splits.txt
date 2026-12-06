@@ -13,6 +13,147 @@ Sections:
 	.sdata2     type:rodata align:16
 	.sbss2      type:bss align:16
 
+GameMonkey/gm/gmByteCodeGen.cpp:
+	.text       start:0x80074990 end:0x80075074
+	.data       start:0x80394890 end:0x80394990
+
+GameMonkey/gm/gmCodeGen.cpp:
+	.text       start:0x80075074 end:0x8007851C
+	.rodata     start:0x80381C70 end:0x80381E18
+	.data       start:0x80394990 end:0x80394A68
+	.bss        start:0x804AFDE0 end:0x804AFE38
+	.sdata      start:0x804E5650 end:0x804E5668
+	.sbss       start:0x804E6838 end:0x804E6848
+
+GameMonkey/gm/gmCodeTree.cpp:
+	.text       start:0x8007851C end:0x800790A8
+	.rodata     start:0x80381E18 end:0x80381E28
+	.data       start:0x80394A68 end:0x80394AB0
+	.bss        start:0x804AFE38 end:0x804AFE68
+	.sbss       start:0x804E6848 end:0x804E6850
+	.sdata2     start:0x804E7DA0 end:0x804E7DB0
+
+GameMonkey/gm/gmCrc.cpp:
+	.text       start:0x800790A8 end:0x800790E4
+	.data       start:0x80394AB0 end:0x80394EB0
+
+GameMonkey/gm/gmFunctionObject.cpp:
+	.text       start:0x800790E4 end:0x8007A9A8
+	.data       start:0x80394EB0 end:0x80394FB8
+
+GameMonkey/gm/gmLibHooks.cpp:
+	.text       start:0x8007A9A8 end:0x8007AFD4
+	.rodata     start:0x80381E28 end:0x80381E40
+	.data       start:0x80394FB8 end:0x803950C0
+
+GameMonkey/gm/gmLog.cpp:
+	.text       start:0x8007AFD4 end:0x8007B258
+	.rodata     start:0x80381E40 end:0x80381E48
+
+GameMonkey/gm/gmMachine.cpp:
+	.text       start:0x8007B258 end:0x8007F0BC
+	.rodata     start:0x80381E48 end:0x80381E80
+	.data       start:0x803950C0 end:0x80395108
+	.sdata      start:0x804E5668 end:0x804E5670
+	.sbss       start:0x804E6850 end:0x804E6858
+	.sdata2     start:0x804E7DB0 end:0x804E7DC0
+
+GameMonkey/gm/gmMachineLib.cpp:
+	.text       start:0x8007F0BC end:0x80081D58
+	.rodata     start:0x80381E80 end:0x80382028
+	.data       start:0x80395108 end:0x803951F8
+	.sbss       start:0x804E6858 end:0x804E6860
+	.sdata2     start:0x804E7DC0 end:0x804E7DD0
+
+GameMonkey/gm/gmMemChain.cpp:
+	.text       start:0x80081D58 end:0x80082184
+	.data       start:0x803951F8 end:0x80395208
+
+GameMonkey/gm/gmMemFixedSet.cpp:
+	.text       start:0x80082184 end:0x80082274
+
+GameMonkey/gm/gmOperators.cpp:
+	.text       start:0x80082274 end:0x80083F10
+	.rodata     start:0x80382028 end:0x803820C0
+	.data       start:0x80395208 end:0x80395268
+	.sdata2     start:0x804E7DD0 end:0x804E7DE0
+
+GameMonkey/gm/gmParser.cpp:
+	.text       start:0x80083F10 end:0x800861BC
+	.rodata     start:0x803820C0 end:0x80383F38
+	.data       start:0x80395268 end:0x80395448
+	.sbss       start:0x804E6860 end:0x804E6870
+
+GameMonkey/gm/gmScanner.cpp:
+	.text       start:0x800861BC end:0x800877E8
+	.rodata     start:0x80383F38 end:0x803851F8
+	.data       start:0x80395448 end:0x80395590
+	.bss        start:0x804AFE68 end:0x804BFE70
+	.sdata      start:0x804E5670 end:0x804E5678
+	.sbss       start:0x804E6870 end:0x804E68A8
+
+GameMonkey/gm/gmStreamBuffer.cpp:
+	.text       start:0x800877E8 end:0x80087ACC
+	.data       start:0x80395590 end:0x803955D0
+
+GameMonkey/gm/gmStringObject.cpp:
+	.text       start:0x80087ACC end:0x80087B00
+	.data       start:0x803955D0 end:0x803955E8
+
+GameMonkey/gm/gmTableObject.cpp:
+	.text       start:0x80087B00 end:0x800887E0
+	.data       start:0x803955E8 end:0x80395600
+
+GameMonkey/gm/gmThread.cpp:
+	.text       start:0x800887E0 end:0x80089FD4
+	.rodata     start:0x803851F8 end:0x80385358
+	.data       start:0x80395600 end:0x803956E8
+
+GameMonkey/gm/gmUserObject.cpp:
+	.text       start:0x80089FD4 end:0x8008A080
+	.data       start:0x803956E8 end:0x80395700
+
+GameMonkey/gm/gmUtil.cpp:
+	.text       start:0x8008A080 end:0x8008A160
+	.data       start:0x80395700 end:0x80395728
+
+GameMonkey/gm/gmVariable.cpp:
+	.text       start:0x8008A160 end:0x8008A2B0
+	.rodata     start:0x80385358 end:0x80385370
+
+GameMonkey/binds/gmHelpers.cpp:
+	.text       start:0x8008A2B0 end:0x8008A3B8
+	.sdata2     start:0x804E7DE0 end:0x804E7DF0
+
+GameMonkey/binds/gmMathLib.cpp:
+	.text       start:0x8008A3B8 end:0x8008C174
+	.rodata     start:0x80385370 end:0x80385408
+	.data       start:0x80395728 end:0x80395808
+	.sdata2     start:0x804E7DF0 end:0x804E7E28
+
+GameMonkey/binds/gmStringLib.cpp:
+	.text       start:0x8008C174 end:0x8008E314
+	.rodata     start:0x80385408 end:0x80385528
+	.data       start:0x80395808 end:0x803958F0
+
+GameMonkey/binds/gmVector3Lib.cpp:
+	.text       start:0x8008E314 end:0x80090A18
+	.ctors      start:0x80380994 end:0x80380998
+	.rodata     start:0x80385528 end:0x803855E0
+	.data       start:0x803958F0 end:0x80395980
+	.bss        start:0x804BFE70 end:0x804BFEA0
+	.sdata      start:0x804E5678 end:0x804E5680
+	.sbss       start:0x804E68C0 end:0x804E68C8
+	.sdata2     start:0x804E7E28 end:0x804E7E58
+
+GameMonkey/binds/gmArrayLib.cpp:
+	.text       start:0x80090A18 end:0x80091848
+	.ctors      start:0x80380998 end:0x8038099C
+	.rodata     start:0x803855E0 end:0x80385600
+	.data       start:0x80395980 end:0x803959A0
+	.sdata      start:0x804E5680 end:0x804E5688
+	.sbss       start:0x804E68C8 end:0x804E68D8
+
 dolphin/ax/AX.c:
 	.text       start:0x802BD33C end:0x802BD3E0
 	.data       start:0x803A23B8 end:0x803A23FC
@@ -112,6 +253,9 @@ dolphin/os/OSInterrupt.c:
 	.data       start:0x803A7688 end:0x803A76B4
 	.sbss       start:0x804E6BF8 end:0x804E6C10
 
+dolphin/os/OSLink.c:
+	.text       start:0x802C438C end:0x802C43A4
+
 dolphin/os/OSMemory.c:
 	.text       start:0x802C43A4 end:0x802C467C
 	.data       start:0x803A76B8 end:0x803A76C8
@@ -149,6 +293,10 @@ dolphin/os/OSTime.c:
 	.text       start:0x802C6DD4 end:0x802C71F8
 	.data       start:0x803A7718 end:0x803A7778
 
+dolphin/os/__start.c:
+	.init       start:0x80003100 end:0x80003400
+	.sbss       start:0x804E6C58 end:0x804E6C59
+
 dolphin/os/__ppc_eabi_init.c:
 	.init       start:0x80003400 end:0x80003458
 	.text       start:0x802C71F8 end:0x802C728C
@@ -164,6 +312,415 @@ dolphin/pad/Pad.c:
 	.bss        start:0x804DD430 end:0x804DD480
 	.sdata      start:0x804E6398 end:0x804E63B8
 	.sbss       start:0x804E6C60 end:0x804E6C8C
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/abort_exit.c:
+	.text       start:0x802C8E88 end:0x802C8F78
+	.bss        start:0x804DD480 end:0x804DD580
+	.sbss       start:0x804E6C90 end:0x804E6CA0
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/alloc.c:
+	.text       start:0x802C8F78 end:0x802CA764
+	.rodata     start:0x80391968 end:0x80391980
+	.bss        start:0x804DD580 end:0x804DD5B8
+	.sbss       start:0x804E6CA0 end:0x804E6CA8
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/errno.c:
+	.sbss       start:0x804E6CA8 end:0x804E6CAC
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/ansi_files.c:
+	.text       start:0x802CA764 end:0x802CAA74
+	.data       start:0x803A77D0 end:0x803A7910
+	.bss        start:0x804DD5B8 end:0x804DD8B8
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Src/ansi_fp.c:
+	.text       start:0x802CAA74 end:0x802CE050
+	.rodata     start:0x80391980 end:0x80391A60
+	.data       start:0x803A7910 end:0x803A7A74
+	.sdata2     start:0x804EB2F8 end:0x804EB328
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/arith.c:
+	.text       start:0x802CE050 end:0x802CE060
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/buffer_io.c:
+	.text       start:0x802CE060 end:0x802CE3CC
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/char_io.c:
+	.text       start:0x802CE3CC end:0x802CE9A0
+
+PowerPC_EABI_Support/MSL/MSL_C/PPC_EABI/Src/critical_regions.gamecube.c:
+	.text       start:0x802CE9A0 end:0x802CE9AC
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/ctype.c:
+	.text       start:0x802CE9AC end:0x802CE9D0
+	.data       start:0x803A7A78 end:0x803A7D78
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/locale.c:
+	.rodata     start:0x80391A60 end:0x80391A65
+	.data       start:0x803A7D78 end:0x803A7DB0
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/direct_io.c:
+	.text       start:0x802CE9D0 end:0x802CF124
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/file_io.c:
+	.text       start:0x802CF124 end:0x802CF7E4
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/FILE_POS.c:
+	.text       start:0x802CF7E4 end:0x802CFBA4
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/mbstring.c:
+	.text       start:0x802CFBA4 end:0x802CFEC8
+	.sdata2     start:0x804EB328 end:0x804EB32C
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/mem.c:
+	.text       start:0x802CFEC8 end:0x802D0038
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/mem_funcs.c:
+	.text       start:0x802D0038 end:0x802D0308
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/misc_io.c:
+	.text       start:0x802D0308 end:0x802D0330
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/printf.c:
+	.text       start:0x802D0330 end:0x802D2658
+	.rodata     start:0x80391A68 end:0x80391A90
+	.data       start:0x803A7DB0 end:0x803A7FDC
+	.sdata      start:0x804E63B8 end:0x804E63C0
+	.sdata2     start:0x804EB330 end:0x804EB338
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/qsort.c:
+	.text       start:0x802D2658 end:0x802D27C4
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/rand.c:
+	.text       start:0x802D27C4 end:0x802D27EC
+	.sdata      start:0x804E63C0 end:0x804E63C4
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/scanf.c:
+	.text       start:0x802D27EC end:0x802D3834
+	.rodata     start:0x80391A90 end:0x80391AB8
+	.data       start:0x803A7FE0 end:0x803A80B0
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/string.c:
+	.text       start:0x802D3834 end:0x802D3FBC
+	.rodata     start:0x80391AB8 end:0x80391EA5
+	.sdata      start:0x804E63C8 end:0x804E63D0
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/float.c:
+	.sdata      start:0x804E63D0 end:0x804E6400
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/strtold.c:
+	.text       start:0x802D3FBC end:0x802D5054
+	.rodata     start:0x80391EA8 end:0x80391EE0
+	.sdata2     start:0x804EB338 end:0x804EB350
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/strtoul.c:
+	.text       start:0x802D5054 end:0x802D5988
+	.data       start:0x803A80B0 end:0x803A8138
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/wchar_io.c:
+	.text       start:0x802D5988 end:0x802D5A10
+
+PowerPC_EABI_Support/MSL/MSL_C/PPC_EABI/Src/uart_console_io_gcn.c:
+	.text       start:0x802D5A10 end:0x802D5AE8
+	.sbss       start:0x804E6CB0 end:0x804E6CB4
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_acos.c:
+	.text       start:0x802D5AE8 end:0x802D5D24
+	.sdata2     start:0x804EB350 end:0x804EB3D8
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_asin.c:
+	.text       start:0x802D5D24 end:0x802D5F5C
+	.sdata2     start:0x804EB3D8 end:0x804EB460
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_atan2.c:
+	.text       start:0x802D5F5C end:0x802D61EC
+	.sdata2     start:0x804EB460 end:0x804EB4B8
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_exp.c:
+	.text       start:0x802D61EC end:0x802D6410
+	.rodata     start:0x80391EE0 end:0x80391F10
+	.sdata2     start:0x804EB4B8 end:0x804EB530
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_fmod.c:
+	.text       start:0x802D6410 end:0x802D674C
+	.rodata     start:0x80391F10 end:0x80391F20
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_log.c:
+	.text       start:0x802D674C end:0x802D69C8
+	.sbss       start:0x804E6CB8 end:0x804E6CC0
+	.sdata2     start:0x804EB530 end:0x804EB5B0
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_log10.c:
+	.text       start:0x802D69C8 end:0x802D6AD8
+	.sbss       start:0x804E6CC0 end:0x804E6CC8
+	.sdata2     start:0x804EB5B0 end:0x804EB5E0
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_pow.c:
+	.text       start:0x802D6AD8 end:0x802D7308
+	.rodata     start:0x80391F20 end:0x80391F50
+	.sdata2     start:0x804EB5E0 end:0x804EB6F0
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_rem_pio2.c:
+	.text       start:0x802D7308 end:0x802D76A8
+	.rodata     start:0x80391F50 end:0x803920D8
+	.sdata2     start:0x804EB6F0 end:0x804EB748
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/k_cos.c:
+	.text       start:0x802D76A8 end:0x802D779C
+	.sdata2     start:0x804EB748 end:0x804EB790
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/k_rem_pio2.c:
+	.text       start:0x802D779C end:0x802D85F0
+	.rodata     start:0x803920D8 end:0x80392128
+	.sdata2     start:0x804EB790 end:0x804EB7D0
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/k_sin.c:
+	.text       start:0x802D85F0 end:0x802D8690
+	.sdata2     start:0x804EB7D0 end:0x804EB808
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/k_tan.c:
+	.text       start:0x802D8690 end:0x802D88A4
+	.rodata     start:0x80392128 end:0x80392190
+	.sdata2     start:0x804EB808 end:0x804EB840
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_atan.c:
+	.text       start:0x802D88A4 end:0x802D8ABC
+	.rodata     start:0x80392190 end:0x80392228
+	.sdata2     start:0x804EB840 end:0x804EB868
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_ceil.c:
+	.text       start:0x802D8ABC end:0x802D8C00
+	.sdata2     start:0x804EB868 end:0x804EB878
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_copysign.c:
+	.text       start:0x802D8C00 end:0x802D8C28
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_cos.c:
+	.text       start:0x802D8C28 end:0x802D8CFC
+	.sdata2     start:0x804EB878 end:0x804EB880
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_floor.c:
+	.text       start:0x802D8CFC end:0x802D8E44
+	.sdata2     start:0x804EB880 end:0x804EB890
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_frexp.c:
+	.text       start:0x802D8E44 end:0x802D8ED0
+	.sdata2     start:0x804EB890 end:0x804EB898
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_ldexp.c:
+	.text       start:0x802D8ED0 end:0x802D9094
+	.sdata2     start:0x804EB898 end:0x804EB8C0
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_modf.c:
+	.text       start:0x802D9094 end:0x802D9190
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_sin.c:
+	.text       start:0x802D9190 end:0x802D9268
+	.sdata2     start:0x804EB8C0 end:0x804EB8C8
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_tan.c:
+	.text       start:0x802D9268 end:0x802D92E0
+	.sdata2     start:0x804EB8C8 end:0x804EB8D0
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_acos.c:
+	.text       start:0x802D92E0 end:0x802D9300
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_asin.c:
+	.text       start:0x802D9300 end:0x802D9320
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_atan2.c:
+	.text       start:0x802D9320 end:0x802D9340
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_exp.c:
+	.text       start:0x802D9340 end:0x802D9360
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_fmod.c:
+	.text       start:0x802D9360 end:0x802D9380
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_log.c:
+	.text       start:0x802D9380 end:0x802D93A0
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_log10.c:
+	.text       start:0x802D93A0 end:0x802D93C0
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_pow.c:
+	.text       start:0x802D93C0 end:0x802D93E0
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_sqrt.c:
+	.text       start:0x802D93E0 end:0x802D9604
+	.sdata2     start:0x804EB8D0 end:0x804EB8D8
+
+PowerPC_EABI_Support/MSL/MSL_C/PPC_EABI/Src/math_ppc.c:
+	.text       start:0x802D9604 end:0x802D9628
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_sqrt.c:
+	.text       start:0x802D9628 end:0x802D9648
+
+PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/extras.c:
+	.text       start:0x802D9648 end:0x802D97E8
+
+PowerPC_EABI_Support/Runtime/Src/__va_arg.c:
+	.text       start:0x802D97E8 end:0x802D98B0
+
+PowerPC_EABI_Support/Runtime/Src/global_destructor_chain.c:
+	.text       start:0x802D98B0 end:0x802D9910
+	.sbss       start:0x804E6CC8 end:0x804E6CCC
+
+PowerPC_EABI_Support/Runtime/Src/CPlusLibPPC.cp:
+	.text       start:0x802D9910 end:0x802D9940
+
+PowerPC_EABI_Support/Runtime/Src/NMWException.cp:
+	extab       start:0x80005600 end:0x80005640
+	extabindex  start:0x80005640 end:0x80005670
+	.text       start:0x802D9940 end:0x802D9C70
+
+PowerPC_EABI_Support/Runtime/Src/ptmf.c:
+	.text       start:0x802D9C70 end:0x802D9CEC
+	.rodata     start:0x80392228 end:0x80392234
+
+PowerPC_EABI_Support/Runtime/Src/runtime.c:
+	.text       start:0x802D9CEC end:0x802DA51C
+	.rodata     start:0x80392238 end:0x80392250
+
+PowerPC_EABI_Support/Runtime/Src/__init_cpp_exceptions.cpp:
+	.text       start:0x802DA51C end:0x802DA58C
+	.ctors      start:0x80380980 end:0x80380984
+	.dtors      start:0x803809E0 end:0x803809E8
+	.sdata      start:0x804E6400 end:0x804E6404
+
+PowerPC_EABI_Support/Runtime/Src/Gecko_ExceptionPPC.cp:
+	.text       start:0x802DA58C end:0x802DA5F4
+	.bss        start:0x804DD8B8 end:0x804DD8C4
+
+PowerPC_EABI_Support/Runtime/Src/GCN_mem_alloc.c:
+	.text       start:0x802DA5F4 end:0x802DA764
+	.rodata     start:0x80392250 end:0x803922C8
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/mainloop.c:
+	.text       start:0x802DA764 end:0x802DA85C
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/nubevent.c:
+	.text       start:0x802DA85C end:0x802DAA84
+	.bss        start:0x804DD8C8 end:0x804DD8F0
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/nubinit.c:
+	.text       start:0x802DAA84 end:0x802DAC1C
+	.rodata     start:0x803922C8 end:0x803922F4
+	.bss        start:0x804DD8F0 end:0x804DD8F4
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/msg.c:
+	.text       start:0x802DAC1C end:0x802DAC60
+	.rodata     start:0x803922F8 end:0x80392320
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/msgbuf.c:
+	.text       start:0x802DAC60 end:0x802DB49C
+	.rodata     start:0x80392320 end:0x80392340
+	.bss        start:0x804DD8F8 end:0x804DF2A8
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/serpoll.c:
+	.text       start:0x802DB49C end:0x802DB754
+	.rodata     start:0x80392340 end:0x803924D0
+	.bss        start:0x804DF2A8 end:0x804DF2BC
+	.sbss       start:0x804E6CD0 end:0x804E6CD4
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Os/dolphin/usr_put.c:
+	.text       start:0x802DB754 end:0x802DB7E0
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/dispatch.c:
+	.text       start:0x802DB7E0 end:0x802DB958
+	.rodata     start:0x803924D0 end:0x80392510
+	.data       start:0x803A8138 end:0x803A81A4
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/msghndlr.c:
+	.text       start:0x802DB958 end:0x802DC9C8
+	.rodata     start:0x80392510 end:0x803926F8
+	.data       start:0x803A81A8 end:0x803A81E0
+	.bss        start:0x804DF2C0 end:0x804DF2C4
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/support.c:
+	.text       start:0x802DC9C8 end:0x802DD0DC
+	.rodata     start:0x803926F8 end:0x803927A0
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/mutex_TRK.c:
+	.text       start:0x802DD0DC end:0x802DD0F4
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/notify.c:
+	.text       start:0x802DD0F4 end:0x802DD18C
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Processor/ppc/Generic/flush_cache.c:
+	.text       start:0x802DD18C end:0x802DD1C4
+
+PowerPC_EABI_Support/Runtime/Src/__mem.c:
+	.init       start:0x80003458 end:0x80003590
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/mem_TRK.c:
+	.init       start:0x80003590 end:0x800035E4
+	.text       start:0x802DD1C4 end:0x802DD27C
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Processor/ppc/Generic/targimpl.c:
+	.text       start:0x802DD27C end:0x802DEE08
+	.rodata     start:0x803927A0 end:0x80392838
+	.data       start:0x803A81E0 end:0x803A8210
+	.bss        start:0x804DF2C8 end:0x804DF844
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Processor/ppc/Export/targsupp.s:
+	.text       start:0x802DEE10 end:0x802DEE30
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Processor/ppc/Generic/mpc_7xx_603e.c:
+	.text       start:0x802DEE30 end:0x802DF1A0
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Processor/ppc/Generic/exception.s:
+	.init       start:0x800035E4 end:0x80005518
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Os/dolphin/dolphin_trk.c:
+	.init       start:0x80005518 end:0x80005544
+	.text       start:0x802DF1A0 end:0x802DF7DC
+	.data       start:0x803A8210 end:0x803A824C
+	.bss        start:0x804DF848 end:0x804DF84C
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/main_TRK.c:
+	.text       start:0x802DF7DC end:0x802DF834
+	.rodata     start:0x80392838 end:0x80392848
+	.bss        start:0x804DF850 end:0x804DF854
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Os/dolphin/dolphin_trk_glue.c:
+	.text       start:0x802DF834 end:0x802DFD8C
+	.rodata     start:0x80392848 end:0x8039294C
+	.data       start:0x803A8250 end:0x803A8278
+	.bss        start:0x804DF858 end:0x804DF860
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Os/dolphin/targcont.c:
+	.text       start:0x802DFD8C end:0x802DFDC0
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Os/dolphin/target_options.c:
+	.text       start:0x802DFDC0 end:0x802DFDDC
+	.bss        start:0x804DF860 end:0x804DF868
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Export/mslsupp.c:
+	.text       start:0x802DFDDC end:0x802E0398
+
+TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Os/dolphin/UDP_Stubs.c:
+	.text       start:0x802E0398 end:0x802E03E0
+
+TRK_MINNOW_DOLPHIN/gamedev/cust_connection/cc/exi2/GCN/EXI2_DDH_GCN/main.c:
+	.text       start:0x802E03E0 end:0x802E0724
+	.rodata     start:0x80392950 end:0x80392A30
+	.bss        start:0x804DF868 end:0x804E0084
+	.sbss       start:0x804E6CD8 end:0x804E6CDC
+
+TRK_MINNOW_DOLPHIN/gamedev/cust_connection/utils/common/CircleBuffer.c:
+	.text       start:0x802E0724 end:0x802E098C
+
+TRK_MINNOW_DOLPHIN/gamedev/cust_connection/cc/exi2/GCN/EXI2_GDEV_GCN/main.c:
+	.text       start:0x802E098C end:0x802E0CD8
+	.rodata     start:0x80392A30 end:0x80392B10
+	.bss        start:0x804E0088 end:0x804E05A4
+	.sbss       start:0x804E6CE0 end:0x804E6CE4
+
+TRK_MINNOW_DOLPHIN/gamedev/cust_connection/utils/common/MWTrace.c:
+	.text       start:0x802E0CD8 end:0x802E0D28
+
+TRK_MINNOW_DOLPHIN/gamedev/cust_connection/utils/gc/MWCriticalSection_gc.c:
+	.text       start:0x802E0D28 end:0x802E0D80
 
 dolphin/dvd/dvdlow.c:
 	.text       start:0x802E0D80 end:0x802E1BFC
@@ -195,6 +752,10 @@ dolphin/dvd/dvderror.c:
 dolphin/dvd/dvdidutils.c:
 	.text       start:0x802E4C34 end:0x802E4D2C
 
+dolphin/dvd/dvdFatal.c:
+	.text       start:0x802E4D2C end:0x802E4D5C
+	.sbss       start:0x804E6DA0 end:0x804E6DA4
+
 dolphin/dvd/fstload.c:
 	.text       start:0x802E4D5C end:0x802E4F9C
 	.data       start:0x803A8548 end:0x803A85B8
@@ -207,6 +768,9 @@ dolphin/ai/ai.c:
 	.data       start:0x803A85B8 end:0x803A85FC
 	.sdata      start:0x804E6440 end:0x804E6444
 	.sbss       start:0x804E6DB8 end:0x804E6DF8
+
+dolphin/amcstubs/AmcExi2Stubs.c:
+	.text       start:0x802E588C end:0x802E58BC
 
 dolphin/ar/ar.c:
 	.text       start:0x802E58BC end:0x802E7398
@@ -282,6 +846,9 @@ dolphin/dsp/dsp.c:
 	.data       start:0x803A88B8 end:0x803A8938
 	.sdata      start:0x804E6470 end:0x804E6474
 	.sbss       start:0x804E6E50 end:0x804E6E54
+
+dolphin/dsp/dsp_debug.c:
+	.text       start:0x802EE42C end:0x802EE47C
 
 dolphin/dsp/dsp_task.c:
 	.text       start:0x802EE47C end:0x802EED00
@@ -378,6 +945,14 @@ dolphin/mtx/mtx44.c:
 	.text       start:0x802FA248 end:0x802FA2E0
 	.sdata2     start:0x804EB9D0 end:0x804EB9E0
 
+dolphin/OdemuExi2/DebuggerDriver.c:
+	.text       start:0x802FA2E0 end:0x802FAD60
+	.sdata      start:0x804E64E0 end:0x804E64E8
+	.sbss       start:0x804E6EF8 end:0x804E6F10
+
+dolphin/odenotstub/odenotstub.c:
+	.text       start:0x802FAD60 end:0x802FAD68
+
 dolphin/si/SIBios.c:
 	.text       start:0x802FAD68 end:0x802FC458
 	.data       start:0x803A9EC8 end:0x803A9FE0
@@ -396,3 +971,526 @@ dolphin/vi/vi.c:
 	.bss        start:0x804E2AD8 end:0x804E2C20
 	.sdata      start:0x804E64F0 end:0x804E6500
 	.sbss       start:0x804E6F28 end:0x804E6F8C
+
+hvqm4dec/hvqm4dec.c:
+	.text       start:0x802FE35C end:0x80303780
+	.rodata     start:0x80392B10 end:0x80392B28
+	.data       start:0x803AA460 end:0x803AA470
+	.bss        start:0x804E2C20 end:0x804E3660
+	.sbss       start:0x804E6F90 end:0x804E6F98
+
+rwsdk/src/plcore/babinary.c:
+	.text       start:0x80303780 end:0x8030450C
+	.data       start:0x803AA470 end:0x803AA4E0
+
+rwsdk/src/plcore/bacolor.c:
+	.text       start:0x80304924 end:0x8030494C
+	.sbss       start:0x804E6F98 end:0x804E6FA0
+
+rwsdk/src/plcore/baerr.c:
+	.text       start:0x8030494C end:0x80304AA4
+	.sbss       start:0x804E6FA0 end:0x804E6FA8
+
+rwsdk/src/plcore/bafsys.c:
+	.text       start:0x80304AA4 end:0x80304BCC
+	.sdata      start:0x804E6500 end:0x804E6508
+
+rwsdk/src/plcore/bamatrix.c:
+	.text       start:0x8030503C end:0x80306894
+	.rodata     start:0x80392B28 end:0x80392B38
+	.data       start:0x803AA4E0 end:0x803AA500
+	.bss        start:0x804E3660 end:0x804E3688
+	.sdata      start:0x804E6508 end:0x804E6510
+	.sdata2     start:0x804EB9E8 end:0x804EB9F0
+
+rwsdk/src/plcore/bamemory.c:
+	.text       start:0x80306964 end:0x803075E4
+	.bss        start:0x804E3688 end:0x804E36B0
+	.sdata      start:0x804E6510 end:0x804E6518
+	.sbss       start:0x804E6FB0 end:0x804E6FC0
+
+rwsdk/src/plcore/baresour.c:
+	.text       start:0x803075E4 end:0x80307E44
+
+rwsdk/src/plcore/bastream.c:
+	.text       start:0x80307E44 end:0x80307F24
+	.bss        start:0x804E36B0 end:0x804E36D8
+	.sdata      start:0x804E6518 end:0x804E6530
+
+rwsdk/src/plcore/batkbin.c:
+	.text       start:0x80308840 end:0x80308DF0
+
+rwsdk/src/plcore/batkreg.c:
+	.text       start:0x80308DF0 end:0x80309484
+	.bss        start:0x804E36D8 end:0x804E3700
+	.sdata      start:0x804E6530 end:0x804E6538
+	.sbss       start:0x804E6FD0 end:0x804E6FE0
+
+rwsdk/src/plcore/bavector.c:
+	.text       start:0x80309484 end:0x80309C84
+	.sbss       start:0x804E6FE0 end:0x804E6FE8
+	.sdata2     start:0x804EB9F0 end:0x804EBA10
+
+rwsdk/src/plcore/resmem.c:
+	.text       start:0x80309C84 end:0x80309EC4
+
+rwsdk/src/plcore/rwgrp.c:
+	.text       start:0x80309EC4 end:0x80309FA4
+	.bss        start:0x804E3700 end:0x804E3728
+	.sdata      start:0x804E6538 end:0x804E6540
+	.sbss       start:0x804E6FE8 end:0x804E6FF0
+
+rwsdk/src/plcore/rwstring.c:
+	.text       start:0x80309FA4 end:0x8030A748
+	.sdata2     start:0x804EBA10 end:0x804EBA18
+
+rwsdk/os/gcn/osintf.c:
+	.text       start:0x8030A748 end:0x8030A7A0
+
+rwsdk/src/babbox.c:
+	.text       start:0x8030A7A0 end:0x8030A858
+
+rwsdk/src/babincam.c:
+	.text       start:0x8030A858 end:0x8030A9F0
+
+rwsdk/src/babinfrm.c:
+	.text       start:0x8030A9F0 end:0x8030AE08
+	.sdata      start:0x804E6540 end:0x804E6548
+	.sdata2     start:0x804EBA18 end:0x804EBA20
+
+rwsdk/src/babintex.c:
+	.text       start:0x8030AE08 end:0x8030AEAC
+
+rwsdk/src/bacamera.c:
+	.text       start:0x8030B280 end:0x8030CB84
+	.data       start:0x803AA518 end:0x803AA540
+	.bss        start:0x804E3728 end:0x804E3750
+	.sdata      start:0x804E6548 end:0x804E6550
+	.sbss       start:0x804E6FF0 end:0x804E6FF8
+	.sdata2     start:0x804EBA20 end:0x804EBA48
+
+rwsdk/src/badevice.c:
+	.text       start:0x8030CB84 end:0x8030D72C
+	.data       start:0x803AA540 end:0x803AA558
+	.bss        start:0x804E3750 end:0x804E38A8
+	.sbss       start:0x804E6FF8 end:0x804E7000
+
+rwsdk/src/baframe.c:
+	.text       start:0x8030D72C end:0x8030E6E8
+	.bss        start:0x804E38A8 end:0x804E38D0
+	.sdata      start:0x804E6550 end:0x804E6558
+	.sbss       start:0x804E7000 end:0x804E7008
+	.sdata2     start:0x804EBA48 end:0x804EBA50
+
+rwsdk/src/baimage.c:
+	.text       start:0x8030E6E8 end:0x80310A5C
+	.data       start:0x803AA570 end:0x803AA588
+	.bss        start:0x804E38D0 end:0x804E3918
+	.sdata      start:0x804E6558 end:0x804E6568
+	.sbss       start:0x804E7008 end:0x804E7010
+	.sdata2     start:0x804EBA50 end:0x804EBA68
+
+rwsdk/src/baimras.c:
+	.text       start:0x80310A5C end:0x80310BE0
+
+rwsdk/src/baraster.c:
+	.text       start:0x80310BE0 end:0x803113A4
+	.data       start:0x803AA588 end:0x803AA5A0
+	.bss        start:0x804E3918 end:0x804E3940
+	.sdata      start:0x804E6568 end:0x804E6570
+	.sbss       start:0x804E7010 end:0x804E7018
+
+rwsdk/src/baresamp.c:
+	.text       start:0x803113A4 end:0x8031200C
+	.sdata2     start:0x804EBA68 end:0x804EBA98
+
+rwsdk/src/basync.c:
+	.text       start:0x8031200C end:0x803128D8
+
+rwsdk/src/batextur.c:
+	.text       start:0x803128D8 end:0x80314994
+	.rodata     start:0x80392B38 end:0x80392B50
+	.data       start:0x803AA5B8 end:0x803AA5D0
+	.bss        start:0x804E3940 end:0x804E3988
+	.sdata      start:0x804E6570 end:0x804E6590
+	.sbss       start:0x804E7018 end:0x804E7028
+	.sdata2     start:0x804EBA98 end:0x804EBAA0
+
+rwsdk/src/batypehf.c:
+	.text       start:0x80314994 end:0x80314A30
+
+rwsdk/driver/common/palquant.c:
+	.text       start:0x80314A30 end:0x80317610
+	.bss        start:0x804E3988 end:0x804E3D88
+	.sdata      start:0x804E6590 end:0x804E6598
+	.sdata2     start:0x804EBAA0 end:0x804EBAC0
+	.sbss2      start:0x804EC188 end:0x804EC190
+
+rwsdk/driver/gcn/dl2drend.c:
+	.text       start:0x80317610 end:0x80318C88
+	.data       start:0x803AA5D0 end:0x803AA638
+	.bss        start:0x804E3D88 end:0x804E3DA8
+	.sdata2     start:0x804EBAC0 end:0x804EBAE8
+
+rwsdk/driver/gcn/dlconvrt.c:
+	.text       start:0x80318C88 end:0x8031ABB0
+	.data       start:0x803AA638 end:0x803AA8B8
+	.sdata2     start:0x804EBAE8 end:0x804EBAF0
+
+rwsdk/driver/gcn/dldevice.c:
+	.text       start:0x8031ABB0 end:0x8031C5CC
+	.rodata     start:0x80392B50 end:0x80392C28
+	.bss        start:0x804E3DA8 end:0x804E3E40
+	.sdata      start:0x804E6598 end:0x804E65B0
+	.sdata2     start:0x804EBAF0 end:0x804EBB10
+
+rwsdk/driver/gcn/dlraster.c:
+	.text       start:0x8031C5CC end:0x8031E374
+	.data       start:0x803AAA68 end:0x803AAEC8
+
+rwsdk/driver/gcn/dlrendst.c:
+	.text       start:0x8031E374 end:0x8031F100
+	.data       start:0x803AAEC8 end:0x803AB000
+	.sdata2     start:0x804EBB10 end:0x804EBB20
+
+rwsdk/driver/gcn/dlsprite.c:
+	.text       start:0x8031F100 end:0x80320678
+	.data       start:0x803AB000 end:0x803AB140
+	.sbss       start:0x804E70B0 end:0x804E70B8
+	.sdata2     start:0x804EBB20 end:0x804EBB58
+
+rwsdk/driver/gcn/dltexdic.c:
+	.text       start:0x80320678 end:0x80320C74
+	.sdata2     start:0x804EBB58 end:0x804EBB60
+
+rwsdk/driver/gcn/dltextur.c:
+	.text       start:0x80320C74 end:0x80321834
+	.data       start:0x803AB140 end:0x803AB1B0
+	.sdata2     start:0x804EBB60 end:0x804EBB70
+
+rwsdk/driver/gcn/dltoken.c:
+	.text       start:0x80321834 end:0x803218D4
+
+rwsdk/src/pipe/p2/baim3d.c:
+	.text       start:0x803218D4 end:0x80322174
+	.sbss       start:0x804E70C8 end:0x804E70D8
+
+rwsdk/src/pipe/p2/bapipe.c:
+	.text       start:0x80322174 end:0x803221F4
+
+rwsdk/src/pipe/p2/p2altmdl.c:
+	.text       start:0x803221F4 end:0x803222A0
+	.bss        start:0x804E3E90 end:0x804E3EA8
+
+rwsdk/src/pipe/p2/p2core.c:
+	.text       start:0x803222A0 end:0x80322964
+	.bss        start:0x804E3EA8 end:0x804E3ED0
+	.sdata      start:0x804E65B8 end:0x804E65C8
+	.sbss       start:0x804E70E0 end:0x804E70E8
+
+rwsdk/src/pipe/p2/p2define.c:
+	.text       start:0x80322964 end:0x803244B0
+	.sdata      start:0x804E65C8 end:0x804E65D0
+
+rwsdk/src/pipe/p2/p2dep.c:
+	.text       start:0x803244B0 end:0x80325AD4
+
+rwsdk/src/pipe/p2/p2heap.c:
+	.text       start:0x80325AD4 end:0x8032634C
+
+rwsdk/src/pipe/p2/p2renderstate.c:
+	.text       start:0x8032634C end:0x803264A0
+	.sdata2     start:0x804EBB70 end:0x804EBB78
+
+rwsdk/src/pipe/p2/p2resort.c:
+	.text       start:0x803264A0 end:0x80326954
+
+rwsdk/src/pipe/p2/gcn/im3dpipe.c:
+	.text       start:0x80326954 end:0x80326BA4
+
+rwsdk/src/pipe/p2/gcn/nodeDolphinSubmitNoLight.c:
+	.text       start:0x80326BA4 end:0x80327814
+	.data       start:0x803AB1B0 end:0x803AB270
+	.sbss       start:0x804E70E8 end:0x804E70F0
+
+rwsdk/plugin/hanim/stdkey.c:
+	.text       start:0x8032A970 end:0x8032B680
+	.sdata2     start:0x804EBBC0 end:0x804EBC28
+
+rwsdk/plugin/hanim/rphanim.c:
+	.text       start:0x8032B724 end:0x8032C244
+	.bss        start:0x804E3ED0 end:0x804E3EF8
+	.sdata      start:0x804E65D8 end:0x804E65E0
+
+rwsdk/plugin/matfx/rpmatfx.c:
+	.text       start:0x8032D140 end:0x8032F61C
+	.rodata     start:0x80392C28 end:0x80392C68
+	.data       start:0x803AB270 end:0x803AB298
+	.bss        start:0x804E3EF8 end:0x804E3F20
+	.sdata      start:0x804E65E0 end:0x804E65E8
+	.sbss       start:0x804E7110 end:0x804E7120
+	.sdata2     start:0x804EBC38 end:0x804EBC50
+
+rwsdk/plugin/matfx/gcn/effectPipesGcn.c:
+	.text       start:0x8032F61C end:0x80331F54
+	.bss        start:0x804E3F20 end:0x804E3F30
+	.sbss       start:0x804E7120 end:0x804E7130
+	.sdata2     start:0x804EBC50 end:0x804EBC88
+
+rwsdk/plugin/matfx/gcn/multiTexGcnData.c:
+	.text       start:0x80331F54 end:0x80332AB4
+
+rwsdk/plugin/matfx/gcn/multiTexGcnPipe.c:
+	.text       start:0x80332AB4 end:0x80333600
+	.sbss       start:0x804E7130 end:0x804E7138
+	.sdata2     start:0x804EBC88 end:0x804EBC98
+
+rwsdk/plugin/matfx/gcn/multiTexGcn.c:
+	.text       start:0x80333600 end:0x80333668
+
+rwsdk/plugin/matfx/gcn/nbtGen.c:
+	.text       start:0x80333668 end:0x80335028
+	.sdata2     start:0x804EBC98 end:0x804EBCC0
+
+rwsdk/plugin/matfx/multiTex.c:
+	.text       start:0x80335028 end:0x80335A84
+	.bss        start:0x804E3F30 end:0x804E3FD0
+
+rwsdk/plugin/matfx/multiTexEffect.c:
+	.text       start:0x80335A84 end:0x80336584
+	.bss        start:0x804E3FD0 end:0x804E4098
+	.sbss       start:0x804E7138 end:0x804E7140
+
+rwsdk/plugin/ptank/rpptank.c:
+	.text       start:0x80342FBC end:0x80343FF0
+	.rodata     start:0x80392C68 end:0x80392CB0
+	.sbss       start:0x804E7150 end:0x804E7158
+	.sdata2     start:0x804EBDD8 end:0x804EBDF0
+	.sbss2      start:0x804EC190 end:0x804EC198
+
+rwsdk/plugin/ptank/gcn/ptankgcn.c:
+	.text       start:0x80343FF0 end:0x8034408C
+
+rwsdk/plugin/ptank/gcn/ptankgcncallbacks.c:
+	.text       start:0x8034408C end:0x803446E4
+	.sdata2     start:0x804EBDF0 end:0x804EBE00
+
+rwsdk/plugin/ptank/gcn/ptankgcnrender.c:
+	.text       start:0x803446E4 end:0x80344C40
+	.sdata2     start:0x804EBE00 end:0x804EBE20
+
+rwsdk/plugin/ptank/gcn/ptankgcn_nc_ppm.c:
+	.text       start:0x80344C40 end:0x80345004
+
+rwsdk/plugin/ptank/gcn/ptankgcn_cc_ppm.c:
+	.text       start:0x80345004 end:0x803453C8
+
+rwsdk/plugin/ptank/gcn/ptankgcn_nc_cs_nr.c:
+	.text       start:0x803453C8 end:0x80345790
+
+rwsdk/plugin/ptank/gcn/ptankgcn_cc_cs_nr.c:
+	.text       start:0x80345790 end:0x80345B9C
+
+rwsdk/plugin/ptank/gcn/ptankgcn_nc_pps_nr.c:
+	.text       start:0x80345B9C end:0x80345F74
+
+rwsdk/plugin/ptank/gcn/ptankgcn_cc_pps_nr.c:
+	.text       start:0x80345F74 end:0x80346370
+
+rwsdk/plugin/ptank/gcn/ptankgcn_nc_cs_ppr.c:
+	.text       start:0x80346370 end:0x803467DC
+
+rwsdk/plugin/ptank/gcn/ptankgcn_cc_cs_ppr.c:
+	.text       start:0x803467DC end:0x80346C44
+
+rwsdk/plugin/ptank/gcn/ptankgcn_nc_pps_ppr.c:
+	.text       start:0x80346C44 end:0x80347088
+
+rwsdk/plugin/ptank/gcn/ptankgcn_cc_pps_ppr.c:
+	.text       start:0x80347088 end:0x803474E8
+
+rwsdk/plugin/skin2/bsplit.c:
+	.text       start:0x803474E8 end:0x80347824
+
+rwsdk/plugin/skin2/rpskin.c:
+	.text       start:0x80347824 end:0x803489C4
+	.bss        start:0x804E4248 end:0x804E4270
+	.sdata      start:0x804E6600 end:0x804E6608
+
+rwsdk/plugin/skin2/gcn/skingcn.c:
+	.text       start:0x803489C4 end:0x8034A3D0
+	.rodata     start:0x80392CD0 end:0x80392CE8
+	.sdata2     start:0x804EBE30 end:0x804EBE60
+
+rwsdk/plugin/skin2/gcn/skinstream.c:
+	.text       start:0x8034A3D0 end:0x8034AAE8
+
+rwsdk/plugin/skin2/gcn/instance/instanceskin.c:
+	.text       start:0x8034AAE8 end:0x8034C9A8
+	.bss        start:0x804E4270 end:0x804E4290
+
+rwsdk/plugin/skin2/gcn/skinmatrixblend.c:
+	.text       start:0x8034C9A8 end:0x8034CBA4
+
+rwsdk/plugin/skin2/gcn/skingcnasm.c:
+	.text       start:0x8034CBA4 end:0x8034D6A8
+
+rwsdk/plugin/skin2/gcn/skinmatfxgcn.c:
+	.text       start:0x8034D6A8 end:0x8034D99C
+
+rwsdk/plugin/skin2/gcn/skingcnm.c:
+	.text       start:0x8034D99C end:0x8034DB84
+
+rwsdk/plugin/userdata/release/rpusrdat.c:
+	.text       start:0x8034DB84 end:0x8034E88C
+	.sbss       start:0x804E7198 end:0x804E71A0
+
+rwsdk/tool/fsyst/release/rtfsmgr.c:
+	.text       start:0x8034E88C end:0x8034E908
+
+rwsdk/world/babinwor.c:
+	.text       start:0x80350668 end:0x803508D0
+	.sbss       start:0x804E71A8 end:0x804E71C0
+
+rwsdk/world/baclump.c:
+	.text       start:0x803508D0 end:0x803538F8
+	.data       start:0x803AB380 end:0x803AB3B0
+	.bss        start:0x804E4290 end:0x804E42D8
+	.sdata      start:0x804E6620 end:0x804E6630
+	.sbss       start:0x804E71C0 end:0x804E71D8
+	.sdata2     start:0x804EBE90 end:0x804EBE98
+
+rwsdk/world/bageomet.c:
+	.text       start:0x803538F8 end:0x8035550C
+	.data       start:0x803AB3B0 end:0x803AB3C8
+	.sbss       start:0x804E71D8 end:0x804E71E0
+	.sdata2     start:0x804EBE98 end:0x804EBEA8
+
+rwsdk/world/balight.c:
+	.text       start:0x8035550C end:0x80355C78
+	.data       start:0x803AB3C8 end:0x803AB3E0
+	.bss        start:0x804E42D8 end:0x804E4300
+	.sdata      start:0x804E6630 end:0x804E6638
+	.sbss       start:0x804E71E0 end:0x804E71E8
+	.sdata2     start:0x804EBEA8 end:0x804EBEF8
+
+rwsdk/world/bamateri.c:
+	.text       start:0x80355C78 end:0x803566D8
+	.data       start:0x803AB3E0 end:0x803AB408
+	.bss        start:0x804E4300 end:0x804E4328
+	.sdata      start:0x804E6638 end:0x804E6640
+	.sbss       start:0x804E71E8 end:0x804E71F8
+
+rwsdk/world/bamatlst.c:
+	.text       start:0x803566D8 end:0x80356F18
+
+rwsdk/world/bamesh.c:
+	.text       start:0x80356F18 end:0x80357A20
+	.sdata      start:0x804E6640 end:0x804E6648
+
+rwsdk/world/bameshop.c:
+	.text       start:0x80357A20 end:0x8035A2C0
+	.data       start:0x803AB408 end:0x803AB420
+	.sdata2     start:0x804EBF00 end:0x804EBF08
+
+rwsdk/world/basector.c:
+	.text       start:0x8035A2C0 end:0x8035A364
+	.sbss       start:0x804E7200 end:0x804E7208
+
+rwsdk/world/baworld.c:
+	.text       start:0x8035A364 end:0x8035B4C0
+	.data       start:0x803AB438 end:0x803AB450
+	.bss        start:0x804E4328 end:0x804E4350
+	.sbss       start:0x804E7208 end:0x804E7210
+	.sdata2     start:0x804EBF08 end:0x804EBF10
+
+rwsdk/world/baworobj.c:
+	.text       start:0x8035B4C0 end:0x8035D1A4
+	.bss        start:0x804E4350 end:0x804E4398
+	.sdata      start:0x804E6648 end:0x804E6658
+
+rwsdk/world/pipe/p2/bapipew.c:
+	.text       start:0x8035D1B0 end:0x8035D344
+
+rwsdk/world/pipe/p2/gcn/gcpipe.c:
+	.text       start:0x8035D344 end:0x8035D6E8
+	.sdata2     start:0x804EBF10 end:0x804EBF20
+
+rwsdk/world/pipe/p2/gcn/vtxfmt.c:
+	.text       start:0x8035D6E8 end:0x8035DC44
+	.bss        start:0x804E4398 end:0x804E43B0
+	.sbss       start:0x804E7230 end:0x804E7238
+
+rwsdk/world/pipe/p2/gcn/wrldpipe.c:
+	.text       start:0x8035DC44 end:0x8035DE14
+
+rwsdk/world/pipe/p2/gcn/nodeGameCubeAtomicAllInOne.c:
+	.text       start:0x8035DE14 end:0x8035E7E0
+	.data       start:0x803AB450 end:0x803AB4B0
+	.sdata2     start:0x804EBF20 end:0x804EBF30
+
+rwsdk/world/pipe/p2/gcn/nodeGameCubeWorldSectorAllInOne.c:
+	.text       start:0x8035E7E0 end:0x8035EC84
+	.data       start:0x803AB4B0 end:0x803AB518
+	.sdata2     start:0x804EBF30 end:0x804EBF38
+
+rwsdk/world/pipe/p2/gcn/gclights.c:
+	.text       start:0x8035EC84 end:0x8035F2CC
+	.bss        start:0x804E43B0 end:0x804E45B0
+	.sbss       start:0x804E7238 end:0x804E7240
+	.sdata2     start:0x804EBF38 end:0x804EBF50
+
+rwsdk/world/pipe/p2/gcn/gcmorph.c:
+	.text       start:0x8035F2CC end:0x8035F54C
+	.sdata      start:0x804E6660 end:0x804E6670
+	.sdata2     start:0x804EBF50 end:0x804EBF68
+
+rwsdk/world/pipe/p2/gcn/native.c:
+	.text       start:0x8035F54C end:0x8035FD80
+
+rwsdk/world/pipe/p2/gcn/setup.c:
+	.text       start:0x8035FD80 end:0x803607D0
+	.sdata2     start:0x804EBF68 end:0x804EBF80
+
+rwsdk/world/pipe/p2/gcn/instance/geomcond.c:
+	.text       start:0x803607D0 end:0x80361430
+	.data       start:0x803AB518 end:0x803AB678
+
+rwsdk/world/pipe/p2/gcn/instance/geominst.c:
+	.text       start:0x80361430 end:0x803657B0
+	.data       start:0x803AB678 end:0x803AB698
+	.sdata2     start:0x804EBF80 end:0x804EBFA0
+
+rwsdk/world/pipe/p2/gcn/instance/ibuffer.c:
+	.text       start:0x803657B0 end:0x80365C04
+	.data       start:0x803AB698 end:0x803AB6F0
+
+rwsdk/world/pipe/p2/gcn/instance/instancegeom.c:
+	.text       start:0x80365C04 end:0x80366FC4
+	.bss        start:0x804E45B0 end:0x804E45D0
+
+rwsdk/world/pipe/p2/gcn/instance/instanceworld.c:
+	.text       start:0x80366FC4 end:0x803683BC
+	.bss        start:0x804E45D0 end:0x804E45F0
+
+rwsdk/world/pipe/p2/gcn/instance/itools.c:
+	.text       start:0x803683BC end:0x80369980
+	.data       start:0x803AB6F0 end:0x803AB748
+	.sdata2     start:0x804EBFA0 end:0x804EBFA8
+
+rwsdk/world/pipe/p2/gcn/instance/vbuffer.c:
+	.text       start:0x80369980 end:0x8036A1C0
+	.data       start:0x803AB748 end:0x803AB7A8
+
+rwsdk/world/pipe/p2/gcn/instance/vtools.c:
+	.text       start:0x8036A1C0 end:0x8036A710
+	.data       start:0x803AB7A8 end:0x803AB7D8
+	.sdata2     start:0x804EBFA8 end:0x804EBFB0
+
+rwsdk/world/pipe/p2/gcn/instance/vtxdesc.c:
+	.text       start:0x8036A710 end:0x8036AF68
+	.data       start:0x803AB7D8 end:0x803AB888
+
+rwsdk/tool/anim/rtanim.c:
+	.text       start:0x8037C768 end:0x8037D0A0
+	.sdata2     start:0x804EC0A8 end:0x804EC0B0

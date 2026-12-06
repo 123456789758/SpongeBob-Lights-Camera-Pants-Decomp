@@ -18,15 +18,17 @@ Metrowerks CodeWarrior (MWCC).
 | | Code (fuzzy) | Code (matched) | Functions matched | Files linked | Data matched |
 |---|---:|---:|---:|---:|---:|
 | **Game code** | – | – | – | – | – |
-| **Dolphin SDK** | 100% | 100% | 730 / 730 | 81 / 81 | 100% |
-| **All** | **4.53%** | **4.53%** | **730 / 11940** | **81 / 168** | **9.00%** |
+| **SDK** (Dolphin SDK, MSL C, runtime, MetroTRK) | 100% | 100% | 1117 / 1117 | 191 / 191 | 99.93% |
+| **Third-party libraries** (HVQM4, GameMonkey) | 99.99% | 99.83% | 450 / 451 | 26 / 27 | 90.48% |
+| **RenderWare** | 0% | 0% | 0 / 1006 | 0 / 116 | 0% |
+| **All** | **11.35%** | **11.35%** | **1567 / 11941** | **217 / 447** | **15.78%** |
 
 - **Fuzzy:** how close the compiled code is to the original overall, instruction by instruction.
 - **Matched:** code in functions that compile to exactly the original's instructions.
 - **Linked:** files that match completely and are linked into `main.dol` from source.
 
 The game code is not split into files yet, so it has no numbers of its own; it counts towards
-**All**.
+**All**. RenderWare is split into its files but not decompiled yet ([see below](#renderware)).
 
 `ninja` prints these numbers at the end of every build; `build/GQQE78/report.json` has them per
 file and per function.
@@ -35,22 +37,50 @@ file and per function.
 
 | Library | Source | Derived from | Status |
 |---|---|---|---|
-| Dolphin SDK (2004, revision 0x2301) | Nintendo, built with MWCC GC/1.2.5n | the [dolsdk2004](https://github.com/doldecomp/dolsdk2004) decomp ([see below](#dolphin-sdk)) | all 81 files matching |
-| MSL C, PowerPC EABI runtime, MetroTRK 2.6 | Metrowerks | – | not started |
-| RenderWare Graphics | Criterion Software | – | not started |
-| HVQM4 1.5 video decoder | Hudson Soft | – | not started |
+| Dolphin SDK (2004, revision 0x2301) | Nintendo, built with MWCC GC/1.2.5n | the [dolsdk2004](https://github.com/doldecomp/dolsdk2004) decomp ([see below](#dolphin-sdk)) | all 88 files matching |
+| MSL C, PowerPC EABI runtime, MetroTRK 2.6 | Metrowerks, built with MWCC GC/2.7 | the [Twilight Princess](https://github.com/zeldaret/tp) decomp, with the parts it lacks (or has in another version) from the [Pikmin 2](https://github.com/projectPiki/pikmin2), [n100f](https://github.com/mitsevox/n100f) and [Mario Kart GP 2](https://github.com/naari3/mkgp2-decomp) decomps | all files matching |
+| HVQM4 1.5 video decoder | Hudson Soft, built with MWCC GC/1.2.5 | the [LEGO Star Wars](https://github.com/ellierocks767/lsw1-decomp) decomp's (CC0), itself from the [Mortal Kombat: Deadly Alliance](https://github.com/ShulkMaster/mk-da) decomp's (CC0) | matching |
+| GameMonkey Script (about 1.1) | Auran (MIT licence), built with MWCC GC/2.7 | the official 1.0 and 1.21 releases from [gmscript.com](https://www.gmscript.com/gamemonkey/downloads/) ([see below](#gamemonkey-script)) | all files matching except `gmMathLib.cpp`, where one function (`gmfAbs`) reloads a pointer the compiler keeps in a register |
+| RenderWare Graphics | Criterion Software, prebuilt, MWCC GC/2.5 | split like the Heavy Iron decomps ([see below](#renderware)) | 116 files split, none decompiled |
 
 #### Dolphin SDK
 
 The SDK files are [dolsdk2004](https://github.com/doldecomp/dolsdk2004)'s, built with its
 compiler flags and `SDK_REVISION` 1 (the May 2004 build). The game links a subset of the SDK:
-ai, ar, ax, base, card, db, dsp, dvd, exi, gx, mix, mtx, os, pad, si and vi. The few changes
+ai, amcstubs, ar, ax, base, card, db, dsp, dvd, exi, gx, mix, mtx, OdemuExi2, odenotstub, os,
+pad, si and vi. OdemuExi2's `DebuggerDriver.c`, which dolsdk2004 doesn't have, is the Samurai Jack:
+The Shadow of Aku decomp's. The few changes
 for this game's build are marked in the source:
 
 - [`gx/GXInit.c`](src/dolphin/gx/GXInit.c): the GX library's build time (in its version
   string) is 30 seconds later than dolsdk2004's; the code is the same.
 - [`gx/GXFifo.c`](src/dolphin/gx/GXFifo.c): `CPUFifo` and `GPFifo` are still file-local
   (`static`), as in the earlier SDKs.
+
+#### GameMonkey Script
+
+The game's GameMonkey is a version between the official 1.0 and 1.21 releases (no 1.1 release was
+published). [`src/GameMonkey`](src/GameMonkey) is the 1.21 release taken back to the game's
+version, with the game's configuration (`gmConfig.h`) and THQ Studio Australia's own changes, for
+example `gmVector3`'s `Add`, `Sub` and `Mul` methods and number parameters that accept integers.
+Every change from the release is marked `// SBLCP:`.
+
+#### RenderWare
+
+The game links Criterion's prebuilt RenderWare Graphics libraries. They are the same build as
+those in the decomps of Heavy Iron's
+[Rise of the Underminer](https://github.com/seilc/rotu),
+[The Incredibles](https://github.com/seilc/incredibles) and
+[Ratatouille](https://github.com/seilc/rat), so they are set up the same way: one library per
+RenderWare library (`rwcore`, `rpworld`, `rpskinmatfx`, ...), with the files in Criterion's
+`rwsdk/` layout and no source. Unlike those decomps, RenderWare isn't counted as SDK code: it has
+its own row in the progress table.
+
+The files were found by matching the game's functions, in order and by size, with those decomps'
+symbols (and [Battle for Bikini Bottom](https://github.com/bfbbdecomp/bfbb)'s, for `bafsys.c`). Their
+functions and data are named as they are there. About 500 functions in 13 address ranges match
+none of those games and are not split yet. They include plugins those games don't use: the game
+has `rpuvanim.c`'s source-control ID string, for example.
 
 ## Dependencies
 

@@ -31,17 +31,38 @@ typedef int BOOL;
 
 #define ATTRIBUTE_ALIGN(num) __attribute__((aligned(num)))
 
+#if defined(__MWERKS__)
+#define DECL_WEAK __declspec(weak)
+#elif defined(__GNUC__)
+#define DECL_WEAK __attribute__((weak))
+#else
+#define DECL_WEAK
+#endif
+
 #define INT_MAX 2147483647
 
 #ifndef NULL
 #define NULL ((void*)0)
 #endif
 
+#ifdef DOLPHIN_MSL_LIBC
+// The CodeWarrior runtime, MSL C and MetroTRK (src/PowerPC_EABI_Support, src/TRK_MINNOW_DOLPHIN)
+// are built against MSL's own C headers, whose definitions include/libc's would clash with
+#include <cstddef>
+#include <cstdarg>
+
+#ifdef __MWERKS__
+#define __REGISTER register
+#else
+#define __REGISTER
+#endif
+#else
 #include "libc/stdio.h"
 #include "libc/stdarg.h"
 #include "libc/string.h"
 #include "libc/ctype.h"
 
 #include "cmath.h"
+#endif
 
 #endif

@@ -240,14 +240,126 @@ elif args.warn == "off":
 elif args.warn == "error":
     cflags_base.append("-W error")
 
-# Metrowerks library flags
-cflags_runtime = [
+# Metrowerks library flags: the CodeWarrior runtime, MSL C and MetroTRK are built against MSL's
+# own C headers (DOLPHIN_MSL_LIBC keeps the SDK's types.h from pulling in include/libc)
+cflags_msl = [
     *cflags_base,
+    "-i src",
+    "-i src/PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Include",
+    "-i src/PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Include",
+    "-i src/PowerPC_EABI_Support/MSL/MSL_C/PPC_EABI/Include",
+    "-i src/PowerPC_EABI_Support/MSL/MSL_C++/MSL_Common/Include",
+    "-i src/PowerPC_EABI_Support/Runtime/Inc",
+    "-i src/PowerPC_EABI_Support/MetroTRK",
+    "-i src/PowerPC_EABI_Support",
+    "-i include/dolphin",  # for types.h includes
+    "-D__GEKKO__",
+    "-DDOLPHIN_MSL_LIBC",
+]
+
+cflags_runtime = [
+    *cflags_msl,
     "-use_lmw_stmw on",
     "-str reuse,pool,readonly",
+    "-common off",
+    "-char signed",
+    "-func_align 4",
+    "-DMSL_USE_INLINES=1",
+    "-inline deferred,auto",
+]
+
+cflags_trk = [
+    *cflags_msl,
+    "-use_lmw_stmw on",
+    "-rostr",
+    "-str reuse",
     "-gccinc",
     "-common off",
-    "-inline auto",
+    "-inline deferred,auto",
+    "-char signed",
+    "-sdata 0",
+    "-sdata2 0",
+]
+
+# GameMonkey Script flags: the engine's script VM (Auran's MIT-licensed GameMonkey, an early-2004
+# version between the 1.0 and 1.21 releases), built against MSL's C headers
+cflags_gamemonkey = [
+    *cflags_msl,
+    "-use_lmw_stmw on",
+    "-str reuse,pool,readonly",
+    "-char unsigned",
+    "-DMSL_USE_INLINES=1",
+    '-pragma "cpp_extensions on"',  # the game's gmVector3 keeps 1.21's anonymous struct union
+    "-sym on",  # the game built GameMonkey with debug info: weak functions go in their own sections, linked last
+    "-i src/GameMonkey/gm",
+    "-i src/GameMonkey/binds",
+    "-i src/GameMonkey/platform/gc",
+]
+
+# RenderWare flags (Criterion's RenderWare Graphics, the same build as the Heavy Iron decomps' Rise of
+# the Underminer, The Incredibles and Ratatouille). The game links Criterion's prebuilt GameCube
+# libraries; their units are split like those decomps', with no source. Unlike those decomps,
+# RenderWare isn't counted as SDK code: it has its own progress category.
+cflags_rwcore_base = [
+    *cflags_base,
+    "-sym on",
+    "-DDOLPHIN",
+    "-DRW_USE_SPF",
+    "-DRWNOVECMULTFUNCS",
+    "-gccinc",
+    "-i src/rwsdk/include/gcn",
+    "-i src/rwsdk/driver/common",
+    "-i src/rwsdk/driver/gcn",
+    "-i src/rwsdk/os/gcn",
+    "-i src/rwsdk/src",
+    "-i src/rwsdk/src/pipe/p2",
+    "-i src/rwsdk/src/pipe/p2/gcn",
+    "-i src/rwsdk/src/plcore",
+]
+cflags_rwcore = [
+    *cflags_rwcore_base,
+    "-O4,p",
+]
+
+cflags_rphanim = [
+    "-i src/rwsdk/plugin/hanim",
+    *cflags_rwcore,
+]
+cflags_rpmatfx = [
+    "-i src/rwsdk/plugin/matfx",
+    "-i src/rwsdk/plugin/matfx/gcn",
+    *cflags_rwcore,
+]
+cflags_rpptank = [
+    "-i src/rwsdk/plugin/ptank",
+    "-i src/rwsdk/plugin/ptank/gcn",
+    "-i src/rwsdk/plugin/ptank/generic",
+    *cflags_rwcore,
+]
+cflags_rpskinmatfx = [
+    "-i src/rwsdk/plugin/skin2",
+    "-i src/rwsdk/plugin/skin2/gcn",
+    *cflags_rwcore,
+]
+cflags_rpusrdat = [
+    "-i src/rwsdk/plugin/userdata",
+    *cflags_rwcore,
+]
+cflags_rpworld = [
+    "-i src/rwsdk/world",
+    "-i src/rwsdk/world/pipe",
+    "-i src/rwsdk/world/pipe/p2",
+    "-i src/rwsdk/world/pipe/p2/gcn",
+    *cflags_rwcore,
+]
+cflags_rtanim = [
+    "-i src/rwsdk/tool/anim",
+    *cflags_rwcore,
+]
+cflags_rtfsyst = [
+    "-i src/rwsdk/tool/fsyst",
+    "-i src/rwsdk/tool/fsyst/gcn",
+    *cflags_rwcore,
 ]
 
 # REL flags
@@ -316,6 +428,17 @@ def Rel(lib_name: str, objects: List[Object]) -> Dict[str, Any]:
     }
 
 
+# Helper function for RenderWare libraries
+def RenderWareLib(lib_name: str, cflags: List[str], objects: List[Object]) -> Dict[str, Any]:
+    return {
+        "lib": lib_name,
+        "mw_version": "GC/2.5",
+        "cflags": cflags,
+        "progress_category": "rw",
+        "objects": objects,
+    }
+
+
 Matching = True                   # Object matches and should be linked
 NonMatching = False               # Object does not match and should not be linked
 Equivalent = config.non_matching  # Object should be linked when configured with --non-matching
@@ -329,16 +452,6 @@ def MatchingFor(*versions):
 config.warn_missing_config = True
 config.warn_missing_source = False
 config.libs = [
-    {
-        "lib": "Runtime.PPCEABI.H",
-        "mw_version": config.linker_version,
-        "cflags": cflags_runtime,
-        "progress_category": "sdk",  # str | List[str]
-        "objects": [
-            Object(NonMatching, "Runtime.PPCEABI.H/global_destructor_chain.c"),
-            Object(NonMatching, "Runtime.PPCEABI.H/__init_cpp_exceptions.cpp"),
-        ],
-    },
     DolphinLib(
         "ax",
         [
@@ -366,6 +479,7 @@ config.libs = [
             Object(Matching, "dolphin/os/OSExec.c"),
             Object(Matching, "dolphin/os/OSFont.c"),
             Object(Matching, "dolphin/os/OSInterrupt.c"),
+            Object(Matching, "dolphin/os/OSLink.c"),
             Object(Matching, "dolphin/os/OSMemory.c"),
             Object(Matching, "dolphin/os/OSMutex.c"),
             Object(Matching, "dolphin/os/OSReboot.c"),
@@ -376,6 +490,7 @@ config.libs = [
             Object(Matching, "dolphin/os/OSThread.c"),
             Object(Matching, "dolphin/os/OSTime.c"),
             Object(Matching, "dolphin/os/__ppc_eabi_init.c"),
+            Object(Matching, "dolphin/os/__start.c"),
         ],
     ),
     DolphinLib(
@@ -385,6 +500,133 @@ config.libs = [
             Object(Matching, "dolphin/pad/Pad.c"),
         ],
     ),
+    {
+        "lib": "MSL_C",
+        "mw_version": "GC/2.7",
+        "cflags": cflags_runtime,
+        "progress_category": "sdk",
+        "objects": [
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/abort_exit.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/alloc.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/errno.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/ansi_files.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Src/ansi_fp.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/arith.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/buffer_io.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/char_io.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/PPC_EABI/Src/critical_regions.gamecube.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/ctype.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/locale.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/direct_io.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/file_io.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/FILE_POS.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/mbstring.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/mem.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/mem_funcs.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/misc_io.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/printf.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/qsort.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/rand.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/scanf.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/string.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/float.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/strtold.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/strtoul.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/wchar_io.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/PPC_EABI/Src/uart_console_io_gcn.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_acos.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_asin.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_atan2.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_exp.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_fmod.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_log.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_log10.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_pow.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_rem_pio2.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/k_cos.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/k_rem_pio2.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/k_sin.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/k_tan.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_atan.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_ceil.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_copysign.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_cos.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_floor.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_frexp.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_ldexp.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_modf.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_sin.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/s_tan.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_acos.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_asin.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_atan2.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_exp.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_fmod.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_log.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_log10.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_pow.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_sqrt.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/PPC_EABI/Src/math_ppc.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common_Embedded/Math/Double_precision/w_sqrt.c"),
+            Object(Matching, "PowerPC_EABI_Support/MSL/MSL_C/MSL_Common/Src/extras.c"),
+        ],
+    },
+    {
+        "lib": "Runtime.PPCEABI.H",
+        "mw_version": "GC/2.7",
+        "cflags": cflags_runtime,
+        "progress_category": "sdk",
+        "objects": [
+            Object(Matching, "PowerPC_EABI_Support/Runtime/Src/__mem.c"),
+            Object(Matching, "PowerPC_EABI_Support/Runtime/Src/__va_arg.c"),
+            Object(Matching, "PowerPC_EABI_Support/Runtime/Src/global_destructor_chain.c"),
+            Object(Matching, "PowerPC_EABI_Support/Runtime/Src/CPlusLibPPC.cp"),
+            Object(Matching, "PowerPC_EABI_Support/Runtime/Src/NMWException.cp", extra_cflags=["-Cpp_exceptions on"]),
+            Object(Matching, "PowerPC_EABI_Support/Runtime/Src/ptmf.c"),
+            Object(Matching, "PowerPC_EABI_Support/Runtime/Src/runtime.c"),
+            Object(Matching, "PowerPC_EABI_Support/Runtime/Src/__init_cpp_exceptions.cpp"),
+            Object(Matching, "PowerPC_EABI_Support/Runtime/Src/Gecko_ExceptionPPC.cp"),
+            Object(Matching, "PowerPC_EABI_Support/Runtime/Src/GCN_mem_alloc.c", extra_cflags=["-str reuse,nopool,readonly"]),
+        ],
+    },
+    {
+        "lib": "TRK_MINNOW_DOLPHIN",
+        "mw_version": "GC/2.7",
+        "cflags": cflags_trk,
+        "progress_category": "sdk",
+        "objects": [
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/mainloop.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/nubevent.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/nubinit.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/msg.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/msgbuf.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/serpoll.c", extra_cflags=["-sdata 8"]),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Os/dolphin/usr_put.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/dispatch.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/msghndlr.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/support.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/mutex_TRK.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/notify.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Processor/ppc/Generic/flush_cache.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/mem_TRK.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Processor/ppc/Generic/targimpl.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Processor/ppc/Export/targsupp.s"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Processor/ppc/Generic/mpc_7xx_603e.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Processor/ppc/Generic/exception.s"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Os/dolphin/dolphin_trk.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Portable/main_TRK.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Os/dolphin/dolphin_trk_glue.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Os/dolphin/targcont.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Os/dolphin/target_options.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Export/mslsupp.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/debugger/embedded/MetroTRK/Os/dolphin/UDP_Stubs.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/gamedev/cust_connection/cc/exi2/GCN/EXI2_DDH_GCN/main.c", extra_cflags=["-sdata 8"]),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/gamedev/cust_connection/utils/common/CircleBuffer.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/gamedev/cust_connection/cc/exi2/GCN/EXI2_GDEV_GCN/main.c", extra_cflags=["-sdata 8"]),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/gamedev/cust_connection/utils/common/MWTrace.c"),
+            Object(Matching, "TRK_MINNOW_DOLPHIN/gamedev/cust_connection/utils/gc/MWCriticalSection_gc.c"),
+        ],
+    },
     DolphinLib(
         "dvd",
         [
@@ -394,6 +636,7 @@ config.libs = [
             Object(Matching, "dolphin/dvd/dvdqueue.c", cflags=cflags_dolphin_signed),
             Object(Matching, "dolphin/dvd/dvderror.c", cflags=cflags_dolphin_signed),
             Object(Matching, "dolphin/dvd/dvdidutils.c", cflags=cflags_dolphin_signed),
+            Object(Matching, "dolphin/dvd/dvdFatal.c", cflags=cflags_dolphin_signed),
             Object(Matching, "dolphin/dvd/fstload.c", cflags=cflags_dolphin_signed),
         ],
     ),
@@ -401,6 +644,12 @@ config.libs = [
         "ai",
         [
             Object(Matching, "dolphin/ai/ai.c"),
+        ],
+    ),
+    DolphinLib(
+        "amcstubs",
+        [
+            Object(Matching, "dolphin/amcstubs/AmcExi2Stubs.c"),
         ],
     ),
     DolphinLib(
@@ -445,6 +694,7 @@ config.libs = [
         "dsp",
         [
             Object(Matching, "dolphin/dsp/dsp.c"),
+            Object(Matching, "dolphin/dsp/dsp_debug.c"),
             Object(Matching, "dolphin/dsp/dsp_task.c"),
         ],
     ),
@@ -488,6 +738,19 @@ config.libs = [
         ],
     ),
     DolphinLib(
+        "OdemuExi2",
+        [
+            # Deferred inlining: the functions come out in reverse source order.
+            Object(Matching, "dolphin/OdemuExi2/DebuggerDriver.c", cflags=[*cflags_dolphin, "-inline deferred"]),
+        ],
+    ),
+    DolphinLib(
+        "odenotstub",
+        [
+            Object(Matching, "dolphin/odenotstub/odenotstub.c"),
+        ],
+    ),
+    DolphinLib(
         "si",
         [
             Object(Matching, "dolphin/si/SIBios.c"),
@@ -498,6 +761,223 @@ config.libs = [
         "vi",
         [
             Object(Matching, "dolphin/vi/vi.c"),
+        ],
+    ),
+    # Hudson Soft's HVQM4 1.5 video decoder, a prebuilt MWCC library: from the LEGO Star Wars
+    # decomp (ellierocks767/lsw1-decomp, CC0), itself from the Mortal Kombat: Deadly Alliance
+    # decomp (ShulkMaster/mk-da, CC0)
+    {
+        "lib": "hvqm4dec",
+        "mw_version": "GC/1.2.5",
+        "cflags": cflags_dolphin,
+        "progress_category": "lib",
+        "objects": [
+            Object(Matching, "hvqm4dec/hvqm4dec.c"),
+        ],
+    },
+    # GameMonkey Script (Auran, MIT): official 1.0/1.21 sources taken back to the game's version
+    {
+        "lib": "GameMonkey",
+        "mw_version": "GC/2.7",
+        "cflags": cflags_gamemonkey,
+        "progress_category": "lib",
+        "objects": [
+            Object(Matching, "GameMonkey/gm/gmByteCodeGen.cpp"),
+            Object(Matching, "GameMonkey/gm/gmCodeGen.cpp"),
+            Object(Matching, "GameMonkey/gm/gmCodeTree.cpp"),
+            Object(Matching, "GameMonkey/gm/gmCrc.cpp"),
+            Object(Matching, "GameMonkey/gm/gmFunctionObject.cpp"),
+            Object(Matching, "GameMonkey/gm/gmLibHooks.cpp"),
+            Object(Matching, "GameMonkey/gm/gmLog.cpp"),
+            Object(Matching, "GameMonkey/gm/gmMachine.cpp"),
+            Object(Matching, "GameMonkey/gm/gmMachineLib.cpp"),
+            Object(Matching, "GameMonkey/gm/gmMemChain.cpp"),
+            Object(Matching, "GameMonkey/gm/gmMemFixedSet.cpp"),
+            Object(Matching, "GameMonkey/gm/gmOperators.cpp"),
+            Object(Matching, "GameMonkey/gm/gmParser.cpp"),
+            Object(Matching, "GameMonkey/gm/gmScanner.cpp"),
+            Object(Matching, "GameMonkey/gm/gmStreamBuffer.cpp"),
+            Object(Matching, "GameMonkey/gm/gmStringObject.cpp"),
+            Object(Matching, "GameMonkey/gm/gmTableObject.cpp"),
+            Object(Matching, "GameMonkey/gm/gmThread.cpp"),
+            Object(Matching, "GameMonkey/gm/gmUserObject.cpp"),
+            Object(Matching, "GameMonkey/gm/gmUtil.cpp"),
+            Object(Matching, "GameMonkey/gm/gmVariable.cpp"),
+            Object(Matching, "GameMonkey/binds/gmHelpers.cpp"),
+            Object(NonMatching, "GameMonkey/binds/gmMathLib.cpp"),
+            Object(Matching, "GameMonkey/binds/gmStringLib.cpp"),
+            Object(Matching, "GameMonkey/binds/gmVector3Lib.cpp"),
+            Object(Matching, "GameMonkey/binds/gmArrayLib.cpp"),
+        ],
+    },
+    RenderWareLib(
+        "rphanim",
+        cflags_rphanim,
+        [
+            Object(NonMatching, "rwsdk/plugin/hanim/stdkey.c"),
+            Object(NonMatching, "rwsdk/plugin/hanim/rphanim.c"),
+        ],
+    ),
+    RenderWareLib(
+        "rpmatfx",
+        cflags_rpmatfx,
+        [
+            Object(NonMatching, "rwsdk/plugin/matfx/rpmatfx.c"),
+            Object(NonMatching, "rwsdk/plugin/matfx/gcn/effectPipesGcn.c"),
+            Object(NonMatching, "rwsdk/plugin/matfx/gcn/multiTexGcnData.c"),
+            Object(NonMatching, "rwsdk/plugin/matfx/gcn/multiTexGcnPipe.c"),
+            Object(NonMatching, "rwsdk/plugin/matfx/gcn/multiTexGcn.c"),
+            Object(NonMatching, "rwsdk/plugin/matfx/gcn/nbtGen.c"),
+            Object(NonMatching, "rwsdk/plugin/matfx/multiTex.c"),
+            Object(NonMatching, "rwsdk/plugin/matfx/multiTexEffect.c"),
+        ],
+    ),
+    RenderWareLib(
+        "rpptank",
+        cflags_rpptank,
+        [
+            Object(NonMatching, "rwsdk/plugin/ptank/rpptank.c"),
+            Object(NonMatching, "rwsdk/plugin/ptank/gcn/ptankgcn.c"),
+            Object(NonMatching, "rwsdk/plugin/ptank/gcn/ptankgcncallbacks.c"),
+            Object(NonMatching, "rwsdk/plugin/ptank/gcn/ptankgcnrender.c"),
+            Object(NonMatching, "rwsdk/plugin/ptank/gcn/ptankgcn_nc_ppm.c"),
+            Object(NonMatching, "rwsdk/plugin/ptank/gcn/ptankgcn_cc_ppm.c"),
+            Object(NonMatching, "rwsdk/plugin/ptank/gcn/ptankgcn_nc_cs_nr.c"),
+            Object(NonMatching, "rwsdk/plugin/ptank/gcn/ptankgcn_cc_cs_nr.c"),
+            Object(NonMatching, "rwsdk/plugin/ptank/gcn/ptankgcn_nc_pps_nr.c"),
+            Object(NonMatching, "rwsdk/plugin/ptank/gcn/ptankgcn_cc_pps_nr.c"),
+            Object(NonMatching, "rwsdk/plugin/ptank/gcn/ptankgcn_nc_cs_ppr.c"),
+            Object(NonMatching, "rwsdk/plugin/ptank/gcn/ptankgcn_cc_cs_ppr.c"),
+            Object(NonMatching, "rwsdk/plugin/ptank/gcn/ptankgcn_nc_pps_ppr.c"),
+            Object(NonMatching, "rwsdk/plugin/ptank/gcn/ptankgcn_cc_pps_ppr.c"),
+        ],
+    ),
+    RenderWareLib(
+        "rpskinmatfx",
+        cflags_rpskinmatfx,
+        [
+            Object(NonMatching, "rwsdk/plugin/skin2/bsplit.c"),
+            Object(NonMatching, "rwsdk/plugin/skin2/rpskin.c"),
+            Object(NonMatching, "rwsdk/plugin/skin2/gcn/skingcn.c"),
+            Object(NonMatching, "rwsdk/plugin/skin2/gcn/skinstream.c"),
+            Object(NonMatching, "rwsdk/plugin/skin2/gcn/instance/instanceskin.c"),
+            Object(NonMatching, "rwsdk/plugin/skin2/gcn/skinmatrixblend.c"),
+            Object(NonMatching, "rwsdk/plugin/skin2/gcn/skingcnasm.c"),
+            Object(NonMatching, "rwsdk/plugin/skin2/gcn/skinmatfxgcn.c"),
+            Object(NonMatching, "rwsdk/plugin/skin2/gcn/skingcnm.c"),
+        ],
+    ),
+    RenderWareLib(
+        "rpusrdat",
+        cflags_rpusrdat,
+        [
+            Object(NonMatching, "rwsdk/plugin/userdata/release/rpusrdat.c"),
+        ],
+    ),
+    RenderWareLib(
+        "rpworld",
+        cflags_rpworld,
+        [
+            Object(NonMatching, "rwsdk/world/babinwor.c"),
+            Object(NonMatching, "rwsdk/world/baclump.c"),
+            Object(NonMatching, "rwsdk/world/bageomet.c"),
+            Object(NonMatching, "rwsdk/world/balight.c"),
+            Object(NonMatching, "rwsdk/world/bamateri.c"),
+            Object(NonMatching, "rwsdk/world/bamatlst.c"),
+            Object(NonMatching, "rwsdk/world/bamesh.c"),
+            Object(NonMatching, "rwsdk/world/bameshop.c"),
+            Object(NonMatching, "rwsdk/world/basector.c"),
+            Object(NonMatching, "rwsdk/world/baworld.c"),
+            Object(NonMatching, "rwsdk/world/baworobj.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/bapipew.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/gcpipe.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/vtxfmt.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/wrldpipe.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/nodeGameCubeAtomicAllInOne.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/nodeGameCubeWorldSectorAllInOne.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/gclights.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/gcmorph.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/native.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/setup.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/instance/geomcond.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/instance/geominst.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/instance/ibuffer.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/instance/instancegeom.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/instance/instanceworld.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/instance/itools.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/instance/vbuffer.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/instance/vtools.c"),
+            Object(NonMatching, "rwsdk/world/pipe/p2/gcn/instance/vtxdesc.c"),
+        ],
+    ),
+    RenderWareLib(
+        "rtanim",
+        cflags_rtanim,
+        [
+            Object(NonMatching, "rwsdk/tool/anim/rtanim.c"),
+        ],
+    ),
+    RenderWareLib(
+        "rwcore",
+        cflags_rwcore,
+        [
+            Object(NonMatching, "rwsdk/src/plcore/babinary.c"),
+            Object(NonMatching, "rwsdk/src/plcore/bacolor.c"),
+            Object(NonMatching, "rwsdk/src/plcore/baerr.c"),
+            Object(NonMatching, "rwsdk/src/plcore/bafsys.c"),
+            Object(NonMatching, "rwsdk/src/plcore/bamatrix.c"),
+            Object(NonMatching, "rwsdk/src/plcore/bamemory.c"),
+            Object(NonMatching, "rwsdk/src/plcore/baresour.c"),
+            Object(NonMatching, "rwsdk/src/plcore/bastream.c"),
+            Object(NonMatching, "rwsdk/src/plcore/batkbin.c"),
+            Object(NonMatching, "rwsdk/src/plcore/batkreg.c"),
+            Object(NonMatching, "rwsdk/src/plcore/bavector.c"),
+            Object(NonMatching, "rwsdk/src/plcore/resmem.c"),
+            Object(NonMatching, "rwsdk/src/plcore/rwgrp.c"),
+            Object(NonMatching, "rwsdk/src/plcore/rwstring.c"),
+            Object(NonMatching, "rwsdk/os/gcn/osintf.c"),
+            Object(NonMatching, "rwsdk/src/babbox.c"),
+            Object(NonMatching, "rwsdk/src/babincam.c"),
+            Object(NonMatching, "rwsdk/src/babinfrm.c"),
+            Object(NonMatching, "rwsdk/src/babintex.c"),
+            Object(NonMatching, "rwsdk/src/bacamera.c"),
+            Object(NonMatching, "rwsdk/src/badevice.c"),
+            Object(NonMatching, "rwsdk/src/baframe.c"),
+            Object(NonMatching, "rwsdk/src/baimage.c"),
+            Object(NonMatching, "rwsdk/src/baimras.c"),
+            Object(NonMatching, "rwsdk/src/baraster.c"),
+            Object(NonMatching, "rwsdk/src/baresamp.c"),
+            Object(NonMatching, "rwsdk/src/basync.c"),
+            Object(NonMatching, "rwsdk/src/batextur.c"),
+            Object(NonMatching, "rwsdk/src/batypehf.c"),
+            Object(NonMatching, "rwsdk/driver/common/palquant.c"),
+            Object(NonMatching, "rwsdk/driver/gcn/dl2drend.c"),
+            Object(NonMatching, "rwsdk/driver/gcn/dlconvrt.c"),
+            Object(NonMatching, "rwsdk/driver/gcn/dldevice.c"),
+            Object(NonMatching, "rwsdk/driver/gcn/dlraster.c"),
+            Object(NonMatching, "rwsdk/driver/gcn/dlrendst.c"),
+            Object(NonMatching, "rwsdk/driver/gcn/dlsprite.c"),
+            Object(NonMatching, "rwsdk/driver/gcn/dltexdic.c"),
+            Object(NonMatching, "rwsdk/driver/gcn/dltextur.c"),
+            Object(NonMatching, "rwsdk/driver/gcn/dltoken.c"),
+            Object(NonMatching, "rwsdk/src/pipe/p2/baim3d.c"),
+            Object(NonMatching, "rwsdk/src/pipe/p2/bapipe.c"),
+            Object(NonMatching, "rwsdk/src/pipe/p2/p2altmdl.c"),
+            Object(NonMatching, "rwsdk/src/pipe/p2/p2core.c"),
+            Object(NonMatching, "rwsdk/src/pipe/p2/p2define.c"),
+            Object(NonMatching, "rwsdk/src/pipe/p2/p2dep.c"),
+            Object(NonMatching, "rwsdk/src/pipe/p2/p2heap.c"),
+            Object(NonMatching, "rwsdk/src/pipe/p2/p2renderstate.c"),
+            Object(NonMatching, "rwsdk/src/pipe/p2/p2resort.c"),
+            Object(NonMatching, "rwsdk/src/pipe/p2/gcn/im3dpipe.c"),
+            Object(NonMatching, "rwsdk/src/pipe/p2/gcn/nodeDolphinSubmitNoLight.c"),
+        ],
+    ),
+    RenderWareLib(
+        "rtfsyst",
+        cflags_rtfsyst,
+        [
+            Object(NonMatching, "rwsdk/tool/fsyst/release/rtfsmgr.c"),
         ],
     ),
 ]
@@ -526,6 +1006,8 @@ def link_order_callback(module_id: int, objects: List[str]) -> List[str]:
 config.progress_categories = [
     ProgressCategory("game", "Game Code"),
     ProgressCategory("sdk", "SDK Code"),
+    ProgressCategory("lib", "Third-Party Libraries"),
+    ProgressCategory("rw", "RenderWare"),
 ]
 config.progress_each_module = args.verbose
 # Optional extra arguments to `objdiff-cli report generate`
