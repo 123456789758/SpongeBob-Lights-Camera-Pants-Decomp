@@ -1,0 +1,13 @@
+# clangd, the editor's code analysis. Each file's flags come from compile_commands.json, which
+# tools/project.py writes (python configure.py); configure.py adds the flags that make clang parse
+# CodeWarrior code (include/clangd/mwcc_compat.h).
+Diagnostics:
+  # The include order is part of matching: headers are included for what they emit
+  UnusedIncludes: None
+  MissingIncludes: None
+---
+# The Dolphin SDK keeps CodeWarrior's whole-function asm blocks, which clang can't parse
+If:
+  PathMatch: src/dolphin/.*
+Diagnostics:
+  Suppress: "*"
