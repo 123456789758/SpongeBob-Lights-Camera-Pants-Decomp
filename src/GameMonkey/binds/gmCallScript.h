@@ -302,6 +302,7 @@ public:
     {
       //Was a C function call, grab return var off top of stack
       returnVar = *(s_thread->GetTop() - 1);
+      s_machine->Sys_SwitchState(s_thread, gmThread::KILLED); // SBLCP: as later releases (gmCall.h) do
     }
 
     // If we requested a thread Id

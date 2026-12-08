@@ -23,6 +23,8 @@ double scalbn(double x, int n);
 
 double copysign(double x, double y);
 
+double fmod(double x, double y);
+
 #ifdef __MWERKS__
 #pragma cplusplus on
 #endif

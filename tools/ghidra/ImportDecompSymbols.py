@@ -1,4 +1,4 @@
-# Ghidra (Jython) script: imports config/GQQE78/{symbols,splits}.txt into the program.
+# Ghidra (Jython or PyGhidra) script: imports config/GQQE78/{symbols,splits}.txt into the program.
 # Run through tools/ghidra/sync.py.
 # Args: <symbols.txt> <splits.txt> <report.txt> <mode: pre|post>
 #   pre:  rename blocks, set r13/r2, create functions with dtk's bounds, names, data types,
@@ -17,7 +17,13 @@ from ghidra.app.cmd.function import CreateFunctionCmd
 from ghidra.app.cmd.disassemble import DisassembleCommand
 from java.math import BigInteger
 from java.lang import Throwable
-from jarray import zeros
+try:
+    from jarray import zeros  # Jython
+except ImportError:  # PyGhidra
+    from jpype import JArray, JByte
+
+    def zeros(n, _type):
+        return JArray(JByte)(n)
 
 args = getScriptArgs()
 SYMBOLS, SPLITS, REPORT, MODE = args[0], args[1], args[2], args[3]

@@ -1,0 +1,92 @@
+#ifndef ENGINE_UNK_8003CA18_H
+#define ENGINE_UNK_8003CA18_H
+
+#include "engine/unk_80039F30.h"
+
+// An object's physical movement part (unk_8003CA18.cpp). Placeholder names throughout.
+
+// The part moving an object physically (kind 1): it spins it, moves it with a velocity (blending
+// into new ones), speeds it up, bounces it off what it hits, and turns it to a rotation or to look
+// at a point over time
+class Struct_8003D0B4 : public Struct_80031DC8 {
+public:
+    Struct_8003D0B4() {
+        unk105 = false;
+        unk108 = false;
+        unk109 = false;
+        unkD0.x = unkD0.y = unkD0.z = 0.0f;
+        unkDC.x = unkDC.y = unkDC.z = 0.0f;
+        unkE8 = 0.0f;
+        unkEC = 0.0f;
+        unk104 = false;
+        unkF0.x = unkF0.y = unkF0.z = 0.0f;
+        unk106 = false;
+        unkFC = 0.1f;
+        unk107 = false;
+        unk100 = 1.0f;
+    }
+    virtual ~Struct_8003D0B4() {}
+    virtual void fn_vt2C(float dt);
+    virtual void fn_vt0C();
+    virtual int fn_vt4C() { return 1; }
+    // Its spin
+    virtual Struct_80007C74 fn_vt80() { return unk80; }
+    // Spins it (degrees a second), blending in over time
+    virtual void fn_vt84(float time, const Struct_80007C74* spin);
+    // Turns it to a rotation (degrees) over time
+    virtual void fn_vt88(float time, float ease, const Struct_80007C74* angles);
+    // Its velocity
+    virtual const Struct_80007C74* fn_vt8C() { return &unkD0; }
+    // Sets its velocity, blending in over time
+    virtual void fn_vt90(float time, const Struct_80007C74* v);
+    // Adds to its velocity
+    virtual void fn_vt94(const Struct_80007C74* v);
+    // Sets its acceleration
+    virtual void fn_vt98(const Struct_80007C74* a);
+    // Sets how it bounces
+    virtual void fn_vt9C(float bounce, bool on);
+    // Turns it to look at a point over time (pitch kept between min and max)
+    virtual void fn_vtA0(float time, float ease, float minPitch, float maxPitch, const Struct_80007C74* target);
+
+    // Throws it at a point, to land there after time
+    void fn_8003D610(float time, const Struct_80007C74* target);
+
+    // Its spin (radians a second), the one it's blending from, and how long that takes
+    Struct_80007C74 unk80;
+    Struct_80007C74 unk8C;
+    float unk98;
+    float unk9C;
+    // How long since it was straightened up
+    float unkA0;
+    // The rotation it's turning from and to, how far through, how long, and how it eases
+    RtQuat unkA4;
+    RtQuat unkB4;
+    float unkC4;
+    float unkC8;
+    float unkCC;
+    // Its velocity, the one it's blending from, and how long that takes
+    Struct_80007C74 unkD0;
+    Struct_80007C74 unkDC;
+    float unkE8;
+    float unkEC;
+    // Its acceleration
+    Struct_80007C74 unkF0;
+    // How much a bounce takes off, and the speed lost
+    float unkFC;
+    float unk100;
+    // Whether it's moving, spinning, speeding up and bouncing, and turning to look at a point or
+    // to a rotation
+    bool unk104;
+    bool unk105;
+    bool unk106;
+    bool unk107;
+    bool unk108;
+    bool unk109;
+};
+
+// A quaternion from angles about x, y and z
+void fn_8004006C(float x, float y, float z, RtQuat* q);
+// Registers the scripts' functions for it
+void fn_80040040(gmMachine* a_machine, int a_type);
+
+#endif

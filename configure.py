@@ -13,6 +13,7 @@
 ###
 
 import argparse
+import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
@@ -291,6 +292,22 @@ cflags_gamemonkey = [
     "-DMSL_USE_INLINES=1",
     '-pragma "cpp_extensions on"',  # the game's gmVector3 keeps 1.21's anonymous struct union
     "-sym on",  # the game built GameMonkey with debug info: weak functions go in their own sections, linked last
+    "-i src/GameMonkey/gm",
+    "-i src/GameMonkey/binds",
+    "-i src/GameMonkey/platform/gc",
+]
+
+# THQ Studio Australia's engine. A first guess taken from GameMonkey (built for the same game with
+# GC/2.7): to be confirmed by the first matching engine file.
+cflags_engine = [
+    *cflags_msl,
+    "-use_lmw_stmw on",
+    "-str reuse,pool,readonly",
+    "-char unsigned",
+    "-DMSL_USE_INLINES=1",
+    "-sym on",
+    "-i src/engine",
+    # the engine binds itself to GameMonkey
     "-i src/GameMonkey/gm",
     "-i src/GameMonkey/binds",
     "-i src/GameMonkey/platform/gc",
@@ -775,6 +792,112 @@ config.libs = [
             Object(Matching, "hvqm4dec/hvqm4dec.c"),
         ],
     },
+    # THQ Studio Australia's engine: split by tools/tu_detect.py (no file names survive in the DOL,
+    # so the files are named after their first function until their real names are known)
+    {
+        "lib": "Engine",
+        "mw_version": "GC/2.7",
+        "cflags": cflags_engine,
+        "progress_category": "game",
+        "objects": [
+            Object(NonMatching, "engine/unk_800056A0.cpp"),
+            Object(NonMatching, "engine/unk_80005780.cpp"),
+            Object(NonMatching, "engine/unk_80007BC8.cpp"),
+            Object(NonMatching, "engine/unk_80008514.cpp"),
+            Object(NonMatching, "engine/unk_80009DAC.cpp"),
+            Object(NonMatching, "engine/unk_8000A0B4.cpp"),
+            Object(NonMatching, "engine/unk_8000A870.cpp"),
+            Object(NonMatching, "engine/unk_8000AB58.cpp"),
+            Object(NonMatching, "engine/unk_8000B398.cpp"),
+            Object(NonMatching, "engine/unk_8000B700.cpp"),
+            Object(NonMatching, "engine/unk_8000B97C.cpp"),
+            Object(NonMatching, "engine/unk_8000BE94.cpp"),
+            Object(NonMatching, "engine/unk_8000C478.cpp"),
+            Object(NonMatching, "engine/unk_80011A9C.cpp"),
+            Object(NonMatching, "engine/unk_800122D4.cpp"),
+            Object(NonMatching, "engine/unk_80013D40.cpp"),
+            Object(NonMatching, "engine/unk_8001B384.cpp"),
+            Object(NonMatching, "engine/unk_8001BDBC.cpp"),
+            Object(NonMatching, "engine/unk_8001BE4C.cpp"),
+            Object(NonMatching, "engine/unk_8001C9D4.cpp"),
+            Object(NonMatching, "engine/unk_8001E37C.cpp"),
+            Object(NonMatching, "engine/unk_8001EBCC.cpp"),
+            Object(NonMatching, "engine/unk_80020014.cpp"),
+            Object(NonMatching, "engine/unk_80021BB0.cpp"),
+            Object(NonMatching, "engine/unk_80023FF8.cpp"),
+            Object(NonMatching, "engine/unk_80026928.cpp"),
+            Object(NonMatching, "engine/unk_80026ADC.cpp"),
+            Object(NonMatching, "engine/unk_8002735C.cpp"),
+            Object(NonMatching, "engine/unk_80027440.cpp"),
+            Object(NonMatching, "engine/unk_80027490.cpp"),
+            Object(NonMatching, "engine/unk_8002780C.cpp"),
+            Object(NonMatching, "engine/unk_80027A14.cpp"),
+            Object(NonMatching, "engine/unk_80027BDC.cpp"),
+            Object(NonMatching, "engine/unk_80028C00.cpp"),
+            Object(NonMatching, "engine/unk_80029550.cpp"),
+            Object(NonMatching, "engine/unk_8002A6E8.cpp"),
+            Object(NonMatching, "engine/unk_8002CED0.cpp"),
+            Object(NonMatching, "engine/unk_8002EB70.cpp"),
+            Object(NonMatching, "engine/unk_800304C4.cpp"),
+            Object(NonMatching, "engine/unk_80031DC8.cpp"),
+            Object(NonMatching, "engine/unk_80033064.cpp"),
+            Object(NonMatching, "engine/unk_8003A04C.cpp"),
+            Object(NonMatching, "engine/unk_8003CB24.cpp"),
+            Object(NonMatching, "engine/unk_8004038C.cpp"),
+            Object(NonMatching, "engine/unk_80041FE8.cpp"),
+            Object(NonMatching, "engine/unk_80042014.cpp"),
+            Object(NonMatching, "engine/unk_8004273C.cpp"),
+            Object(NonMatching, "engine/unk_800431AC.cpp"),
+            Object(NonMatching, "engine/unk_80044B78.cpp"),
+            Object(NonMatching, "engine/unk_80046EA8.cpp"),
+            Object(NonMatching, "engine/unk_80047788.cpp"),
+            Object(NonMatching, "engine/unk_8004CD88.cpp"),
+            Object(NonMatching, "engine/unk_8004CF80.cpp"),
+            Object(NonMatching, "engine/unk_8004D874.cpp"),
+            Object(NonMatching, "engine/unk_8004EC24.cpp"),
+            Object(NonMatching, "engine/unk_8004FBA0.cpp"),
+            Object(NonMatching, "engine/unk_80052338.cpp"),
+            Object(NonMatching, "engine/unk_800528B8.cpp"),
+            Object(NonMatching, "engine/unk_800533E0.cpp"),
+            Object(NonMatching, "engine/unk_800541AC.cpp"),
+            Object(NonMatching, "engine/unk_80054EDC.cpp"),
+            Object(NonMatching, "engine/unk_8005D11C.cpp"),
+            Object(NonMatching, "engine/unk_80061BC0.cpp"),
+            Object(NonMatching, "engine/unk_800630F4.cpp"),
+            Object(NonMatching, "engine/unk_800633E8.cpp"),
+            Object(NonMatching, "engine/unk_800636CC.cpp"),
+            Object(NonMatching, "engine/unk_80063DE8.cpp"),
+            Object(NonMatching, "engine/unk_8006933C.cpp"),
+            Object(NonMatching, "engine/unk_8006D004.cpp"),
+            Object(NonMatching, "engine/unk_8006D244.cpp"),
+            Object(NonMatching, "engine/unk_8006DD1C.cpp"),
+            Object(NonMatching, "engine/unk_8006E550.cpp"),
+            Object(NonMatching, "engine/unk_8006F8C0.cpp"),
+            Object(NonMatching, "engine/unk_8006FC10.cpp"),
+            Object(NonMatching, "engine/unk_80070790.cpp"),
+            Object(NonMatching, "engine/unk_80071310.cpp"),
+            Object(NonMatching, "engine/unk_80091848.cpp"),
+            Object(NonMatching, "engine/unk_80093398.cpp"),
+            Object(NonMatching, "engine/unk_80093884.cpp"),
+            Object(NonMatching, "engine/unk_8009597C.cpp"),
+            Object(NonMatching, "engine/unk_80095A70.cpp"),
+            Object(NonMatching, "engine/unk_80095F54.cpp"),
+            Object(NonMatching, "engine/unk_80096234.cpp"),
+            Object(NonMatching, "engine/unk_8009674C.cpp"),
+            Object(NonMatching, "engine/unk_80096AA4.cpp"),
+            Object(NonMatching, "engine/unk_80097604.cpp"),
+            Object(NonMatching, "engine/unk_80098734.cpp"),
+            Object(NonMatching, "engine/unk_8009A140.cpp"),
+            Object(NonMatching, "engine/unk_8009C08C.cpp"),
+            Object(NonMatching, "engine/unk_8009D3A8.cpp"),
+            Object(NonMatching, "engine/unk_8009D3C0.cpp"),
+            Object(NonMatching, "engine/unk_8009EA0C.cpp"),
+            Object(NonMatching, "engine/unk_800A0260.cpp"),
+            Object(NonMatching, "engine/unk_800A02C8.cpp"),
+            Object(NonMatching, "engine/unk_800A144C.cpp"),
+            Object(NonMatching, "engine/unk_800A14C0.cpp"),
+        ],
+    },
     # GameMonkey Script (Auran, MIT): official 1.0/1.21 sources taken back to the game's version
     {
         "lib": "GameMonkey",
@@ -803,6 +926,7 @@ config.libs = [
             Object(Matching, "GameMonkey/gm/gmUserObject.cpp"),
             Object(Matching, "GameMonkey/gm/gmUtil.cpp"),
             Object(Matching, "GameMonkey/gm/gmVariable.cpp"),
+            Object(Matching, "GameMonkey/binds/gmCallScript.cpp"),
             Object(Matching, "GameMonkey/binds/gmHelpers.cpp"),
             Object(NonMatching, "GameMonkey/binds/gmMathLib.cpp"),
             Object(Matching, "GameMonkey/binds/gmStringLib.cpp"),
@@ -1004,11 +1128,30 @@ def link_order_callback(module_id: int, objects: List[str]) -> List[str]:
 # Optional extra categories for progress tracking
 # Adjust as desired for your project
 config.progress_categories = [
+    ProgressCategory("no_rw", "All (excluding RenderWare)"),
     ProgressCategory("game", "Game Code"),
     ProgressCategory("sdk", "SDK Code"),
     ProgressCategory("lib", "Third-Party Libraries"),
     ProgressCategory("rw", "RenderWare"),
 ]
+
+# Everything but RenderWare also counts in "All (excluding RenderWare)"
+for lib in config.libs:
+    if lib.get("progress_category") not in (None, "rw"):
+        lib["progress_category"] = [lib["progress_category"], "no_rw"]
+
+
+# Units dtk makes for unsplit code and data: RenderWare's unsplit gaps are RenderWare, the rest
+# (the unsplit game code and its data) is game code
+def auto_progress_categories(name: str) -> List[str]:
+    m = re.match(r"auto_\d+_([0-9A-F]{8})_text$", name)
+    if m and 0x80303780 <= int(m.group(1), 16) < 0x80380974:
+        return ["rw"]
+    return ["game", "no_rw"]
+
+
+config.auto_progress_categories = auto_progress_categories
+config.progress_categories_before_all = ["no_rw"]
 config.progress_each_module = args.verbose
 # Optional extra arguments to `objdiff-cli report generate`
 config.progress_report_args = [

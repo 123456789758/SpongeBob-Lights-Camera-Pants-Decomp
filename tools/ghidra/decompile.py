@@ -22,6 +22,8 @@ from typing import Dict, List, Tuple
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPTS))
+import sync  # noqa: E402
 
 
 def unit_text_ranges(splits: Path) -> Dict[str, List[Tuple[int, int]]]:
@@ -47,6 +49,11 @@ def main() -> None:
         default=os.environ.get("GHIDRA_INSTALL_DIR"),
         help="Ghidra install directory (default: $GHIDRA_INSTALL_DIR)",
     )
+    parser.add_argument(
+        "--python",
+        default=os.environ.get("PYGHIDRA_PYTHON"),
+        help="a Python with the pyghidra package, for Ghidra 12 and later (default: $PYGHIDRA_PYTHON)",
+    )
     parser.add_argument("--program", default="main.dol", help="program name in the project")
     parser.add_argument("--version", default="GQQE78", help="game version")
     args = parser.parse_args()
@@ -56,9 +63,7 @@ def main() -> None:
     units = unit_text_ranges(ROOT / "config" / args.version / "splits.txt")
     out_dir = ROOT / "build" / "ghidra" / "decomp"
     project = args.project.resolve()
-    headless = args.ghidra / "support" / (
-        "analyzeHeadless.bat" if os.name == "nt" else "analyzeHeadless"
-    )
+    headless = sync.headless_command(args.ghidra, args.python)
 
     outputs = []
     for target in args.targets:
@@ -73,7 +78,7 @@ def main() -> None:
             sys.exit(f"{target}: not a unit with .text in splits.txt or a START-END range")
         out.parent.mkdir(parents=True, exist_ok=True)
         cmd = [
-            str(headless), str(project.parent), project.stem,
+            *headless, str(project.parent), project.stem,
             "-process", args.program, "-readOnly", "-noanalysis",
             "-scriptPath", str(SCRIPTS),
             "-postScript", "ExportDecompiled.py", str(out),
@@ -82,7 +87,7 @@ def main() -> None:
         with open(log, "w") as f:
             result = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT)
         text = log.read_text(errors="replace")
-        if result.returncode != 0 or "Traceback" in text or not out.exists():
+        if result.returncode != 0 or sync.script_failed(text) or not out.exists():
             sys.exit(f"Ghidra headless run failed; see {log}")
         outputs.append(out)
 

@@ -1,5 +1,5 @@
-# Ghidra (Jython) script: parses a sanitized, preprocessed header (made by tools/ghidra/sync.py
-# from tools/ghidra/types.c) into the program's data types and applies its prototypes to
+# Ghidra (Jython or PyGhidra) script: parses a sanitized, preprocessed header (made by
+# tools/ghidra/sync.py from tools/ghidra/types.c) into the program's data types and applies its prototypes to
 # same-named functions. Signatures the user edited in Ghidra are left alone.
 # Args: <header.h> <report.txt> [dry]
 # @category SBLCP

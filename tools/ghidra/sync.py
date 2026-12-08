@@ -27,7 +27,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = Path(__file__).resolve().parent
@@ -81,6 +81,9 @@ def strip_parens_after(text: str, keyword: str) -> str:
 def sanitize(src: str) -> str:
     src = re.sub(r"^#.*$", "", src, flags=re.M)
     src = re.sub(r"__declspec\s*\(\s*\w+\s*\)", "", src)
+    # MWCC's variables at fixed addresses (`volatile u16 __VIRegs[59] : 0xCC002000;`,
+    # `u32 __OSPhysicalMemSize : ((0x8000 << 16) | 0x0028);`); bit-field widths have neither
+    src = re.sub(r"\s*:\s*(?:0x[0-9A-Fa-f]+|\([^;{}]*\))\s*;", ";", src)
     # PowerPC EABI va_list (the MWCC branch of include/libc/stdarg.h)
     src = src.replace(
         "typedef __builtin_va_list va_list;",
@@ -128,6 +131,20 @@ def sanitize(src: str) -> str:
     return re.sub(r"\n\s*\n+", "\n", "".join(out))
 
 
+def script_failed(log: str) -> bool:
+    """A script raised (PyGhidra's own startup warnings print tracebacks too, without "ERROR")."""
+    return re.search(r"^ERROR .*\.py> |SCRIPT ERROR", log, re.M) is not None
+
+
+def headless_command(ghidra: Path, python: Optional[str]) -> List[str]:
+    """The headless analyzer: Ghidra's own launcher, or (with a Python that has pyghidra) PyGhidra's,
+    which Ghidra 12 and later need to run the Python scripts."""
+    if python:
+        return [python, "-m", "pyghidra.ghidra_launch", "--install-dir", str(ghidra),
+                "ghidra.app.util.headless.AnalyzeHeadless"]  # fmt: skip
+    return [str(ghidra / "support" / ("analyzeHeadless.bat" if os.name == "nt" else "analyzeHeadless"))]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path, help="Ghidra project (.gpr)")
@@ -136,6 +153,12 @@ def main() -> None:
         type=Path,
         default=os.environ.get("GHIDRA_INSTALL_DIR"),
         help="Ghidra install directory (default: $GHIDRA_INSTALL_DIR)",
+    )
+    parser.add_argument(
+        "--python",
+        default=os.environ.get("PYGHIDRA_PYTHON"),
+        help="a Python with the pyghidra package, for Ghidra 12 and later, which run Python scripts"
+        " only through PyGhidra (default: $PYGHIDRA_PYTHON)",
     )
     parser.add_argument("--program", default="main.dol", help="program name in the project")
     parser.add_argument("--version", default="GQQE78", help="game version")
@@ -154,12 +177,8 @@ def main() -> None:
 
     config = ROOT / "config" / args.version
     symbols, splits = str(config / "symbols.txt"), str(config / "splits.txt")
-    headless = args.ghidra / "support" / (
-        "analyzeHeadless.bat" if os.name == "nt" else "analyzeHeadless"
-    )
     project = args.project.resolve()
-    base = [
-        str(headless),
+    base = headless_command(args.ghidra, args.python) + [
         str(project.parent),
         project.stem,
         "-process",
@@ -191,7 +210,8 @@ def main() -> None:
         with open(log, "w") as f:
             result = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT)
         text = log.read_text(errors="replace")
-        if result.returncode != 0 or "Traceback" in text or "Save succeeded" not in text:
+        if (result.returncode != 0 or script_failed(text)
+                or "Save succeeded" not in text):
             sys.exit(f"Ghidra headless run failed; see {log}")
 
     for name in ("import_pre.txt", "import_post.txt", "types.txt"):

@@ -1,10 +1,10 @@
-"""Writes the units found by tools/tu_detect.py into config/GJCE8P/splits.txt.
+"""Writes the units found by tools/tu_detect.py into config/GQQE78/splits.txt.
 
-Also fixes config/GJCE8P/symbols.txt so that every unit boundary has a symbol (oversized symbols are
+Also fixes config/GQQE78/symbols.txt so that every unit boundary has a symbol (oversized symbols are
 split, labels are added in gaps). The new units still need entries in configure.py; then run
 `python configure.py && ninja` and check for `main.dol: OK`.
 
-Usage: python tools/tu_splits.py
+Usage: python tools/tu_splits.py [START END]
 """
 import os
 import re
@@ -14,63 +14,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tu_detect as D  # noqa: E402
 
-CFG = os.path.join(D.ROOT, 'config', 'GJCE8P')
+CFG = os.path.join(D.ROOT, 'config', D.VERSION)
 SPLITS = os.path.join(CFG, 'splits.txt')
 SYMBOLS = os.path.join(CFG, 'symbols.txt')
 
 
-def build_tus():
-    tus = []
-    for text, ro in D.REGIONS:
-        rt = D.detect_region(text, ro)
-        for t in rt:
-            t.region = text
-            t.ranges['.text'] = (t.start, t.end)
-        tus += rt
-    # cut detected TUs around units that are already split (e.g. hand-made timer.cpp)
-    pieces = []
-    for t in tus:
-        run = []
-        for f in t.funcs:
-            if D.owned('.text', f[0]):
-                if run:
-                    pieces.append((t, run))
-                run = []
-            else:
-                run.append(f)
-        if run:
-            pieces.append((t, run))
-    out = []
-    for t, run in pieces:
-        n = D.TU(run)
-        n.region = t.region
-        n.ranges['.text'] = (n.start, n.end)
-        if run[0] == t.funcs[0] and '.rodata' in t.ranges:
-            lo, hi = t.ranges['.rodata']
-            # clip rodata around owned ranges
-            for _, s, olo, ohi in D.split_units:
-                if s == '.rodata' and olo < hi and ohi > lo:
-                    if olo <= lo:
-                        lo = ohi
-                    else:
-                        hi = olo
-            if lo < hi:
-                n.ranges['.rodata'] = (lo, hi)
-        # a leftover piece without rodata joins the TU right before it
-        if '.rodata' not in n.ranges and out and out[-1].end == n.start:
-            prev = out[-1]
-            prev.funcs += n.funcs
-            prev.ranges['.text'] = (prev.start, prev.end)
-            continue
-        out.append(n)
-    tus = out
-    D.assign_data(tus)
-    D.name_tus(tus)
-    return tus
+def build_tus(lo_hi=None):
+    return D.detect(lo_hi)
 
 
 def main():
-    tus = build_tus()
+    lo_hi = (int(sys.argv[1], 16), int(sys.argv[2], 16)) if len(sys.argv) > 2 else None
+    tus = build_tus(lo_hi)
+    if not tus:
+        sys.exit('no unsplit code there')
 
     # --- symbols: parse lines, keep order
     lines = open(SYMBOLS, newline='').read().splitlines()
@@ -103,7 +60,7 @@ def main():
         by_sec[sec].sort(key=lambda e: e[2])
 
     import struct
-    elf = open(os.path.join(D.ROOT, 'build', 'GJCE8P', 'main.elf'), 'rb').read()
+    elf = open(os.path.join(D.ROOT, 'build', D.VERSION, 'main.elf'), 'rb').read()
     shoff, = struct.unpack_from('>I', elf, 0x20)
     shnum, shstrndx = struct.unpack_from('>HH', elf, 0x30)
     shdrs = [struct.unpack_from('>10I', elf, shoff + i * 40) for i in range(shnum)]
@@ -116,6 +73,9 @@ def main():
 
     def ensure_symbol(sec, x):
         if sec_end.get(sec) == x:
+            return
+        # an existing unit's start: its own object (and symbols) begin there
+        if any(s == sec and lo == x for _, s, lo, hi in D.split_units):
             return
         lst = by_sec.get(sec, [])
         if any(e[2] == x for e in lst):
@@ -189,7 +149,9 @@ def main():
         blocks.append('\n'.join(b))
     blocks.sort(key=text_start)
     open(SPLITS, 'w', newline='').write(head + '\n\n' + '\n\n'.join(blocks) + '\n')
-    print('wrote', len(tus), 'units')
+    print('wrote', len(tus), 'units; add them to configure.py:')
+    for t in tus:
+        print('            Object(NonMatching, "%s"),' % t.name)
 
 
 if __name__ == '__main__':

@@ -13,6 +13,450 @@ Sections:
 	.sdata2     type:rodata align:16
 	.sbss2      type:bss align:16
 
+engine/unk_800056A0.cpp:
+	.text       start:0x800056A0 end:0x80005780
+	.sbss       start:0x804E6700 end:0x804E6708
+
+engine/unk_80005780.cpp:
+	.text       start:0x80005780 end:0x80007BC8
+	.bss        start:0x803ABA20 end:0x803ABA68
+	.sbss       start:0x804E6708 end:0x804E6728
+	.sdata2     start:0x804E7260 end:0x804E72A8
+
+engine/unk_80007BC8.cpp:
+	.text       start:0x80007BC8 end:0x80008514
+	.sdata2     start:0x804E72A8 end:0x804E72B0
+
+engine/unk_80008514.cpp:
+	.text       start:0x80008514 end:0x80009DAC
+	.data       start:0x80392DA0 end:0x80392DC0
+	.sdata      start:0x804E5400 end:0x804E5408
+	.sdata2     start:0x804E72B0 end:0x804E72C8
+
+engine/unk_80009DAC.cpp:
+	.text       start:0x80009DAC end:0x8000A0B4
+	.data       start:0x80392DC0 end:0x80392E08
+	.sdata2     start:0x804E72C8 end:0x804E72E8
+
+engine/unk_8000A0B4.cpp:
+	.text       start:0x8000A0B4 end:0x8000A870
+	.data       start:0x80392E08 end:0x80392E50
+	.sdata2     start:0x804E72E8 end:0x804E72F0
+
+engine/unk_8000A870.cpp:
+	.text       start:0x8000A870 end:0x8000AB58
+
+engine/unk_8000AB58.cpp:
+	.text       start:0x8000AB58 end:0x8000B398
+	.data       start:0x80392E50 end:0x80392EA0
+	.sdata2     start:0x804E72F0 end:0x804E7318
+
+engine/unk_8000B398.cpp:
+	.text       start:0x8000B398 end:0x8000B700
+	.data       start:0x80392EA0 end:0x80392EF0
+	.sdata2     start:0x804E7318 end:0x804E7320
+
+engine/unk_8000B700.cpp:
+	.text       start:0x8000B700 end:0x8000B97C
+	.data       start:0x80392EF0 end:0x80392F38
+
+engine/unk_8000B97C.cpp:
+	.text       start:0x8000B97C end:0x8000BE94
+	.data       start:0x80392F38 end:0x80392F80
+	.sdata2     start:0x804E7320 end:0x804E7348
+
+engine/unk_8000BE94.cpp:
+	.text       start:0x8000BE94 end:0x8000C478
+	.data       start:0x80392F80 end:0x80392FC8
+	.sdata2     start:0x804E7348 end:0x804E7350
+
+engine/unk_8000C478.cpp:
+	.text       start:0x8000C478 end:0x80011A9C
+	.ctors      start:0x80380984 end:0x80380988
+	.bss        start:0x803ABA68 end:0x803ABC20
+	.sdata      start:0x804E5408 end:0x804E5420
+	.sdata2     start:0x804E7350 end:0x804E7380
+
+engine/unk_80011A9C.cpp:
+	.text       start:0x80011A9C end:0x800122D4
+	.sdata      start:0x804E5420 end:0x804E5428
+	.sdata2     start:0x804E7380 end:0x804E73B0
+
+engine/unk_800122D4.cpp:
+	.text       start:0x800122D4 end:0x80013D40
+	.sdata      start:0x804E5428 end:0x804E5430
+	.sdata2     start:0x804E73B0 end:0x804E73E0
+
+engine/unk_80013D40.cpp:
+	.text       start:0x80013D40 end:0x8001B384
+	.data       start:0x80392FC8 end:0x80392FF0
+	.sdata      start:0x804E5430 end:0x804E5438
+	.sdata2     start:0x804E73E0 end:0x804E7460
+
+engine/unk_8001B384.cpp:
+	.text       start:0x8001B384 end:0x8001BDBC
+	.sdata2     start:0x804E7460 end:0x804E7498
+
+engine/unk_8001BDBC.cpp:
+	.text       start:0x8001BDBC end:0x8001BE4C
+	.sdata2     start:0x804E7498 end:0x804E74A0
+
+engine/unk_8001BE4C.cpp:
+	.text       start:0x8001BE4C end:0x8001C9D4
+	.data       start:0x80392FF0 end:0x80393008
+	.sdata2     start:0x804E74A0 end:0x804E74D8
+
+engine/unk_8001C9D4.cpp:
+	.text       start:0x8001C9D4 end:0x8001E37C
+	.rodata     start:0x80380A00 end:0x80380AB8
+	.data       start:0x80393008 end:0x80393058
+	.sdata      start:0x804E5438 end:0x804E5448
+	.sdata2     start:0x804E74D8 end:0x804E7508
+
+engine/unk_8001E37C.cpp:
+	.text       start:0x8001E37C end:0x8001EBCC
+	.sdata      start:0x804E5448 end:0x804E5450
+	.sdata2     start:0x804E7508 end:0x804E7510
+
+engine/unk_8001EBCC.cpp:
+	.text       start:0x8001EBCC end:0x80020014
+	.rodata     start:0x80380AB8 end:0x80380B10
+	.data       start:0x80393058 end:0x80393080
+	.sdata      start:0x804E5450 end:0x804E5458
+	.sdata2     start:0x804E7510 end:0x804E7518
+
+engine/unk_80020014.cpp:
+	.text       start:0x80020014 end:0x80021BB0
+	.ctors      start:0x80380988 end:0x8038098C
+	.rodata     start:0x80380B10 end:0x80380B30
+	.data       start:0x80393080 end:0x80393260
+	.bss        start:0x803ABC20 end:0x803ABC88
+	.sdata      start:0x804E5458 end:0x804E5460
+	.sbss       start:0x804E6728 end:0x804E6790
+	.sdata2     start:0x804E7518 end:0x804E7538
+	.sbss2      start:0x804EC120 end:0x804EC128
+
+engine/unk_80021BB0.cpp:
+	.text       start:0x80021BB0 end:0x80023FF8
+	.rodata     start:0x80380B30 end:0x80380B38
+	.data       start:0x80393260 end:0x803932B0
+	.sdata      start:0x804E5460 end:0x804E5468
+
+engine/unk_80023FF8.cpp:
+	.text       start:0x80023FF8 end:0x80026928
+	.rodata     start:0x80380B38 end:0x80380BB0
+	.data       start:0x803932B0 end:0x80393360
+	.sdata      start:0x804E5468 end:0x804E5478
+	.sbss       start:0x804E6790 end:0x804E6798
+	.sdata2     start:0x804E7538 end:0x804E75A0
+
+engine/unk_80026928.cpp:
+	.text       start:0x80026928 end:0x80026ADC
+	.data       start:0x80393360 end:0x803933B0
+
+engine/unk_80026ADC.cpp:
+	.text       start:0x80026ADC end:0x8002735C
+	.ctors      start:0x8038098C end:0x80380990
+	.bss        start:0x803ABC88 end:0x803ABCC0
+	.sdata      start:0x804E5478 end:0x804E5480
+	.sbss       start:0x804E6798 end:0x804E67A8
+
+engine/unk_8002735C.cpp:
+	.text       start:0x8002735C end:0x80027440
+	.data       start:0x803933B0 end:0x80393400
+
+engine/unk_80027440.cpp:
+	.text       start:0x80027440 end:0x80027490
+
+engine/unk_80027490.cpp:
+	.text       start:0x80027490 end:0x8002780C
+	.data       start:0x80393400 end:0x80393450
+	.sdata2     start:0x804E75A0 end:0x804E75B0
+
+engine/unk_8002780C.cpp:
+	.text       start:0x8002780C end:0x80027A14
+	.data       start:0x80393450 end:0x803934A0
+
+engine/unk_80027A14.cpp:
+	.text       start:0x80027A14 end:0x80027BDC
+	.data       start:0x803934A0 end:0x803934F0
+
+engine/unk_80027BDC.cpp:
+	.text       start:0x80027BDC end:0x80028C00
+	.data       start:0x803934F0 end:0x80393540
+	.sdata2     start:0x804E75B0 end:0x804E7610
+
+engine/unk_80028C00.cpp:
+	.text       start:0x80028C00 end:0x80029550
+	.rodata     start:0x80380BB0 end:0x80380BD0
+	.data       start:0x80393540 end:0x80393590
+	.sdata2     start:0x804E7610 end:0x804E7620
+
+engine/unk_80029550.cpp:
+	.text       start:0x80029550 end:0x8002A6E8
+	.rodata     start:0x80380BD0 end:0x80380C00
+	.sdata      start:0x804E5480 end:0x804E54A0
+	.sdata2     start:0x804E7620 end:0x804E7658
+
+engine/unk_8002A6E8.cpp:
+	.text       start:0x8002A6E8 end:0x8002CED0
+	.rodata     start:0x80380C00 end:0x80380D30
+	.data       start:0x80393590 end:0x803936B8
+	.sdata      start:0x804E54A0 end:0x804E54A8
+	.sbss       start:0x804E67A8 end:0x804E67B0
+	.sdata2     start:0x804E7658 end:0x804E76A0
+
+engine/unk_8002CED0.cpp:
+	.text       start:0x8002CED0 end:0x8002EB70
+	.rodata     start:0x80380D30 end:0x80380D90
+	.data       start:0x803936B8 end:0x80393730
+	.sdata2     start:0x804E76A0 end:0x804E76B0
+
+engine/unk_8002EB70.cpp:
+	.text       start:0x8002EB70 end:0x800304C4
+	.rodata     start:0x80380D90 end:0x80380DC0
+	.data       start:0x80393730 end:0x80393780
+	.sdata      start:0x804E54A8 end:0x804E54B0
+	.sdata2     start:0x804E76B0 end:0x804E76E0
+
+engine/unk_800304C4.cpp:
+	.text       start:0x800304C4 end:0x80031DC8
+	.rodata     start:0x80380DC0 end:0x80380E40
+	.data       start:0x80393780 end:0x80393800
+	.sdata2     start:0x804E76E0 end:0x804E76F0
+
+engine/unk_80031DC8.cpp:
+	.text       start:0x80031DC8 end:0x80033064
+	.rodata     start:0x80380E40 end:0x80380E88
+	.data       start:0x80393800 end:0x803938A0
+	.sdata      start:0x804E54B0 end:0x804E54C8
+	.sdata2     start:0x804E76F0 end:0x804E7738
+
+engine/unk_80033064.cpp:
+	.text       start:0x80033064 end:0x8003A04C
+	.rodata     start:0x80380E88 end:0x803810C0
+	.data       start:0x803938A0 end:0x80393A80
+	.bss        start:0x803ABCC0 end:0x803ABCE0
+	.sbss       start:0x804E67B0 end:0x804E67B8
+	.sdata2     start:0x804E7738 end:0x804E77D8
+
+engine/unk_8003A04C.cpp:
+	.text       start:0x8003A04C end:0x8003CB24
+	.rodata     start:0x803810C0 end:0x80381168
+	.data       start:0x80393A80 end:0x80393B70
+	.sdata2     start:0x804E77D8 end:0x804E7820
+
+engine/unk_8003CB24.cpp:
+	.text       start:0x8003CB24 end:0x8004038C
+	.rodata     start:0x80381168 end:0x803811E8
+	.data       start:0x80393B70 end:0x80393C58
+	.sdata2     start:0x804E7820 end:0x804E7888
+
+engine/unk_8004038C.cpp:
+	.text       start:0x8004038C end:0x80041FE8
+	.rodata     start:0x803811E8 end:0x80381298
+	.data       start:0x80393C58 end:0x80393D48
+	.sdata      start:0x804E54C8 end:0x804E54D8
+	.sdata2     start:0x804E7888 end:0x804E78C0
+
+engine/unk_80041FE8.cpp:
+	.text       start:0x80041FE8 end:0x80042014
+
+engine/unk_80042014.cpp:
+	.text       start:0x80042014 end:0x8004273C
+	.rodata     start:0x80381298 end:0x803812C8
+	.data       start:0x80393D48 end:0x80393DC0
+	.sdata      start:0x804E54D8 end:0x804E54E0
+
+engine/unk_8004273C.cpp:
+	.text       start:0x8004273C end:0x800431AC
+	.rodata     start:0x803812C8 end:0x803812E0
+	.data       start:0x80393DC0 end:0x80393E28
+	.sdata      start:0x804E54E0 end:0x804E54F0
+	.sdata2     start:0x804E78C0 end:0x804E78D8
+
+engine/unk_800431AC.cpp:
+	.text       start:0x800431AC end:0x80044B78
+	.rodata     start:0x803812E0 end:0x80381328
+	.data       start:0x80393E28 end:0x80393EB0
+	.sdata      start:0x804E54F0 end:0x804E54F8
+	.sdata2     start:0x804E78D8 end:0x804E7900
+
+engine/unk_80044B78.cpp:
+	.text       start:0x80044B78 end:0x80046EA8
+	.rodata     start:0x80381328 end:0x80381498
+	.data       start:0x80393EB0 end:0x80393F90
+	.sdata      start:0x804E54F8 end:0x804E5548
+	.sdata2     start:0x804E7900 end:0x804E7920
+
+engine/unk_80046EA8.cpp:
+	.text       start:0x80046EA8 end:0x80047788
+	.ctors      start:0x80380990 end:0x80380994
+	.data       start:0x80393F90 end:0x80393FB0
+	.bss        start:0x803ABCE0 end:0x803ABD20
+
+engine/unk_80047788.cpp:
+	.text       start:0x80047788 end:0x8004CD88
+	.rodata     start:0x80381498 end:0x803815D0
+	.data       start:0x80393FB0 end:0x803940C0
+	.sdata      start:0x804E5548 end:0x804E5550
+	.sbss       start:0x804E67B8 end:0x804E67C0
+	.sdata2     start:0x804E7920 end:0x804E7960
+
+engine/unk_8004CD88.cpp:
+	.text       start:0x8004CD88 end:0x8004CF80
+	.rodata     start:0x803815D0 end:0x803815E0
+	.data       start:0x803940C0 end:0x80394100
+	.sdata      start:0x804E5550 end:0x804E5558
+
+engine/unk_8004CF80.cpp:
+	.text       start:0x8004CF80 end:0x8004D874
+	.data       start:0x80394100 end:0x80394150
+	.sdata2     start:0x804E7960 end:0x804E7988
+
+engine/unk_8004D874.cpp:
+	.text       start:0x8004D874 end:0x8004EC24
+	.rodata     start:0x803815E0 end:0x80381628
+	.data       start:0x80394150 end:0x803941A0
+	.sdata      start:0x804E5558 end:0x804E5578
+	.sdata2     start:0x804E7988 end:0x804E79E0
+
+engine/unk_8004EC24.cpp:
+	.text       start:0x8004EC24 end:0x8004FBA0
+	.rodata     start:0x80381628 end:0x80381648
+	.data       start:0x803941A0 end:0x803941F8
+	.sdata      start:0x804E5578 end:0x804E5580
+	.sdata2     start:0x804E79E0 end:0x804E7A38
+
+engine/unk_8004FBA0.cpp:
+	.text       start:0x8004FBA0 end:0x80052338
+	.rodata     start:0x80381648 end:0x80381670
+	.data       start:0x803941F8 end:0x80394248
+	.sdata2     start:0x804E7A38 end:0x804E7AF8
+
+engine/unk_80052338.cpp:
+	.text       start:0x80052338 end:0x800528B8
+	.data       start:0x80394248 end:0x80394298
+	.sdata2     start:0x804E7AF8 end:0x804E7B38
+
+engine/unk_800528B8.cpp:
+	.text       start:0x800528B8 end:0x800533E0
+	.rodata     start:0x80381670 end:0x80381698
+	.data       start:0x80394298 end:0x803942E8
+	.sdata      start:0x804E5580 end:0x804E5590
+	.sdata2     start:0x804E7B38 end:0x804E7B78
+
+engine/unk_800533E0.cpp:
+	.text       start:0x800533E0 end:0x800541AC
+	.rodata     start:0x80381698 end:0x803816F0
+	.data       start:0x803942E8 end:0x80394338
+	.sdata      start:0x804E5590 end:0x804E55A0
+	.sdata2     start:0x804E7B78 end:0x804E7BD0
+
+engine/unk_800541AC.cpp:
+	.text       start:0x800541AC end:0x80054EDC
+	.rodata     start:0x803816F0 end:0x80381740
+	.data       start:0x80394338 end:0x80394388
+	.sdata      start:0x804E55A0 end:0x804E55A8
+	.sdata2     start:0x804E7BD0 end:0x804E7C20
+
+engine/unk_80054EDC.cpp:
+	.text       start:0x80054EDC end:0x8005D11C
+	.rodata     start:0x80381740 end:0x803818B8
+	.data       start:0x80394388 end:0x803943D8
+	.sdata      start:0x804E55A8 end:0x804E55D8
+	.sbss       start:0x804E67C0 end:0x804E67C8
+	.sdata2     start:0x804E7C20 end:0x804E7C78
+
+engine/unk_8005D11C.cpp:
+	.text       start:0x8005D11C end:0x80061BC0
+	.rodata     start:0x803818B8 end:0x803818F0
+	.data       start:0x803943D8 end:0x80394468
+	.sdata      start:0x804E55D8 end:0x804E55E8
+	.sbss       start:0x804E67C8 end:0x804E67E0
+	.sdata2     start:0x804E7C78 end:0x804E7CB0
+	.sbss2      start:0x804EC128 end:0x804EC138
+
+engine/unk_80061BC0.cpp:
+	.text       start:0x80061BC0 end:0x800630F4
+	.rodata     start:0x803818F0 end:0x803818F8
+	.data       start:0x80394468 end:0x803944D0
+	.sdata2     start:0x804E7CB0 end:0x804E7CB8
+
+engine/unk_800630F4.cpp:
+	.text       start:0x800630F4 end:0x800633E8
+
+engine/unk_800633E8.cpp:
+	.text       start:0x800633E8 end:0x800636CC
+	.data       start:0x803944D0 end:0x803944E0
+	.sdata      start:0x804E55E8 end:0x804E55F0
+	.sdata2     start:0x804E7CB8 end:0x804E7CC8
+
+engine/unk_800636CC.cpp:
+	.text       start:0x800636CC end:0x80063DE8
+	.rodata     start:0x803818F8 end:0x80381908
+	.sdata      start:0x804E55F0 end:0x804E55F8
+	.sdata2     start:0x804E7CC8 end:0x804E7CD0
+
+engine/unk_80063DE8.cpp:
+	.text       start:0x80063DE8 end:0x8006933C
+	.rodata     start:0x80381908 end:0x803819B8
+	.data       start:0x803944E0 end:0x80394520
+	.bss        start:0x803ABD20 end:0x804AFD38
+	.sdata      start:0x804E55F8 end:0x804E5608
+	.sbss       start:0x804E67E0 end:0x804E6800
+	.sdata2     start:0x804E7CD0 end:0x804E7CD8
+
+engine/unk_8006933C.cpp:
+	.text       start:0x8006933C end:0x8006D004
+	.rodata     start:0x803819B8 end:0x80381C08
+	.data       start:0x80394520 end:0x80394650
+	.sdata      start:0x804E5608 end:0x804E5610
+	.sbss       start:0x804E6800 end:0x804E6810
+	.sdata2     start:0x804E7CD8 end:0x804E7D10
+
+engine/unk_8006D004.cpp:
+	.text       start:0x8006D004 end:0x8006D244
+	.sdata      start:0x804E5610 end:0x804E5618
+
+engine/unk_8006D244.cpp:
+	.text       start:0x8006D244 end:0x8006DD1C
+	.rodata     start:0x80381C08 end:0x80381C10
+
+engine/unk_8006DD1C.cpp:
+	.text       start:0x8006DD1C end:0x8006E550
+	.sbss       start:0x804E6810 end:0x804E6818
+
+engine/unk_8006E550.cpp:
+	.text       start:0x8006E550 end:0x8006F8C0
+	.rodata     start:0x80381C10 end:0x80381C20
+	.data       start:0x80394650 end:0x80394698
+	.sdata      start:0x804E5618 end:0x804E5620
+
+engine/unk_8006F8C0.cpp:
+	.text       start:0x8006F8C0 end:0x8006FC10
+	.data       start:0x80394698 end:0x803946E8
+
+engine/unk_8006FC10.cpp:
+	.text       start:0x8006FC10 end:0x80070790
+	.rodata     start:0x80381C20 end:0x80381C70
+	.data       start:0x803946E8 end:0x80394790
+
+engine/unk_80070790.cpp:
+	.text       start:0x80070790 end:0x80071310
+	.data       start:0x80394790 end:0x803947A8
+	.bss        start:0x804AFD38 end:0x804AFDC8
+	.sdata      start:0x804E5620 end:0x804E5628
+	.sdata2     start:0x804E7D10 end:0x804E7D38
+
+engine/unk_80071310.cpp:
+	.text       start:0x80071310 end:0x80074990
+	.data       start:0x803947A8 end:0x80394890
+	.bss        start:0x804AFDC8 end:0x804AFDE0
+	.sdata      start:0x804E5628 end:0x804E5650
+	.sbss       start:0x804E6818 end:0x804E6838
+	.sdata2     start:0x804E7D38 end:0x804E7DA0
+
 GameMonkey/gm/gmByteCodeGen.cpp:
 	.text       start:0x80074990 end:0x80075074
 	.data       start:0x80394890 end:0x80394990
@@ -92,6 +536,9 @@ GameMonkey/gm/gmScanner.cpp:
 	.sdata      start:0x804E5670 end:0x804E5678
 	.sbss       start:0x804E6870 end:0x804E68A8
 
+GameMonkey/binds/gmCallScript.cpp:
+	.sbss       start:0x804E68A8 end:0x804E68C0
+
 GameMonkey/gm/gmStreamBuffer.cpp:
 	.text       start:0x800877E8 end:0x80087ACC
 	.data       start:0x80395590 end:0x803955D0
@@ -153,6 +600,111 @@ GameMonkey/binds/gmArrayLib.cpp:
 	.data       start:0x80395980 end:0x803959A0
 	.sdata      start:0x804E5680 end:0x804E5688
 	.sbss       start:0x804E68C8 end:0x804E68D8
+
+engine/unk_80091848.cpp:
+	.text       start:0x80091848 end:0x80093398
+	.data       start:0x803959A0 end:0x80395DA0
+	.sdata2     start:0x804E7E58 end:0x804E7E98
+
+engine/unk_80093398.cpp:
+	.text       start:0x80093398 end:0x80093884
+	.sdata2     start:0x804E7E98 end:0x804E7EA0
+
+engine/unk_80093884.cpp:
+	.text       start:0x80093884 end:0x8009597C
+	.ctors      start:0x8038099C end:0x803809A0
+	.bss        start:0x804BFEA0 end:0x804BFF20
+	.sdata2     start:0x804E7EA0 end:0x804E7ED0
+
+engine/unk_8009597C.cpp:
+	.text       start:0x8009597C end:0x80095A70
+	.sbss       start:0x804E68D8 end:0x804E68E0
+
+engine/unk_80095A70.cpp:
+	.text       start:0x80095A70 end:0x80095F54
+	.data       start:0x80395DA0 end:0x80395DB0
+
+engine/unk_80095F54.cpp:
+	.text       start:0x80095F54 end:0x80096234
+
+engine/unk_80096234.cpp:
+	.text       start:0x80096234 end:0x8009674C
+
+engine/unk_8009674C.cpp:
+	.text       start:0x8009674C end:0x80096AA4
+	.sdata2     start:0x804E7ED0 end:0x804E7ED8
+
+engine/unk_80096AA4.cpp:
+	.text       start:0x80096AA4 end:0x80097604
+	.ctors      start:0x803809A0 end:0x803809A4
+	.data       start:0x80395DB0 end:0x80395DC0
+	.bss        start:0x804BFF20 end:0x804BFF40
+	.sdata2     start:0x804E7ED8 end:0x804E7F10
+
+engine/unk_80097604.cpp:
+	.text       start:0x80097604 end:0x80098734
+	.sdata      start:0x804E5688 end:0x804E5690
+	.sbss       start:0x804E68E0 end:0x804E68E8
+
+engine/unk_80098734.cpp:
+	.text       start:0x80098734 end:0x8009A140
+	.ctors      start:0x803809A4 end:0x803809A8
+	.data       start:0x80395DC0 end:0x80395E80
+	.bss        start:0x804BFF40 end:0x804BFF60
+	.sdata      start:0x804E5690 end:0x804E5698
+
+engine/unk_8009A140.cpp:
+	.text       start:0x8009A140 end:0x8009C08C
+	.ctors      start:0x803809A8 end:0x803809AC
+	.rodata     start:0x80385600 end:0x80385608
+	.data       start:0x80395E80 end:0x80395E90
+	.bss        start:0x804BFF60 end:0x804C0F60
+	.sdata      start:0x804E5698 end:0x804E56A0
+	.sbss       start:0x804E68E8 end:0x804E68F0
+
+engine/unk_8009C08C.cpp:
+	.text       start:0x8009C08C end:0x8009D3A8
+	.ctors      start:0x803809AC end:0x803809B0
+	.rodata     start:0x80385608 end:0x803857A8
+	.data       start:0x80395E90 end:0x80395FE8
+	.sbss       start:0x804E68F0 end:0x804E68F8
+	.sdata2     start:0x804E7F10 end:0x804E7F20
+
+engine/unk_8009D3A8.cpp:
+	.text       start:0x8009D3A8 end:0x8009D3C0
+	.ctors      start:0x803809B0 end:0x803809B4
+	.bss        start:0x804C0F60 end:0x804C0F70
+	.sdata2     start:0x804E7F20 end:0x804E7F28
+
+engine/unk_8009D3C0.cpp:
+	.text       start:0x8009D3C0 end:0x8009EA0C
+	.rodata     start:0x803857A8 end:0x80385928
+	.data       start:0x80395FE8 end:0x80396048
+
+engine/unk_8009EA0C.cpp:
+	.text       start:0x8009EA0C end:0x800A0260
+	.rodata     start:0x80385928 end:0x80385968
+
+engine/unk_800A0260.cpp:
+	.text       start:0x800A0260 end:0x800A02C8
+
+engine/unk_800A02C8.cpp:
+	.text       start:0x800A02C8 end:0x800A144C
+	.rodata     start:0x80385968 end:0x80385A40
+	.sdata      start:0x804E56A0 end:0x804E56A8
+	.sbss       start:0x804E68F8 end:0x804E6910
+
+engine/unk_800A144C.cpp:
+	.text       start:0x800A144C end:0x800A14C0
+
+engine/unk_800A14C0.cpp:
+	.text       start:0x800A14C0 end:0x800A6218
+	.ctors      start:0x803809B4 end:0x803809B8
+	.rodata     start:0x80385A40 end:0x80385A48
+	.bss        start:0x804C0F70 end:0x804C0FA0
+	.sdata      start:0x804E56A8 end:0x804E56D0
+	.sbss       start:0x804E6910 end:0x804E6930
+	.sdata2     start:0x804E7F28 end:0x804E7F78
 
 dolphin/ax/AX.c:
 	.text       start:0x802BD33C end:0x802BD3E0
