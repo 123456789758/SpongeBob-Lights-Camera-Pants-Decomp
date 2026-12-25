@@ -15,6 +15,12 @@ struct RwV3d {
     float z;
 };
 
+// RenderWare's bounding sphere
+struct RwSphere {
+    RwV3d center;
+    float radius;
+};
+
 // A 3D vector (only inline code is known; named after the first function using it)
 struct Struct_800059D4 {
     Struct_800059D4() {}
@@ -37,6 +43,12 @@ struct Struct_80007C74 {
     Struct_80007C74(const Struct_80007C74& v) : x(v.x), y(v.y), z(v.z) {}
     Struct_80007C74(const RwV3d& v) : x(v.x), y(v.y), z(v.z) {}
     Struct_80007C74& operator=(const Struct_80007C74& v) {
+        x = v.x;
+        y = v.y;
+        z = v.z;
+        return *this;
+    }
+    Struct_80007C74& operator=(const RwV3d& v) {
         x = v.x;
         y = v.y;
         z = v.z;
@@ -104,12 +116,46 @@ inline Struct_80007C74 fn_cross(const Struct_80007C74& a, const Struct_80007C74&
     return Struct_80007C74(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
 
+// The length of v
+inline float fn_length(const Struct_80007C74& v) {
+    return sqrtf(v.fn_lengthSq());
+}
+// Whether v is zero
+inline bool fn_isZero(const Struct_80007C74& v) {
+    return v.x == 0.0f && v.y == 0.0f && 0.0f == v.z;
+}
+// Whether each of a's components is within eps of b's
+inline bool fn_near(const Struct_80007C74& a, const Struct_80007C74& b, float eps) {
+    if (fabsf(a.x - b.x) > eps) {
+        return false;
+    }
+    if (fabsf(a.y - b.y) > eps) {
+        return false;
+    }
+    if (fabsf(a.z - b.z) > eps) {
+        return false;
+    }
+    return true;
+}
+// How far apart a and b are, squared and not
+inline float fn_distanceSq(const Struct_80007C74& a, const Struct_80007C74& b) {
+    return (a - b).fn_lengthSq();
+}
+inline float fn_distance(const Struct_80007C74& a, const Struct_80007C74& b) {
+    return sqrtf(fn_distanceSq(a, b));
+}
+
 // x kept between lo and hi
 inline float fn_clamp(const float& x, const float& lo, const float& hi) {
     return x < lo ? lo : (x > hi ? hi : x);
 }
 inline int fn_clamp(const int& x, const int& lo, const int& hi) {
     return x < lo ? lo : (x > hi ? hi : x);
+}
+
+// The value t of the way from a to b
+inline float fn_lerp(float a, float b, float t) {
+    return t * (b - a) + a;
 }
 
 // A random number from min to max
@@ -146,6 +192,9 @@ struct Struct_80009A94 {
             operator delete[](unk0);
         }
     }
+
+    T& operator[](unsigned int i) { return unk0[i]; }
+    const T& operator[](unsigned int i) const { return unk0[i]; }
 
     void fn_80009A94(const T& v) {
         if (unk4 >= unk8) {
@@ -282,6 +331,35 @@ struct Struct_80007C78 {
 // A link in a doubly linked list (a list's head is a link too, pointing at itself when empty)
 struct Struct_80008A8C {
     Struct_80008A8C* unk0;
+    Struct_80008A8C* unk4;
+};
+
+// An iterator over a list of T (the list's node is one of T's bases; the head is a bare node). The
+// original's may be the same template as the k-d tree's iterator (Struct_80009A84, unk_80008514.h).
+// A unit starts one with it(&list) or with it.fn_begin(&list): which one is what gives its code.
+template <class T>
+struct Struct_80049D3C_Iter {
+    Struct_80049D3C_Iter() {
+        unk0 = 0;
+        unk4 = 0;
+    }
+    Struct_80049D3C_Iter(Struct_80008A8C* head) {
+        Struct_80049D3C_Iter* p = this;
+        p->unk0 = static_cast<T*>(head->unk0);
+        p->unk4 = head;
+    }
+    // Starts it at the front of a list
+    void fn_begin(Struct_80008A8C* head) {
+        Struct_80049D3C_Iter* p = this;
+        p->unk0 = static_cast<T*>(head->unk0);
+        p->unk4 = head;
+    }
+    // Whether it isn't at the end
+    bool fn_valid() { return unk4 != 0 && static_cast<Struct_80008A8C*>(unk0) != unk4; }
+    void operator++() { unk0 = static_cast<T*>(unk0->Struct_80008A8C::unk0); }
+    T* operator*() { return unk0; }
+
+    T* unk0;
     Struct_80008A8C* unk4;
 };
 

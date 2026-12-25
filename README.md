@@ -17,21 +17,52 @@ Metrowerks CodeWarrior (MWCC).
 
 | | Code (fuzzy) | Code (matched) | Functions matched | Files linked | Data matched |
 |---|---:|---:|---:|---:|---:|
-| **Game code** | – | – | – | – | – |
+| **Game code** (engine and game) | 98.45% | 44.40% | 7084 / 8872 | 0 / 440 | 3.89% |
 | **SDK** (Dolphin SDK, MSL C, runtime, MetroTRK) | 100% | 100% | 1117 / 1117 | 191 / 191 | 99.93% |
-| **Third-party libraries** (HVQM4, GameMonkey) | 99.99% | 99.83% | 450 / 451 | 26 / 27 | 90.48% |
-| **RenderWare** | 0% | 0% | 0 / 1006 | 0 / 116 | 0% |
-| **All** | **11.35%** | **11.35%** | **1567 / 11941** | **217 / 447** | **15.78%** |
+| **Third-party libraries** (HVQM4, GameMonkey) | 99.99% | 99.83% | 450 / 451 | 27 / 28 | 90.48% |
+| **RenderWare** | 0% | 0% | 0 / 1501 | 0 / 129 | 0% |
+| **All** | **84.84%** | **44.49%** | **8651 / 11941** | **218 / 788** | **19.01%** |
+| **All (excluding RenderWare)** | **98.66%** | **51.73%** | **8651 / 10440** | **218 / 659** | **19.14%** |
 
 - **Fuzzy:** how close the compiled code is to the original overall, instruction by instruction.
 - **Matched:** code in functions that compile to exactly the original's instructions.
 - **Linked:** files that match completely and are linked into `main.dol` from source.
 
-The game code is not split into files yet, so it has no numbers of its own; it counts towards
-**All**. RenderWare is split into its files but not decompiled yet ([see below](#renderware)).
+The game code is THQ Studio Australia's engine ([`src/engine`](src/engine), 1487 of 1984 functions
+matching) and the game built on it ([`src/game`](src/game), 5597 of 6887). All of it is written out in
+C++. A function that doesn't match yet has a `// NON-MATCHING` comment. The original names aren't
+known, so files, classes and functions are named after their addresses. No game or engine file is
+linked from source yet. RenderWare is split into its files but not decompiled yet
+([see below](#renderware)).
 
 `ninja` prints these numbers at the end of every build; `build/GQQE78/report.json` has them per
 file and per function.
+
+### Engine and game folders
+
+The files are sorted into folders by what they do. The engine's are `animation`, `camera`,
+`cutscenes`, `files`, `input`, `math`, `memory`, `objects` (with the objects' `parts`), `physics`,
+`rendering`, `scripts`, `sound`, `system`, `text`, `util` and `world`. The game's are `animation`,
+`camera`, `effects`, `menus`, `minigames`, `movies`, `objects`, `players`, `rendering`, `system`,
+`ui` (with its `widgets`) and `util`.
+
+The minigames are sorted by the place they're set in. The places are the game's own: story mode has
+eight locations with three minigames each. The other minigames have no location in the game's data,
+so they're under `bonus` and `tiebreakers`. Inside, each minigame has its own folder, such as
+`jail/rubblerabble`. Every minigame file also starts with the name of its minigame.
+
+| Folder in [`src/game/minigames`](src/game/minigames) | Minigames (their number in the game's files, and their folder) |
+|---|---|
+| `krustykrab` | Flippin' Out (1, `flippinout`), Order Up (18, `orderup`), The Bouncers (43, `thebouncers`) |
+| `goolagoon` | Inflatable Pants (5, `inflatablepants`), Surf Resc-Goo (26, `surfrescgoo`), Weight & Sea (35, `weightandsea`) |
+| `boatingschool` | Goo-ladiators (27, `gooladiators`), Floor It (28, `floorit`), Pedal of Honor (32, `pedalofhonor`) |
+| `sandstadium` | Rock Bottom (13, `rockbottom`), Jig on the Brig (33, `jigonthebrig`), Beats Me (36, `beatsme`) |
+| `chumbucket` | Machine Meltdown (2, `machinemeltdown`), Charge! (4, `charge`), Surface Tension (17, `surfacetension`) |
+| `jellyfishfields` | The Tide Piper (15, `thetidepiper`), Jellyfish Jamboree (19, `jellyfishjamboree`), Jellyfish Swish (44, `jellyfishswish`) |
+| `jail` | Breakin' Out (12, `breakinout`), Rubble Rabble (42, `rubblerabble`), Seahorse Stampede (45, `seahorsestampede`) |
+| `downtown` | Rope Burn (6, `ropeburn`), Flingin' & Swingin' (10, `flinginandswingin`), Blistering Barnacles (11, `blisteringbarnacles`) |
+| `bonus` (unlocked by finishing story mode) | Mother of Pearl (3, `motherofpearl`), Tethered & Weathered (8, `tetheredandweathered`), Loot Scootin' (46, `lootscootin`), Hook, Line & Cheddar (97, `hooklineandcheddar`) |
+| `tiebreakers` | Two Up (98, `twoup`), Rock, Paper, Scissors (99, `rockpaperscissors`) |
 
 ### Libraries
 

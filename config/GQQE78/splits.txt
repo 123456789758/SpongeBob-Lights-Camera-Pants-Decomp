@@ -13,119 +13,119 @@ Sections:
 	.sdata2     type:rodata align:16
 	.sbss2      type:bss align:16
 
-engine/unk_800056A0.cpp:
+engine/memory/unk_800056A0.cpp:
 	.text       start:0x800056A0 end:0x80005780
 	.sbss       start:0x804E6700 end:0x804E6708
 
-engine/unk_80005780.cpp:
+engine/physics/unk_80005780.cpp:
 	.text       start:0x80005780 end:0x80007BC8
 	.bss        start:0x803ABA20 end:0x803ABA68
 	.sbss       start:0x804E6708 end:0x804E6728
 	.sdata2     start:0x804E7260 end:0x804E72A8
 
-engine/unk_80007BC8.cpp:
+engine/physics/unk_80007BC8.cpp:
 	.text       start:0x80007BC8 end:0x80008514
 	.sdata2     start:0x804E72A8 end:0x804E72B0
 
-engine/unk_80008514.cpp:
+engine/physics/unk_80008514.cpp:
 	.text       start:0x80008514 end:0x80009DAC
 	.data       start:0x80392DA0 end:0x80392DC0
 	.sdata      start:0x804E5400 end:0x804E5408
 	.sdata2     start:0x804E72B0 end:0x804E72C8
 
-engine/unk_80009DAC.cpp:
+engine/physics/unk_80009DAC.cpp:
 	.text       start:0x80009DAC end:0x8000A0B4
 	.data       start:0x80392DC0 end:0x80392E08
 	.sdata2     start:0x804E72C8 end:0x804E72E8
 
-engine/unk_8000A0B4.cpp:
+engine/physics/unk_8000A0B4.cpp:
 	.text       start:0x8000A0B4 end:0x8000A870
 	.data       start:0x80392E08 end:0x80392E50
 	.sdata2     start:0x804E72E8 end:0x804E72F0
 
-engine/unk_8000A870.cpp:
+engine/physics/unk_8000A870.cpp:
 	.text       start:0x8000A870 end:0x8000AB58
 
-engine/unk_8000AB58.cpp:
+engine/physics/unk_8000AB58.cpp:
 	.text       start:0x8000AB58 end:0x8000B398
 	.data       start:0x80392E50 end:0x80392EA0
 	.sdata2     start:0x804E72F0 end:0x804E7318
 
-engine/unk_8000B398.cpp:
+engine/physics/unk_8000B398.cpp:
 	.text       start:0x8000B398 end:0x8000B700
 	.data       start:0x80392EA0 end:0x80392EF0
 	.sdata2     start:0x804E7318 end:0x804E7320
 
-engine/unk_8000B700.cpp:
+engine/physics/unk_8000B700.cpp:
 	.text       start:0x8000B700 end:0x8000B97C
 	.data       start:0x80392EF0 end:0x80392F38
 
-engine/unk_8000B97C.cpp:
+engine/physics/unk_8000B97C.cpp:
 	.text       start:0x8000B97C end:0x8000BE94
 	.data       start:0x80392F38 end:0x80392F80
 	.sdata2     start:0x804E7320 end:0x804E7348
 
-engine/unk_8000BE94.cpp:
+engine/physics/unk_8000BE94.cpp:
 	.text       start:0x8000BE94 end:0x8000C478
 	.data       start:0x80392F80 end:0x80392FC8
 	.sdata2     start:0x804E7348 end:0x804E7350
 
-engine/unk_8000C478.cpp:
+engine/physics/unk_8000C478.cpp:
 	.text       start:0x8000C478 end:0x80011A9C
 	.ctors      start:0x80380984 end:0x80380988
 	.bss        start:0x803ABA68 end:0x803ABC20
 	.sdata      start:0x804E5408 end:0x804E5420
 	.sdata2     start:0x804E7350 end:0x804E7380
 
-engine/unk_80011A9C.cpp:
+engine/physics/unk_80011A9C.cpp:
 	.text       start:0x80011A9C end:0x800122D4
 	.sdata      start:0x804E5420 end:0x804E5428
 	.sdata2     start:0x804E7380 end:0x804E73B0
 
-engine/unk_800122D4.cpp:
+engine/physics/unk_800122D4.cpp:
 	.text       start:0x800122D4 end:0x80013D40
 	.sdata      start:0x804E5428 end:0x804E5430
 	.sdata2     start:0x804E73B0 end:0x804E73E0
 
-engine/unk_80013D40.cpp:
+engine/physics/unk_80013D40.cpp:
 	.text       start:0x80013D40 end:0x8001B384
 	.data       start:0x80392FC8 end:0x80392FF0
 	.sdata      start:0x804E5430 end:0x804E5438
 	.sdata2     start:0x804E73E0 end:0x804E7460
 
-engine/unk_8001B384.cpp:
+engine/physics/unk_8001B384.cpp:
 	.text       start:0x8001B384 end:0x8001BDBC
 	.sdata2     start:0x804E7460 end:0x804E7498
 
-engine/unk_8001BDBC.cpp:
+engine/animation/unk_8001BDBC.cpp:
 	.text       start:0x8001BDBC end:0x8001BE4C
 	.sdata2     start:0x804E7498 end:0x804E74A0
 
-engine/unk_8001BE4C.cpp:
+engine/animation/unk_8001BE4C.cpp:
 	.text       start:0x8001BE4C end:0x8001C9D4
 	.data       start:0x80392FF0 end:0x80393008
 	.sdata2     start:0x804E74A0 end:0x804E74D8
 
-engine/unk_8001C9D4.cpp:
+engine/animation/unk_8001C9D4.cpp:
 	.text       start:0x8001C9D4 end:0x8001E37C
 	.rodata     start:0x80380A00 end:0x80380AB8
 	.data       start:0x80393008 end:0x80393058
 	.sdata      start:0x804E5438 end:0x804E5448
 	.sdata2     start:0x804E74D8 end:0x804E7508
 
-engine/unk_8001E37C.cpp:
+engine/animation/unk_8001E37C.cpp:
 	.text       start:0x8001E37C end:0x8001EBCC
 	.sdata      start:0x804E5448 end:0x804E5450
 	.sdata2     start:0x804E7508 end:0x804E7510
 
-engine/unk_8001EBCC.cpp:
+engine/physics/unk_8001EBCC.cpp:
 	.text       start:0x8001EBCC end:0x80020014
 	.rodata     start:0x80380AB8 end:0x80380B10
 	.data       start:0x80393058 end:0x80393080
 	.sdata      start:0x804E5450 end:0x804E5458
 	.sdata2     start:0x804E7510 end:0x804E7518
 
-engine/unk_80020014.cpp:
+engine/system/unk_80020014.cpp:
 	.text       start:0x80020014 end:0x80021BB0
 	.ctors      start:0x80380988 end:0x8038098C
 	.rodata     start:0x80380B10 end:0x80380B30
@@ -136,13 +136,13 @@ engine/unk_80020014.cpp:
 	.sdata2     start:0x804E7518 end:0x804E7538
 	.sbss2      start:0x804EC120 end:0x804EC128
 
-engine/unk_80021BB0.cpp:
+engine/objects/unk_80021BB0.cpp:
 	.text       start:0x80021BB0 end:0x80023FF8
 	.rodata     start:0x80380B30 end:0x80380B38
 	.data       start:0x80393260 end:0x803932B0
 	.sdata      start:0x804E5460 end:0x804E5468
 
-engine/unk_80023FF8.cpp:
+engine/camera/unk_80023FF8.cpp:
 	.text       start:0x80023FF8 end:0x80026928
 	.rodata     start:0x80380B38 end:0x80380BB0
 	.data       start:0x803932B0 end:0x80393360
@@ -150,55 +150,55 @@ engine/unk_80023FF8.cpp:
 	.sbss       start:0x804E6790 end:0x804E6798
 	.sdata2     start:0x804E7538 end:0x804E75A0
 
-engine/unk_80026928.cpp:
+engine/cutscenes/unk_80026928.cpp:
 	.text       start:0x80026928 end:0x80026ADC
 	.data       start:0x80393360 end:0x803933B0
 
-engine/unk_80026ADC.cpp:
+engine/objects/unk_80026ADC.cpp:
 	.text       start:0x80026ADC end:0x8002735C
 	.ctors      start:0x8038098C end:0x80380990
 	.bss        start:0x803ABC88 end:0x803ABCC0
 	.sdata      start:0x804E5478 end:0x804E5480
 	.sbss       start:0x804E6798 end:0x804E67A8
 
-engine/unk_8002735C.cpp:
+engine/objects/unk_8002735C.cpp:
 	.text       start:0x8002735C end:0x80027440
 	.data       start:0x803933B0 end:0x80393400
 
-engine/unk_80027440.cpp:
+engine/objects/unk_80027440.cpp:
 	.text       start:0x80027440 end:0x80027490
 
-engine/unk_80027490.cpp:
+engine/objects/unk_80027490.cpp:
 	.text       start:0x80027490 end:0x8002780C
 	.data       start:0x80393400 end:0x80393450
 	.sdata2     start:0x804E75A0 end:0x804E75B0
 
-engine/unk_8002780C.cpp:
+engine/objects/unk_8002780C.cpp:
 	.text       start:0x8002780C end:0x80027A14
 	.data       start:0x80393450 end:0x803934A0
 
-engine/unk_80027A14.cpp:
+engine/objects/unk_80027A14.cpp:
 	.text       start:0x80027A14 end:0x80027BDC
 	.data       start:0x803934A0 end:0x803934F0
 
-engine/unk_80027BDC.cpp:
+engine/objects/unk_80027BDC.cpp:
 	.text       start:0x80027BDC end:0x80028C00
 	.data       start:0x803934F0 end:0x80393540
 	.sdata2     start:0x804E75B0 end:0x804E7610
 
-engine/unk_80028C00.cpp:
+engine/objects/unk_80028C00.cpp:
 	.text       start:0x80028C00 end:0x80029550
 	.rodata     start:0x80380BB0 end:0x80380BD0
 	.data       start:0x80393540 end:0x80393590
 	.sdata2     start:0x804E7610 end:0x804E7620
 
-engine/unk_80029550.cpp:
+engine/input/unk_80029550.cpp:
 	.text       start:0x80029550 end:0x8002A6E8
 	.rodata     start:0x80380BD0 end:0x80380C00
 	.sdata      start:0x804E5480 end:0x804E54A0
 	.sdata2     start:0x804E7620 end:0x804E7658
 
-engine/unk_8002A6E8.cpp:
+engine/objects/parts/unk_8002A6E8.cpp:
 	.text       start:0x8002A6E8 end:0x8002CED0
 	.rodata     start:0x80380C00 end:0x80380D30
 	.data       start:0x80393590 end:0x803936B8
@@ -206,33 +206,33 @@ engine/unk_8002A6E8.cpp:
 	.sbss       start:0x804E67A8 end:0x804E67B0
 	.sdata2     start:0x804E7658 end:0x804E76A0
 
-engine/unk_8002CED0.cpp:
+engine/objects/unk_8002CED0.cpp:
 	.text       start:0x8002CED0 end:0x8002EB70
 	.rodata     start:0x80380D30 end:0x80380D90
 	.data       start:0x803936B8 end:0x80393730
 	.sdata2     start:0x804E76A0 end:0x804E76B0
 
-engine/unk_8002EB70.cpp:
+engine/objects/parts/unk_8002EB70.cpp:
 	.text       start:0x8002EB70 end:0x800304C4
 	.rodata     start:0x80380D90 end:0x80380DC0
 	.data       start:0x80393730 end:0x80393780
 	.sdata      start:0x804E54A8 end:0x804E54B0
 	.sdata2     start:0x804E76B0 end:0x804E76E0
 
-engine/unk_800304C4.cpp:
+engine/objects/parts/unk_800304C4.cpp:
 	.text       start:0x800304C4 end:0x80031DC8
 	.rodata     start:0x80380DC0 end:0x80380E40
 	.data       start:0x80393780 end:0x80393800
 	.sdata2     start:0x804E76E0 end:0x804E76F0
 
-engine/unk_80031DC8.cpp:
+engine/objects/parts/unk_80031DC8.cpp:
 	.text       start:0x80031DC8 end:0x80033064
 	.rodata     start:0x80380E40 end:0x80380E88
 	.data       start:0x80393800 end:0x803938A0
 	.sdata      start:0x804E54B0 end:0x804E54C8
 	.sdata2     start:0x804E76F0 end:0x804E7738
 
-engine/unk_80033064.cpp:
+engine/objects/parts/unk_80033064.cpp:
 	.text       start:0x80033064 end:0x8003A04C
 	.rodata     start:0x80380E88 end:0x803810C0
 	.data       start:0x803938A0 end:0x80393A80
@@ -240,62 +240,62 @@ engine/unk_80033064.cpp:
 	.sbss       start:0x804E67B0 end:0x804E67B8
 	.sdata2     start:0x804E7738 end:0x804E77D8
 
-engine/unk_8003A04C.cpp:
+engine/objects/parts/unk_8003A04C.cpp:
 	.text       start:0x8003A04C end:0x8003CB24
 	.rodata     start:0x803810C0 end:0x80381168
 	.data       start:0x80393A80 end:0x80393B70
 	.sdata2     start:0x804E77D8 end:0x804E7820
 
-engine/unk_8003CB24.cpp:
+engine/objects/parts/unk_8003CB24.cpp:
 	.text       start:0x8003CB24 end:0x8004038C
 	.rodata     start:0x80381168 end:0x803811E8
 	.data       start:0x80393B70 end:0x80393C58
 	.sdata2     start:0x804E7820 end:0x804E7888
 
-engine/unk_8004038C.cpp:
+engine/objects/parts/unk_8004038C.cpp:
 	.text       start:0x8004038C end:0x80041FE8
 	.rodata     start:0x803811E8 end:0x80381298
 	.data       start:0x80393C58 end:0x80393D48
 	.sdata      start:0x804E54C8 end:0x804E54D8
 	.sdata2     start:0x804E7888 end:0x804E78C0
 
-engine/unk_80041FE8.cpp:
+engine/input/unk_80041FE8.cpp:
 	.text       start:0x80041FE8 end:0x80042014
 
-engine/unk_80042014.cpp:
+engine/objects/parts/unk_80042014.cpp:
 	.text       start:0x80042014 end:0x8004273C
 	.rodata     start:0x80381298 end:0x803812C8
 	.data       start:0x80393D48 end:0x80393DC0
 	.sdata      start:0x804E54D8 end:0x804E54E0
 
-engine/unk_8004273C.cpp:
+engine/objects/parts/unk_8004273C.cpp:
 	.text       start:0x8004273C end:0x800431AC
 	.rodata     start:0x803812C8 end:0x803812E0
 	.data       start:0x80393DC0 end:0x80393E28
 	.sdata      start:0x804E54E0 end:0x804E54F0
 	.sdata2     start:0x804E78C0 end:0x804E78D8
 
-engine/unk_800431AC.cpp:
+engine/objects/parts/unk_800431AC.cpp:
 	.text       start:0x800431AC end:0x80044B78
 	.rodata     start:0x803812E0 end:0x80381328
 	.data       start:0x80393E28 end:0x80393EB0
 	.sdata      start:0x804E54F0 end:0x804E54F8
 	.sdata2     start:0x804E78D8 end:0x804E7900
 
-engine/unk_80044B78.cpp:
+engine/objects/parts/unk_80044B78.cpp:
 	.text       start:0x80044B78 end:0x80046EA8
 	.rodata     start:0x80381328 end:0x80381498
 	.data       start:0x80393EB0 end:0x80393F90
 	.sdata      start:0x804E54F8 end:0x804E5548
 	.sdata2     start:0x804E7900 end:0x804E7920
 
-engine/unk_80046EA8.cpp:
+engine/objects/parts/unk_80046EA8.cpp:
 	.text       start:0x80046EA8 end:0x80047788
 	.ctors      start:0x80380990 end:0x80380994
 	.data       start:0x80393F90 end:0x80393FB0
 	.bss        start:0x803ABCE0 end:0x803ABD20
 
-engine/unk_80047788.cpp:
+engine/sound/unk_80047788.cpp:
 	.text       start:0x80047788 end:0x8004CD88
 	.rodata     start:0x80381498 end:0x803815D0
 	.data       start:0x80393FB0 end:0x803940C0
@@ -303,64 +303,64 @@ engine/unk_80047788.cpp:
 	.sbss       start:0x804E67B8 end:0x804E67C0
 	.sdata2     start:0x804E7920 end:0x804E7960
 
-engine/unk_8004CD88.cpp:
+engine/objects/parts/unk_8004CD88.cpp:
 	.text       start:0x8004CD88 end:0x8004CF80
 	.rodata     start:0x803815D0 end:0x803815E0
 	.data       start:0x803940C0 end:0x80394100
 	.sdata      start:0x804E5550 end:0x804E5558
 
-engine/unk_8004CF80.cpp:
+engine/camera/unk_8004CF80.cpp:
 	.text       start:0x8004CF80 end:0x8004D874
 	.data       start:0x80394100 end:0x80394150
 	.sdata2     start:0x804E7960 end:0x804E7988
 
-engine/unk_8004D874.cpp:
+engine/camera/unk_8004D874.cpp:
 	.text       start:0x8004D874 end:0x8004EC24
 	.rodata     start:0x803815E0 end:0x80381628
 	.data       start:0x80394150 end:0x803941A0
 	.sdata      start:0x804E5558 end:0x804E5578
 	.sdata2     start:0x804E7988 end:0x804E79E0
 
-engine/unk_8004EC24.cpp:
+engine/camera/unk_8004EC24.cpp:
 	.text       start:0x8004EC24 end:0x8004FBA0
 	.rodata     start:0x80381628 end:0x80381648
 	.data       start:0x803941A0 end:0x803941F8
 	.sdata      start:0x804E5578 end:0x804E5580
 	.sdata2     start:0x804E79E0 end:0x804E7A38
 
-engine/unk_8004FBA0.cpp:
+engine/camera/unk_8004FBA0.cpp:
 	.text       start:0x8004FBA0 end:0x80052338
 	.rodata     start:0x80381648 end:0x80381670
 	.data       start:0x803941F8 end:0x80394248
 	.sdata2     start:0x804E7A38 end:0x804E7AF8
 
-engine/unk_80052338.cpp:
+engine/camera/unk_80052338.cpp:
 	.text       start:0x80052338 end:0x800528B8
 	.data       start:0x80394248 end:0x80394298
 	.sdata2     start:0x804E7AF8 end:0x804E7B38
 
-engine/unk_800528B8.cpp:
+engine/camera/unk_800528B8.cpp:
 	.text       start:0x800528B8 end:0x800533E0
 	.rodata     start:0x80381670 end:0x80381698
 	.data       start:0x80394298 end:0x803942E8
 	.sdata      start:0x804E5580 end:0x804E5590
 	.sdata2     start:0x804E7B38 end:0x804E7B78
 
-engine/unk_800533E0.cpp:
+engine/camera/unk_800533E0.cpp:
 	.text       start:0x800533E0 end:0x800541AC
 	.rodata     start:0x80381698 end:0x803816F0
 	.data       start:0x803942E8 end:0x80394338
 	.sdata      start:0x804E5590 end:0x804E55A0
 	.sdata2     start:0x804E7B78 end:0x804E7BD0
 
-engine/unk_800541AC.cpp:
+engine/camera/unk_800541AC.cpp:
 	.text       start:0x800541AC end:0x80054EDC
 	.rodata     start:0x803816F0 end:0x80381740
 	.data       start:0x80394338 end:0x80394388
 	.sdata      start:0x804E55A0 end:0x804E55A8
 	.sdata2     start:0x804E7BD0 end:0x804E7C20
 
-engine/unk_80054EDC.cpp:
+engine/cutscenes/unk_80054EDC.cpp:
 	.text       start:0x80054EDC end:0x8005D11C
 	.rodata     start:0x80381740 end:0x803818B8
 	.data       start:0x80394388 end:0x803943D8
@@ -368,7 +368,7 @@ engine/unk_80054EDC.cpp:
 	.sbss       start:0x804E67C0 end:0x804E67C8
 	.sdata2     start:0x804E7C20 end:0x804E7C78
 
-engine/unk_8005D11C.cpp:
+engine/world/unk_8005D11C.cpp:
 	.text       start:0x8005D11C end:0x80061BC0
 	.rodata     start:0x803818B8 end:0x803818F0
 	.data       start:0x803943D8 end:0x80394468
@@ -377,28 +377,28 @@ engine/unk_8005D11C.cpp:
 	.sdata2     start:0x804E7C78 end:0x804E7CB0
 	.sbss2      start:0x804EC128 end:0x804EC138
 
-engine/unk_80061BC0.cpp:
+engine/world/unk_80061BC0.cpp:
 	.text       start:0x80061BC0 end:0x800630F4
 	.rodata     start:0x803818F0 end:0x803818F8
 	.data       start:0x80394468 end:0x803944D0
 	.sdata2     start:0x804E7CB0 end:0x804E7CB8
 
-engine/unk_800630F4.cpp:
+engine/world/unk_800630F4.cpp:
 	.text       start:0x800630F4 end:0x800633E8
 
-engine/unk_800633E8.cpp:
+engine/rendering/unk_800633E8.cpp:
 	.text       start:0x800633E8 end:0x800636CC
 	.data       start:0x803944D0 end:0x803944E0
 	.sdata      start:0x804E55E8 end:0x804E55F0
 	.sdata2     start:0x804E7CB8 end:0x804E7CC8
 
-engine/unk_800636CC.cpp:
+engine/animation/unk_800636CC.cpp:
 	.text       start:0x800636CC end:0x80063DE8
 	.rodata     start:0x803818F8 end:0x80381908
 	.sdata      start:0x804E55F0 end:0x804E55F8
 	.sdata2     start:0x804E7CC8 end:0x804E7CD0
 
-engine/unk_80063DE8.cpp:
+engine/files/unk_80063DE8.cpp:
 	.text       start:0x80063DE8 end:0x8006933C
 	.rodata     start:0x80381908 end:0x803819B8
 	.data       start:0x803944E0 end:0x80394520
@@ -407,7 +407,7 @@ engine/unk_80063DE8.cpp:
 	.sbss       start:0x804E67E0 end:0x804E6800
 	.sdata2     start:0x804E7CD0 end:0x804E7CD8
 
-engine/unk_8006933C.cpp:
+engine/scripts/unk_8006933C.cpp:
 	.text       start:0x8006933C end:0x8006D004
 	.rodata     start:0x803819B8 end:0x80381C08
 	.data       start:0x80394520 end:0x80394650
@@ -415,41 +415,41 @@ engine/unk_8006933C.cpp:
 	.sbss       start:0x804E6800 end:0x804E6810
 	.sdata2     start:0x804E7CD8 end:0x804E7D10
 
-engine/unk_8006D004.cpp:
+engine/scripts/unk_8006D004.cpp:
 	.text       start:0x8006D004 end:0x8006D244
 	.sdata      start:0x804E5610 end:0x804E5618
 
-engine/unk_8006D244.cpp:
+engine/text/unk_8006D244.cpp:
 	.text       start:0x8006D244 end:0x8006DD1C
 	.rodata     start:0x80381C08 end:0x80381C10
 
-engine/unk_8006DD1C.cpp:
+engine/text/unk_8006DD1C.cpp:
 	.text       start:0x8006DD1C end:0x8006E550
 	.sbss       start:0x804E6810 end:0x804E6818
 
-engine/unk_8006E550.cpp:
+engine/world/unk_8006E550.cpp:
 	.text       start:0x8006E550 end:0x8006F8C0
 	.rodata     start:0x80381C10 end:0x80381C20
 	.data       start:0x80394650 end:0x80394698
 	.sdata      start:0x804E5618 end:0x804E5620
 
-engine/unk_8006F8C0.cpp:
+engine/input/unk_8006F8C0.cpp:
 	.text       start:0x8006F8C0 end:0x8006FC10
 	.data       start:0x80394698 end:0x803946E8
 
-engine/unk_8006FC10.cpp:
+engine/files/unk_8006FC10.cpp:
 	.text       start:0x8006FC10 end:0x80070790
 	.rodata     start:0x80381C20 end:0x80381C70
 	.data       start:0x803946E8 end:0x80394790
 
-engine/unk_80070790.cpp:
+engine/input/unk_80070790.cpp:
 	.text       start:0x80070790 end:0x80071310
 	.data       start:0x80394790 end:0x803947A8
 	.bss        start:0x804AFD38 end:0x804AFDC8
 	.sdata      start:0x804E5620 end:0x804E5628
 	.sdata2     start:0x804E7D10 end:0x804E7D38
 
-engine/unk_80071310.cpp:
+engine/sound/unk_80071310.cpp:
 	.text       start:0x80071310 end:0x80074990
 	.data       start:0x803947A8 end:0x80394890
 	.bss        start:0x804AFDC8 end:0x804AFDE0
@@ -601,59 +601,59 @@ GameMonkey/binds/gmArrayLib.cpp:
 	.sdata      start:0x804E5680 end:0x804E5688
 	.sbss       start:0x804E68C8 end:0x804E68D8
 
-engine/unk_80091848.cpp:
+engine/math/unk_80091848.cpp:
 	.text       start:0x80091848 end:0x80093398
 	.data       start:0x803959A0 end:0x80395DA0
 	.sdata2     start:0x804E7E58 end:0x804E7E98
 
-engine/unk_80093398.cpp:
+engine/math/unk_80093398.cpp:
 	.text       start:0x80093398 end:0x80093884
 	.sdata2     start:0x804E7E98 end:0x804E7EA0
 
-engine/unk_80093884.cpp:
+engine/math/unk_80093884.cpp:
 	.text       start:0x80093884 end:0x8009597C
 	.ctors      start:0x8038099C end:0x803809A0
 	.bss        start:0x804BFEA0 end:0x804BFF20
 	.sdata2     start:0x804E7EA0 end:0x804E7ED0
 
-engine/unk_8009597C.cpp:
+engine/memory/unk_8009597C.cpp:
 	.text       start:0x8009597C end:0x80095A70
 	.sbss       start:0x804E68D8 end:0x804E68E0
 
-engine/unk_80095A70.cpp:
+engine/memory/unk_80095A70.cpp:
 	.text       start:0x80095A70 end:0x80095F54
 	.data       start:0x80395DA0 end:0x80395DB0
 
-engine/unk_80095F54.cpp:
+engine/memory/unk_80095F54.cpp:
 	.text       start:0x80095F54 end:0x80096234
 
-engine/unk_80096234.cpp:
+engine/files/unk_80096234.cpp:
 	.text       start:0x80096234 end:0x8009674C
 
-engine/unk_8009674C.cpp:
+engine/math/unk_8009674C.cpp:
 	.text       start:0x8009674C end:0x80096AA4
 	.sdata2     start:0x804E7ED0 end:0x804E7ED8
 
-engine/unk_80096AA4.cpp:
+engine/math/unk_80096AA4.cpp:
 	.text       start:0x80096AA4 end:0x80097604
 	.ctors      start:0x803809A0 end:0x803809A4
 	.data       start:0x80395DB0 end:0x80395DC0
 	.bss        start:0x804BFF20 end:0x804BFF40
 	.sdata2     start:0x804E7ED8 end:0x804E7F10
 
-engine/unk_80097604.cpp:
+engine/files/unk_80097604.cpp:
 	.text       start:0x80097604 end:0x80098734
 	.sdata      start:0x804E5688 end:0x804E5690
 	.sbss       start:0x804E68E0 end:0x804E68E8
 
-engine/unk_80098734.cpp:
+engine/files/unk_80098734.cpp:
 	.text       start:0x80098734 end:0x8009A140
 	.ctors      start:0x803809A4 end:0x803809A8
 	.data       start:0x80395DC0 end:0x80395E80
 	.bss        start:0x804BFF40 end:0x804BFF60
 	.sdata      start:0x804E5690 end:0x804E5698
 
-engine/unk_8009A140.cpp:
+engine/util/unk_8009A140.cpp:
 	.text       start:0x8009A140 end:0x8009C08C
 	.ctors      start:0x803809A8 end:0x803809AC
 	.rodata     start:0x80385600 end:0x80385608
@@ -662,7 +662,7 @@ engine/unk_8009A140.cpp:
 	.sdata      start:0x804E5698 end:0x804E56A0
 	.sbss       start:0x804E68E8 end:0x804E68F0
 
-engine/unk_8009C08C.cpp:
+engine/util/unk_8009C08C.cpp:
 	.text       start:0x8009C08C end:0x8009D3A8
 	.ctors      start:0x803809AC end:0x803809B0
 	.rodata     start:0x80385608 end:0x803857A8
@@ -670,34 +670,34 @@ engine/unk_8009C08C.cpp:
 	.sbss       start:0x804E68F0 end:0x804E68F8
 	.sdata2     start:0x804E7F10 end:0x804E7F20
 
-engine/unk_8009D3A8.cpp:
+engine/math/unk_8009D3A8.cpp:
 	.text       start:0x8009D3A8 end:0x8009D3C0
 	.ctors      start:0x803809B0 end:0x803809B4
 	.bss        start:0x804C0F60 end:0x804C0F70
 	.sdata2     start:0x804E7F20 end:0x804E7F28
 
-engine/unk_8009D3C0.cpp:
+engine/files/unk_8009D3C0.cpp:
 	.text       start:0x8009D3C0 end:0x8009EA0C
 	.rodata     start:0x803857A8 end:0x80385928
 	.data       start:0x80395FE8 end:0x80396048
 
-engine/unk_8009EA0C.cpp:
+engine/files/unk_8009EA0C.cpp:
 	.text       start:0x8009EA0C end:0x800A0260
 	.rodata     start:0x80385928 end:0x80385968
 
-engine/unk_800A0260.cpp:
+engine/system/unk_800A0260.cpp:
 	.text       start:0x800A0260 end:0x800A02C8
 
-engine/unk_800A02C8.cpp:
+engine/files/unk_800A02C8.cpp:
 	.text       start:0x800A02C8 end:0x800A144C
 	.rodata     start:0x80385968 end:0x80385A40
 	.sdata      start:0x804E56A0 end:0x804E56A8
 	.sbss       start:0x804E68F8 end:0x804E6910
 
-engine/unk_800A144C.cpp:
+engine/system/unk_800A144C.cpp:
 	.text       start:0x800A144C end:0x800A14C0
 
-engine/unk_800A14C0.cpp:
+engine/text/unk_800A14C0.cpp:
 	.text       start:0x800A14C0 end:0x800A6218
 	.ctors      start:0x803809B4 end:0x803809B8
 	.rodata     start:0x80385A40 end:0x80385A48
@@ -705,6 +705,1708 @@ engine/unk_800A14C0.cpp:
 	.sdata      start:0x804E56A8 end:0x804E56D0
 	.sbss       start:0x804E6910 end:0x804E6930
 	.sdata2     start:0x804E7F28 end:0x804E7F78
+
+game/effects/unk_800A6218.cpp:
+	.text       start:0x800A6218 end:0x800A6384
+
+game/effects/unk_800A6384.cpp:
+	.text       start:0x800A6384 end:0x800A6FC4
+	.data       start:0x80396048 end:0x80396088
+	.sbss       start:0x804E6930 end:0x804E6938
+	.sdata2     start:0x804E7F78 end:0x804E7F98
+
+game/effects/unk_800A6FC4.cpp:
+	.text       start:0x800A6FC4 end:0x800A900C
+	.data       start:0x80396088 end:0x803960A8
+	.sdata      start:0x804E56D0 end:0x804E56D8
+	.sbss       start:0x804E6938 end:0x804E6940
+	.sdata2     start:0x804E7F98 end:0x804E7FC8
+
+game/effects/unk_800A900C.cpp:
+	.text       start:0x800A900C end:0x800A9E04
+	.sdata2     start:0x804E7FC8 end:0x804E7FE0
+
+game/effects/unk_800A9E04.cpp:
+	.text       start:0x800A9E04 end:0x800AA144
+	.sdata2     start:0x804E7FE0 end:0x804E7FF8
+
+game/animation/unk_800AA144.cpp:
+	.text       start:0x800AA144 end:0x800AAD20
+	.sdata2     start:0x804E7FF8 end:0x804E8020
+
+game/rendering/unk_800AAD20.cpp:
+	.text       start:0x800AAD20 end:0x800AB6D8
+	.rodata     start:0x80385A48 end:0x80385A58
+	.sdata2     start:0x804E8020 end:0x804E8028
+
+game/rendering/unk_800AB6D8.cpp:
+	.text       start:0x800AB6D8 end:0x800ACFEC
+	.sdata      start:0x804E56D8 end:0x804E56E0
+	.sbss       start:0x804E6940 end:0x804E6950
+	.sdata2     start:0x804E8028 end:0x804E8038
+
+game/rendering/unk_800ACFEC.cpp:
+	.text       start:0x800ACFEC end:0x800AD704
+
+game/rendering/unk_800AD704.cpp:
+	.text       start:0x800AD704 end:0x800AEF4C
+	.rodata     start:0x80385A58 end:0x80385A68
+	.bss        start:0x804C0FA0 end:0x804C0FB0
+	.sdata2     start:0x804E8038 end:0x804E8078
+
+game/rendering/unk_800AEF4C.cpp:
+	.text       start:0x800AEF4C end:0x800B04CC
+	.rodata     start:0x80385A68 end:0x80385A78
+	.data       start:0x803960A8 end:0x803960D8
+	.sdata2     start:0x804E8078 end:0x804E8098
+
+game/system/unk_800B04CC.cpp:
+	.text       start:0x800B04CC end:0x800B314C
+	.rodata     start:0x80385A78 end:0x80385E78
+	.data       start:0x803960D8 end:0x80396198
+	.bss        start:0x804C0FB0 end:0x804C2CC8
+	.sdata      start:0x804E56E0 end:0x804E56E8
+	.sbss       start:0x804E6950 end:0x804E6970
+	.sdata2     start:0x804E8098 end:0x804E80C8
+
+game/movies/unk_800B314C.cpp:
+	.text       start:0x800B314C end:0x800B3784
+	.data       start:0x80396198 end:0x803961C0
+
+game/movies/unk_800B3784.cpp:
+	.text       start:0x800B3784 end:0x800B608C
+	.rodata     start:0x80385E78 end:0x80385F20
+	.data       start:0x803961C0 end:0x80396E20
+	.sdata      start:0x804E56E8 end:0x804E56F0
+	.sbss       start:0x804E6970 end:0x804E6990
+
+game/players/unk_800B608C.cpp:
+	.text       start:0x800B608C end:0x800B71D4
+	.rodata     start:0x80385F20 end:0x80385FE0
+	.data       start:0x80396E20 end:0x80396EE0
+	.sdata      start:0x804E56F0 end:0x804E5700
+	.sdata2     start:0x804E80C8 end:0x804E80D8
+
+game/players/unk_800B71D4.cpp:
+	.text       start:0x800B71D4 end:0x800B73C8
+	.data       start:0x80396EE0 end:0x80396F30
+	.sdata2     start:0x804E80D8 end:0x804E80E0
+
+game/players/unk_800B73C8.cpp:
+	.text       start:0x800B73C8 end:0x800B768C
+	.data       start:0x80396F30 end:0x80396F90
+	.sdata2     start:0x804E80E0 end:0x804E80E8
+
+game/objects/unk_800B768C.cpp:
+	.text       start:0x800B768C end:0x800B81F8
+	.data       start:0x80396F90 end:0x80397020
+	.sdata2     start:0x804E80E8 end:0x804E8120
+
+game/objects/unk_800B81F8.cpp:
+	.text       start:0x800B81F8 end:0x800B852C
+	.rodata     start:0x80385FE0 end:0x80385FE8
+	.data       start:0x80397020 end:0x80397070
+	.sdata2     start:0x804E8120 end:0x804E8128
+
+game/objects/unk_800B852C.cpp:
+	.text       start:0x800B852C end:0x800B962C
+	.rodata     start:0x80385FE8 end:0x80386010
+	.data       start:0x80397070 end:0x80397118
+	.sdata      start:0x804E5700 end:0x804E5708
+	.sdata2     start:0x804E8128 end:0x804E8158
+
+game/objects/unk_800B962C.cpp:
+	.text       start:0x800B962C end:0x800BA4D4
+	.rodata     start:0x80386010 end:0x80386020
+	.data       start:0x80397118 end:0x803971F0
+	.sdata      start:0x804E5708 end:0x804E5710
+	.sdata2     start:0x804E8158 end:0x804E8180
+	.sbss2      start:0x804EC138 end:0x804EC140
+
+game/objects/unk_800BA4D4.cpp:
+	.text       start:0x800BA4D4 end:0x800BCC78
+	.rodata     start:0x80386020 end:0x80386048
+	.data       start:0x803971F0 end:0x803972B0
+	.sdata      start:0x804E5710 end:0x804E5740
+	.sdata2     start:0x804E8180 end:0x804E8208
+
+game/players/unk_800BCC78.cpp:
+	.text       start:0x800BCC78 end:0x800BE874
+	.rodata     start:0x80386048 end:0x803860B0
+	.data       start:0x803972B0 end:0x803972F8
+	.sdata2     start:0x804E8208 end:0x804E8258
+
+game/players/unk_800BE874.cpp:
+	.text       start:0x800BE874 end:0x800C2C64
+	.ctors      start:0x803809B8 end:0x803809BC
+	.rodata     start:0x803860B0 end:0x803861E0
+	.data       start:0x803972F8 end:0x803973A0
+	.sdata      start:0x804E5740 end:0x804E5748
+	.sbss       start:0x804E6990 end:0x804E6998
+	.sdata2     start:0x804E8258 end:0x804E82D0
+
+game/objects/unk_800C2C64.cpp:
+	.text       start:0x800C2C64 end:0x800C4A4C
+	.rodata     start:0x803861E0 end:0x803862C8
+	.data       start:0x803973A0 end:0x80397438
+	.sdata      start:0x804E5748 end:0x804E5760
+	.sdata2     start:0x804E82D0 end:0x804E8318
+
+game/objects/unk_800C4A4C.cpp:
+	.text       start:0x800C4A4C end:0x800C5388
+	.sdata      start:0x804E5760 end:0x804E5768
+	.sdata2     start:0x804E8318 end:0x804E8360
+
+game/system/unk_800C5388.cpp:
+	.text       start:0x800C5388 end:0x800C5BDC
+	.rodata     start:0x803862C8 end:0x803862E0
+	.bss        start:0x804C2CC8 end:0x804C30D8
+	.sbss       start:0x804E6998 end:0x804E69A0
+
+game/system/unk_800C5BDC.cpp:
+	.text       start:0x800C5BDC end:0x800CACC4
+	.ctors      start:0x803809BC end:0x803809C0
+	.rodata     start:0x803862E0 end:0x803863B8
+	.data       start:0x80397438 end:0x8039A938
+	.bss        start:0x804C30D8 end:0x804C30F0
+	.sdata      start:0x804E5768 end:0x804E5780
+	.sbss       start:0x804E69A0 end:0x804E69C8
+	.sdata2     start:0x804E8360 end:0x804E83A0
+
+game/system/unk_800CACC4.cpp:
+	.text       start:0x800CACC4 end:0x800CB2A0
+	.data       start:0x8039A938 end:0x8039A948
+
+game/system/unk_800CB2A0.cpp:
+	.text       start:0x800CB2A0 end:0x800D1A88
+	.rodata     start:0x803863B8 end:0x80386800
+	.data       start:0x8039A948 end:0x8039AAF0
+	.sbss       start:0x804E69C8 end:0x804E69D0
+	.sdata2     start:0x804E83A0 end:0x804E83B8
+	.sbss2      start:0x804EC140 end:0x804EC158
+
+game/system/unk_800D1A88.cpp:
+	.text       start:0x800D1A88 end:0x800D1BE8
+	.data       start:0x8039AAF0 end:0x8039AB20
+
+game/menus/unk_800D1BE8.cpp:
+	.text       start:0x800D1BE8 end:0x800D1ED8
+	.rodata     start:0x80386800 end:0x80386890
+	.data       start:0x8039AB20 end:0x8039AB50
+
+game/menus/unk_800D1ED8.cpp:
+	.text       start:0x800D1ED8 end:0x800D3630
+	.rodata     start:0x80386890 end:0x80386A88
+	.data       start:0x8039AB50 end:0x8039AC28
+	.sdata      start:0x804E5780 end:0x804E57E0
+
+game/system/unk_800D3630.cpp:
+	.text       start:0x800D3630 end:0x800D4714
+	.rodata     start:0x80386A88 end:0x80386B18
+	.data       start:0x8039AC28 end:0x8039AC80
+
+game/system/unk_800D4714.cpp:
+	.text       start:0x800D4714 end:0x800D4A20
+	.bss        start:0x804C30F0 end:0x804C3188
+	.sbss       start:0x804E69D0 end:0x804E69D8
+
+game/ui/unk_800D4A20.cpp:
+	.text       start:0x800D4A20 end:0x800D5EF0
+	.rodata     start:0x80386B18 end:0x80386B70
+	.data       start:0x8039AC80 end:0x8039ACC0
+	.sdata      start:0x804E57E0 end:0x804E57F0
+	.sbss       start:0x804E69D8 end:0x804E69E8
+	.sdata2     start:0x804E83B8 end:0x804E83E0
+
+game/system/unk_800D5EF0.cpp:
+	.text       start:0x800D5EF0 end:0x800DA9D0
+	.rodata     start:0x80386B70 end:0x80387550
+	.data       start:0x8039ACC0 end:0x8039B058
+	.sdata      start:0x804E57F0 end:0x804E5818
+	.sbss       start:0x804E69E8 end:0x804E69F0
+	.sdata2     start:0x804E83E0 end:0x804E83F0
+
+game/system/unk_800DA9D0.cpp:
+	.text       start:0x800DA9D0 end:0x800DAB78
+	.rodata     start:0x80387550 end:0x80387560
+	.data       start:0x8039B058 end:0x8039B0A0
+
+game/system/unk_800DAB78.cpp:
+	.text       start:0x800DAB78 end:0x800DB18C
+	.rodata     start:0x80387560 end:0x803876A0
+	.sbss       start:0x804E69F0 end:0x804E6A00
+	.sdata2     start:0x804E83F0 end:0x804E83F8
+	.sbss2      start:0x804EC158 end:0x804EC160
+
+game/minigames/jellyfishfields/thetidepiper/unk_800DB18C.cpp:
+	.text       start:0x800DB18C end:0x800DC068
+	.rodata     start:0x803876A0 end:0x80387730
+	.data       start:0x8039B0A0 end:0x8039B118
+	.sdata2     start:0x804E83F8 end:0x804E8418
+
+game/minigames/jellyfishfields/thetidepiper/unk_800DC068.cpp:
+	.text       start:0x800DC068 end:0x800DC2D4
+	.data       start:0x8039B118 end:0x8039B168
+	.sdata2     start:0x804E8418 end:0x804E8420
+
+game/objects/unk_800DC2D4.cpp:
+	.text       start:0x800DC2D4 end:0x800DF2A8
+	.rodata     start:0x80387730 end:0x803878B0
+	.data       start:0x8039B168 end:0x8039B290
+	.sdata      start:0x804E5818 end:0x804E5828
+	.sdata2     start:0x804E8420 end:0x804E8470
+
+game/objects/unk_800DF2A8.cpp:
+	.text       start:0x800DF2A8 end:0x800DF3FC
+	.data       start:0x8039B290 end:0x8039B2F0
+
+game/objects/unk_800DF3FC.cpp:
+	.text       start:0x800DF3FC end:0x800DF5FC
+	.rodata     start:0x803878B0 end:0x803878D0
+	.data       start:0x8039B2F0 end:0x8039B370
+
+game/minigames/chumbucket/charge/unk_800DF5FC.cpp:
+	.text       start:0x800DF5FC end:0x800E3840
+	.rodata     start:0x803878D0 end:0x803879F0
+	.data       start:0x8039B370 end:0x8039B420
+	.sdata      start:0x804E5828 end:0x804E5830
+	.sdata2     start:0x804E8470 end:0x804E84D0
+
+game/minigames/chumbucket/charge/unk_800E3840.cpp:
+	.text       start:0x800E3840 end:0x800E39AC
+	.data       start:0x8039B420 end:0x8039B480
+
+game/minigames/jellyfishfields/thetidepiper/unk_800E39AC.cpp:
+	.text       start:0x800E39AC end:0x800E3B00
+	.data       start:0x8039B480 end:0x8039B4E0
+
+game/minigames/jellyfishfields/thetidepiper/unk_800E3B00.cpp:
+	.text       start:0x800E3B00 end:0x800E979C
+	.rodata     start:0x803879F0 end:0x80387B88
+	.data       start:0x8039B4E0 end:0x8039B590
+	.sdata      start:0x804E5830 end:0x804E5850
+	.sdata2     start:0x804E84D0 end:0x804E8540
+
+game/minigames/downtown/blisteringbarnacles/unk_800E979C.cpp:
+	.text       start:0x800E979C end:0x800EEFB8
+	.rodata     start:0x80387B88 end:0x80387CB8
+	.data       start:0x8039B590 end:0x8039B5E8
+	.sdata      start:0x804E5850 end:0x804E5858
+	.sdata2     start:0x804E8540 end:0x804E85C8
+
+game/minigames/downtown/blisteringbarnacles/unk_800EEFB8.cpp:
+	.text       start:0x800EEFB8 end:0x800EF124
+	.data       start:0x8039B5E8 end:0x8039B638
+
+game/minigames/downtown/blisteringbarnacles/unk_800EF124.cpp:
+	.text       start:0x800EF124 end:0x800F4EB0
+	.rodata     start:0x80387CB8 end:0x80387DC0
+	.data       start:0x8039B638 end:0x8039B6B8
+	.sdata      start:0x804E5858 end:0x804E5860
+	.sdata2     start:0x804E85C8 end:0x804E8648
+
+game/minigames/downtown/blisteringbarnacles/unk_800F4EB0.cpp:
+	.text       start:0x800F4EB0 end:0x800F5004
+	.data       start:0x8039B6B8 end:0x8039B718
+
+game/minigames/chumbucket/charge/unk_800F5004.cpp:
+	.text       start:0x800F5004 end:0x800F5918
+	.rodata     start:0x80387DC0 end:0x80387DD0
+	.data       start:0x8039B718 end:0x8039B760
+	.sdata2     start:0x804E8648 end:0x804E8660
+
+game/minigames/chumbucket/charge/unk_800F5918.cpp:
+	.text       start:0x800F5918 end:0x800F5B18
+	.data       start:0x8039B760 end:0x8039B7B0
+	.sdata2     start:0x804E8660 end:0x804E8668
+
+game/minigames/bonus/tetheredandweathered/unk_800F5B18.cpp:
+	.text       start:0x800F5B18 end:0x800F6150
+	.rodata     start:0x80387DD0 end:0x80387DF8
+	.data       start:0x8039B7B0 end:0x8039B810
+	.sdata2     start:0x804E8668 end:0x804E8670
+
+game/minigames/bonus/tetheredandweathered/unk_800F6150.cpp:
+	.text       start:0x800F6150 end:0x800F8B90
+	.rodata     start:0x80387DF8 end:0x80387EF0
+	.data       start:0x8039B810 end:0x8039B8A8
+	.sdata      start:0x804E5860 end:0x804E5868
+	.sdata2     start:0x804E8670 end:0x804E86E8
+
+game/minigames/bonus/tetheredandweathered/unk_800F8B90.cpp:
+	.text       start:0x800F8B90 end:0x800FCFA0
+	.rodata     start:0x80387EF0 end:0x80388058
+	.data       start:0x8039B8A8 end:0x8039B950
+	.sdata      start:0x804E5868 end:0x804E5870
+	.sdata2     start:0x804E86E8 end:0x804E8778
+
+game/minigames/bonus/tetheredandweathered/unk_800FCFA0.cpp:
+	.text       start:0x800FCFA0 end:0x800FD4DC
+	.rodata     start:0x80388058 end:0x80388078
+	.data       start:0x8039B950 end:0x8039B9B0
+	.sdata2     start:0x804E8778 end:0x804E8788
+
+game/system/unk_800FD4DC.cpp:
+	.text       start:0x800FD4DC end:0x80104A9C
+	.rodata     start:0x80388078 end:0x80388220
+	.data       start:0x8039B9B0 end:0x8039B9F8
+	.sdata      start:0x804E5870 end:0x804E5890
+	.sbss       start:0x804E6A00 end:0x804E6A18
+	.sdata2     start:0x804E8788 end:0x804E8798
+
+game/minigames/krustykrab/flippinout/unk_80104A9C.cpp:
+	.text       start:0x80104A9C end:0x80104C34
+	.data       start:0x8039B9F8 end:0x8039BA48
+
+game/minigames/krustykrab/flippinout/unk_80104C34.cpp:
+	.text       start:0x80104C34 end:0x80104D88
+	.data       start:0x8039BA48 end:0x8039BAA8
+
+game/minigames/krustykrab/flippinout/unk_80104D88.cpp:
+	.text       start:0x80104D88 end:0x801090C0
+	.rodata     start:0x80388220 end:0x80388308
+	.data       start:0x8039BAA8 end:0x8039BB38
+	.sdata      start:0x804E5890 end:0x804E58B0
+	.sdata2     start:0x804E8798 end:0x804E87E0
+
+game/minigames/krustykrab/flippinout/unk_801090C0.cpp:
+	.text       start:0x801090C0 end:0x8010BC20
+	.rodata     start:0x80388308 end:0x803883C0
+	.data       start:0x8039BB38 end:0x8039BBD0
+	.sdata      start:0x804E58B0 end:0x804E58B8
+	.sdata2     start:0x804E87E0 end:0x804E8838
+
+game/rendering/unk_8010BC20.cpp:
+	.text       start:0x8010BC20 end:0x8011154C
+	.rodata     start:0x803883C0 end:0x80388490
+	.data       start:0x8039BBD0 end:0x8039BC48
+	.sdata      start:0x804E58B8 end:0x804E58C0
+	.sbss       start:0x804E6A18 end:0x804E6A28
+	.sdata2     start:0x804E8838 end:0x804E88A0
+
+game/minigames/bonus/tetheredandweathered/unk_8011154C.cpp:
+	.text       start:0x8011154C end:0x8011780C
+	.rodata     start:0x80388490 end:0x80388618
+	.data       start:0x8039BC48 end:0x8039BCD0
+	.sdata      start:0x804E58C0 end:0x804E58D0
+	.sdata2     start:0x804E88A0 end:0x804E8930
+
+game/minigames/bonus/tetheredandweathered/unk_8011780C.cpp:
+	.text       start:0x8011780C end:0x80117940
+	.data       start:0x8039BCD0 end:0x8039BD20
+
+game/minigames/jail/rubblerabble/unk_80117940.cpp:
+	.text       start:0x80117940 end:0x8011B588
+	.rodata     start:0x80388618 end:0x803886B0
+	.data       start:0x8039BD20 end:0x8039BDA0
+	.sdata      start:0x804E58D0 end:0x804E58D8
+	.sdata2     start:0x804E8930 end:0x804E8990
+
+game/minigames/jail/rubblerabble/unk_8011B588.cpp:
+	.text       start:0x8011B588 end:0x8011B6DC
+	.data       start:0x8039BDA0 end:0x8039BE00
+
+game/rendering/unk_8011B6DC.cpp:
+	.text       start:0x8011B6DC end:0x8011BED4
+	.data       start:0x8039BE00 end:0x8039BE68
+	.sdata2     start:0x804E8990 end:0x804E8998
+
+game/minigames/jail/rubblerabble/unk_8011BED4.cpp:
+	.text       start:0x8011BED4 end:0x80120C44
+	.rodata     start:0x803886B0 end:0x80388810
+	.data       start:0x8039BE68 end:0x8039BEE0
+	.sdata      start:0x804E58D8 end:0x804E58E0
+	.sdata2     start:0x804E8998 end:0x804E89E0
+
+game/minigames/jail/rubblerabble/unk_80120C44.cpp:
+	.text       start:0x80120C44 end:0x80120D98
+	.data       start:0x8039BEE0 end:0x8039BF30
+
+game/minigames/chumbucket/machinemeltdown/unk_80120D98.cpp:
+	.text       start:0x80120D98 end:0x80125664
+	.rodata     start:0x80388810 end:0x80388928
+	.data       start:0x8039BF30 end:0x8039BFD8
+	.sdata2     start:0x804E89E0 end:0x804E8A58
+
+game/minigames/chumbucket/machinemeltdown/unk_80125664.cpp:
+	.text       start:0x80125664 end:0x801257B8
+	.data       start:0x8039BFD8 end:0x8039C038
+
+game/minigames/bonus/tetheredandweathered/unk_801257B8.cpp:
+	.text       start:0x801257B8 end:0x80126AE0
+	.rodata     start:0x80388928 end:0x80388938
+	.data       start:0x8039C038 end:0x8039C098
+	.sbss       start:0x804E6A28 end:0x804E6A30
+	.sdata2     start:0x804E8A58 end:0x804E8A70
+
+game/minigames/bonus/tetheredandweathered/unk_80126AE0.cpp:
+	.text       start:0x80126AE0 end:0x80126BF0
+	.data       start:0x8039C098 end:0x8039C0E8
+
+game/objects/unk_80126BF0.cpp:
+	.text       start:0x80126BF0 end:0x80127590
+	.rodata     start:0x80388938 end:0x80388980
+	.data       start:0x8039C0E8 end:0x8039C148
+	.sdata2     start:0x804E8A70 end:0x804E8A88
+
+game/objects/unk_80127590.cpp:
+	.text       start:0x80127590 end:0x8012773C
+	.data       start:0x8039C148 end:0x8039C198
+	.sdata2     start:0x804E8A88 end:0x804E8A90
+
+game/minigames/chumbucket/surfacetension/unk_8012773C.cpp:
+	.text       start:0x8012773C end:0x80127890
+	.data       start:0x8039C198 end:0x8039C1F8
+
+game/minigames/chumbucket/surfacetension/unk_80127890.cpp:
+	.text       start:0x80127890 end:0x8012F5DC
+	.rodata     start:0x80388980 end:0x80388B08
+	.data       start:0x8039C1F8 end:0x8039C270
+	.sdata      start:0x804E58E0 end:0x804E58E8
+	.sdata2     start:0x804E8A90 end:0x804E8B20
+
+game/minigames/chumbucket/surfacetension/unk_8012F5DC.cpp:
+	.text       start:0x8012F5DC end:0x80138BB8
+	.rodata     start:0x80388B08 end:0x80388D60
+	.data       start:0x8039C270 end:0x8039C388
+	.sdata2     start:0x804E8B20 end:0x804E8BB0
+
+game/minigames/chumbucket/surfacetension/unk_80138BB8.cpp:
+	.text       start:0x80138BB8 end:0x80138D50
+	.data       start:0x8039C388 end:0x8039C3D8
+
+game/minigames/downtown/flinginandswingin/unk_80138D50.cpp:
+	.text       start:0x80138D50 end:0x8013A068
+	.data       start:0x8039C3D8 end:0x8039C428
+	.sdata      start:0x804E58E8 end:0x804E58F0
+	.sdata2     start:0x804E8BB0 end:0x804E8C00
+
+game/minigames/downtown/flinginandswingin/unk_8013A068.cpp:
+	.text       start:0x8013A068 end:0x8013A2E0
+	.data       start:0x8039C428 end:0x8039C488
+
+game/minigames/downtown/flinginandswingin/unk_8013A2E0.cpp:
+	.text       start:0x8013A2E0 end:0x8013A62C
+	.rodata     start:0x80388D60 end:0x80388D68
+	.data       start:0x8039C488 end:0x8039C4D8
+
+game/minigames/downtown/flinginandswingin/unk_8013A62C.cpp:
+	.text       start:0x8013A62C end:0x8013B6E4
+	.rodata     start:0x80388D68 end:0x80388DC0
+	.data       start:0x8039C4D8 end:0x8039C578
+	.sdata      start:0x804E58F0 end:0x804E5900
+	.sdata2     start:0x804E8C00 end:0x804E8C18
+
+game/minigames/downtown/flinginandswingin/unk_8013B6E4.cpp:
+	.text       start:0x8013B6E4 end:0x8013B844
+	.data       start:0x8039C578 end:0x8039C5C0
+
+game/minigames/downtown/flinginandswingin/unk_8013B844.cpp:
+	.text       start:0x8013B844 end:0x80143C28
+	.rodata     start:0x80388DC0 end:0x80388F08
+	.data       start:0x8039C5C0 end:0x8039C758
+	.sdata      start:0x804E5900 end:0x804E5948
+	.sdata2     start:0x804E8C18 end:0x804E8CC0
+
+game/minigames/downtown/flinginandswingin/unk_80143C28.cpp:
+	.text       start:0x80143C28 end:0x8014A890
+	.rodata     start:0x80388F08 end:0x803890F0
+	.data       start:0x8039C758 end:0x8039C8D0
+	.sdata      start:0x804E5948 end:0x804E5960
+	.sdata2     start:0x804E8CC0 end:0x804E8D50
+
+game/minigames/downtown/flinginandswingin/unk_8014A890.cpp:
+	.text       start:0x8014A890 end:0x8014AAD8
+	.data       start:0x8039C8D0 end:0x8039C920
+
+game/minigames/boatingschool/gooladiators/unk_8014AAD8.cpp:
+	.text       start:0x8014AAD8 end:0x8014DA88
+	.rodata     start:0x803890F0 end:0x80389238
+	.data       start:0x8039C920 end:0x8039C9A0
+	.sdata      start:0x804E5960 end:0x804E5978
+	.sdata2     start:0x804E8D50 end:0x804E8DC0
+
+game/minigames/boatingschool/gooladiators/unk_8014DA88.cpp:
+	.text       start:0x8014DA88 end:0x8014DBDC
+	.data       start:0x8039C9A0 end:0x8039C9F0
+
+game/minigames/boatingschool/gooladiators/unk_8014DBDC.cpp:
+	.text       start:0x8014DBDC end:0x8014DEFC
+	.data       start:0x8039C9F0 end:0x8039CA50
+	.sdata2     start:0x804E8DC0 end:0x804E8DC8
+
+game/minigames/boatingschool/gooladiators/unk_8014DEFC.cpp:
+	.text       start:0x8014DEFC end:0x8015053C
+	.rodata     start:0x80389238 end:0x80389280
+	.data       start:0x8039CA50 end:0x8039CAB8
+	.sdata2     start:0x804E8DC8 end:0x804E8DF8
+
+game/minigames/boatingschool/gooladiators/unk_8015053C.cpp:
+	.text       start:0x8015053C end:0x801506B8
+	.data       start:0x8039CAB8 end:0x8039CB08
+
+game/minigames/boatingschool/gooladiators/unk_801506B8.cpp:
+	.text       start:0x801506B8 end:0x8015B4D4
+	.rodata     start:0x80389280 end:0x80389698
+	.data       start:0x8039CB08 end:0x8039CBD8
+	.sdata      start:0x804E5978 end:0x804E5A08
+	.sbss       start:0x804E6A30 end:0x804E6A38
+	.sdata2     start:0x804E8DF8 end:0x804E8ED0
+
+game/minigames/chumbucket/machinemeltdown/unk_8015B4D4.cpp:
+	.text       start:0x8015B4D4 end:0x8015C41C
+	.rodata     start:0x80389698 end:0x80389758
+	.data       start:0x8039CBD8 end:0x8039CC60
+	.sdata2     start:0x804E8ED0 end:0x804E8F10
+
+game/minigames/chumbucket/machinemeltdown/unk_8015C41C.cpp:
+	.text       start:0x8015C41C end:0x8015C524
+	.data       start:0x8039CC60 end:0x8039CCB0
+
+game/minigames/boatingschool/gooladiators/unk_8015C524.cpp:
+	.text       start:0x8015C524 end:0x8015CA78
+	.data       start:0x8039CCB0 end:0x8039CCF8
+	.sdata2     start:0x804E8F10 end:0x804E8F28
+
+game/minigames/boatingschool/gooladiators/unk_8015CA78.cpp:
+	.text       start:0x8015CA78 end:0x8015CD60
+	.data       start:0x8039CCF8 end:0x8039CD48
+
+game/minigames/krustykrab/orderup/unk_8015CD60.cpp:
+	.text       start:0x8015CD60 end:0x80161B84
+	.rodata     start:0x80389758 end:0x80389928
+	.data       start:0x8039CD48 end:0x8039CDF8
+	.sdata      start:0x804E5A08 end:0x804E5A18
+	.sdata2     start:0x804E8F28 end:0x804E8F68
+
+game/minigames/krustykrab/orderup/unk_80161B84.cpp:
+	.text       start:0x80161B84 end:0x80161D1C
+	.data       start:0x8039CDF8 end:0x8039CE48
+
+game/minigames/krustykrab/orderup/unk_80161D1C.cpp:
+	.text       start:0x80161D1C end:0x80161E70
+	.data       start:0x8039CE48 end:0x8039CEA8
+
+game/minigames/krustykrab/orderup/unk_80161E70.cpp:
+	.text       start:0x80161E70 end:0x80161FC4
+	.data       start:0x8039CEA8 end:0x8039CF08
+
+game/minigames/krustykrab/orderup/unk_80161FC4.cpp:
+	.text       start:0x80161FC4 end:0x80165F14
+	.rodata     start:0x80389928 end:0x803899C0
+	.data       start:0x8039CF08 end:0x8039CF68
+	.sdata      start:0x804E5A18 end:0x804E5A20
+	.sdata2     start:0x804E8F68 end:0x804E8F88
+
+game/minigames/krustykrab/orderup/unk_80165F14.cpp:
+	.text       start:0x80165F14 end:0x8016A718
+	.rodata     start:0x803899C0 end:0x80389B80
+	.data       start:0x8039CF68 end:0x8039D030
+	.sdata      start:0x804E5A20 end:0x804E5A28
+	.sdata2     start:0x804E8F88 end:0x804E8FC8
+
+game/minigames/chumbucket/machinemeltdown/unk_8016A718.cpp:
+	.text       start:0x8016A718 end:0x8016B314
+	.rodata     start:0x80389B80 end:0x80389BB0
+	.data       start:0x8039D030 end:0x8039D080
+	.sdata2     start:0x804E8FC8 end:0x804E8FF0
+
+game/minigames/chumbucket/machinemeltdown/unk_8016B314.cpp:
+	.text       start:0x8016B314 end:0x8016B468
+	.data       start:0x8039D080 end:0x8039D0D0
+
+game/minigames/boatingschool/gooladiators/unk_8016B468.cpp:
+	.text       start:0x8016B468 end:0x8016CE00
+	.rodata     start:0x80389BB0 end:0x80389BE0
+	.data       start:0x8039D0D0 end:0x8039D120
+	.sdata      start:0x804E5A28 end:0x804E5A38
+	.sdata2     start:0x804E8FF0 end:0x804E9030
+
+game/minigames/boatingschool/gooladiators/unk_8016CE00.cpp:
+	.text       start:0x8016CE00 end:0x8016D018
+	.rodata     start:0x80389BE0 end:0x80389BE8
+	.data       start:0x8039D120 end:0x8039D170
+	.sdata2     start:0x804E9030 end:0x804E9038
+
+game/minigames/boatingschool/gooladiators/unk_8016D018.cpp:
+	.text       start:0x8016D018 end:0x80172180
+	.ctors      start:0x803809C0 end:0x803809C4
+	.rodata     start:0x80389BE8 end:0x80389C08
+	.bss        start:0x804C3188 end:0x804C3198
+	.sdata      start:0x804E5A38 end:0x804E5A60
+	.sdata2     start:0x804E9038 end:0x804E9108
+
+game/minigames/krustykrab/orderup/unk_80172180.cpp:
+	.text       start:0x80172180 end:0x80175A30
+	.rodata     start:0x80389C08 end:0x80389D98
+	.data       start:0x8039D170 end:0x8039D230
+	.sdata2     start:0x804E9108 end:0x804E9150
+
+game/minigames/krustykrab/orderup/unk_80175A30.cpp:
+	.text       start:0x80175A30 end:0x80175B84
+	.data       start:0x8039D230 end:0x8039D290
+
+game/rendering/unk_80175B84.cpp:
+	.text       start:0x80175B84 end:0x801771DC
+	.rodata     start:0x80389D98 end:0x80389E00
+	.bss        start:0x804C3198 end:0x804C31A8
+	.sdata      start:0x804E5A60 end:0x804E5A68
+	.sbss       start:0x804E6A38 end:0x804E6A48
+	.sdata2     start:0x804E9150 end:0x804E9188
+
+game/rendering/unk_801771DC.cpp:
+	.text       start:0x801771DC end:0x80177750
+	.rodata     start:0x80389E00 end:0x80389E08
+	.data       start:0x8039D290 end:0x8039D2B0
+	.sdata2     start:0x804E9188 end:0x804E9198
+
+game/rendering/unk_80177750.cpp:
+	.text       start:0x80177750 end:0x801786C8
+	.data       start:0x8039D2B0 end:0x8039D300
+	.sdata      start:0x804E5A68 end:0x804E5A78
+	.sdata2     start:0x804E9198 end:0x804E91C8
+
+game/rendering/unk_801786C8.cpp:
+	.text       start:0x801786C8 end:0x80179FA4
+	.rodata     start:0x80389E08 end:0x80389E78
+	.data       start:0x8039D300 end:0x8039D398
+	.sdata      start:0x804E5A78 end:0x804E5A90
+	.sdata2     start:0x804E91C8 end:0x804E91D0
+
+game/menus/unk_80179FA4.cpp:
+	.text       start:0x80179FA4 end:0x8017B4CC
+	.rodata     start:0x80389E78 end:0x80389F28
+	.data       start:0x8039D398 end:0x8039D3F8
+	.sdata      start:0x804E5A90 end:0x804E5A98
+	.sdata2     start:0x804E91D0 end:0x804E91D8
+
+game/minigames/jellyfishfields/jellyfishjamboree/unk_8017B4CC.cpp:
+	.text       start:0x8017B4CC end:0x8017BA64
+	.rodata     start:0x80389F28 end:0x80389F70
+	.data       start:0x8039D3F8 end:0x8039D448
+	.sdata      start:0x804E5A98 end:0x804E5AA8
+	.sdata2     start:0x804E91D8 end:0x804E91E0
+
+game/minigames/jellyfishfields/jellyfishjamboree/unk_8017BA64.cpp:
+	.text       start:0x8017BA64 end:0x8017BBC0
+	.data       start:0x8039D448 end:0x8039D498
+
+game/minigames/jellyfishfields/jellyfishjamboree/unk_8017BBC0.cpp:
+	.text       start:0x8017BBC0 end:0x8017C9DC
+	.rodata     start:0x80389F70 end:0x8038A010
+	.data       start:0x8039D498 end:0x8039D4F8
+	.sdata      start:0x804E5AA8 end:0x804E5AC0
+	.sdata2     start:0x804E91E0 end:0x804E9218
+
+game/minigames/jellyfishfields/jellyfishjamboree/unk_8017C9DC.cpp:
+	.text       start:0x8017C9DC end:0x8017F308
+	.ctors      start:0x803809C4 end:0x803809C8
+	.rodata     start:0x8038A010 end:0x8038A180
+	.data       start:0x8039D4F8 end:0x8039D540
+	.bss        start:0x804C31A8 end:0x804C31C0
+	.sdata      start:0x804E5AC0 end:0x804E5AF0
+	.sdata2     start:0x804E9218 end:0x804E9288
+
+game/minigames/jellyfishfields/jellyfishjamboree/unk_8017F308.cpp:
+	.text       start:0x8017F308 end:0x8018507C
+	.rodata     start:0x8038A180 end:0x8038A478
+	.data       start:0x8039D540 end:0x8039D640
+	.sdata      start:0x804E5AF0 end:0x804E5B68
+	.sdata2     start:0x804E9288 end:0x804E9318
+
+game/minigames/jellyfishfields/jellyfishjamboree/unk_8018507C.cpp:
+	.text       start:0x8018507C end:0x80187194
+	.rodata     start:0x8038A478 end:0x8038A558
+	.data       start:0x8039D640 end:0x8039D6A8
+	.sdata2     start:0x804E9318 end:0x804E9348
+
+game/minigames/jellyfishfields/jellyfishjamboree/unk_80187194.cpp:
+	.text       start:0x80187194 end:0x8018C3A0
+	.rodata     start:0x8038A558 end:0x8038A8E8
+	.data       start:0x8039D6A8 end:0x8039D750
+	.sdata      start:0x804E5B68 end:0x804E5BB8
+	.sdata2     start:0x804E9348 end:0x804E93B8
+
+game/minigames/jellyfishfields/jellyfishjamboree/unk_8018C3A0.cpp:
+	.text       start:0x8018C3A0 end:0x8018CA60
+	.rodata     start:0x8038A8E8 end:0x8038A998
+	.data       start:0x8039D750 end:0x8039D7A0
+	.sdata      start:0x804E5BB8 end:0x804E5BC8
+	.sdata2     start:0x804E93B8 end:0x804E93E0
+
+game/util/unk_8018CA60.cpp:
+	.text       start:0x8018CA60 end:0x8018D284
+	.sdata2     start:0x804E93E0 end:0x804E9418
+
+game/minigames/downtown/ropeburn/unk_8018D284.cpp:
+	.text       start:0x8018D284 end:0x8018D6C4
+	.data       start:0x8039D7A0 end:0x8039D7F0
+	.sdata2     start:0x804E9418 end:0x804E9430
+
+game/minigames/downtown/ropeburn/unk_8018D6C4.cpp:
+	.text       start:0x8018D6C4 end:0x8019023C
+	.rodata     start:0x8038A998 end:0x8038AAB0
+	.data       start:0x8039D7F0 end:0x8039D898
+	.sdata      start:0x804E5BC8 end:0x804E5BD0
+	.sdata2     start:0x804E9430 end:0x804E9498
+
+game/minigames/downtown/ropeburn/unk_8019023C.cpp:
+	.text       start:0x8019023C end:0x80190D20
+	.rodata     start:0x8038AAB0 end:0x8038AAE0
+	.data       start:0x8039D898 end:0x8039D8F0
+	.sdata2     start:0x804E9498 end:0x804E94D8
+
+game/minigames/downtown/ropeburn/unk_80190D20.cpp:
+	.text       start:0x80190D20 end:0x80190E74
+	.data       start:0x8039D8F0 end:0x8039D950
+
+game/minigames/jellyfishfields/jellyfishjamboree/unk_80190E74.cpp:
+	.text       start:0x80190E74 end:0x801935E8
+	.rodata     start:0x8038AAE0 end:0x8038AD28
+	.data       start:0x8039D950 end:0x8039D998
+	.sdata      start:0x804E5BD0 end:0x804E5C38
+	.sdata2     start:0x804E94D8 end:0x804E9548
+
+game/minigames/jellyfishfields/jellyfishjamboree/unk_801935E8.cpp:
+	.text       start:0x801935E8 end:0x80193844
+	.data       start:0x8039D998 end:0x8039D9E8
+	.sdata2     start:0x804E9548 end:0x804E9550
+
+game/players/unk_80193844.cpp:
+	.text       start:0x80193844 end:0x80195774
+	.rodata     start:0x8038AD28 end:0x8038ADA0
+	.data       start:0x8039D9E8 end:0x8039DA78
+	.sdata      start:0x804E5C38 end:0x804E5C40
+	.sdata2     start:0x804E9550 end:0x804E95C0
+
+game/minigames/sandstadium/rockbottom/unk_80195774.cpp:
+	.text       start:0x80195774 end:0x801958F8
+	.data       start:0x8039DA78 end:0x8039DAC8
+
+game/minigames/sandstadium/rockbottom/unk_801958F8.cpp:
+	.text       start:0x801958F8 end:0x80195A7C
+	.data       start:0x8039DAC8 end:0x8039DB28
+
+game/minigames/sandstadium/rockbottom/unk_80195A7C.cpp:
+	.text       start:0x80195A7C end:0x80198F7C
+	.rodata     start:0x8038ADA0 end:0x8038AEA0
+	.data       start:0x8039DB28 end:0x8039DB90
+	.sdata      start:0x804E5C40 end:0x804E5C80
+	.sdata2     start:0x804E95C0 end:0x804E9600
+
+game/minigames/sandstadium/rockbottom/unk_80198F7C.cpp:
+	.text       start:0x80198F7C end:0x8019B028
+	.rodata     start:0x8038AEA0 end:0x8038AFA0
+	.data       start:0x8039DB90 end:0x8039DC10
+	.sdata      start:0x804E5C80 end:0x804E5C88
+	.sdata2     start:0x804E9600 end:0x804E9630
+
+game/util/unk_8019B028.cpp:
+	.text       start:0x8019B028 end:0x8019C608
+	.sdata      start:0x804E5C88 end:0x804E5C90
+	.sdata2     start:0x804E9630 end:0x804E9670
+
+game/util/unk_8019C608.cpp:
+	.text       start:0x8019C608 end:0x8019D4A4
+	.data       start:0x8039DC10 end:0x8039DC20
+	.sdata2     start:0x804E9670 end:0x804E9690
+	.sbss2      start:0x804EC160 end:0x804EC168
+
+game/minigames/goolagoon/weightandsea/unk_8019D4A4.cpp:
+	.text       start:0x8019D4A4 end:0x8019D5F8
+	.data       start:0x8039DC20 end:0x8039DC80
+
+game/minigames/goolagoon/weightandsea/unk_8019D5F8.cpp:
+	.text       start:0x8019D5F8 end:0x8019D790
+	.data       start:0x8039DC80 end:0x8039DCD0
+
+game/minigames/goolagoon/weightandsea/unk_8019D790.cpp:
+	.text       start:0x8019D790 end:0x8019D8E4
+	.data       start:0x8039DCD0 end:0x8039DD30
+
+game/minigames/goolagoon/weightandsea/unk_8019D8E4.cpp:
+	.text       start:0x8019D8E4 end:0x801A23D0
+	.rodata     start:0x8038AFA0 end:0x8038B0F0
+	.data       start:0x8039DD30 end:0x8039DDD0
+	.sdata2     start:0x804E9690 end:0x804E96D0
+
+game/minigames/goolagoon/weightandsea/unk_801A23D0.cpp:
+	.text       start:0x801A23D0 end:0x801A5D60
+	.rodata     start:0x8038B0F0 end:0x8038B170
+	.data       start:0x8039DDD0 end:0x8039DE20
+	.sdata      start:0x804E5C90 end:0x804E5C98
+	.sdata2     start:0x804E96D0 end:0x804E9720
+
+game/minigames/goolagoon/weightandsea/unk_801A5D60.cpp:
+	.text       start:0x801A5D60 end:0x801AB774
+	.rodata     start:0x8038B170 end:0x8038B368
+	.data       start:0x8039DE20 end:0x8039DED8
+	.sdata2     start:0x804E9720 end:0x804E9790
+
+game/minigames/jellyfishfields/jellyfishjamboree/unk_801AB774.cpp:
+	.text       start:0x801AB774 end:0x801B2488
+	.rodata     start:0x8038B368 end:0x8038B3E8
+	.sdata      start:0x804E5C98 end:0x804E5CB8
+	.sdata2     start:0x804E9790 end:0x804E9810
+
+game/minigames/downtown/ropeburn/unk_801B2488.cpp:
+	.text       start:0x801B2488 end:0x801B25DC
+	.data       start:0x8039DED8 end:0x8039DF38
+
+game/minigames/downtown/ropeburn/unk_801B25DC.cpp:
+	.text       start:0x801B25DC end:0x801B54B8
+	.rodata     start:0x8038B3E8 end:0x8038B4D0
+	.data       start:0x8039DF38 end:0x8039DFC8
+	.sdata2     start:0x804E9810 end:0x804E9878
+	.sbss2      start:0x804EC168 end:0x804EC170
+
+game/minigames/downtown/ropeburn/unk_801B54B8.cpp:
+	.text       start:0x801B54B8 end:0x801B560C
+	.data       start:0x8039DFC8 end:0x8039E018
+
+game/minigames/downtown/ropeburn/unk_801B560C.cpp:
+	.text       start:0x801B560C end:0x801B81FC
+	.rodata     start:0x8038B4D0 end:0x8038B580
+	.data       start:0x8039E018 end:0x8039E078
+	.sdata      start:0x804E5CB8 end:0x804E5CC0
+	.sdata2     start:0x804E9878 end:0x804E98B8
+
+game/util/unk_801B81FC.cpp:
+	.text       start:0x801B81FC end:0x801B88D0
+	.sdata      start:0x804E5CC0 end:0x804E5CD0
+	.sdata2     start:0x804E98B8 end:0x804E98E0
+
+game/minigames/goolagoon/inflatablepants/unk_801B88D0.cpp:
+	.text       start:0x801B88D0 end:0x801B8A2C
+	.data       start:0x8039E078 end:0x8039E0C8
+
+game/minigames/goolagoon/inflatablepants/unk_801B8A2C.cpp:
+	.text       start:0x801B8A2C end:0x801B9994
+	.data       start:0x8039E0C8 end:0x8039E138
+	.sdata2     start:0x804E98E0 end:0x804E9910
+
+game/minigames/goolagoon/inflatablepants/unk_801B9994.cpp:
+	.text       start:0x801B9994 end:0x801B9DD4
+	.data       start:0x8039E138 end:0x8039E148
+	.sdata      start:0x804E5CD0 end:0x804E5CD8
+	.sdata2     start:0x804E9910 end:0x804E9930
+
+game/minigames/goolagoon/inflatablepants/unk_801B9DD4.cpp:
+	.text       start:0x801B9DD4 end:0x801BCAB8
+	.rodata     start:0x8038B580 end:0x8038B598
+	.data       start:0x8039E148 end:0x8039E158
+	.sdata      start:0x804E5CD8 end:0x804E5CF8
+	.sdata2     start:0x804E9930 end:0x804E99F0
+
+game/minigames/goolagoon/inflatablepants/unk_801BCAB8.cpp:
+	.text       start:0x801BCAB8 end:0x801C0A78
+	.rodata     start:0x8038B598 end:0x8038B708
+	.data       start:0x8039E158 end:0x8039E1E8
+	.sdata      start:0x804E5CF8 end:0x804E5D28
+	.sdata2     start:0x804E99F0 end:0x804E9A28
+
+game/minigames/goolagoon/inflatablepants/unk_801C0A78.cpp:
+	.text       start:0x801C0A78 end:0x801CDD44
+	.rodata     start:0x8038B708 end:0x8038B930
+	.data       start:0x8039E1E8 end:0x8039E2A8
+	.sdata      start:0x804E5D28 end:0x804E5D60
+	.sdata2     start:0x804E9A28 end:0x804E9AF0
+
+game/camera/unk_801CDD44.cpp:
+	.text       start:0x801CDD44 end:0x801CED34
+	.data       start:0x8039E2A8 end:0x8039E2F8
+	.sdata      start:0x804E5D60 end:0x804E5D70
+	.sdata2     start:0x804E9AF0 end:0x804E9B50
+
+game/rendering/unk_801CED34.cpp:
+	.text       start:0x801CED34 end:0x801CFC2C
+	.rodata     start:0x8038B930 end:0x8038B958
+	.data       start:0x8039E2F8 end:0x8039E388
+	.sdata2     start:0x804E9B50 end:0x804E9B80
+
+game/rendering/unk_801CFC2C.cpp:
+	.text       start:0x801CFC2C end:0x801D1B5C
+	.rodata     start:0x8038B958 end:0x8038B970
+	.data       start:0x8039E388 end:0x8039E3C0
+	.sdata      start:0x804E5D70 end:0x804E5D90
+	.sdata2     start:0x804E9B80 end:0x804E9BD8
+
+game/minigames/boatingschool/pedalofhonor/unk_801D1B5C.cpp:
+	.text       start:0x801D1B5C end:0x801D1CF4
+	.data       start:0x8039E3C0 end:0x8039E410
+
+game/minigames/boatingschool/pedalofhonor/unk_801D1CF4.cpp:
+	.text       start:0x801D1CF4 end:0x801D1E48
+	.data       start:0x8039E410 end:0x8039E470
+
+game/minigames/boatingschool/pedalofhonor/unk_801D1E48.cpp:
+	.text       start:0x801D1E48 end:0x801D2C88
+	.rodata     start:0x8038B970 end:0x8038B990
+	.data       start:0x8039E470 end:0x8039E4B0
+	.sdata      start:0x804E5D90 end:0x804E5DA0
+	.sdata2     start:0x804E9BD8 end:0x804E9BE8
+
+game/minigames/boatingschool/pedalofhonor/unk_801D2C88.cpp:
+	.text       start:0x801D2C88 end:0x801D7720
+	.rodata     start:0x8038B990 end:0x8038BC28
+	.data       start:0x8039E4B0 end:0x8039E578
+	.sdata      start:0x804E5DA0 end:0x804E5DC8
+	.sdata2     start:0x804E9BE8 end:0x804E9C70
+
+game/minigames/goolagoon/inflatablepants/unk_801D7720.cpp:
+	.text       start:0x801D7720 end:0x801D7978
+	.sdata2     start:0x804E9C70 end:0x804E9C78
+
+game/minigames/krustykrab/thebouncers/unk_801D7978.cpp:
+	.text       start:0x801D7978 end:0x801D7BC4
+	.data       start:0x8039E578 end:0x8039E5C8
+
+game/minigames/krustykrab/thebouncers/unk_801D7BC4.cpp:
+	.text       start:0x801D7BC4 end:0x801D8218
+	.data       start:0x8039E5C8 end:0x8039E618
+	.sdata2     start:0x804E9C78 end:0x804E9C80
+
+game/minigames/krustykrab/thebouncers/unk_801D8218.cpp:
+	.text       start:0x801D8218 end:0x801D8428
+	.data       start:0x8039E618 end:0x8039E678
+
+game/minigames/krustykrab/thebouncers/unk_801D8428.cpp:
+	.text       start:0x801D8428 end:0x801DC55C
+	.rodata     start:0x8038BC28 end:0x8038BD10
+	.data       start:0x8039E678 end:0x8039E760
+	.sdata      start:0x804E5DC8 end:0x804E5DE0
+	.sdata2     start:0x804E9C80 end:0x804E9CE0
+
+game/minigames/krustykrab/thebouncers/unk_801DC55C.cpp:
+	.text       start:0x801DC55C end:0x801DDCD0
+	.rodata     start:0x8038BD10 end:0x8038BE10
+	.data       start:0x8039E760 end:0x8039E7D8
+	.sdata2     start:0x804E9CE0 end:0x804E9CF8
+
+game/minigames/krustykrab/thebouncers/unk_801DDCD0.cpp:
+	.text       start:0x801DDCD0 end:0x801DFD70
+	.rodata     start:0x8038BE10 end:0x8038BE68
+	.data       start:0x8039E7D8 end:0x8039E898
+	.sdata      start:0x804E5DE0 end:0x804E5DE8
+	.sdata2     start:0x804E9CF8 end:0x804E9D30
+
+game/minigames/krustykrab/thebouncers/unk_801DFD70.cpp:
+	.text       start:0x801DFD70 end:0x801DFF1C
+	.data       start:0x8039E898 end:0x8039E8E8
+
+game/minigames/krustykrab/thebouncers/unk_801DFF1C.cpp:
+	.text       start:0x801DFF1C end:0x801E1008
+	.rodata     start:0x8038BE68 end:0x8038BEE0
+	.data       start:0x8039E8E8 end:0x8039E948
+	.sbss       start:0x804E6A48 end:0x804E6A50
+	.sdata2     start:0x804E9D30 end:0x804E9D40
+
+game/ui/unk_801E1008.cpp:
+	.text       start:0x801E1008 end:0x801E2EF4
+	.rodata     start:0x8038BEE0 end:0x8038BEE8
+	.data       start:0x8039E948 end:0x8039E9E8
+	.sdata      start:0x804E5DE8 end:0x804E5DF8
+	.sdata2     start:0x804E9D40 end:0x804E9D78
+
+game/ui/unk_801E2EF4.cpp:
+	.text       start:0x801E2EF4 end:0x801E47AC
+	.rodata     start:0x8038BEE8 end:0x8038C050
+	.data       start:0x8039E9E8 end:0x8039EAD8
+	.sbss       start:0x804E6A50 end:0x804E6A58
+	.sdata2     start:0x804E9D78 end:0x804E9D88
+
+game/ui/unk_801E47AC.cpp:
+	.text       start:0x801E47AC end:0x801E5EB4
+	.rodata     start:0x8038C050 end:0x8038C0C0
+	.data       start:0x8039EAD8 end:0x8039EB70
+	.sdata2     start:0x804E9D88 end:0x804E9DA0
+
+game/ui/unk_801E5EB4.cpp:
+	.text       start:0x801E5EB4 end:0x801E8300
+	.rodata     start:0x8038C0C0 end:0x8038C3A8
+	.data       start:0x8039EB70 end:0x8039EC70
+	.sdata      start:0x804E5DF8 end:0x804E5E10
+	.sbss       start:0x804E6A58 end:0x804E6A68
+	.sdata2     start:0x804E9DA0 end:0x804E9DB0
+
+game/ui/widgets/unk_801E8300.cpp:
+	.text       start:0x801E8300 end:0x801EB138
+	.rodata     start:0x8038C3A8 end:0x8038C3C0
+	.data       start:0x8039EC70 end:0x8039ECE0
+	.sdata      start:0x804E5E10 end:0x804E5E20
+	.sdata2     start:0x804E9DB0 end:0x804E9DD0
+
+game/ui/widgets/unk_801EB138.cpp:
+	.text       start:0x801EB138 end:0x801F2C78
+	.rodata     start:0x8038C3C0 end:0x8038CA98
+	.data       start:0x8039ECE0 end:0x8039F0D0
+	.sdata      start:0x804E5E20 end:0x804E5E30
+	.sbss       start:0x804E6A68 end:0x804E6A70
+	.sdata2     start:0x804E9DD0 end:0x804E9DE8
+
+game/ui/widgets/unk_801F2C78.cpp:
+	.text       start:0x801F2C78 end:0x801F377C
+	.rodata     start:0x8038CA98 end:0x8038CAC0
+	.data       start:0x8039F0D0 end:0x8039F128
+	.sdata      start:0x804E5E30 end:0x804E5E40
+	.sdata2     start:0x804E9DE8 end:0x804E9DF8
+
+game/ui/widgets/unk_801F377C.cpp:
+	.text       start:0x801F377C end:0x801F4F98
+	.rodata     start:0x8038CAC0 end:0x8038CAE0
+	.data       start:0x8039F128 end:0x8039F190
+	.sbss       start:0x804E6A70 end:0x804E6A78
+	.sdata2     start:0x804E9DF8 end:0x804E9E30
+
+game/ui/widgets/unk_801F4F98.cpp:
+	.text       start:0x801F4F98 end:0x801F65A4
+	.rodata     start:0x8038CAE0 end:0x8038CB08
+	.data       start:0x8039F190 end:0x8039F1E8
+	.sdata2     start:0x804E9E30 end:0x804E9E60
+
+game/ui/unk_801F65A4.cpp:
+	.text       start:0x801F65A4 end:0x801F7948
+	.rodata     start:0x8038CB08 end:0x8038CBA8
+	.data       start:0x8039F1E8 end:0x8039F288
+	.bss        start:0x804C31C0 end:0x804C3200
+	.sdata      start:0x804E5E40 end:0x804E5E50
+	.sbss       start:0x804E6A78 end:0x804E6A88
+	.sdata2     start:0x804E9E60 end:0x804E9EB0
+	.sbss2      start:0x804EC170 end:0x804EC178
+
+game/ui/unk_801F7948.cpp:
+	.text       start:0x801F7948 end:0x801F85F0
+	.rodata     start:0x8038CBA8 end:0x8038CCB0
+	.data       start:0x8039F288 end:0x8039F320
+
+game/ui/unk_801F85F0.cpp:
+	.text       start:0x801F85F0 end:0x801F8A00
+	.data       start:0x8039F320 end:0x8039F370
+	.sdata2     start:0x804E9EB0 end:0x804E9EB8
+
+game/ui/unk_801F8A00.cpp:
+	.text       start:0x801F8A00 end:0x801F8B5C
+	.data       start:0x8039F370 end:0x8039F398
+
+game/menus/unk_801F8B5C.cpp:
+	.text       start:0x801F8B5C end:0x801FD298
+	.rodata     start:0x8038CCB0 end:0x8038D208
+	.data       start:0x8039F398 end:0x8039F3F0
+	.sdata      start:0x804E5E50 end:0x804E5E60
+	.sbss       start:0x804E6A88 end:0x804E6A98
+	.sdata2     start:0x804E9EB8 end:0x804E9F08
+	.sbss2      start:0x804EC178 end:0x804EC180
+
+game/menus/unk_801FD298.cpp:
+	.text       start:0x801FD298 end:0x801FF988
+	.rodata     start:0x8038D208 end:0x8038D360
+	.data       start:0x8039F3F0 end:0x8039F418
+	.sdata      start:0x804E5E60 end:0x804E5E80
+	.sdata2     start:0x804E9F08 end:0x804E9F50
+
+game/camera/unk_801FF988.cpp:
+	.text       start:0x801FF988 end:0x80200FD0
+	.rodata     start:0x8038D360 end:0x8038D468
+	.data       start:0x8039F418 end:0x8039F4D0
+	.sdata      start:0x804E5E80 end:0x804E5E90
+	.sdata2     start:0x804E9F50 end:0x804E9F78
+
+game/camera/unk_80200FD0.cpp:
+	.text       start:0x80200FD0 end:0x80201508
+	.rodata     start:0x8038D468 end:0x8038D478
+	.data       start:0x8039F4D0 end:0x8039F4E0
+	.sdata      start:0x804E5E90 end:0x804E5EA0
+
+game/minigames/boatingschool/floorit/unk_80201508.cpp:
+	.text       start:0x80201508 end:0x80201614
+	.data       start:0x8039F4E0 end:0x8039F540
+
+game/minigames/boatingschool/floorit/unk_80201614.cpp:
+	.text       start:0x80201614 end:0x80207C28
+	.rodata     start:0x8038D478 end:0x8038D660
+	.data       start:0x8039F540 end:0x8039F608
+	.sdata2     start:0x804E9F78 end:0x804EA020
+
+game/minigames/sandstadium/beatsme/unk_80207C28.cpp:
+	.text       start:0x80207C28 end:0x80208D18
+	.data       start:0x8039F608 end:0x8039F630
+	.sdata      start:0x804E5EA0 end:0x804E5EA8
+	.sdata2     start:0x804EA020 end:0x804EA050
+
+game/minigames/sandstadium/beatsme/unk_80208D18.cpp:
+	.text       start:0x80208D18 end:0x80209A88
+	.data       start:0x8039F630 end:0x8039F680
+	.sdata      start:0x804E5EA8 end:0x804E5EB8
+	.sdata2     start:0x804EA050 end:0x804EA058
+
+game/minigames/sandstadium/beatsme/unk_80209A88.cpp:
+	.text       start:0x80209A88 end:0x80209CBC
+	.data       start:0x8039F680 end:0x8039F6E0
+
+game/minigames/sandstadium/beatsme/unk_80209CBC.cpp:
+	.text       start:0x80209CBC end:0x8020DAE8
+	.rodata     start:0x8038D660 end:0x8038D810
+	.data       start:0x8039F6E0 end:0x8039F788
+	.sdata      start:0x804E5EB8 end:0x804E5EC8
+	.sdata2     start:0x804EA058 end:0x804EA098
+
+game/minigames/sandstadium/beatsme/unk_8020DAE8.cpp:
+	.text       start:0x8020DAE8 end:0x802101E0
+	.rodata     start:0x8038D810 end:0x8038DA08
+	.data       start:0x8039F788 end:0x8039F830
+	.sdata      start:0x804E5EC8 end:0x804E5ED8
+	.sdata2     start:0x804EA098 end:0x804EA0D0
+
+game/minigames/boatingschool/floorit/unk_802101E0.cpp:
+	.text       start:0x802101E0 end:0x80210378
+	.data       start:0x8039F830 end:0x8039F880
+
+game/minigames/boatingschool/floorit/unk_80210378.cpp:
+	.text       start:0x80210378 end:0x80212DD4
+	.rodata     start:0x8038DA08 end:0x8038DAD8
+	.data       start:0x8039F880 end:0x8039F8D8
+	.sdata2     start:0x804EA0D0 end:0x804EA128
+
+game/ui/widgets/unk_80212DD4.cpp:
+	.text       start:0x80212DD4 end:0x802137A4
+	.data       start:0x8039F8D8 end:0x8039F930
+	.sdata2     start:0x804EA128 end:0x804EA140
+
+game/minigames/goolagoon/surfrescgoo/unk_802137A4.cpp:
+	.text       start:0x802137A4 end:0x802138F8
+	.data       start:0x8039F930 end:0x8039F990
+
+game/minigames/goolagoon/surfrescgoo/unk_802138F8.cpp:
+	.text       start:0x802138F8 end:0x8021877C
+	.rodata     start:0x8038DAD8 end:0x8038DC68
+	.data       start:0x8039F990 end:0x8039FA30
+	.sdata      start:0x804E5ED8 end:0x804E5F18
+	.sdata2     start:0x804EA140 end:0x804EA1B8
+
+game/minigames/goolagoon/surfrescgoo/unk_8021877C.cpp:
+	.text       start:0x8021877C end:0x80218D18
+	.data       start:0x8039FA30 end:0x8039FAD8
+
+game/minigames/goolagoon/surfrescgoo/unk_80218D18.cpp:
+	.text       start:0x80218D18 end:0x8021AC88
+	.rodata     start:0x8038DC68 end:0x8038DCE8
+	.data       start:0x8039FAD8 end:0x8039FB38
+	.sdata      start:0x804E5F18 end:0x804E5F30
+	.sdata2     start:0x804EA1B8 end:0x804EA200
+
+game/minigames/tiebreakers/rockpaperscissors/unk_8021AC88.cpp:
+	.text       start:0x8021AC88 end:0x8021ADE4
+	.data       start:0x8039FB38 end:0x8039FB88
+
+game/minigames/tiebreakers/rockpaperscissors/unk_8021ADE4.cpp:
+	.text       start:0x8021ADE4 end:0x8021AF54
+	.data       start:0x8039FB88 end:0x8039FBE8
+
+game/minigames/tiebreakers/rockpaperscissors/unk_8021AF54.cpp:
+	.text       start:0x8021AF54 end:0x8021E170
+	.rodata     start:0x8038DCE8 end:0x8038DF28
+	.data       start:0x8039FBE8 end:0x8039FD08
+	.sdata      start:0x804E5F30 end:0x804E5F38
+	.sdata2     start:0x804EA200 end:0x804EA210
+
+game/minigames/tiebreakers/rockpaperscissors/unk_8021E170.cpp:
+	.text       start:0x8021E170 end:0x8021F854
+	.rodata     start:0x8038DF28 end:0x8038E008
+	.data       start:0x8039FD08 end:0x8039FE10
+	.sdata2     start:0x804EA210 end:0x804EA220
+
+game/minigames/jail/breakinout/unk_8021F854.cpp:
+	.text       start:0x8021F854 end:0x802256E0
+	.data       start:0x8039FE10 end:0x8039FE20
+	.sdata      start:0x804E5F38 end:0x804E5F48
+	.sdata2     start:0x804EA220 end:0x804EA2D0
+
+game/minigames/jail/breakinout/unk_802256E0.cpp:
+	.text       start:0x802256E0 end:0x8022586C
+	.data       start:0x8039FE20 end:0x8039FE70
+
+game/minigames/jail/breakinout/unk_8022586C.cpp:
+	.text       start:0x8022586C end:0x80225A94
+	.data       start:0x8039FE70 end:0x8039FEC0
+	.sdata2     start:0x804EA2D0 end:0x804EA2D8
+
+game/minigames/jail/breakinout/unk_80225A94.cpp:
+	.text       start:0x80225A94 end:0x80225C48
+	.data       start:0x8039FEC0 end:0x8039FF10
+
+game/minigames/jail/breakinout/unk_80225C48.cpp:
+	.text       start:0x80225C48 end:0x802263E0
+	.data       start:0x8039FF10 end:0x8039FF60
+
+game/minigames/jail/breakinout/unk_802263E0.cpp:
+	.text       start:0x802263E0 end:0x80226574
+	.data       start:0x8039FF60 end:0x8039FFC0
+
+game/minigames/jail/breakinout/unk_80226574.cpp:
+	.text       start:0x80226574 end:0x802267DC
+	.data       start:0x8039FFC0 end:0x803A0010
+	.sdata2     start:0x804EA2D8 end:0x804EA2E0
+
+game/minigames/jail/breakinout/unk_802267DC.cpp:
+	.text       start:0x802267DC end:0x8022A220
+	.data       start:0x803A0010 end:0x803A00A0
+	.sdata      start:0x804E5F48 end:0x804E5F50
+	.sdata2     start:0x804EA2E0 end:0x804EA360
+
+game/minigames/jail/breakinout/unk_8022A220.cpp:
+	.text       start:0x8022A220 end:0x8022FDDC
+	.rodata     start:0x8038E008 end:0x8038E108
+	.data       start:0x803A00A0 end:0x803A0120
+	.sdata      start:0x804E5F50 end:0x804E5F78
+	.sdata2     start:0x804EA360 end:0x804EA3D0
+
+game/minigames/jail/breakinout/unk_8022FDDC.cpp:
+	.text       start:0x8022FDDC end:0x802350B4
+	.rodata     start:0x8038E108 end:0x8038E168
+	.data       start:0x803A0120 end:0x803A0178
+	.sdata      start:0x804E5F78 end:0x804E5FA0
+	.sdata2     start:0x804EA3D0 end:0x804EA460
+	.sbss2      start:0x804EC180 end:0x804EC188
+
+game/minigames/jail/breakinout/unk_802350B4.cpp:
+	.text       start:0x802350B4 end:0x802384A8
+	.rodata     start:0x8038E168 end:0x8038E1F0
+	.data       start:0x803A0178 end:0x803A01D0
+	.sdata      start:0x804E5FA0 end:0x804E5FB0
+	.sdata2     start:0x804EA460 end:0x804EA4C8
+
+game/minigames/jail/breakinout/unk_802384A8.cpp:
+	.text       start:0x802384A8 end:0x8024256C
+	.rodata     start:0x8038E1F0 end:0x8038E4B0
+	.data       start:0x803A01D0 end:0x803A0288
+	.sdata      start:0x804E5FB0 end:0x804E5FC0
+	.sdata2     start:0x804EA4C8 end:0x804EA580
+
+game/minigames/jail/breakinout/unk_8024256C.cpp:
+	.text       start:0x8024256C end:0x80243F34
+	.rodata     start:0x8038E4B0 end:0x8038E510
+	.data       start:0x803A0288 end:0x803A02C8
+	.sdata      start:0x804E5FC0 end:0x804E5FD0
+	.sdata2     start:0x804EA580 end:0x804EA5E0
+
+game/minigames/bonus/motherofpearl/unk_80243F34.cpp:
+	.text       start:0x80243F34 end:0x80244088
+	.data       start:0x803A02C8 end:0x803A0328
+
+game/minigames/bonus/motherofpearl/unk_80244088.cpp:
+	.text       start:0x80244088 end:0x80248828
+	.rodata     start:0x8038E510 end:0x8038E6F0
+	.data       start:0x803A0328 end:0x803A03F8
+	.sdata      start:0x804E5FD0 end:0x804E5FD8
+	.sdata2     start:0x804EA5E0 end:0x804EA638
+
+game/minigames/jellyfishfields/jellyfishswish/unk_80248828.cpp:
+	.text       start:0x80248828 end:0x802489C0
+	.data       start:0x803A03F8 end:0x803A0448
+
+game/minigames/jellyfishfields/jellyfishswish/unk_802489C0.cpp:
+	.text       start:0x802489C0 end:0x80248AE4
+	.data       start:0x803A0448 end:0x803A04A8
+
+game/minigames/jellyfishfields/jellyfishswish/unk_80248AE4.cpp:
+	.text       start:0x80248AE4 end:0x8024A39C
+	.rodata     start:0x8038E6F0 end:0x8038E768
+	.data       start:0x803A04A8 end:0x803A0500
+	.sdata      start:0x804E5FD8 end:0x804E5FE0
+	.sdata2     start:0x804EA638 end:0x804EA670
+
+game/minigames/jellyfishfields/jellyfishswish/unk_8024A39C.cpp:
+	.text       start:0x8024A39C end:0x8024E2E4
+	.rodata     start:0x8038E768 end:0x8038E840
+	.data       start:0x803A0500 end:0x803A05A8
+	.sdata      start:0x804E5FE0 end:0x804E5FE8
+	.sdata2     start:0x804EA670 end:0x804EA6D8
+
+game/minigames/bonus/motherofpearl/unk_8024E2E4.cpp:
+	.text       start:0x8024E2E4 end:0x8024E434
+	.data       start:0x803A05A8 end:0x803A05F8
+
+game/minigames/bonus/motherofpearl/unk_8024E434.cpp:
+	.text       start:0x8024E434 end:0x80253858
+	.rodata     start:0x8038E840 end:0x8038EA58
+	.data       start:0x803A05F8 end:0x803A06A0
+	.sdata      start:0x804E5FE8 end:0x804E5FF0
+	.sdata2     start:0x804EA6D8 end:0x804EA768
+
+game/minigames/sandstadium/jigonthebrig/unk_80253858.cpp:
+	.text       start:0x80253858 end:0x802539AC
+	.data       start:0x803A06A0 end:0x803A0700
+
+game/minigames/sandstadium/jigonthebrig/unk_802539AC.cpp:
+	.text       start:0x802539AC end:0x80253B00
+	.data       start:0x803A0700 end:0x803A0760
+
+game/minigames/sandstadium/jigonthebrig/unk_80253B00.cpp:
+	.text       start:0x80253B00 end:0x802578C4
+	.rodata     start:0x8038EA58 end:0x8038EC08
+	.data       start:0x803A0760 end:0x803A0800
+	.sdata      start:0x804E5FF0 end:0x804E6000
+	.sdata2     start:0x804EA768 end:0x804EA7B0
+
+game/minigames/sandstadium/jigonthebrig/unk_802578C4.cpp:
+	.text       start:0x802578C4 end:0x8025A154
+	.rodata     start:0x8038EC08 end:0x8038ED58
+	.data       start:0x803A0800 end:0x803A0898
+	.sdata      start:0x804E6000 end:0x804E6010
+	.sdata2     start:0x804EA7B0 end:0x804EA7E8
+
+game/menus/unk_8025A154.cpp:
+	.text       start:0x8025A154 end:0x80260A60
+	.ctors      start:0x803809C8 end:0x803809CC
+	.rodata     start:0x8038ED58 end:0x8038F2B8
+	.data       start:0x803A0898 end:0x803A0970
+	.bss        start:0x804C3200 end:0x804C3230
+	.sdata      start:0x804E6010 end:0x804E6028
+	.sdata2     start:0x804EA7E8 end:0x804EA888
+
+game/ui/unk_80260A60.cpp:
+	.text       start:0x80260A60 end:0x80262414
+	.rodata     start:0x8038F2B8 end:0x8038F4B8
+	.data       start:0x803A0970 end:0x803A0A58
+	.sdata      start:0x804E6028 end:0x804E6030
+	.sdata2     start:0x804EA888 end:0x804EA8D0
+
+game/ui/widgets/unk_80262414.cpp:
+	.text       start:0x80262414 end:0x80262F40
+	.rodata     start:0x8038F4B8 end:0x8038F4F0
+	.data       start:0x803A0A58 end:0x803A0AB0
+	.sdata      start:0x804E6030 end:0x804E6038
+	.sdata2     start:0x804EA8D0 end:0x804EA8E8
+
+game/ui/widgets/unk_80262F40.cpp:
+	.text       start:0x80262F40 end:0x80263950
+	.rodata     start:0x8038F4F0 end:0x8038F510
+	.data       start:0x803A0AB0 end:0x803A0B08
+	.sdata      start:0x804E6038 end:0x804E6040
+	.sdata2     start:0x804EA8E8 end:0x804EA900
+
+game/minigames/bonus/lootscootin/unk_80263950.cpp:
+	.text       start:0x80263950 end:0x802695B0
+	.rodata     start:0x8038F510 end:0x8038F6D8
+	.data       start:0x803A0B08 end:0x803A0BC0
+	.sdata      start:0x804E6040 end:0x804E6070
+	.sdata2     start:0x804EA900 end:0x804EA9B0
+
+game/minigames/bonus/lootscootin/unk_802695B0.cpp:
+	.text       start:0x802695B0 end:0x80269F9C
+	.rodata     start:0x8038F6D8 end:0x8038F718
+	.data       start:0x803A0BC0 end:0x803A0C20
+	.sdata      start:0x804E6070 end:0x804E6078
+	.sdata2     start:0x804EA9B0 end:0x804EA9D8
+
+game/minigames/tiebreakers/twoup/unk_80269F9C.cpp:
+	.text       start:0x80269F9C end:0x8026A104
+	.data       start:0x803A0C20 end:0x803A0C80
+
+game/minigames/tiebreakers/twoup/unk_8026A104.cpp:
+	.text       start:0x8026A104 end:0x8026C7D4
+	.rodata     start:0x8038F718 end:0x8038F8B0
+	.data       start:0x803A0C80 end:0x803A0D48
+	.sdata2     start:0x804EA9D8 end:0x804EA9E0
+
+game/minigames/tiebreakers/twoup/unk_8026C7D4.cpp:
+	.text       start:0x8026C7D4 end:0x8026DA14
+	.rodata     start:0x8038F8B0 end:0x8038F988
+	.data       start:0x803A0D48 end:0x803A0E30
+	.sdata2     start:0x804EA9E0 end:0x804EAA08
+
+game/minigames/tiebreakers/twoup/unk_8026DA14.cpp:
+	.text       start:0x8026DA14 end:0x8026DB58
+	.data       start:0x803A0E30 end:0x803A0E80
+
+game/ui/widgets/unk_8026DB58.cpp:
+	.text       start:0x8026DB58 end:0x8026E824
+	.data       start:0x803A0E80 end:0x803A0ED8
+	.sdata      start:0x804E6078 end:0x804E6080
+	.sdata2     start:0x804EAA08 end:0x804EAA20
+
+game/ui/widgets/unk_8026E824.cpp:
+	.text       start:0x8026E824 end:0x8026E87C
+
+game/ui/widgets/unk_8026E87C.cpp:
+	.text       start:0x8026E87C end:0x8026E97C
+	.data       start:0x803A0ED8 end:0x803A0EF8
+	.sdata2     start:0x804EAA20 end:0x804EAA28
+
+game/ui/widgets/unk_8026E97C.cpp:
+	.text       start:0x8026E97C end:0x8026EAA4
+	.data       start:0x803A0EF8 end:0x803A0F18
+	.sdata2     start:0x804EAA28 end:0x804EAA30
+
+game/ui/widgets/unk_8026EAA4.cpp:
+	.text       start:0x8026EAA4 end:0x8026EC58
+	.data       start:0x803A0F18 end:0x803A0F38
+	.sdata2     start:0x804EAA30 end:0x804EAA48
+
+game/ui/widgets/unk_8026EC58.cpp:
+	.text       start:0x8026EC58 end:0x8026F2A0
+	.data       start:0x803A0F38 end:0x803A0F90
+	.sdata2     start:0x804EAA48 end:0x804EAA68
+
+game/ui/widgets/unk_8026F2A0.cpp:
+	.text       start:0x8026F2A0 end:0x8026FD28
+	.data       start:0x803A0F90 end:0x803A0FE8
+	.sdata2     start:0x804EAA68 end:0x804EAA88
+
+game/menus/unk_8026FD28.cpp:
+	.text       start:0x8026FD28 end:0x802765C8
+	.rodata     start:0x8038F988 end:0x8038FCC8
+	.data       start:0x803A0FE8 end:0x803A1038
+	.sdata      start:0x804E6080 end:0x804E6110
+	.sbss       start:0x804E6A98 end:0x804E6AA0
+	.sdata2     start:0x804EAA88 end:0x804EAB50
+
+game/minigames/bonus/hooklineandcheddar/unk_802765C8.cpp:
+	.text       start:0x802765C8 end:0x802769A0
+	.data       start:0x803A1038 end:0x803A1088
+
+game/minigames/bonus/hooklineandcheddar/unk_802769A0.cpp:
+	.text       start:0x802769A0 end:0x80276CE4
+	.rodata     start:0x8038FCC8 end:0x8038FCD0
+	.data       start:0x803A1088 end:0x803A10D8
+
+game/minigames/bonus/hooklineandcheddar/unk_80276CE4.cpp:
+	.text       start:0x80276CE4 end:0x80276FC0
+	.data       start:0x803A10D8 end:0x803A1138
+
+game/minigames/bonus/hooklineandcheddar/unk_80276FC0.cpp:
+	.text       start:0x80276FC0 end:0x8028010C
+	.rodata     start:0x8038FCD0 end:0x8038FEC8
+	.data       start:0x803A1138 end:0x803A1360
+	.sdata      start:0x804E6110 end:0x804E6158
+	.sdata2     start:0x804EAB50 end:0x804EABB8
+
+game/minigames/bonus/hooklineandcheddar/unk_8028010C.cpp:
+	.text       start:0x8028010C end:0x802840BC
+	.rodata     start:0x8038FEC8 end:0x8038FFF8
+	.data       start:0x803A1360 end:0x803A13C0
+	.sdata      start:0x804E6158 end:0x804E6168
+	.sdata2     start:0x804EABB8 end:0x804EAC08
+
+game/minigames/bonus/hooklineandcheddar/unk_802840BC.cpp:
+	.text       start:0x802840BC end:0x8028AE88
+	.rodata     start:0x8038FFF8 end:0x80390258
+	.data       start:0x803A13C0 end:0x803A15F8
+	.sdata      start:0x804E6168 end:0x804E6180
+	.sdata2     start:0x804EAC08 end:0x804EAC90
+
+game/movies/unk_8028AE88.cpp:
+	.text       start:0x8028AE88 end:0x8028B908
+	.rodata     start:0x80390258 end:0x80390420
+	.data       start:0x803A15F8 end:0x803A1620
+	.sdata      start:0x804E6180 end:0x804E6188
+
+game/minigames/bonus/lootscootin/unk_8028B908.cpp:
+	.text       start:0x8028B908 end:0x8028BA9C
+	.data       start:0x803A1620 end:0x803A1670
+
+game/minigames/bonus/lootscootin/unk_8028BA9C.cpp:
+	.text       start:0x8028BA9C end:0x8028FAF4
+	.rodata     start:0x80390420 end:0x80390520
+	.data       start:0x803A1670 end:0x803A16F8
+	.sdata2     start:0x804EAC90 end:0x804EAD00
+
+game/minigames/bonus/lootscootin/unk_8028FAF4.cpp:
+	.text       start:0x8028FAF4 end:0x80293A48
+	.rodata     start:0x80390520 end:0x803905F0
+	.data       start:0x803A16F8 end:0x803A17A8
+	.sdata      start:0x804E6188 end:0x804E61B8
+	.sdata2     start:0x804EAD00 end:0x804EADA0
+
+game/menus/unk_80293A48.cpp:
+	.text       start:0x80293A48 end:0x80298B14
+	.ctors      start:0x803809CC end:0x803809D0
+	.rodata     start:0x803905F0 end:0x80390A28
+	.data       start:0x803A17A8 end:0x803A1828
+	.sdata      start:0x804E61B8 end:0x804E6278
+	.sdata2     start:0x804EADA0 end:0x804EAE18
+
+game/menus/unk_80298B14.cpp:
+	.text       start:0x80298B14 end:0x802991A4
+	.rodata     start:0x80390A28 end:0x80390AB8
+	.data       start:0x803A1828 end:0x803A1870
+	.sdata2     start:0x804EAE18 end:0x804EAE20
+
+game/menus/unk_802991A4.cpp:
+	.text       start:0x802991A4 end:0x8029A528
+	.rodata     start:0x80390AB8 end:0x80390BE0
+	.data       start:0x803A1870 end:0x803A19C0
+	.sdata      start:0x804E6278 end:0x804E6288
+	.sbss       start:0x804E6AA0 end:0x804E6AA8
+	.sdata2     start:0x804EAE20 end:0x804EAE30
+
+game/minigames/jail/seahorsestampede/unk_8029A528.cpp:
+	.text       start:0x8029A528 end:0x8029A67C
+	.data       start:0x803A19C0 end:0x803A1A10
+
+game/minigames/jail/seahorsestampede/unk_8029A67C.cpp:
+	.text       start:0x8029A67C end:0x8029A7D0
+	.data       start:0x803A1A10 end:0x803A1A70
+
+game/minigames/jail/seahorsestampede/unk_8029A7D0.cpp:
+	.text       start:0x8029A7D0 end:0x802A07D8
+	.rodata     start:0x80390BE0 end:0x80390CF0
+	.data       start:0x803A1A70 end:0x803A1AD8
+	.sdata2     start:0x804EAE30 end:0x804EAE90
+
+game/minigames/jail/seahorsestampede/unk_802A07D8.cpp:
+	.text       start:0x802A07D8 end:0x802A6B50
+	.rodata     start:0x80390CF0 end:0x80390EF8
+	.data       start:0x803A1AD8 end:0x803A1BA8
+	.sdata2     start:0x804EAE90 end:0x804EAF38
+
+game/menus/unk_802A6B50.cpp:
+	.text       start:0x802A6B50 end:0x802A6E24
+	.rodata     start:0x80390EF8 end:0x80390F60
+	.data       start:0x803A1BA8 end:0x803A1BE8
+	.sdata      start:0x804E6288 end:0x804E6290
+
+game/menus/unk_802A6E24.cpp:
+	.text       start:0x802A6E24 end:0x802A6F78
+	.data       start:0x803A1BE8 end:0x803A1C38
+
+game/menus/unk_802A6F78.cpp:
+	.text       start:0x802A6F78 end:0x802AA500
+	.rodata     start:0x80390F60 end:0x80391208
+	.data       start:0x803A1C38 end:0x803A1D28
+	.sdata      start:0x804E6290 end:0x804E62B8
+	.sdata2     start:0x804EAF38 end:0x804EAFA8
+
+game/menus/unk_802AA500.cpp:
+	.text       start:0x802AA500 end:0x802AA654
+	.data       start:0x803A1D28 end:0x803A1D78
+
+game/minigames/bonus/lootscootin/unk_802AA654.cpp:
+	.text       start:0x802AA654 end:0x802AE2AC
+	.rodata     start:0x80391208 end:0x80391218
+	.data       start:0x803A1D78 end:0x803A1D88
+	.sdata      start:0x804E62B8 end:0x804E62E0
+	.sdata2     start:0x804EAFA8 end:0x804EB078
+
+game/ui/unk_802AE2AC.cpp:
+	.text       start:0x802AE2AC end:0x802B08FC
+	.rodata     start:0x80391218 end:0x803912D0
+	.data       start:0x803A1D88 end:0x803A1E00
+	.sdata      start:0x804E62E0 end:0x804E62E8
+	.sdata2     start:0x804EB078 end:0x804EB0A8
+
+game/ui/unk_802B08FC.cpp:
+	.text       start:0x802B08FC end:0x802B0A50
+	.data       start:0x803A1E00 end:0x803A1E50
+
+game/menus/unk_802B0A50.cpp:
+	.text       start:0x802B0A50 end:0x802B0BE8
+	.data       start:0x803A1E50 end:0x803A1EA0
+
+game/menus/unk_802B0BE8.cpp:
+	.text       start:0x802B0BE8 end:0x802B4030
+	.rodata     start:0x803912D0 end:0x80391530
+	.data       start:0x803A1EA0 end:0x803A1F70
+	.sdata      start:0x804E62E8 end:0x804E6300
+	.sdata2     start:0x804EB0A8 end:0x804EB120
+
+game/minigames/bonus/hooklineandcheddar/unk_802B4030.cpp:
+	.text       start:0x802B4030 end:0x802B41DC
+	.data       start:0x803A1F70 end:0x803A1FC0
+
+game/minigames/bonus/hooklineandcheddar/unk_802B41DC.cpp:
+	.text       start:0x802B41DC end:0x802B4950
+	.rodata     start:0x80391530 end:0x80391540
+	.data       start:0x803A1FC0 end:0x803A2008
+	.sdata      start:0x804E6300 end:0x804E6310
+	.sdata2     start:0x804EB120 end:0x804EB130
+
+game/menus/unk_802B4950.cpp:
+	.text       start:0x802B4950 end:0x802B4E70
+	.rodata     start:0x80391540 end:0x80391590
+	.data       start:0x803A2008 end:0x803A2030
+
+game/menus/unk_802B4E70.cpp:
+	.text       start:0x802B4E70 end:0x802B5620
+	.rodata     start:0x80391590 end:0x80391638
+	.data       start:0x803A2030 end:0x803A2060
+	.sdata      start:0x804E6310 end:0x804E6318
+	.sdata2     start:0x804EB130 end:0x804EB138
+
+game/movies/unk_802B5620.cpp:
+	.text       start:0x802B5620 end:0x802B5EFC
+	.rodata     start:0x80391638 end:0x80391728
+	.data       start:0x803A2060 end:0x803A20A0
+	.sdata2     start:0x804EB138 end:0x804EB140
+
+game/movies/unk_802B5EFC.cpp:
+	.text       start:0x802B5EFC end:0x802B603C
+	.data       start:0x803A20A0 end:0x803A20C0
+	.sdata2     start:0x804EB140 end:0x804EB148
+
+game/minigames/chumbucket/charge/unk_802B603C.cpp:
+	.text       start:0x802B603C end:0x802B6858
+	.rodata     start:0x80391728 end:0x80391748
+	.data       start:0x803A20C0 end:0x803A2100
+	.sdata      start:0x804E6318 end:0x804E6320
+	.sdata2     start:0x804EB148 end:0x804EB188
+
+game/minigames/chumbucket/charge/unk_802B6858.cpp:
+	.text       start:0x802B6858 end:0x802B69A8
+	.data       start:0x803A2100 end:0x803A2150
+
+game/minigames/chumbucket/charge/unk_802B69A8.cpp:
+	.text       start:0x802B69A8 end:0x802B6AFC
+	.data       start:0x803A2150 end:0x803A21A0
+
+game/minigames/chumbucket/charge/unk_802B6AFC.cpp:
+	.text       start:0x802B6AFC end:0x802B7504
+	.rodata     start:0x80391748 end:0x803917C0
+	.data       start:0x803A21A0 end:0x803A2200
+	.sdata2     start:0x804EB188 end:0x804EB1A8
+
+game/ui/widgets/unk_802B7504.cpp:
+	.text       start:0x802B7504 end:0x802B78E8
+	.data       start:0x803A2200 end:0x803A2220
+	.sdata2     start:0x804EB1A8 end:0x804EB1C8
+
+game/minigames/chumbucket/charge/unk_802B78E8.cpp:
+	.text       start:0x802B78E8 end:0x802B7A3C
+	.data       start:0x803A2220 end:0x803A2270
+
+game/minigames/chumbucket/charge/unk_802B7A3C.cpp:
+	.text       start:0x802B7A3C end:0x802B8354
+	.rodata     start:0x803917C0 end:0x803917D8
+	.data       start:0x803A2270 end:0x803A22B0
+
+game/minigames/jellyfishfields/thetidepiper/unk_802B8354.cpp:
+	.text       start:0x802B8354 end:0x802B9E6C
+	.rodata     start:0x803917D8 end:0x803918B0
+	.data       start:0x803A22B0 end:0x803A2320
+	.sdata2     start:0x804EB1C8 end:0x804EB218
+
+game/minigames/jellyfishfields/thetidepiper/unk_802B9E6C.cpp:
+	.text       start:0x802B9E6C end:0x802BA06C
+	.data       start:0x803A2320 end:0x803A2370
+	.sdata2     start:0x804EB218 end:0x804EB220
+
+game/menus/unk_802BA06C.cpp:
+	.text       start:0x802BA06C end:0x802BA79C
+	.rodata     start:0x803918B0 end:0x80391958
+	.data       start:0x803A2370 end:0x803A23B8
+	.sdata      start:0x804E6320 end:0x804E6328
+	.sdata2     start:0x804EB220 end:0x804EB228
+
+game/animation/unk_802BA79C.cpp:
+	.text       start:0x802BA79C end:0x802BC1DC
+	.ctors      start:0x803809D0 end:0x803809D4
+	.sdata      start:0x804E6328 end:0x804E6348
+	.sbss       start:0x804E6AA8 end:0x804E6AB0
+	.sdata2     start:0x804EB228 end:0x804EB2A8
+
+game/animation/unk_802BC1DC.cpp:
+	.text       start:0x802BC1DC end:0x802BD33C
+	.sdata2     start:0x804EB2A8 end:0x804EB2D0
 
 dolphin/ax/AX.c:
 	.text       start:0x802BD33C end:0x802BD3E0
