@@ -11,11 +11,12 @@
 // carries a player up and down on the line, with the scripts' functions for a line. The names are
 // made up.
 
+class Struct_802769A0;
+
 // The part of the object h is a handle to (0 if it's gone)
 template <class T>
 inline T* fn_partOf(const Struct_80026CAC& h) {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = fn_getObject(h);
+    Struct_80021F3C* o = fn_findObject(h);
     if (o != 0) {
         return static_cast<T*>(o->unk34);
     }
@@ -45,7 +46,7 @@ public:
     // Its state machine
     Struct_80125D00& fn_machine() { return *this; }
     // Switches to the state with the given name at once
-    void fn_changeState(const char* name) {
+    void fn_changeState(const Struct_8009A2A8& name) {
         fn_machine().fn_vt0C(name, true, 0.0f);
     }
 
@@ -56,7 +57,7 @@ public:
     void fn_80278B5C(const Struct_8009A2A8& name, Struct_80021F3C* a, Struct_80021F3C* b);
     void fn_80278E40(const Struct_8009A2A8& name, Struct_80021F3C* a, int n);
     // The manager object, and its part
-    Struct_80021F3C* fn_80279100();
+    Struct_802769A0* fn_80279100();
     Struct_8027FFDC* fn_80279138();
     // The player on it (or the one before), and its part
     Struct_80021F3C* fn_80279184(bool current);

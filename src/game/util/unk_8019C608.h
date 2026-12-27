@@ -7,7 +7,8 @@
 #include "engine/text/unk_800A14C0.h"
 
 // Helpers on game objects: floor heights, the collision parts, bone frames, the objects' states
-// and a small timer for one object in another's place. Placeholder names throughout.
+// (unk_8019C608.cpp) and a small timer for one object in another's place (unk_8019D108.cpp).
+// Placeholder names throughout.
 
 struct RwFrame;
 struct Struct_8000A0B4;
@@ -57,7 +58,6 @@ public:
     bool fn_8019D448(float t);
     Struct_80026CAC fn_handle() const { return unk8; }
     // unk14 to unk1C as a vector (a whirlpool's way out)
-    // NON-MATCHING: first draft
     Struct_80007C74& fn_wayOut() { return *reinterpret_cast<Struct_80007C74*>(&unk14); }
 
     /* 0x04 */ float unk4;

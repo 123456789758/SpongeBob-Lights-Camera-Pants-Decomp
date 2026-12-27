@@ -66,7 +66,7 @@ public:
     // Runs the effect while it's wanted and for a while after
     void fn_801B92B4(float dt);
     // Turns the object hung on it to face along dir, with the given up, and switches it on
-    void fn_801B93A8(const Struct_80007C74* dir, Struct_80007C74* up);
+    void fn_801B93A8(const Struct_80007C74* dir, Struct_80007C74 up);
 
     /* 0x80 */ float unk80;  // how far it's open (0 to 1)
     /* 0x84 */ bool unk84;  // whether the bones have been slid

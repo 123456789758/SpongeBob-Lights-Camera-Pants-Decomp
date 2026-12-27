@@ -2,12 +2,11 @@
 // the arena, steers it from a pad or by an AI that runs to where the pearls are heading, smacks
 // back the pearls close by, and gives the scripts functions to control it. The file name and the
 // names in it are made up.
-// NON-MATCHING: 7 functions
 #include "game/minigames/bonus/motherofpearl/unk_80243F34.h"
 #include "game/minigames/bonus/motherofpearl/unk_80244088.h"
 #include "game/minigames/bonus/motherofpearl/unk_8024E434.h"
 #include "game/rendering/unk_8010BC20.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/animation/unk_8001BE4C.h"
 #include "engine/objects/parts/unk_80032EE0.h"
@@ -25,27 +24,28 @@ inline Struct_80007C74::Struct_80007C74() {}
 
 const char* lbl_804E5FD0 = "Clamu";
 
+// The Clamu part of the clam c
+static inline Struct_8024E434* fn_clamPart(Struct_80021F3C* c) {
+    return static_cast<Struct_8024E434*>(c->unk34);
+}
+
 // The Clamu's part, found by name
 inline Struct_8024E434* fn_findClamu(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
-    return static_cast<Struct_8024E434*>(o->unk50->fn_8005E4E0(lbl_804E5FD0)->unk34);
+    return fn_clamPart(o->unk50->fn_8005E4E0(lbl_804E5FD0));
 }
 
 // How far through its animation a blend is (0 without one)
 inline float fn_phase(Struct_8001E37C* blend) {
-    // NON-MATCHING: first draft
     return blend != 0 ? blend->fn_phase() : 0.0f;
 }
 
 // Whether a button went down or up this frame
-inline bool fn_pressed(Struct_80029550* pad, int i) {
-    // NON-MATCHING: first draft
-    int b = pad->unkC != 0 ? pad->unkC[(unsigned char)i] : (unsigned char)i;
+inline bool fn_pressed(Struct_80029550* pad, unsigned char i) {
+    int b = pad->unkC != 0 ? pad->unkC[i] : i;
     return (pad->unk18 & (1 << b)) != 0 && (pad->unk14 & (1 << b)) == 0;
 }
-inline bool fn_released(Struct_80029550* pad, int i) {
-    // NON-MATCHING: first draft
-    int b = pad->unkC != 0 ? pad->unkC[(unsigned char)i] : (unsigned char)i;
+inline bool fn_released(Struct_80029550* pad, unsigned char i) {
+    int b = pad->unkC != 0 ? pad->unkC[i] : i;
     return (pad->unk18 & (1 << b)) == 0 && (pad->unk14 & (1 << b)) != 0;
 }
 
@@ -55,12 +55,15 @@ Struct_80244088::Struct_80244088()
       unk3B4(0.0f), unk3B8(0.0f, 0.0f), unk3C0(0.0f, 0.0f), unk3C8(false),
       unk3C9(false), unk3CC(0.0f), unk3D0(0.0f), unk3D4(0.0f), unk3D8(0.0f),
       unk3DC(0.0f, 0.0f, 0.0f), unk3E8(0.0f) {
-    // NON-MATCHING: first draft
-    unk3F0 = unk3F4 = unk3F8 = 0.0f;
+    unk3F0 = 0.0f;
+    unk3F4 = 0.0f;
+    unk3F8 = 0.0f;
     unk3C8 = false;
     unk3C9 = false;
     unk3FC = 0;
-    unk400 = unk404 = unk408 = 0.0f;
+    unk400 = 0.0f;
+    unk404 = 0.0f;
+    unk408 = 0.0f;
     unk410 = true;
     unk411 = false;
     unk414 = 0.0f;
@@ -70,7 +73,7 @@ Struct_80244088::Struct_80244088()
 // 0x80244198
 void Struct_80244088::fn_80244198() {
     Struct_80031DC8_Matrix m = fn_object()->unk6C->unk10;
-    Struct_80007C74 pos = m.unk30;
+    Struct_80007C74 pos = m.pos;
     if (pos.x > 0.0f) {
         unk3C9 = true;
         if (pos.z > 0.0f) {
@@ -144,7 +147,7 @@ void Struct_80244088::fn_8024458C() {
     Struct_8024E434* clamu = fn_findClamu(fn_object());
     float r = clamu->unk1A4;
     Struct_80031DC8_Matrix m = fn_object()->unk6C->unk10;
-    Struct_80007C74 pos = m.unk30;
+    Struct_80007C74 pos = m.pos;
     Struct_802466C0_Vec2 out;
     Struct_802466C0_Vec2 dir;
     Struct_802466C0_Vec2 origin;
@@ -196,12 +199,12 @@ void Struct_80244088::fn_vt2C(float dt) {
     fn_8024458C();
     if (unk410) {
         Struct_80031DC8_Matrix m = fn_object()->fn_matrix();
-        Struct_80007C74 pos = m.unk30;
+        Struct_80007C74 pos = m.pos;
         pos.y += unk3A0;
-        m.unk30.x = pos.x;
-        m.unk30.y = pos.y;
-        m.unk30.z = pos.z;
-        m.unkC &= ~0x20000;
+        m.pos.x = pos.x;
+        m.pos.y = pos.y;
+        m.pos.z = pos.z;
+        m.flags &= ~0x20000;
         RwFrameTransform(fn_object()->unk6C, &m, 0);
         unk3A0 = pos.y;
         unk410 = false;
@@ -236,52 +239,84 @@ void Struct_80244088::fn_vt5C(Struct_8001C9D4* s, const char* event) {
     Struct_800BE874::fn_vt5C(s, event);
 }
 
+// The pad of player i
+static inline Struct_80029550* fn_controller(int i) {
+    Struct_80029550* pad = lbl_804E675C->fn_vt0C(i, 4);
+    return pad;
+}
+
+// Stops the mover
+static inline void fn_halt(Struct_800331EC* mover) {
+    Struct_80007C74 zero;
+    zero.x = zero.y = zero.z = 0.0f;
+    mover->fn_vt8C(&zero);
+}
+
+// Has the mover go the way from one point to the other
+static inline void fn_push(Struct_800331EC* mover, const Struct_80007C74& from, const Struct_80007C74& to) {
+    Struct_80007C74 d;
+    d.x = to.x - from.x;
+    d.y = to.y - from.y;
+    d.z = to.z - from.z;
+    mover->fn_vt118(&d, 0);
+}
+
+// The speed the animations play at
+static inline float fn_playSpeed(const Struct_8001CAB8& anim) {
+    return anim.unkD4;
+}
+
 // Steps the player on: its AI if no pad steers it, else from the pad
 // 0x80244A84
 void Struct_80244088::fn_80244A84(float dt) {
-    // NON-MATCHING: first draft
     unk414 += dt;
     Struct_80021F3C* o = fn_object();
-    Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
+    Struct_800331EC* mover = fn_mover();
     Struct_8024E434* clamu = fn_findClamu(o);
     if (unk148 < 0 && !clamu->unk290) {
         fn_80245B60(dt);
         return;
     }
-    Struct_8010BFDC* view = lbl_804E6A20->fn_get(unk14C);
+    Struct_8010BFDC* view = fn_view(unk14C);
     Struct_80023FF8* camera = view != 0 ? view->fn_8010C1A0() : 0;
-    Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
+    Struct_80029550* pad = fn_controller(unk148);
     if (pad != 0) {
         float x = (float)pad->fn_80029FFC(0) / 127.0f;
         float y = (float)pad->fn_80029FFC(1) / 127.0f;
         if (!clamu->unk290 && camera != 0) {
-            RwMatrix* ltm = RwFrameGetLTM(camera->unk6C);
+            RwMatrixTag* ltm = RwFrameGetLTM(camera->unk6C);
+            Struct_80007C74 forward(ltm->at);
+            Struct_80007C74 right(ltm->right);
             Struct_80007C74 move(0.0f, 0.0f, 0.0f);
-            Struct_80007C74 at(ltm->unk20.x, 0.0f, ltm->unk20.z);
-            Struct_80007C74 right(ltm->unk0.x, 0.0f, ltm->unk0.z);
-            fn_80051B94(&at);
-            move += at * -y;
-            fn_80051B94(&right);
-            move += right * -x;
+            Struct_80007C74 flat;
+            flat.x = forward.x;
+            flat.y = 0.0f;
+            flat.z = forward.z;
+            fn_80051B94(&flat);
+            flat *= -y;
+            move += flat;
+            flat.x = right.x;
+            flat.y = 0.0f;
+            flat.z = right.z;
+            fn_80051B94(&flat);
+            flat *= -x;
+            move += flat;
+            float max = fn_playSpeed(unk68);
             move *= unk144;
-            float speed = unk68.unkD4 * fn_80051E04(move);
+            float speed = max * fn_80051E04(move);
             if (speed < unk144 / 10.0f) {
                 speed = 0.0f;
             }
             if (speed > 1e-6f) {
                 Struct_80031DC8_Matrix m = o->unk6C->unk10;
-                Struct_80007C74 pos = m.unk30;
-                const Struct_80007C74& step = move * dt;
-                Struct_80007C74 next = pos + step * unk39C;
+                Struct_80007C74 pos = m.pos;
+                Struct_80007C74 next = pos + move * dt * unk39C;
                 fn_80051B94(&next);
                 next *= unk3A8;
                 next.y = unk3A0;
                 fn_80245810(&next);
-                Struct_80007C74 zero;
-                zero.x = zero.y = zero.z = 0.0f;
-                mover->fn_vt8C(&zero);
-                Struct_80007C74 d = next - pos;
-                mover->fn_vt118(&d, 0);
+                fn_halt(mover);
+                fn_push(mover, pos, next);
                 mover->fn_vt54(2);
                 fn_80247550(&pos, &next);
                 unk411 = true;
@@ -293,7 +328,7 @@ void Struct_80244088::fn_80244A84(float dt) {
         }
         for (int i = 4; i <= 7; i++) {
             if (fn_pressed(pad, i)) {
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                Struct_8004729C* script = o->unk24;
                 if (script != 0 && gmCallScript::BeginObject("OnButtonPressed", &script->unk18,
                                                              script->fn_8004724C(), true)) {
                     gmCallScript::Thread()->m_user = (int)o;
@@ -302,7 +337,7 @@ void Struct_80244088::fn_80244A84(float dt) {
                 }
             }
             if (fn_released(pad, i)) {
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                Struct_8004729C* script = o->unk24;
                 if (script != 0 && gmCallScript::BeginObject("OnButtonReleased", &script->unk18,
                                                              script->fn_8004724C(), true)) {
                     gmCallScript::Thread()->m_user = (int)o;
@@ -355,7 +390,6 @@ const Struct_80007C74* Struct_80244088::fn_80245810(Struct_80007C74* p) {
 // Whether p is in the trench
 // 0x80245938
 bool Struct_80244088::fn_80245938(const Struct_80007C74* p) {
-    // NON-MATCHING: first draft
     bool inX = true;
     bool inZ = true;
     if (unk3C8 == 1) {
@@ -367,17 +401,17 @@ bool Struct_80244088::fn_80245938(const Struct_80007C74* p) {
     }
     if (unk3C9 == 1) {
         if (p->z < unk3B8.y) {
-            inX = false;
+            inZ = false;
         }
     } else if (p->z > unk3B8.y) {
-        inX = false;
+        inZ = false;
     }
     if (unk3C8 == 1) {
         if (p->x > unk3C0.x) {
-            inZ = false;
+            inX = false;
         }
     } else if (p->x < unk3C0.x) {
-        inZ = false;
+        inX = false;
     }
     if (unk3C9 == 1) {
         if (p->z > unk3C0.y) {
@@ -393,7 +427,7 @@ bool Struct_80244088::fn_80245938(const Struct_80007C74* p) {
 // 0x80245A44
 Struct_80245A44_Result Struct_80244088::fn_80245A44(const Struct_80007C74* p) {
     Struct_80031DC8_Matrix m = fn_object()->unk6C->unk10;
-    Struct_80007C74 pos = m.unk30;
+    Struct_80007C74 pos = m.pos;
     Struct_80245A44_Result r;
     r.unk0 = fn_object()->unk58;
     if (p->x < pos.x + unk3CC && p->x > pos.x - unk3CC && p->z < pos.z + unk3CC &&
@@ -406,32 +440,33 @@ Struct_80245A44_Result Struct_80244088::fn_80245A44(const Struct_80007C74* p) {
 // The AI: runs to the point where the nearest pearl heading for the trench will reach it
 // 0x80245B60
 void Struct_80244088::fn_80245B60(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
     Struct_80031DC8_Matrix m = o->unk6C->unk10;
-    Struct_80007C74 pos = m.unk30;
-    Struct_8024E434* clamu = fn_findClamu(o);
-    Struct_80009A94<Struct_8024F2A8_Pearl*> pearls = clamu->fn_80248734();
+    Struct_80007C74 pos = m.pos;
+    Struct_80009A94<Struct_8024F2A8_Pearl*> pearls = fn_findClamu(o)->fn_80248734();
     if ((int)pearls.unk4 > 0) {
+        float bz, bx;
+        float px;
+        float pz;
         float bestDist = 1000.0f;
-        bool found = false;
         Struct_8024F2A8_Pearl* best = 0;
+        bool found = false;
         Struct_80026CAC bestHandle;
         Struct_80026CAC prevHandle;
         bool second = false;
-        float bx = 0.0f;
-        float bz = 0.0f;
-        float px = 0.0f;
-        float pz = 0.0f;
+        bx = bz = 0.0f;
         for (int i = 0; i < (int)pearls.unk4; i++) {
             Struct_8024F2A8_Pearl* pearl = pearls[i];
             Struct_80031DC8_Matrix pm = fn_getObject(pearl->unk18)->unk6C->unk10;
-            Struct_802466C0_Vec2 origin(0.0f, 0.0f);
+            Struct_802466C0_Vec2 out(0.0f, 0.0f);
+            float dist = 0.0f;
             Struct_802466C0_Vec2 dir(pearl->unk0.x, pearl->unk0.z);
-            Struct_802466C0_Vec2 at(pm.unk30.x, pm.unk30.z);
-            Struct_802466C0_Vec2 out;
-            float dist;
+            Struct_80007C74 where = pm.pos;
+            Struct_802466C0_Vec2 at;
+            Struct_802466C0_Vec2 origin;
+            origin.x = origin.y = 0.0f;
+            at = Struct_802466C0_Vec2(where.x, where.z);
             fn_802466C0(unk3A8, &at, &dir, &origin, &out, &dist);
             Struct_80007C74 p(out.x, unk3A0, out.y);
             if (fn_80245938(&p) && dist < bestDist) {
@@ -463,17 +498,15 @@ void Struct_80244088::fn_80245B60(float dt) {
                 }
             }
             Struct_80007C74 next(bx, unk3A0, bz);
-            const Struct_80007C74& step = (next - pos) * dt;
-            next = pos + step * unk3AC;
+            // (the goal is made a second time here: the original's stack has both)
+            Struct_80007C74 step = Struct_80007C74(bx, unk3A0, bz) - pos;
+            next = pos + step * dt * unk3AC;
             fn_80051B94(&next);
             next *= unk3A8;
             next.y = unk3A0;
             fn_80245810(&next);
-            Struct_80007C74 zero;
-            zero.x = zero.y = zero.z = 0.0f;
-            mover->fn_vt8C(&zero);
-            Struct_80007C74 d = next - pos;
-            mover->fn_vt118(&d, 0);
+            fn_halt(mover);
+            fn_push(mover, pos, next);
             mover->fn_vt54(2);
             fn_80247550(&pos, &next);
             unk411 = true;
@@ -487,44 +520,43 @@ void Struct_80244088::fn_80245B60(float dt) {
 // 0x802466C0
 void fn_802466C0(float r, const Struct_802466C0_Vec2* origin, Struct_802466C0_Vec2* dir,
                  const Struct_802466C0_Vec2* from, Struct_802466C0_Vec2* out, float* dist) {
-    // NON-MATCHING: first draft
     dir->fn_normalize();
     Struct_802466C0_Vec2 way = *dir;
     float lenSq = way.fn_lengthSq();
     Struct_802466C0_Vec2 d = *from - *origin;
+    // Both lengths are unused: only the compare each square root starts with is left of them
+    float length = way.fn_length();
     float t = d.x * way.x + d.y * way.y;
+    float length2 = way.fn_length();
     float h = sqrtf(t * t + (r * r - d.fn_lengthSq()));
     float s = t - h;
-    Struct_802466C0_Vec2 a = way * h;
-    Struct_802466C0_Vec2 b = *origin + way * s;
-    *out = b + a * 2.0f;
+    *out = *origin + way * s + way * h * 2.0f;
     *dist = s * sqrtf(lenSq) + 2.0f * (h * sqrtf(lenSq));
 }
 
 // Hits back the pearls close to the player
 // 0x80246B34
 void Struct_80244088::fn_80246B34() {
-    // NON-MATCHING: first draft
+    Struct_80021F3C* obj;
     Struct_80021F3C* o = fn_object();
-    Struct_80031DC8_Matrix m = o->unk6C->unk10;
-    Struct_80007C74 pos = m.unk30;
-    Struct_8024E434* clamu = fn_findClamu(o);
+    Struct_800BE874_Object* player = static_cast<Struct_800BE874_Object*>(o);
+    Struct_80031DC8_Matrix m = player->unk6C->unk10;
+    Struct_80007C74 pos = m.pos;
+    Struct_8024E434* clamu = static_cast<Struct_8024E434*>(player->unk50->fn_8005E4E0(lbl_804E5FD0)->unk34);
     bool hit = false;
     Struct_80009A94<Struct_8024F2A8_Pearl*> pearls = clamu->fn_80248734();
     if ((int)pearls.unk4 > 0) {
+        Struct_8024F2A8_Pearl* pearl;
         for (int i = 0; i < (int)pearls.unk4; i++) {
-            Struct_8024F2A8_Pearl* pearl = pearls[i];
-            Struct_80021F3C* obj = fn_getObject(pearl->unk18);
+            pearl = pearls[i];
+            obj = fn_getObject(pearl->unk18);
             Struct_80031DC8_Matrix objMatrix = obj->unk6C->unk10;
-            Struct_80007C74 objPos = objMatrix.unk30;
-            float d1 = sqrtf((objPos - pos).fn_lengthSq());
-            float d2 =
-                0.3f + sqrtf((objPos - Struct_80007C74(0.0f, clamu->unk1C0, 0.0f)).fn_lengthSq());
+            Struct_80007C74 objPos = objMatrix.pos;
+            float d1 = fn_distance(objPos, pos);
+            float d2 = 0.3f + fn_distance(objPos, Struct_80007C74(0.0f, clamu->unk1C0, 0.0f));
             if (d1 < clamu->unk1F8 + (clamu->unk1A0 - clamu->unk1A4) && d2 < clamu->unk1A0) {
                 fn_80245A44(&objPos);
-                Struct_80007C74 center(0.0f, unk3D0, 0.0f);
-                Struct_80007C74 v = center;
-                v -= pos;
+                Struct_80007C74 v = Struct_80007C74(0.0f, unk3D0, 0.0f) - pos;
                 Struct_80007C74 dir = fn_8024737C(&objPos);
                 v.x += dir.x;
                 v.z += dir.z;
@@ -555,7 +587,7 @@ void Struct_80244088::fn_80246B34() {
         unk68.fn_8001CE54();
     }
     if (!hit) {
-        fn_80248364(Struct_8009A2A8("OnUnsuccessfulSmack"), o);
+        fn_80248364(Struct_8009A2A8("OnUnsuccessfulSmack"), player);
     }
 }
 
@@ -563,7 +595,7 @@ void Struct_80244088::fn_80246B34() {
 // 0x8024737C
 Struct_80007C74 Struct_80244088::fn_8024737C(Struct_80007C74* p) {
     Struct_80031DC8_Matrix m = fn_object()->unk6C->unk10;
-    Struct_80007C74 pos = m.unk30;
+    Struct_80007C74 pos = m.pos;
     Struct_80007C74 d = *p - pos;
     d *= unk3A4;
     return d;
@@ -595,14 +627,18 @@ void Struct_80244088::fn_80247530(float dt) {
 
 // Plays the step animation the move's direction calls for
 // 0x80247550
-void Struct_80244088::fn_80247550(const Struct_80007C74* from, Struct_80007C74* to) {
-    // NON-MATCHING: first draft
+void Struct_80244088::fn_80247550(Struct_80007C74* from, Struct_80007C74* to) {
     Struct_8001DA18* e = fn_object()->unk30;
     float move = to->x - from->x;
     if (0.0f != move) {
         Struct_802466C0_Vec2 p(to->x, to->z);
         if ((p - unk3B8).fn_length() > 0.5f && (p - unk3C0).fn_length() > 0.5f) {
-            bool right = move > 0.0f ? true : false;
+            bool right;
+            if (move > 0.0f) {
+                right = true;
+            } else {
+                right = false;
+            }
             bool stepR = false;
             bool stepL = false;
             if (unk3C8 == 1) {
@@ -673,11 +709,10 @@ void Struct_80244088::fn_8024790C() {
 
 // The player's part of an object of type 0x7E (0 if it isn't one)
 inline Struct_80244088* fn_player(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x7Eu) {
+    if (o->fn_vt44() != 0x7E) {
         return 0;
     }
     return static_cast<Struct_80244088*>(o->unk34);
@@ -818,12 +853,11 @@ int fn_80248284(gmThread* a_thread) {
 // Calls the player object's script function, with other's script object
 // 0x80248364
 void Struct_80244088::fn_80248364(const Struct_8009A2A8& name, Struct_80021F3C* other) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+    Struct_8004729C* script = fn_object()->unk24;
     if (script != 0 && gmCallScript::BeginObject(name.unk0, &script->unk18,
                                                  script->fn_8004724C(), true)) {
         if (other != 0) {
-            gmCallScript::AddParamUser(
-                static_cast<Struct_8004729C*>(other->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(other->fn_80022D64()->fn_8004724C());
         }
         gmCallScript::Thread()->m_user = (int)fn_object();
         gmCallScript::End();
@@ -840,25 +874,6 @@ void fn_802485E4(gmMachine* a_machine) {
 // 0x80248614
 Struct_80244088* fn_80248614(Struct_80244088* p) {
     return new (p) Struct_80244088;
-}
-
-// The pearls, copied
-// 0x80248734
-Struct_80009A94<Struct_8024F2A8_Pearl*> Struct_8024E434::fn_80248734() {
-    return unk218;
-}
-
-// The Clamu player's animations
-// 0x802487B8
-Struct_8001C9D4* Struct_80244088::fn_vt54(int* count) {
-    *count = 4;
-    return unk418;
-}
-
-// Whether the pad steers it
-// 0x802487C8
-bool Struct_80244088::fn_vt48() {
-    return unk4D8 == 0 && unk148 >= 0 && !fn_vt44();
 }
 
 gmFunctionEntry lbl_803A0328[] = {

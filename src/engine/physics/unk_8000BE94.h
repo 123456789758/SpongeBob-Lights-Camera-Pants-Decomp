@@ -23,11 +23,11 @@ public:
     bool fn_8000C20C(Struct_80009DAC* o);
     bool fn_8000C29C(Struct_80009DAC* o);
 
-    void (*unkA0)(Struct_8000BE94* t, Struct_80009DAC* o, int left);
-    Struct_80009A94<struct Struct_80009DAC*> unkA4;
-    int unkB4;
-    Struct_80007C78 unkB8;
-    float unkF4;
+    /* 0xA0 */ void (*unkA0)(Struct_8000BE94* t, Struct_80009DAC* o, int left);
+    /* 0xA4 */ Struct_80009A94<struct Struct_80009DAC*> unkA4;
+    /* 0xB4 */ int unkB4;
+    /* 0xB8 */ Struct_80007C78 unkB8;
+    /* 0xF4 */ float unkF4;
 };
 
 #endif

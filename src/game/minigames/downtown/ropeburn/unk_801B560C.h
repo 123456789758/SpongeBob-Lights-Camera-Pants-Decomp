@@ -15,10 +15,9 @@ class gmMachine;
 struct Struct_801B5F90 {
     // Set up as it's registered
     Struct_801B5F90() {
-        // NON-MATCHING: first draft
-        unk0 = (Struct_80021F3C*)0;
+        unk0 = 0;
         unk4 = 0;
-        unk8 = (Struct_80021F3C*)0;
+        unk8 = 0;
         unkC = "";
         unk10 = Struct_80007C74(0.0f, 0.0f, 0.0f);
         unk1C = 0;
@@ -79,8 +78,8 @@ public:
     virtual void fn_vt0C();
     // Finds the sockets, winches and places by name
     virtual bool fn_vt14();
-    // 0x801B5AC4
-    virtual void fn_vt18() {}
+    // Does nothing
+    virtual void fn_vt18();
     // Steps the batteries on
     virtual void fn_vt2C(float dt);
 
@@ -116,7 +115,6 @@ public:
 
     // The battery o is carrying (0 if none)
     Struct_801B5F90* fn_findHeld(Struct_80021F3C* o) {
-        // NON-MATCHING: first draft
         Struct_801B5F90* held = 0;
         for (unsigned int i = 0; i < unkBC.unk4; i++) {
             Struct_801B5F90* b = unkBC.unk0[i];

@@ -1,7 +1,6 @@
 // Floor It: The race director's part: it keeps the racers' places, laps and times on a track of
 // nodes, steers the computer racers and has the director's script functions. The file name and the
 // names in it are made up.
-// NON-MATCHING: 4 functions
 
 #include "game/minigames/boatingschool/floorit/unk_80210378.h"
 #include "game/minigames/boatingschool/floorit/unk_80201614.h"
@@ -15,30 +14,30 @@
 #include "engine/memory/unk_8009597C.h"
 #include "gmCallScript.h"
 
+inline Struct_80007C74::Struct_80007C74() {}
+
 // A racer object's part
 static inline Struct_80201614* fn_racerPart(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     return static_cast<Struct_80201614*>(o->unk34);
 }
 
 // Puts o at the start place node, at the height it has
 static inline void fn_placeAt(Struct_80021F3C* o, Struct_80021F3C* node) {
-    // NON-MATCHING: first draft
-    float y = o->unk6C->unk10.unk30.y;
+    float y = o->fn_matrix().pos.y;
     Struct_80031DC8_Matrix m = node->unk6C->unk10;
-    reinterpret_cast<Struct_80007C74&>(m.unk30) = Struct_80007C74(m.unk30.x, y, m.unk30.z);
-    m.unkC &= ~0x20000;
+    Struct_80007C74& at = reinterpret_cast<Struct_80007C74&>(m.pos);
+    at = Struct_80007C74(at.x, y, at.z);
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
 }
 
 // The race director of the script's object (0 if it isn't one)
 static inline Struct_802103FC* fn_raceDirector(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x6Du) {
+    if (o->fn_vt44() != 0x6D) {
         return 0;
     }
     return static_cast<Struct_802103FC*>(o->unk34);
@@ -46,8 +45,7 @@ static inline Struct_802103FC* fn_raceDirector(gmThread* a_thread) {
 
 // Scales v to a length of 1 (0 if it has none)
 static inline void fn_normalize(Struct_80007C74* v) {
-    // NON-MATCHING: first draft
-    float length = sqrtf(v->fn_lengthSq());
+    float length = v->fn_length();
     if (length == 0.0f) {
         v->x = v->y = v->z = 0.0f;
     } else {
@@ -63,27 +61,44 @@ static inline Struct_80007C74 fn_normalized(Struct_80007C74 v) {
 
 // A matrix's row as one of the game's vectors
 static inline const Struct_80007C74& fn_vec(const RwV3d& v) {
-    // NON-MATCHING: first draft
     return reinterpret_cast<const Struct_80007C74&>(v);
 }
 
-// The index into a ring of n
-static inline int fn_wrap(int i, int n) {
-    // NON-MATCHING: first draft
-    int r = i % n;
-    if (r < 0) {
-        r = n - labs(r);
+// A node's matrix, as the list keeps it
+static inline const Struct_80031DC8_Matrix& fn_nodeMatrix(const Struct_80007BC8& m) {
+    return reinterpret_cast<const Struct_80031DC8_Matrix&>(m);
+}
+
+// Adds a node's matrix at the end of the list, copied in one piece
+static inline void fn_addNode(Struct_80009A94<Struct_80007BC8>& list, const Struct_80031DC8_Matrix& m) {
+    if (list.unk4 >= list.unk8) {
+        list.fn_80009B00(list.unk4 + 1, false);
     }
-    return r;
+    reinterpret_cast<Struct_800331EC_Copy&>(list.unk0[list.unk4++]) = reinterpret_cast<const Struct_800331EC_Copy&>(m);
+}
+
+// Wraps i into a ring of n
+static inline void fn_wrap(int& i, int n) {
+    i %= n;
+    if (i < 0) {
+        i = n - labs(i);
+    }
 }
 
 // How far p is past the node m (below 0 if it's before it)
 static inline float fn_past(const Struct_80031DC8_Matrix& m, const Struct_80007C74& p) {
-    // NON-MATCHING: first draft
-    float x = p.x - m.unk30.x;
-    float y = p.y - m.unk30.y;
-    float z = p.z - m.unk30.z;
-    return m.unk20.x * x + m.unk20.y * y + m.unk20.z * z;
+    float x = p.x - m.pos.x;
+    float y = p.y - m.pos.y;
+    float z = p.z - m.pos.z;
+    return m.at.x * x + m.at.y * y + m.at.z * z;
+}
+
+// Whether p is past the node m
+static inline bool fn_isPast(const Struct_80031DC8_Matrix& m, Struct_80007C74 p) {
+    p.x -= m.pos.x;
+    p.y -= m.pos.y;
+    p.z -= m.pos.z;
+    return m.at.x * p.x + m.at.y * p.y + m.at.z * p.z > 0.0f;
 }
 
 // 0x80210378
@@ -93,7 +108,6 @@ Struct_802103FC::~Struct_802103FC() {
 
 // Inline in the factory
 inline Struct_802103FC::Struct_802103FC() : Struct_8002CE84(0, 4, 0), unk10C(2.0f) {
-    // NON-MATCHING: first draft
     unk28 = 0;
     unk120 = 10;
     unk2C = 0;
@@ -152,7 +166,6 @@ void Struct_802103FC::fn_vt2C(float dt) {
 // 0x802105FC
 // Loads the track's nodes and puts the racers on the start places, fastest first
 void Struct_802103FC::fn_802105FC(const char* track) {
-    // NON-MATCHING: first draft
     unk110.fn_clear();
     Struct_8005DF84* world = fn_object()->unk50;
     int i;
@@ -166,13 +179,12 @@ void Struct_802103FC::fn_802105FC(const char* track) {
             }
             Struct_80031DC8_Matrix m = node->unk6C->unk10;
             fn_80094B58(reinterpret_cast<Struct_80007BC8*>(&m), 0);
-            unk110.fn_80009A94(m);
+            fn_addNode(unk110, m);
         }
     }
-    for (i = 0; i < unk28; i++) {
-        unk30[i].unk28 = false;
+    for (int j = 0; j < unk28; j++) {
+        unk30[j].unk28 = false;
     }
-    char name[32];
     for (int start = 0; start < 4; start++) {
         int best = -1;
         float time = 10000.0f;
@@ -180,8 +192,8 @@ void Struct_802103FC::fn_802105FC(const char* track) {
             if (!unk30[i].unk28) {
                 Struct_80021F3C* o = fn_getObject(unk30[i].unk0);
                 if (o != 0 && fn_racerPart(o)->unk508 == 0 && unk30[i].unk18 < time) {
-                    best = i;
                     time = unk30[i].unk18;
+                    best = i;
                 }
             }
         }
@@ -189,7 +201,8 @@ void Struct_802103FC::fn_802105FC(const char* track) {
             unk30[best].unk28 = true;
             Struct_80021F3C* o = fn_getObject(unk30[best].unk0);
             if (o != 0) {
-                Struct_80201614* part = fn_racerPart(o);
+                Struct_80201614* part = static_cast<Struct_80201614*>(o->unk34);
+                char name[32];
                 sprintf(name, "DUM_%s_Start_%d", track, start);
                 Struct_80021F3C* node = world->fn_8005E4E0(name);
                 if (node != 0) {
@@ -202,8 +215,9 @@ void Struct_802103FC::fn_802105FC(const char* track) {
     for (i = 0; i < unk28; i++) {
         Struct_80021F3C* o = fn_getObject(unk30[i].unk0);
         if (o != 0) {
-            Struct_80201614* part = fn_racerPart(o);
+            Struct_80201614* part = static_cast<Struct_80201614*>(o->unk34);
             if (part->unk508 != 0) {
+                char name[32];
                 sprintf(name, "DUM_%s_Start_4", track);
                 Struct_80021F3C* node = world->fn_8005E4E0(name);
                 if (node != 0) {
@@ -230,7 +244,6 @@ void Struct_802103FC::fn_802105FC(const char* track) {
 // 0x80210BCC
 // Follows each racer along the nodes: the next node, laps, going the wrong way and finishing
 void Struct_802103FC::fn_80210BCC(float dt) {
-    // NON-MATCHING: first draft
     if (unk110.unk4 <= 1) {
         return;
     }
@@ -241,16 +254,18 @@ void Struct_802103FC::fn_80210BCC(float dt) {
         }
         int next = r.unk10;
         int prev = r.unk10 - 1;
-        next = fn_wrap(next, unk110.unk4);
-        prev = fn_wrap(prev, unk110.unk4);
-        Struct_80031DC8_Matrix nextNode = unk110.unk0[next];
-        Struct_80031DC8_Matrix prevNode = unk110.unk0[prev];
+        fn_wrap(next, unk110.unk4);
+        fn_wrap(prev, unk110.unk4);
+        Struct_80031DC8_Matrix nextNode;
+        nextNode = fn_nodeMatrix(unk110.unk0[next]);
+        Struct_80031DC8_Matrix prevNode;
+        prevNode = fn_nodeMatrix(unk110.unk0[prev]);
         Struct_80007C74 pos(0.0f, 0.0f, 0.0f);
         Struct_80021F3C* o = fn_getObject(r.unk0);
         if (o != 0) {
-            pos = o->unk6C->unk10.unk30;
+            pos = o->unk6C->unk10.pos;
         }
-        if (fn_past(unk110.unk0[next], pos) > 0.0f) {
+        if (fn_isPast(fn_nodeMatrix(unk110.unk0[next]), pos)) {
             r.unk10++;
             if (prev >= static_cast<int>(unk110.unk4) - 1) {
                 r.unk10 = 1;
@@ -276,17 +291,17 @@ void Struct_802103FC::fn_80210BCC(float dt) {
                 }
                 r.unk14 = 1;
             }
-        } else if (!(fn_past(unk110.unk0[prev], pos) > 0.0f)) {
+        } else if (!fn_isPast(fn_nodeMatrix(unk110.unk0[prev]), pos)) {
             r.unk10--;
             if (prev == 0) {
                 r.unk14 = -1;
                 r.unk10 = 0;
             }
         } else if (o != 0) {
-            Struct_80007C74 way(nextNode.unk30);
-            way -= fn_vec(prevNode.unk30);
+            Struct_80007C74 way(nextNode.pos);
+            way -= fn_vec(prevNode.pos);
             fn_normalize(&way);
-            if (fn_dot(fn_vec(o->unk6C->unk10.unk20), way) < 0.0f) {
+            if (fn_dot(fn_vec(o->unk6C->unk10.at), way) < 0.0f) {
                 float before = r.unk24;
                 r.unk24 += dt;
                 if (before <= unk10C && r.unk24 > unk10C) {
@@ -305,30 +320,29 @@ void Struct_802103FC::fn_80210BCC(float dt) {
 // 0x80211300
 // Works out how far each racer has got and so their places, and tells the script about changes
 void Struct_802103FC::fn_80211300() {
-    // NON-MATCHING: first draft
     if (unk110.unk4 <= 1) {
         return;
     }
     bool changed[16];
     bool any = false;
     for (int i = 0; i < unk28; i++) {
-        Struct_80212CFC& r = unk30[i];
         changed[i] = false;
+        Struct_80212CFC& r = unk30[i];
         Struct_80021F3C* o = fn_getObject(r.unk0);
         if (o != 0 && r.unk4 < unk120) {
             int next = r.unk10;
             int prev = r.unk10 - 1;
-            next = fn_wrap(next, unk110.unk4);
-            prev = fn_wrap(prev, unk110.unk4);
+            fn_wrap(next, unk110.unk4);
+            fn_wrap(prev, unk110.unk4);
             if (r.unk4 < 0) {
                 r.unk20 = 0.0f;
             } else if (r.unk14 < 0) {
                 r.unk20 = static_cast<float>(r.unk4) * unk110.unk4;
             } else {
                 r.unk20 = static_cast<float>(r.unk4) * unk110.unk4 + static_cast<float>(prev);
-                Struct_80031DC8_Matrix b = unk110.unk0[next];
-                Struct_80031DC8_Matrix a = unk110.unk0[prev];
-                Struct_80007C74 pos(o->unk6C->unk10.unk30);
+                Struct_80031DC8_Matrix b = fn_nodeMatrix(unk110.unk0[next]);
+                Struct_80031DC8_Matrix a = fn_nodeMatrix(unk110.unk0[prev]);
+                Struct_80007C74 pos(o->unk6C->unk10.pos);
                 float past = fn_past(a, pos);
                 float left = -1.0f * fn_past(b, pos);
                 r.unk20 += past / (past + left);
@@ -372,43 +386,54 @@ void Struct_802103FC::fn_80211300() {
     }
 }
 
+// The way to a node's side
+static inline void fn_right(Struct_80007C74* out, Struct_80031DC8_Matrix& m) {
+    out->x = m.right.x;
+    out->y = m.right.y;
+    out->z = m.right.z;
+}
+
 // 0x80211860
 // The way for a computer racer to steer: along the track, turning into the next stretch, and
 // how far to the side of the line it is
 bool Struct_802103FC::fn_80211860(Struct_80021F3C* who, Struct_80007C74* dir, float* side) {
-    // NON-MATCHING: first draft
     if (unk110.unk4 > 1) {
         for (int i = 0; i < unk28; i++) {
             Struct_80212CFC& r = unk30[i];
             if (who == fn_getObject(r.unk0)) {
                 int next = r.unk10;
                 int prev = r.unk10 - 1;
-                next = fn_wrap(next, unk110.unk4);
-                prev = fn_wrap(prev, unk110.unk4);
-                Struct_80031DC8_Matrix b = unk110.unk0[next];
-                Struct_80031DC8_Matrix a = unk110.unk0[prev];
-                Struct_80007C74 to(b.unk30);
-                to += fn_vec(b.unk0) * r.unk1C;
-                Struct_80007C74 from(a.unk30);
-                from += fn_vec(a.unk0) * r.unk1C;
-                Struct_80007C74 pos(who->unk6C->unk10.unk30);
-                Struct_80007C74 way = to - from;
-                *dir = way;
+                fn_wrap(next, unk110.unk4);
+                fn_wrap(prev, unk110.unk4);
+                Struct_80031DC8_Matrix b = fn_nodeMatrix(unk110.unk0[next]);
+                Struct_80031DC8_Matrix a = fn_nodeMatrix(unk110.unk0[prev]);
+                Struct_80007C74 pos(who->unk6C->unk10.pos);
+                Struct_80007C74 to(b.pos);
+                Struct_80007C74 from(a.pos);
+                Struct_80007C74 right;
+                fn_right(&right, b);
+                to += right * r.unk1C;
+                fn_right(&right, a);
+                from += right * r.unk1C;
+                *dir = to - from;
                 fn_normalize(dir);
-                Struct_80007C74 offset = pos - from;
-                Struct_80007C74 across = fn_cross(*dir, Struct_80007C74(0.0f, 1.0f, 0.0f));
-                *side = fn_dot(across, offset);
-                float t = fn_dot(*dir, offset) / sqrtf(way.fn_lengthSq());
-                int after = fn_wrap(r.unk10 + 1, unk110.unk4);
-                Struct_80031DC8_Matrix c = unk110.unk0[after];
-                Struct_80007C74 here(b.unk30);
-                here += fn_vec(b.unk0) * r.unk1C;
-                Struct_80007C74 turn(c.unk30);
-                turn += fn_vec(c.unk0) * r.unk1C;
-                turn -= here;
-                turn = fn_normalized(turn);
+                pos -= from;
+                Struct_80007C74 along(*dir);
+                Struct_80007C74 across = fn_cross(along, Struct_80007C74(0.0f, 1.0f, 0.0f));
+                *side = fn_dot(across, pos);
+                float t = fn_dot(*dir, pos) / fn_length(to - from);
+                int after = r.unk10 + 1;
+                fn_wrap(after, unk110.unk4);
+                Struct_80031DC8_Matrix c = fn_nodeMatrix(unk110.unk0[after]);
+                from = b.pos;
+                to = c.pos;
+                fn_right(&right, b);
+                from += right * r.unk1C;
+                fn_right(&right, c);
+                to += right * r.unk1C;
+                to = fn_normalized(to - from);
                 *dir *= 1.0f - t;
-                *dir += turn * t;
+                *dir += to * t;
             }
         }
         return true;
@@ -419,8 +444,8 @@ bool Struct_802103FC::fn_80211860(Struct_80021F3C* who, Struct_80007C74* dir, fl
 // 0x8021201C
 // Calls its script function name(who's script object)
 void Struct_802103FC::fn_8021201C(const char* name, Struct_80021F3C* who) {
-    Struct_8004729C* user = static_cast<Struct_8004729C*>(who->unk24);
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+    Struct_8004729C* user = who->unk24;
+    Struct_8004729C* script = fn_object()->unk24;
     if (script != 0 &&
         gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C(), true)) {
         gmCallScript::Thread()->m_user = (int)fn_object();
@@ -436,8 +461,8 @@ void Struct_802103FC::fn_8021201C(const char* name, Struct_80021F3C* who) {
 // 0x802122DC
 // Calls its script function name(who's script object, v)
 void Struct_802103FC::fn_802122DC(const char* name, Struct_80021F3C* who, int v) {
-    Struct_8004729C* user = static_cast<Struct_8004729C*>(who->unk24);
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+    Struct_8004729C* user = who->unk24;
+    Struct_8004729C* script = fn_object()->unk24;
     if (script != 0 &&
         gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C(), true)) {
         gmCallScript::Thread()->m_user = (int)fn_object();
@@ -454,8 +479,8 @@ void Struct_802103FC::fn_802122DC(const char* name, Struct_80021F3C* who, int v)
 // 0x802125DC
 // Calls its script function name(who's script object, t)
 void Struct_802103FC::fn_802125DC(const char* name, Struct_80021F3C* who, float t) {
-    Struct_8004729C* user = static_cast<Struct_8004729C*>(who->unk24);
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+    Struct_8004729C* user = who->unk24;
+    Struct_8004729C* script = fn_object()->unk24;
     if (script != 0 &&
         gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C(), true)) {
         gmCallScript::Thread()->m_user = (int)fn_object();
@@ -528,20 +553,4 @@ static gmFunctionEntry lbl_8039F880[] = {
 // Registers the race director's script functions
 void fn_80212CB4(gmMachine* m) {
     m->RegisterTypeLibrary(lbl_804E6800, lbl_8039F880, sizeof(lbl_8039F880) / sizeof(lbl_8039F880[0]));
-}
-
-// 0x80212CFC
-// Makes a racer's record, with a random offset from the nodes
-Struct_80212CFC::Struct_80212CFC() {
-    unk0 = static_cast<Struct_80021F3C*>(0);
-    unk4 = 0;
-    unk8 = 0;
-    unkC = 0;
-    unk10 = 0;
-    unk14 = 0;
-    unk1C = fn_pickLane();
-    unk18 = fn_randRange(0.0f, 100.0f);
-    unk20 = 0.0f;
-    unk24 = 0.0f;
-    unk28 = false;
 }

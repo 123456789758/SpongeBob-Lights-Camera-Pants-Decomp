@@ -7,6 +7,10 @@
 #include "game/players/unk_800BE874.h"
 #include "game/util/unk_801B81FC.h"
 #include "game/minigames/goolagoon/inflatablepants/unk_801B9DD4.h"
+#include "game/system/unk_800DA790.h"
+#include "gmCallScript.h"
+#include "gmMachine.h"
+#include "gmVector3Lib.h"
 
 // Inflatable Pants: The inflating character's behaviour part (unk_801C0A78.cpp): a character that
 // floats by being pumped up and is steered by where the air is let out. Placeholder names
@@ -54,38 +58,37 @@ struct Struct_801C0D94_Data : public Struct_800BEBE8_Data {
 // A value that may not be set yet
 template <class T>
 struct Struct_801C496C_Optional {
-    // NON-MATCHING: first draft
     Struct_801C496C_Optional() : unkSet(false) {}
     // Whether it's set to v
-    // NON-MATCHING: first draft
     bool operator==(const T& v) const { return unkSet && unk0 == v; }
 
     /* 0x00 */ T unk0;
-    /* 0x04 */ bool unkSet;  // after the value, at sizeof(T)
+    bool unkSet;  // after the value, at sizeof(T)
 };
 
 // A cooldown: it can go off once a frame, and only when its time's run out
 struct Struct_801C14C4 {
-    // NON-MATCHING: first draft
     Struct_801C14C4() : unk0(0.0f), unk4(0.1f), unk8(true) {}
-    // NON-MATCHING: first draft
     bool fn_goOff() {
-        if (!unk8) {
-            return false;
+        if (unk8) {
+            unk8 = false;
+            bool ran = !(unk0 > 0.0f);
+            unk0 = unk4;
+            return ran;
         }
-        unk8 = false;
-        bool ran = !(unk0 > 0.0f);
-        unk0 = unk4;
-        return ran;
+        return false;
     }
 
     // Steps it on by dt, for a new frame
-    // NON-MATCHING: first draft
     void fn_step(float dt) {
         unk8 = true;
-        if (unk0 > 0.0f) {
+        if (fn_left() > 0.0f) {
             unk0 -= dt;
         }
+    }
+
+    float fn_left() const {
+        return unk0;
     }
 
     /* 0x00 */ float unk0;  // the time left
@@ -95,7 +98,6 @@ struct Struct_801C14C4 {
 
 // Something the character's way was blocked by
 struct Struct_801C7A2C_Hit {
-    // NON-MATCHING: first draft
     Struct_801C7A2C_Hit()
         : unk0(0), unk4(0.0f, 0.0f, 0.0f), unk10(0.0f, 0.0f, 0.0f), unk1C(0.0f, 0.0f, 0.0f),
           unk28(-1.0f), unk2C(false) {}
@@ -120,8 +122,12 @@ public:
     // Releases it
     virtual void fn_vt0C();
     virtual void fn_vt18();
-    virtual bool fn_vt38(const char* name, const char* value);
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    virtual int fn_vt38(const char* name, const char* value);
+    // 0x801CDD34
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 13;
+        return unk39C;
+    }
     // Names the animations
     virtual void fn_vt58();
 
@@ -130,7 +136,7 @@ public:
     void fn_801C13E8();
     void fn_801C1A2C(float dt);
     void fn_801C1C7C(float dt);
-    Struct_80007C74 fn_801C236C(const Struct_80007C74& v);
+    Struct_80007C74 fn_801C236C(Struct_80007C74 v);
     bool fn_801C2460();
     void fn_801C2474(bool open);
     // Tells the scripts when it's blown up too far
@@ -175,7 +181,7 @@ public:
     bool fn_801C7A2C(const Struct_80007C74* from, const Struct_8000A870* hit,
                      const Struct_80009A94<Struct_80026CAC>* list, Struct_801C7A2C_Hit* result,
                      bool* found);
-    void fn_801C7BB0(Struct_80021F3C* other, const Struct_80007C74* point, Struct_80007C74* normal);
+    void fn_801C7BB0(Struct_80021F3C* other, const Struct_80007C74* point, Struct_80007C74 normal);
     void fn_801C8740(Struct_80021F3C* other, const Struct_80007C74* point, const Struct_80007C74* from,
                      const Struct_80007C74* pos);
     void fn_801C93A8(const Struct_801C7A2C_Hit* hit);
@@ -192,6 +198,7 @@ public:
     void fn_801CA864(float dt, float rate, const Struct_80007C74* dir);
     void fn_801CACEC(float dt);
     void fn_801CB24C();
+    bool fn_isOnGround() { return unk659; }
     void fn_801CB418(float dt);
     Struct_801B8A2C* fn_801CBB44();
     Struct_80021F3C* fn_801CBB4C();
@@ -277,5 +284,36 @@ public:
 
 // Makes the part for o from its data
 Struct_801C0A78* fn_801C0D94(Struct_80021F3C* o, Struct_801C0D94_Data* data);
+
+// 0x801CD510
+// Calls o's script function name with a flag
+inline void fn_801CD510(const Struct_80021F3C* o, const char* name, const bool& b) {
+    if (fn_beginScript(o, name)) {
+        gmCallScript::AddParamInt(b ? 1 : 0);
+        gmCallScript::End();
+    }
+}
+
+// 0x801CD788
+// Calls o's script function name with another object, a vector and a number
+inline void fn_801CD788(const Struct_80021F3C* o, const char* name, Struct_80021F3C* other,
+                        const Struct_80007C74& v, const float& f) {
+    if (fn_beginScript(o, name)) {
+        gmCallScript::AddParamUser(other->unk24->fn_8004724C());
+        gmCallScript::AddParamUser(
+            gmVector3_Create(gmCallScript::Thread()->GetMachine(), &v.x));
+        gmCallScript::AddParamFloat(f);
+        gmCallScript::End();
+    }
+}
+
+// 0x801CDAB4
+// Calls o's script function name with another object
+inline void fn_801CDAB4(const Struct_80021F3C* o, const char* name, Struct_80021F3C* other) {
+    if (fn_beginScript(o, name)) {
+        gmCallScript::AddParamUser(other->unk24->fn_8004724C());
+        gmCallScript::End();
+    }
+}
 
 #endif

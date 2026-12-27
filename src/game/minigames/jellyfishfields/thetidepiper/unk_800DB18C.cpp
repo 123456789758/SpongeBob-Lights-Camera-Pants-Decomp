@@ -1,11 +1,9 @@
 // The Tide Piper: The jellyfish's thrust part (which plays the object's thrust animation, squashes
 // the object as it goes and sets how fast its movement part speeds up) and the scripts' functions
 // for it. The file name and the names in it are made up.
-// NON-MATCHING: 2 functions
 #include "game/minigames/jellyfishfields/thetidepiper/unk_800DB18C.h"
 #include "game/rendering/unk_800AB6D8.h"
 #include "game/minigames/jellyfishfields/thetidepiper/unk_800DC068.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/objects/parts/unk_80042014.h"
 #include "engine/math/unk_80093884.h"
 #include "engine/objects/parts/unk_80030B20.h"
@@ -34,7 +32,7 @@ public:
 
 // RenderWare (only the parts used)
 extern "C" {
-RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 }
 
 // 0x800DB18C
@@ -126,7 +124,6 @@ float Struct_800DB18C::fn_800DB55C() {
 // Steps it on: sets how fast the movement part speeds up depending on how far through the thrust
 // animation it is, squashes the object along it, and lets the objects it touches know
 void Struct_800DB18C::fn_vt2C(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = Struct_80023F8C::unk4;
     Struct_800DC534* move = static_cast<Struct_800DC534*>(o->unk28);
     float time = -1.0f;
@@ -167,18 +164,19 @@ void Struct_800DB18C::fn_vt2C(float dt) {
         sy *= a;
         sz *= b;
         fn_80094B58((Struct_80007BC8*)&m, 0);
-        m.unk0.x *= sx;
-        m.unk0.y *= sx;
-        m.unk0.z *= sx;
-        m.unk10.x *= sy;
-        m.unk10.y *= sy;
-        m.unk10.z *= sy;
-        m.unk20.x *= sz;
-        m.unk20.y *= sz;
-        m.unk20.z *= sz;
+        m.right.x *= sx;
+        m.right.y *= sx;
+        m.right.z *= sx;
+        m.up.x *= sy;
+        m.up.y *= sy;
+        m.up.z *= sy;
+        m.at.x *= sz;
+        m.at.y *= sz;
+        m.at.z *= sz;
         RwMatrixOptimize(&m, 0);
-        m.unkC &= ~0x20000;
-        RwFrameTransform(Struct_80023F8C::unk4->unk6C, &m, 0);
+        Struct_80021F3C* owner = Struct_80023F8C::unk4;
+        m.flags &= ~0x20000;
+        RwFrameTransform(owner->unk6C, &m, 0);
     }
     if (fn_vt40()) {
         Struct_80030D80* collision = o->unk2C;
@@ -206,11 +204,15 @@ bool Struct_800DB18C::fn_vt14() {
     return true;
 }
 
-// The jellyfish's thrust part for the object a script's function was called on (0 if it isn't a
-// jellyfish)
+// The object a script's function was called on
+static inline Struct_80021F3C* fn_thisObject(gmThread* a_thread) {
+    return (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+}
+
+// The jellyfish's thrust part for the object a script's function was called on (0 if none)
 static inline Struct_800DB18C* fn_thrustPart(gmThread* a_thread) {
-    Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
-    if (o != 0 && o->fn_vt44() == 0x2Du) {
+    Struct_80021F3C* o = fn_thisObject(a_thread);
+    if (o != 0 && o->fn_vt44() == 0x2D) {
         return static_cast<Struct_800DB18C*>(o->unk34);
     }
     return 0;
@@ -230,7 +232,6 @@ int fn_800DBA78(gmThread* a_thread) {
 // 0x800DBB3C
 // Sets its thrust part's counter
 int fn_800DBB3C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(value, 0);
     Struct_800DB18C* part = fn_thrustPart(a_thread);

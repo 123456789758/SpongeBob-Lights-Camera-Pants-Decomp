@@ -34,7 +34,6 @@ struct Struct_80258B30 {
 class Struct_802578C4 : public Struct_800BE874 {
 public:
     Struct_802578C4() {
-        // NON-MATCHING: first draft
         unk3D4 = 0;
         unk3A8 = 0;
         unk3E4 = -1;
@@ -48,7 +47,12 @@ public:
     virtual void fn_vt2C(float dt);
     virtual bool fn_vt14();
     virtual void fn_vt0C();
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x8025A144
+    // The dancer's animations
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 15;
+        return unk3F0;
+    }
     virtual void fn_vt58();
     virtual void fn_vt5C(Struct_8001C9D4* s, const char* event);
 

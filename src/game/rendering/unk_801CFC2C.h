@@ -6,6 +6,7 @@
 #include "engine/text/unk_800A14C0.h"
 #include "engine/memory/unk_8009597C.h"
 #include "engine/objects/unk_80021BB0.h"
+#include "gmHash.h"
 
 // The classes of unk_801CFC2C.cpp: what blob shadows are cast by, and what keeps and draws them.
 // The names are made up.
@@ -19,39 +20,10 @@ class Struct_80009DAC;
 class Struct_80042090;
 
 class Struct_801CFC2C;
-struct Struct_801CFCCC;
-
-// Where a walk over the hash table is
-struct Struct_801D1A50 {
-    /* 0x00 */ class Struct_801D18C8* unk0;
-    /* 0x04 */ Struct_801CFCCC* unk4;  // the next node
-    /* 0x08 */ unsigned int unk8;      // and the next bucket
-};
-
-// A hash table of nodes linked through their first word, each bucket sorted by key
-class Struct_801D18C8 {
-public:
-    Struct_801D18C8(unsigned int size);
-    ~Struct_801D18C8();
-
-    // Adds n (giving the node with its key, without adding, if there is one)
-    Struct_801CFCCC* fn_801D198C(Struct_801CFCCC* n);
-    // Takes n out
-    Struct_801CFCCC* fn_801D19F4(Struct_801CFCCC* n);
-    // Takes out the walk's next node, moving the walk on
-    Struct_801CFCCC* fn_801D1A50(Struct_801D1A50* it);
-    // The node with the key (0 if none)
-    Struct_801CFCCC* fn_801D1B0C(const unsigned int& key);
-
-    /* 0x00 */ Struct_801CFCCC** unk0;  // the buckets
-    /* 0x04 */ int unk4;                // how many nodes there are
-    /* 0x08 */ unsigned int unk8;       // and buckets (a power of two)
-};
 
 // One shadow kept by the manager (a node of its hash table, keyed by what casts it)
-struct Struct_801CFCCC {
+struct Struct_801CFCCC : public gmHashNode<unsigned int, Struct_801CFCCC> {
     Struct_801CFCCC() {
-        // NON-MATCHING: first draft
         unk1C = 0.0f;
         unk8 = 0;
         unkC = 0;
@@ -59,10 +31,13 @@ struct Struct_801CFCCC {
         unk24 = 0;
     }
     ~Struct_801CFCCC();
+    // Its key in the hash table
+    const unsigned int& GetKey() const { return unk24; }
+    // What casts it
+    Struct_801CFC2C* fn_caster() const { return unk20; }
     // Sets what casts it
     void fn_801CFCCC(Struct_801CFC2C* caster);
 
-    /* 0x00 */ Struct_801CFCCC* unk0;  // the next node in its bucket
     /* 0x04 */ Struct_801CFCCC* unk4;
     /* 0x08 */ struct Struct_801CFEFC_Tri* unk8;  // the triangles it's drawn on
     /* 0x0C */ unsigned int unkC;      // and how many there are
@@ -86,11 +61,15 @@ public:
     // The room it's in
     virtual Struct_8006E550* fn_vt18_Shadow() = 0;
     // Its matrix
-    virtual RwMatrix* fn_vt1C_Shadow() = 0;
+    virtual RwMatrixTag* fn_vt1C_Shadow() = 0;
     // Scales its shadow's size
-    virtual void fn_vt20_Shadow(float* x, float* y);
+    virtual void fn_vt20_Shadow(float* x, float* y) {}  // 0x801D18C4
     // Renders its model into its texture, using camera
-    virtual void fn_vt24_Shadow(RwCamera* camera);
+    virtual void fn_vt24_Shadow(RwCamera* camera) {}  // 0x801D18C0
+    // How wide, deep and high its shadow's box is
+    float fn_width() const { return unk4 * (1.0f / 255.0f); }
+    float fn_depth() const { return unk5 * (1.0f / 255.0f); }
+    float fn_height() const { return unk6 * (1.0f / 255.0f); }
 
     /* 0x04 */ unsigned char unk4;   // its width (in 1/255 units)
     /* 0x05 */ unsigned char unk5;   // and depth
@@ -107,12 +86,17 @@ struct Struct_801CFEFC_Tri {
     /* 0x24 */ Struct_80007C74 unk24;
 };
 
+// The shadows by what casts them
+typedef gmHash<unsigned int, Struct_801CFCCC> Struct_801CFCE0_Table;
+
 // Keeps and draws the blob shadows
 class Struct_801CFCE0 {
 public:
     Struct_801CFCE0();
     virtual ~Struct_801CFCE0();
 
+    // Renders the casters' models into their textures (not in the game)
+    void fn_renderTextures();
     // Draws the shadows
     void fn_801CFEFC();
     // Adds a shadow for caster, and takes it away
@@ -121,7 +105,7 @@ public:
     // Takes away all the shadows
     void fn_801D1710();
 
-    /* 0x04 */ Struct_801D18C8 unk4;
+    /* 0x04 */ Struct_801CFCE0_Table unk4;
     // Kept between frames so they aren't allocated each time: the polygons of an object that are
     // under a shadow, the triangles collected for it, the vertices to draw and the objects under it
     /* 0x10 */ Struct_80009A94<int> unk10;

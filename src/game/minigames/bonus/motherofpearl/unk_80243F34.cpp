@@ -3,7 +3,6 @@
 
 #include "game/minigames/bonus/motherofpearl/unk_80243F34.h"
 #include "game/minigames/bonus/motherofpearl/unk_80244088.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/camera/unk_8004FA34.h"
 

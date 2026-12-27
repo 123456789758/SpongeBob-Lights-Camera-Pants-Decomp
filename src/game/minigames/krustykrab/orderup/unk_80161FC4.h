@@ -18,26 +18,24 @@ struct Struct_8015CDE4_Point;
 struct Struct_80165060_Order {
     // (inlined wherever it's used; it has no address of its own)
     Struct_80165060_Order() {
-        // NON-MATCHING: first draft
         unkC = 0;
-        unk10 = (Struct_80021F3C*)0;
+        unk10 = 0;
         unk0[0] = 0;
         unk0[1] = 0;
         unk0[2] = 0;
     }
     // (inlined wherever it's used; it has no address of its own)
     Struct_80165060_Order(const Struct_80165060_Order& o) {
-        // NON-MATCHING: first draft
         unk0[0] = o.unk0[0];
         unk0[1] = o.unk0[1];
         unk0[2] = o.unk0[2];
         unkC = o.unkC;
         unk10 = o.unk10;
     }
+    const int& operator[](unsigned int k) const { return unk0[k]; }
     // How many of food kind k
     // (inlined wherever it's used; it has no address of its own)
     int fn_count(int k) const {
-        // NON-MATCHING: first draft
         return unk0[k];
     }
 
@@ -58,15 +56,13 @@ class Struct_80161FC4 : public Struct_80165060_Order {
 public:
     // (inlined wherever it's used; it has no address of its own)
     Struct_80161FC4() {
-        // NON-MATCHING: first draft
         unk0[0] = 0;
         unk0[1] = 0;
         unk0[2] = 0;
-        unk14 = (Struct_80021F3C*)0;
+        unk14 = 0;
     }
     // (inlined wherever it's used; it has no address of its own)
     ~Struct_80161FC4() {
-        // NON-MATCHING: first draft
     }
     // 0 if it's the same as the order, -1 if there's no order, -2 if it's for another place, -3 if
     // the food isn't the same
@@ -86,7 +82,6 @@ public:
 struct Struct_8016275C_Slot {
     // (inlined wherever it's used; it has no address of its own)
     Struct_8016275C_Slot() {
-        // NON-MATCHING: first draft
         unk0 = 0;
         unk4 = 0;
         unk8 = 0;
@@ -113,14 +108,12 @@ struct Struct_8016275C_Slot {
 // and the trays on it
 struct Struct_801623B0 {
     // (inlined wherever it's used; it has no address of its own)
-    // NON-MATCHING: first draft
     Struct_801623B0() {
         unk0 = 0;
         unk4 = 0.0f;
         unk8 = 0;
     }
     // (inlined wherever it's used; it has no address of its own)
-    // NON-MATCHING: first draft
     ~Struct_801623B0() {}
     // Drops them all
     void fn_801623B0();
@@ -231,7 +224,6 @@ class Struct_8016275C : public Struct_8002CE84 {
 public:
     // (inlined into the maker; it has no address of its own)
     Struct_8016275C() : Struct_8002CE84(0, 4, 0) {
-        // NON-MATCHING: first draft
         unk48 = false;
         for (int i = 0; i < 3; i++) {
             unk28[i] = new Struct_8016275C_Slot;
@@ -277,6 +269,8 @@ public:
     void fn_80164B0C(Struct_80161FC4* tray);
     // The order a place has, and says it's been seen
     Struct_80165060_Order* fn_80165060(int i, bool seen);
+    // The same order, only to look at
+    const Struct_80165060_Order* fn_orderAt(int i) { return fn_80165060(i, false); }
     // The order a place has been given is finished
     void fn_80165120(Struct_80165060_Order* order);
     // Makes up the next order (a copy of the first), and a new one

@@ -1,9 +1,8 @@
 // The file name is made up (the original's isn't known).
 // The camera: setting it up from its data, its modes, putting it in RenderWare's camera, its shake,
-// its view's planes, the objects it tracks, and its script functions. The names are made up.
-// NON-MATCHING: 8 of 30 functions still differ (each has a note). fn_normalize is an extra copy
-// (the original's linker stripped it; it's compiled before fn_80025110 so the float constants
-// are pooled in the original's order).
+// its view's planes, the objects it tracks, and its script functions. The names are made up. fn_normalize
+// is an extra copy (the original's linker stripped it); it stands before fn_80025110 because its
+// float constants come first in the original's data.
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/objects/parts/unk_80031DC8.h"
 #include "game/rendering/unk_8010BC20.h"
@@ -40,7 +39,7 @@ Struct_8004CF80* fn_801CDD44(Struct_80023FF8* camera, Struct_80024768* data);
 Struct_8004CF80* fn_801FF988(Struct_80023FF8* camera, Struct_80024768* data);
 
 // Moves plane by m
-void fn_8009674C(Struct_80025034* plane, const RwMatrix* m);
+void fn_8009674C(Struct_80025034* plane, const RwMatrixTag* m);
 
 // The script types of the objects and of the vectors
 extern gmType lbl_804E6800;
@@ -55,6 +54,7 @@ float lbl_804E546C = 0.0f;
 float lbl_804E5470 = 1.0f;
 #pragma explicit_zero_data reset
 
+// 0x80023FF8
 Struct_80023FF8::Struct_80023FF8(const Struct_80026CAC& h, int type)
     : Struct_80021F3C(h, type | 8) {
     unk88 = -1;
@@ -72,8 +72,10 @@ Struct_80023FF8::Struct_80023FF8(const Struct_80026CAC& h, int type)
     unk9C = false;
 }
 
+// 0x800240EC
 Struct_80023FF8::~Struct_80023FF8() {}
 
+// 0x80024188
 void Struct_80023FF8::fn_vt20() {
     if (unkA0 != 0) {
         unkA0->fn_8010C218(this);
@@ -94,12 +96,15 @@ void Struct_80023FF8::fn_vt20() {
     Struct_80021F3C::fn_vt20();
 }
 
+// 0x8002421C
 bool Struct_80023FF8::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
-    // NON-MATCHING: the field of view's terms are loaded in a different order, and one branch is
-    // scheduled differently around d->unk60.
     Struct_8002421C* d = static_cast<Struct_8002421C*>(data);
     Struct_80021F3C::fn_vt24(world, data);
-    fn_80024A28(0.75f * (0.017453292f * d->unk64) * (lbl_804E676C->unkC * lbl_804E676C->unk10));
+    // The data's field of view is in degrees, up and down
+    float fov = 0.017453292f * d->unk64;
+    float aspect = lbl_804E676C->fn_aspect();
+    fov = 0.75f * fov * aspect;
+    fn_80024A28(fov);
     unk78 = d->unk68;
     unk7C = d->unk6C;
     unk80 = d->unk70;
@@ -111,7 +116,7 @@ bool Struct_80023FF8::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
     if (unkA4 == 0) {
         unkA4 = (Struct_80007C74*)fn_800959F4(sizeof(Struct_80007C74), 0);
     }
-    *unkA4 = Struct_80007C74(unk6C->unk10.unk30);
+    *unkA4 = Struct_80007C74(unk6C->unk10.pos);
     unkA8 = world->fn_8005DF84(d->unk4C);
     if (unkA8 == 0) {
         Struct_80021F3C* o = world->fn_8005E4E0(d->unk4C);
@@ -124,8 +129,9 @@ bool Struct_80023FF8::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
     if (d->unk60 != 0) {
         int mode = d->unk60->unk0;
         fn_80024768(mode, d->unk60, 0.0f);
+        Struct_80024768* record = d->unk60;
         if (mode == 0) {
-            Struct_80024768* target = d->unk60->unk10;
+            Struct_80024768* target = record->unk10;
             if (target != 0) {
                 if (target->unk0 == 0) {
                     unk28 = fn_8003CB24(this, target);
@@ -150,12 +156,13 @@ bool Struct_80023FF8::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
     return true;
 }
 
+// 0x800244A4
 bool Struct_80023FF8::fn_vt4C(RwCamera* camera) {
     RwCameraSetNearClipPlane(camera, unk80);
     RwCameraSetFarClipPlane(camera, unk84);
-    RwFrameTransform(camera->unk4, RwFrameGetLTM(unk6C), 0);
+    RwFrameTransform(static_cast<RwFrame*>(camera->object.object.parent), RwFrameGetLTM(unk6C), 0);
     if (fn_shaking()) {
-        Struct_80007C74 offset;
+        RwV3d offset;
         if (unk94->unk14 >= 0.01f) {
             float t = unk94->unk10 / unk94->unk14;
             float smooth = unk94->unk18;
@@ -169,23 +176,23 @@ bool Struct_80023FF8::fn_vt4C(RwCamera* camera) {
         } else {
             offset = unk94->unk28;
         }
-        RwFrameTranslate(camera->unk4, (RwV3d*)&offset, 1);
+        RwFrameTranslate(static_cast<RwFrame*>(camera->object.object.parent), &offset, 1);
     }
     if (unk98 != 0) {
         if (unk9C) {
-            RwFrameTransform(camera->unk4, unk98, 1);
+            RwFrameTransform(static_cast<RwFrame*>(camera->object.object.parent), unk98, 1);
         } else {
-            RwFrameTransform(camera->unk4, unk98, 2);
+            RwFrameTransform(static_cast<RwFrame*>(camera->object.object.parent), unk98, 2);
         }
     }
     // Every so often its frame is made orthonormal again
     static int count = 0;
     if (count++ >= 100) {
         count = 0;
-        RwFrameOrthoNormalize(camera->unk4);
+        RwFrameOrthoNormalize(static_cast<RwFrame*>(camera->object.object.parent));
     } else {
-        camera->unk4->unk10.unkC |= 3;
-        RwFrameGetLTM(camera->unk4)->unkC |= 3;
+        static_cast<RwFrame*>(camera->object.object.parent)->unk10.flags |= 3;
+        RwFrameGetLTM(static_cast<RwFrame*>(camera->object.object.parent))->flags |= 3;
     }
     float x = 0.5f * unk70;
     float y = 0.5f * unk74;
@@ -196,20 +203,20 @@ bool Struct_80023FF8::fn_vt4C(RwCamera* camera) {
     RwV2d window;
     window.x = tan(x);
     window.y = tan(y);
-    if (window.x != camera->unk68.x || window.y != camera->unk68.y) {
+    if (window.x != camera->viewWindow.x || window.y != camera->viewWindow.y) {
         RwCameraSetViewWindow(camera, &window);
     }
     RwV2d offset;
     offset.x = window.x * unk78;
     offset.y = window.y * unk7C;
-    if (offset.x != camera->unk78.x || offset.y != camera->unk78.y) {
+    if (offset.x != camera->viewOffset.x || offset.y != camera->viewOffset.y) {
         RwCameraSetViewOffset(camera, &offset);
     }
     return true;
 }
 
+// 0x80024768
 void Struct_80023FF8::fn_80024768(int mode, Struct_80024768* data, float t) {
-    // NON-MATCHING: the last mode is kept in r29, not r4 (register allocation).
     bool drawn = false;
     if (unkA0 != 0 && unkA0->fn_8010C1A0() == this) {
         drawn = true;
@@ -225,9 +232,9 @@ void Struct_80023FF8::fn_80024768(int mode, Struct_80024768* data, float t) {
     float fov = unk70;
     float x = 0.0f;
     if (drawn && unk34 != 0) {
-        Struct_8004CF80* last = fn_mode();
+        Struct_8004CF80* const last = fn_mode();
         if (t >= 0.1f) {
-            pos = unk6C->unk10.unk30;
+            pos = unk6C->unk10.pos;
             target = last->fn_8004D5FC();
         } else {
             t = 0.0f;
@@ -278,19 +285,22 @@ void Struct_80023FF8::fn_80024768(int mode, Struct_80024768* data, float t) {
     }
 }
 
+// 0x80024A28
 void Struct_80023FF8::fn_80024A28(float fov) {
     unk70 = fov;
     unk74 = unk70 / lbl_804E676C->fn_aspect();
 }
 
-void Struct_80023FF8::fn_80024A4C(const RwMatrix* m, bool pre) {
+// 0x80024A4C
+void Struct_80023FF8::fn_80024A4C(const RwMatrixTag* m, bool pre) {
     if (unk98 == 0) {
-        unk98 = (RwMatrix*)fn_800959F4(sizeof(RwMatrix), 0);
+        unk98 = (RwMatrixTag*)fn_800959F4(sizeof(RwMatrixTag), 0);
     }
     *unk98 = *m;
     unk9C = pre;
 }
 
+// 0x80024B30
 void Struct_80023FF8::fn_80024B30(float in, float hold, float out, float period, float smooth,
                                   const Struct_80007C74* amount) {
     if (unk94 == 0) {
@@ -308,11 +318,11 @@ void Struct_80023FF8::fn_80024B30(float in, float hold, float out, float period,
     unk94->fn_80024CAC(0.0f);
 }
 
+// 0x80024CAC
 void Struct_80024CAC::fn_80024CAC(float dt) {
-    // NON-MATCHING: the time is kept in f3, not f31 (register allocation).
     unk0 += dt;
-    float time = unk0;
-    if (time >= unkC) {
+    float t = unk0;
+    if (t >= unkC) {
         unk14 = -1.0f;
         return;
     }
@@ -323,23 +333,24 @@ void Struct_80024CAC::fn_80024CAC(float dt) {
         }
         unk10 = 0.0f;
         unk34 = unk28;
-        time += unk14;
+        t += unk14;
     }
-    float f;
-    if (time <= unk4) {
-        f = time / unk4;
-    } else if (time > unkC) {
-        f = 0.0f;
-    } else if (time > unkC - unk8) {
-        f = (unkC - time) / unk8;
+    // From the time to how strongly it shakes
+    if (t <= unk4) {
+        t = t / unk4;
+    } else if (t > unkC) {
+        t = 0.0f;
+    } else if (t > unkC - unk8) {
+        t = (unkC - t) / unk8;
     } else {
-        f = 1.0f;
+        t = 1.0f;
     }
-    unk28.x = f * fn_randRange(-unk1C.x, unk1C.x);
-    unk28.y = f * fn_randRange(-unk1C.y, unk1C.y);
-    unk28.z = f * fn_randRange(-unk1C.z, unk1C.z);
+    unk28.x = t * fn_randRange(-unk1C.x, unk1C.x);
+    unk28.y = t * fn_randRange(-unk1C.y, unk1C.y);
+    unk28.z = t * fn_randRange(-unk1C.z, unk1C.z);
 }
 
+// 0x80024E94
 void Struct_80023FF8::fn_80024E94() {
     if (unkA0 != 0) {
         unkA0->fn_8010C1A0();
@@ -348,23 +359,33 @@ void Struct_80023FF8::fn_80024E94() {
     if (unkA4 != 0) {
         pos = *unkA4;
     }
-    unk6C->unk10.unk30 = (RwV3d&)pos;
+    unk6C->unk10.pos = pos;
     if (unkA8 != 0 && unkA8 != unk60[0]) {
         fn_80023250(&unkA8, 1);
     }
     fn_80024F5C(false);
 }
 
+// The room the camera's in
+static inline Struct_8006E550* fn_room(Struct_80023FF8* camera) {
+    return camera->unk60[0];
+}
+
+// What finds the room a move ends up in
+static inline Struct_8001ED98* fn_finder(Struct_80023FF8* camera) {
+    return camera->unk50->unk58;
+}
+
+// 0x80024F5C
+// Lets the mode move the camera and, if room is set, finds the room it has moved into
 bool Struct_80023FF8::fn_80024F5C(bool room) {
-    // NON-MATCHING: the room flag and the mode swap registers.
-    Struct_8004CF80* mode = fn_mode();
-    if (mode != 0) {
+    if (unk34 != 0) {
+        Struct_8004CF80* mode = static_cast<Struct_8004CF80*>(unk34);
         Struct_80007C74 pos = mode->fn_8004D47C();
         mode->fn_vt10(this);
         if (room) {
-            Struct_8006E550* last = unk60[0];
-            Struct_8001ED98* finder = unk50->unk58;
-            Struct_8006E550* now = finder->fn_8001EEA8(last, pos, mode->fn_8004D47C());
+            Struct_8006E550* last = fn_room(this);
+            Struct_8006E550* now = fn_finder(this)->fn_8001EEA8(last, pos, mode->fn_8004D47C());
             if (now != last) {
                 fn_80023250(&now, 1);
             }
@@ -373,6 +394,7 @@ bool Struct_80023FF8::fn_80024F5C(bool room) {
     return true;
 }
 
+// 0x80025034
 void Struct_80023FF8::fn_80025034(int side, Struct_80025034* plane) {
     switch (side) {
     case 0:
@@ -409,41 +431,50 @@ static void fn_normalize(Struct_80007C74& v) {
     }
 }
 
+// Half a view plane's size at distance 1 for the field of view across it
+static inline float fn_halfSize(float angle) {
+    return tan(0.5f * angle);
+}
+
 // A corner of its view (0-3 near, 4-7 far, going round from the top right)
 inline Struct_80007C74 Struct_80023FF8::fn_corner(unsigned char i) {
-    float w = tan(0.5f * unk70);
-    float h = tan(0.5f * unk74);
-    float z = i <= 3 ? fn_randRange(unk80, 2.0f) : unk84;
-    float x;
+    Struct_80007C74 p;
+    p.x = p.y = p.z = 0.0f;  // not needed: all three are set below
+    float w = fn_halfSize(unk70);
+    float h = fn_halfSize(unk74);
+    if (i <= 3) {
+        p.z = fn_randRange(unk80, 2.0f);
+    } else {
+        p.z = unk84;
+    }
     switch (i) {
     case 0:
     case 3:
     case 4:
     case 7:
-        x = z * w;
+        p.x = p.z * w;
         break;
     default:
-        x = -z * w;
+        p.x = -p.z * w;
         break;
     }
-    float y;
     switch (i) {
     case 0:
     case 1:
     case 4:
     case 5:
-        y = z * h;
+        p.y = p.z * h;
         break;
     default:
-        y = -z * h;
+        p.y = -p.z * h;
         break;
     }
-    return Struct_80007C74(x, y, z);
+    return p;
 }
 
+// 0x80025110
 void Struct_80023FF8::fn_80025110(unsigned char a, unsigned char b, unsigned char c,
                                   Struct_80025034* plane) {
-    // NON-MATCHING: the corners' floats are given different registers.
     Struct_80007C74 p2 = fn_corner(c);
     Struct_80007C74 p1 = fn_corner(b);
     Struct_80007C74 p0 = fn_corner(a);
@@ -453,6 +484,7 @@ void Struct_80023FF8::fn_80025110(unsigned char a, unsigned char b, unsigned cha
     fn_8009674C(plane, RwFrameGetLTM(unk6C));
 }
 
+// 0x8002563C
 void Struct_80023FF8::fn_8002563C(Struct_80021F3C* o, float weight) {
     fn_80025868();
     if (o != 0) {
@@ -460,6 +492,7 @@ void Struct_80023FF8::fn_8002563C(Struct_80021F3C* o, float weight) {
     }
 }
 
+// 0x800256D0
 void Struct_80023FF8::fn_800256D0(Struct_80021F3C* o, float weight) {
     Struct_8002563C t;
     t.unk0 = o;
@@ -473,11 +506,13 @@ void Struct_80023FF8::fn_800256D0(Struct_80021F3C* o, float weight) {
     unkAC.fn_80009A94(t);
 }
 
+// 0x80025868
 void Struct_80023FF8::fn_80025868() {
     unk90.fn_8009A2FC();
     unkAC.fn_resize(0);
 }
 
+// 0x800258BC
 bool Struct_80023FF8::fn_800258BC() {
     while (unk90.fn_length() != 0) {
         int end = unk90.fn_8009B318(';');
@@ -515,20 +550,21 @@ bool Struct_80023FF8::fn_800258BC() {
     return true;
 }
 
+// 0x80025AB4
 int Struct_80023FF8::fn_80025AB4(Struct_80007C74* out, float dy) {
-    // NON-MATCHING: the total and the weight swap registers.
     if (!fn_800258BC()) {
         return -1;
     }
     *out = Struct_80007C74(0.0f, 0.0f, 0.0f);
     unsigned int n = 0;
     if (unk89) {
+        float w;
         float total = 0.0f;
         for (unsigned int i = 0; i < unkAC.unk4; i++) {
             Struct_80021F3C* o = fn_getObject(unkAC.unk0[i].unk0);
             if (o != 0) {
-                float w = unkAC.unk0[i].unk4;
-                Struct_80007C74 pos = RwFrameGetLTM(o->unk6C)->unk30;
+                w = unkAC.unk0[i].unk4;
+                Struct_80007C74 pos = RwFrameGetLTM(o->unk6C)->pos;
                 out->x += pos.x * w;
                 out->y += pos.y * w;
                 out->z += pos.z * w;
@@ -548,7 +584,7 @@ int Struct_80023FF8::fn_80025AB4(Struct_80007C74* out, float dy) {
         for (unsigned int i = 0; i < unkAC.unk4; i++) {
             Struct_80021F3C* o = fn_getObject(unkAC.unk0[i].unk0);
             if (o != 0) {
-                *out += Struct_80007C74(RwFrameGetLTM(o->unk6C)->unk30);
+                *out += Struct_80007C74(RwFrameGetLTM(o->unk6C)->pos);
                 n++;
             }
         }
@@ -560,6 +596,7 @@ int Struct_80023FF8::fn_80025AB4(Struct_80007C74* out, float dy) {
     return n;
 }
 
+// 0x80025D64
 int fn_80025D64(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && (o->unk54 & 8) != 0) {
@@ -570,8 +607,8 @@ int fn_80025D64(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80025E94
 int fn_80025E94(gmThread* a_thread) {
-    // NON-MATCHING: two saved registers are swapped.
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && (o->unk54 & 8) != 0) {
         Struct_80023FF8* camera = static_cast<Struct_80023FF8*>(o);
@@ -582,6 +619,7 @@ int fn_80025E94(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80025FD4
 int fn_80025FD4(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && (o->unk54 & 8) != 0) {
@@ -592,6 +630,7 @@ int fn_80025FD4(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80026048
 int fn_80026048(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && (o->unk54 & 8) != 0) {
@@ -604,6 +643,7 @@ int fn_80026048(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80026118
 int fn_80026118(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && (o->unk54 & 8) != 0) {
@@ -621,8 +661,25 @@ int fn_80026118(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// Stops tracking o
+inline void Struct_80023FF8::fn_removeTrack(Struct_80021F3C* o) {
+    for (unsigned int i = 0; i < unkAC.unk4; i++) {
+        if (unkAC.unk0[i].unk0 == o) {
+            unkAC.fn_eraseOrdered(i);
+            return;
+        }
+    }
+    // It may not have been looked up yet
+    if (unk90.fn_length() != 0) {
+        int i = unk90.fn_8009B408(o->unk48.unk0);
+        if (i >= 0) {
+            unk90.fn_8009B250(i, o->unk48.fn_length() + 1);
+        }
+    }
+}
+
+// 0x80026418
 int fn_80026418(gmThread* a_thread) {
-    // NON-MATCHING: the original shares one return path (4 bytes shorter).
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && (o->unk54 & 8) != 0) {
         Struct_80023FF8* camera = static_cast<Struct_80023FF8*>(o);
@@ -632,25 +689,13 @@ int fn_80026418(gmThread* a_thread) {
         }
         GM_CHECK_USER_PARAM(Struct_80021F3C*, lbl_804E6800, track, 0);
         if (track != 0) {
-            for (unsigned int i = 0; i < camera->unkAC.unk4; i++) {
-                if (camera->unkAC.unk0[i].unk0 == track) {
-                    camera->unkAC.fn_eraseOrdered(i);
-                    return GM_OK;
-                }
-            }
-            // It may not have been looked up yet
-            if (camera->unk90.fn_length() != 0) {
-                int i = camera->unk90.fn_8009B408(track->unk48.unk0);
-                if (i >= 0) {
-                    camera->unk90.fn_8009B250(i, track->unk48.fn_length() + 1);
-                }
-            }
+            camera->fn_removeTrack(track);
             return GM_OK;
         }
     }
     return GM_EXCEPTION;
 }
-
+// 0x800265B4
 int fn_800265B4(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && (o->unk54 & 8) != 0) {
@@ -678,6 +723,7 @@ gmFunctionEntry lbl_803932D8[] = {
     {"CameraShake", fn_800265B4},
 };
 
+// 0x80026814
 void fn_80026814(gmMachine* a_machine, gmType a_type) {
     a_machine->RegisterTypeLibrary(a_type, lbl_803932D8, sizeof(lbl_803932D8) / sizeof(lbl_803932D8[0]));
 }

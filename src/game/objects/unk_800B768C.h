@@ -31,8 +31,7 @@ class Struct_800B768C : public Struct_8002CE84, public Struct_80011A9C {
 public:
     Struct_800B768C(Struct_80021F3C* o, unsigned int links, const Struct_80007C74* force,
                     float length, float scale, int iterations)
-        : Struct_8002CE84(o, 4, 0), Struct_80011A9C(links, force, iterations, length) {
-        // NON-MATCHING: first draft
+        : Struct_8002CE84(o, 4, 0), Struct_80011A9C(links, force, length, iterations) {
         unk9C = length;
         unkA0 = scale;
         for (int i = 0; i < 3; i++) {
@@ -64,14 +63,6 @@ public:
 
     // Whether to wait, and how long for
     /* 0x94 */ unsigned char unk94;
-    // Sets how long each of its links is
-    void fn_setLength(float length) {
-        unk9C = length;
-        for (unsigned int i = 0; i < unk30.unk4; i++) {
-            unk30.unk0[i].unk8 = unk9C;
-        }
-    }
-
     /* 0x98 */ float unk98;
     // How long a link is, and how much longer the rope is than the distance between its ends (0 for
     // links of a fixed length)

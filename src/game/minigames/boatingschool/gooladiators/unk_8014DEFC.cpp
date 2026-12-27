@@ -2,7 +2,6 @@
 // whatever it's after), picks it up, carries it back to where it started, sets it down and goes
 // away, one state at a time. It plays its sounds and draws its beam to the ground. The file name
 // and the names in it are made up.
-// NON-MATCHING: 7 functions
 #include "game/objects/unk_800DC2D4.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8014DEFC.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8014AAD8.h"
@@ -26,7 +25,7 @@
 #include <stdlib.h>
 
 // RenderWare
-extern "C" RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+extern "C" RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 
 // The script machine
 // Whether the beam of the hook is being drawn (-1 while it is)
@@ -58,8 +57,8 @@ static inline const RwV3d* fn_rw(const Struct_80007C74& v) {
 
 // The object h is for, if it's a rider (0 if not). The cast to Struct_8015053C is what puts that
 // class's weak fn_vt44 in this unit, where the original has it.
-static inline Struct_8014DBDC* fn_riderOf(Struct_80026CAC h) {
-    Struct_80021F3C* o = fn_getObject(h);
+static inline Struct_8014DBDC* fn_riderOf(const Struct_80026CAC& h) {
+    Struct_80021F3C* o = fn_getObjectCopy(h);
     if (o != 0 && static_cast<Struct_8015053C*>(o)->fn_vt44() == 0x48) {
         return static_cast<Struct_8014DBDC*>(o);
     }
@@ -77,9 +76,8 @@ inline void Struct_8014DEFC::fn_stopSound() {
 
 // 0x8014DEFC
 Struct_8014DEFC::Struct_8014DEFC() : Struct_8002CE84(0, 4, 0) {
-    // NON-MATCHING: first draft
-    unk28 = Struct_80026CAC();
-    unk2C = Struct_80026CAC();
+    unk28.unk0 = 0;
+    unk2C.unk0 = 0;
     unk38 = 1;
     unk4C = 0.0f;
     unk50 = 0.0f;
@@ -155,7 +153,6 @@ void Struct_8014DEFC::fn_vt0C() {
 // 0x8014E240
 // Steps it on by dt
 void Struct_8014DEFC::fn_vt2C(float dt) {
-    // NON-MATCHING: first draft
     if (fn_8014E8E0() == 0) {
         fn_8014EA28(7);
     }
@@ -190,7 +187,8 @@ void Struct_8014DEFC::fn_vt2C(float dt) {
     }
     if (carrying) {
         Struct_80007C74 pos = fn_posOf(fn_owner());
-        Struct_80007C74 delta = pos - fn_8014F014() - unk40;
+        Struct_80007C74 hook = fn_8014F014();
+        Struct_80007C74 delta = pos - hook - unk40;
         fn_8014EB98(&delta);
     }
     unk3C = false;
@@ -243,13 +241,13 @@ Struct_80007C74 Struct_8014DEFC::fn_8014E4B8(bool relative) const {
 // 0x8014E638
 // Starts the beam drawing, and draws it from the object to the ground
 void fn_8014E638(Struct_80042090* part) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = part->Struct_80023F8C::unk4;
     Struct_800A76D8* beam = reinterpret_cast<Struct_800A76D8*>(static_cast<Struct_8015053C*>(o)->unk70);
     lbl_804E6938 = -1;
     Struct_80007C74 start = fn_posOf(o);
     beam->fn_800A76D8(fn_rw(start));
-    beam->fn_800A7704(fn_rw(fn_8014CC98(start)));
+    const Struct_80007C74& ground = fn_8014CC98(start);
+    beam->fn_800A7704(fn_rw(ground));
     beam->fn_vt14(0.01f);
     beam->fn_vt18();
     lbl_804E6938 = 0;
@@ -260,7 +258,7 @@ void fn_8014E638(Struct_80042090* part) {
 bool Struct_8014DEFC::fn_vt14() {
     Struct_80021F3C* o = fn_owner();
     unk28 = o->fn_80022E30()->fn_80023FC0()->fn_80023F9C()->unk58;
-    static_cast<Struct_800DC534*>(o->unk28)->fn_vt68(0x200);
+    o->unk28->fn_vt68(0x200);
     unk68 = static_cast<Struct_800DC534*>(o->unk28)->fn_vt90();
     return true;
 }
@@ -278,10 +276,10 @@ void Struct_8014DEFC::fn_vt34() {
 // 0x8014E7C8
 // Where the object it hangs from is
 Struct_80007C74 Struct_8014DEFC::fn_8014E7C8() const {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_getObject(unk28);
     if (o != 0) {
-        return Struct_80007C74(o->unk6C->unk10.unk30.x, o->unk6C->unk10.unk30.y, o->unk6C->unk10.unk30.z);
+        Struct_80007C74 p(o->unk6C->unk10.pos);
+        return p;
     }
     return lbl_804C0F60;
 }
@@ -370,7 +368,6 @@ void Struct_8014DEFC::fn_8014EA28(int state) {
 // 0x8014EB98
 // Moves its target by delta
 void Struct_8014DEFC::fn_8014EB98(const Struct_80007C74* delta) {
-    // NON-MATCHING: first draft
     if (fn_8014E844() != 0) {
         Struct_8014DBDC* rider = fn_8014E844();
         Struct_800331EC* mover = rider != 0 ? static_cast<Struct_800331EC*>(rider->unk28) : 0;
@@ -381,9 +378,10 @@ void Struct_8014DEFC::fn_8014EB98(const Struct_80007C74* delta) {
         Struct_80021F3C* o = fn_8014E8E0();
         if (o != 0 && o->unk50 != 0 && o->unk60[0] != 0) {
             Struct_80031DC8_Matrix m = o->unk6C->unk10;
-            m.unk30.x += delta->x;
-            m.unk30.y += delta->y;
-            m.unk30.z += delta->z;
+            Struct_80007C74 pos(m.pos.x + delta->x, m.pos.y + delta->y, m.pos.z + delta->z);
+            m.pos.x = pos.x;
+            m.pos.y = pos.y;
+            m.pos.z = pos.z;
             o->unk50->fn_8005F8B8(o, o->unk60[0], &m);
         }
     }
@@ -403,10 +401,10 @@ void Struct_8014DEFC::fn_8014EE30(float dt) {
         Struct_80031DC8_Matrix m = fn_owner()->fn_matrix();
         Struct_80007C74 pos = ground;
         pos.y += 2.0f * sphere.unkC;
-        m.unk30.x = pos.x;
-        m.unk30.y = pos.y;
-        m.unk30.z = pos.z;
-        m.unkC &= 0xFFFDFFFF;
+        m.pos.x = pos.x;
+        m.pos.y = pos.y;
+        m.pos.z = pos.z;
+        m.flags &= 0xFFFDFFFF;
         RwFrameTransform(fn_owner()->unk6C, &m, 0);
         if (fn_owner()->unk38 != 0) {
             fn_owner()->unk38->fn_80023FD4(true);
@@ -499,24 +497,23 @@ void Struct_8014DEFC::fn_8014F38C() {
 // 0x8014F648
 // Starts state 4: hooks the target (puts it where the hook is, and stops it), and goes up
 void Struct_8014DEFC::fn_8014F648() {
-    // NON-MATCHING: first draft
-    Struct_8014DBDC* rider = fn_8014E844();
-    Struct_801506B8* part = rider != 0 ? fn_8014DE5C(rider) : 0;
-    RwMatrix* hook = &fn_owner()->unk6C->unk10;
-    float x = hook->unk30.x;
-    float y = hook->unk30.y;
-    float z = hook->unk30.z;
+    Struct_801506B8* part = fn_riderPart();
+    RwMatrixTag* hook = &fn_owner()->unk6C->unk10;
+    float x = hook->pos.x;
+    float y = hook->pos.y;
+    float z = hook->pos.z;
     if (part != 0) {
         part->fn_80150DA8(&fn_owner()->unk58, 0.0f);
         Struct_80021F3C* r = fn_8014E844();
         if (r != 0) {
             Struct_80031DC8_Matrix m = r->unk6C->unk10;
             Struct_80007C74 held = fn_8014E4B8(true);
-            m.unk30.x += x - held.x;
-            m.unk30.y += y - held.y;
-            m.unk30.z += z - held.z;
+            Struct_80007C74 pos(m.pos.x + (x - held.x), m.pos.y + (y - held.y), m.pos.z + (z - held.z));
+            m.pos.x = pos.x;
+            m.pos.y = pos.y;
+            m.pos.z = pos.z;
             RwMatrixOptimize(&m, 0);
-            m.unkC &= 0xFFFDFFFF;
+            m.flags &= 0xFFFDFFFF;
             RwFrameTransform(r->unk6C, &m, 0);
         }
     } else {
@@ -530,13 +527,11 @@ void Struct_8014DEFC::fn_8014F648() {
         }
     }
     Struct_80007C74 held = fn_8014F014();
-    unk40.x = x - held.x;
-    unk40.y = y - held.y;
-    unk40.z = z - held.z;
+    unk40 = Struct_80007C74(x - held.x, y - held.y, z - held.z);
     Struct_800DC534* mover = static_cast<Struct_800DC534*>(fn_owner()->unk28);
     if (mover != 0) {
         Struct_80007C74 target = *mover->fn_vt80();
-        if (fn_8014E844() != 0) {
+        if (fn_hasRider()) {
             target.y = unk6C;
         } else {
             target.y = 100.0f;
@@ -646,7 +641,7 @@ void Struct_8014DEFC::fn_80150104() {
     bool stopped = !mover->fn_vt5C(1);
     Struct_80021F3C* self = fn_owner();
     bool visible = self->unk38->unk30 == self->unk50->unk8;
-    if (self->unk6C->unk10.unk30.y < unk70) {
+    if (self->unk6C->unk10.pos.y < unk70) {
         visible = true;
     }
     if (fn_8014E844() == 0) {
@@ -664,7 +659,6 @@ void Struct_8014DEFC::fn_80150104() {
 // 0x801502D0
 // Puts it and its target on the world's list of objects to free
 void Struct_8014DEFC::fn_801502D0() {
-    // NON-MATCHING: first draft
     Struct_80021F3C* self = fn_owner();
     Struct_80021F3C* target = unk2C.unk0 == 0 ? 0 : fn_getObject(unk2C);
     Struct_8014DBDC* rider = fn_8014E844();

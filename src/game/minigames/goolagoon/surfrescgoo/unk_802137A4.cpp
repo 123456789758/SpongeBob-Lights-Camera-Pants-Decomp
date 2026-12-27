@@ -6,7 +6,6 @@
 #include "game/players/unk_800B608C.h"
 #include "game/system/unk_800DA9D0.h"
 #include "game/rendering/unk_8010BC20.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/input/unk_80029550.h"
 
 // 0x802137A4

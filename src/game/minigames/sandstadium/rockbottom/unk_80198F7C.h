@@ -32,34 +32,26 @@ struct Struct_80198178_Data : public Struct_800BEBE8_Data {
 // The music game's player part
 class Struct_80198178 : public Struct_800BE874 {
 public:
-    // In fn_80199030
-    Struct_80198178() {
-        // NON-MATCHING: first draft
-        unk9CC = 0;
-        unk9D0 = 0;
-        unk9D4 = 0;
-        unk9DC = -1;
-        unk9F0 = 0;
-        unk9F4 = 0;
-        unk9EC = 0;
-        unkA01 = false;
-        unkA02 = false;
-        unkA10 = 0.2f;
-        unkA14 = 0.2f;
-        unkA28 = 0.0f;
-        unkA2C = 1.0f;
-        unkA30 = 0;
-        unkA34 = 0;
-    }
+    Struct_80198178();
     virtual ~Struct_80198178();
     // Picks its animation
     virtual void fn_vt2C(float dt);
     virtual bool fn_vt14();
     virtual void fn_vt18();
-    virtual float fn_vt4C();
-    virtual float fn_vt50();
+    // 0x8019B008
+    virtual float fn_vt4C() {
+        return unkA38;
+    }
+    // 0x8019B010
+    virtual float fn_vt50() {
+        return 0.2f;
+    }
     // Its animations (and how many)
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x8019B018
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 0x21;
+        return unk39C;
+    }
     // Names the animations
     virtual void fn_vt58();
 
@@ -76,7 +68,7 @@ public:
     // Plays the idle animation
     void fn_801995CC();
     // Mutes the instrument
-    void fn_801995D8();
+    void fn_801995D8(float x);
     // The buttons the computer player presses
     unsigned int fn_80199628();
     // Plays the song on by one frame

@@ -26,7 +26,7 @@ struct Struct_80207B8C {
     /* 0x28 */ bool unk28;  // whether it's moving forwards
 };
 
-// A transform: the same rows as RwMatrix, but its flags start clear and it's copied as one block
+// A transform: the same rows as RwMatrixTag, but its flags start clear and it's copied as one block
 #pragma cpp_extensions on
 struct Struct_80201614_Matrix {
     Struct_80201614_Matrix() { unkC = 0; }
@@ -42,7 +42,7 @@ struct Struct_80201614_Matrix {
             /* 0x30 */ RwV3d unk30;
             /* 0x3C */ unsigned int unk3C;
         };
-        /* 0x00 */ RwMatrix rw;  // for RenderWare
+        /* 0x00 */ RwMatrixTag rw;  // for RenderWare
     };
 };
 #pragma cpp_extensions reset
@@ -83,9 +83,9 @@ struct Struct_80201614_Motion {
 // What a car's part keeps about its engine and the ground
 struct Struct_80201614_State {
     Struct_80201614_State() {
-        unk4 = static_cast<Struct_80021F3C*>(0);
-        unk8 = static_cast<Struct_80021F3C*>(0);
-        unkC = static_cast<Struct_80021F3C*>(0);
+        unk4 = 0;
+        unk8 = 0;
+        unkC = 0;
         unk10 = 0;
         unk18 = 0.0f;
         unk20 = 24.0f;
@@ -184,7 +184,7 @@ public:
     // How far into dt it hits another car (t if that's later)
     float fn_80203480(float t, float dt);
     // Sets it spinning from a push at point
-    void fn_80203C28(Struct_80007C74* point, const Struct_80007C74* push);
+    void fn_80203C28(Struct_80007C74* point, Struct_80007C74* push);
     // Moves it, bouncing off walls and cars
     void fn_80203F68(float dt);
     // Leans and bobs its model
@@ -264,6 +264,5 @@ Struct_80201614* fn_80201858(Struct_80201508* o, Struct_80201858_Data* data);
 // Registers the car's script functions
 void fn_80207B5C(gmMachine* m);
 // Makes a car's part in p
-Struct_80201614* fn_80207BF8(Struct_80201614* p);
 
 #endif

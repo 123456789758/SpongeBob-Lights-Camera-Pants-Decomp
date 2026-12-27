@@ -2,9 +2,8 @@
 // arrive, then dances the move the manager picks, turning to face the camera or each other as the
 // move's animation says. Its object's script hears of each step. The file name and the names in it
 // are made up.
-// NON-MATCHING: 9 functions
 #include "game/minigames/sandstadium/jigonthebrig/unk_802578C4.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_80031DC8.h"
@@ -14,6 +13,7 @@
 #include "game/system/unk_800DA9D0.h"
 #include "game/unk_ids.h"
 #include "game/system/unk_800DA790.h"
+#include "engine/world/unk_8005C3B0.h"
 #include "gmMachine.h"
 #include <math.h>
 #include <new>
@@ -33,25 +33,31 @@ float lbl_804E6000 = 0.0f;
 #pragma explicit_zero_data off
 float lbl_804E6004 = 0.01f;
 
+// Turns the two axes a and b round each other (c and s: the angle's cosine and sine)
+static inline void fn_turnAxes(Struct_80007C74& a, Struct_80007C74& b, float c, float s) {
+    float z, y, ns, x;
+    ns = -s;
+    x = a.x;
+    a.x = x * c + b.x * ns;
+    b.x = x * s + b.x * c;
+    y = a.y;
+    a.y = y * c + b.y * ns;
+    b.y = y * s + b.y * c;
+    z = a.z;
+    a.z = z * c + b.z * ns;
+    b.z = z * s + b.z * c;
+}
+
 // Turns m's right and at axes by angle
-static inline void fn_turn(RwMatrix& m, float angle) {
-    // NON-MATCHING: first draft
+static inline void fn_turn(RwMatrixTag& m, float angle) {
     float s = sin(angle);
     float c = cos(angle);
-    float ax = m.unk20.x;
-    float ay = m.unk20.y;
-    float az = m.unk20.z;
-    m.unk20.x = m.unk0.x * s + ax * c;
-    m.unk20.y = m.unk0.y * s + ay * c;
-    m.unk20.z = m.unk0.z * s + az * c;
-    m.unk0.x = m.unk0.x * c + ax * -s;
-    m.unk0.y = m.unk0.y * c + ay * -s;
-    m.unk0.z = m.unk0.z * c + az * -s;
+    fn_turnAxes(reinterpret_cast<Struct_80007C74&>(m.right),
+        reinterpret_cast<Struct_80007C74&>(m.at), c, s);
 }
 
 // Whether a button (through the pad's button map) went down this frame
 static inline bool fn_pressed(Struct_80029550* pad, unsigned char button) {
-    // NON-MATCHING: first draft
     unsigned char b = pad->unkC != 0 ? pad->unkC[button] : button;
     return (pad->unk18 & (1 << b)) != 0 && (pad->unk14 & (1 << b)) == 0;
 }
@@ -86,7 +92,6 @@ void Struct_802578C4::fn_vt0C() {
 // 0x80257ADC
 // Switches it on and joins the manager
 bool Struct_802578C4::fn_vt14() {
-    // NON-MATCHING: first draft
     bool ok = Struct_800BE874::fn_vt14();
     if (unk3E0 < 0 || unk3E0 > 3) {
         unk3E0 = 0;
@@ -99,12 +104,13 @@ bool Struct_802578C4::fn_vt14() {
     }
     Struct_800BE874_Object* obj = fn_object();
     Struct_80021F3C* m = obj->unk50->fn_8005E4E0(unk3D8);
-    if (m != 0 && m->fn_vt44() == 0x81u) {
+    if (m != 0 && m->fn_vt44() == 0x81) {
         unk3DC = m->unk58;
         Struct_80253BD8* mgr = static_cast<Struct_80253BD8*>(m->unk34);
         if (mgr != 0) {
+            float strength = unk150;
             Struct_80026CAC h = obj->fn_80061590();
-            mgr->fn_80254D30(h, unk3E0, unk148 < 0, unk150);
+            mgr->fn_80254D30(h, unk3E0, unk148 < 0, strength);
         }
     }
     return ok;
@@ -248,10 +254,10 @@ int Struct_802578C4::fn_80257EE8() {
 // 0x8025815C
 // Dances: turns to face as the move says, plays it, and turns back
 void Struct_802578C4::fn_8025815C(float dt) {
-    // NON-MATCHING: first draft
     Struct_800BE874_Object* obj = fn_object();
+    Struct_8001DA18* anim = obj->unk30;
     unk3A0 += dt;
-    unk68.fn_8001CE00(obj->unk30);
+    unk68.fn_8001CE00(anim);
     float duration = 0.0f;
     Struct_80021F3C* m = fn_getObject(unk3DC);
     if (m != 0 && m->unk34 != 0) {
@@ -268,7 +274,7 @@ void Struct_802578C4::fn_8025815C(float dt) {
             fn_turn(matrix, angle);
             unk3B0 += angle;
         }
-        matrix.unkC &= ~0x20000;
+        matrix.flags &= ~0x20000;
         RwFrameTransform(obj->unk6C, &matrix, 0);
     } else if (unk3A4 == 1) {
         fn_anim(unk3A8).unkC = 1.0f;
@@ -296,7 +302,7 @@ void Struct_802578C4::fn_8025815C(float dt) {
             fn_turn(matrix, angle);
             unk3B0 += angle;
         }
-        matrix.unkC &= ~0x20000;
+        matrix.flags &= ~0x20000;
         RwFrameTransform(obj->unk6C, &matrix, 0);
     }
     unk68.fn_8001CE54();
@@ -483,11 +489,10 @@ void Struct_802578C4::fn_80258FBC(int points, bool notify) {
 // 0x80259024
 // Its animations
 void Struct_802578C4::fn_vt58() {
-    // NON-MATCHING: first draft
     unk3F0[0].unk14 = 2;
     unk3F0[0].unk28 = "Idle";
     for (int i = 1; i <= 12; i++) {
-        char name[20];
+        char name[16];
         sprintf(name, "Dance%d", i);
         unk3F0[i].unk14 = 8;
         unk3F0[i].unk28 = name;
@@ -515,19 +520,25 @@ void Struct_802578C4::fn_vt5C(Struct_8001C9D4* s, const char* event) {
 }
 
 // The dancer of the object a script's function was called on (0 if it isn't one)
+// The object a script's function was called on
+static inline Struct_80021F3C* fn_thisObject(gmThread* t) {
+    return (Struct_80021F3C*)t->ThisUser_NoChecks();
+}
+
 static inline Struct_802578C4* fn_dancer(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+    Struct_80021F3C* o = fn_thisObject(a_thread);
     if (o == 0) {
         return 0;
     }
-    return o->fn_vt44() != 0x80u ? 0 : static_cast<Struct_802578C4*>(o->unk34);
+    if (o->fn_vt44() != 0x80) {
+        return 0;
+    }
+    return static_cast<Struct_802578C4*>(o->unk34);
 }
 
 // 0x802591F4
 // Adds points to the score
 int fn_802591F4(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(points, 0);
     Struct_802578C4* dancer = fn_dancer(a_thread);
@@ -553,7 +564,6 @@ int fn_802592C8(gmThread* a_thread) {
 // 0x802593A8
 // Lets the object's script move it (0 takes it back)
 int fn_802593A8(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     Struct_802578C4* dancer = fn_dancer(a_thread);
     if (dancer == 0) {
@@ -578,11 +588,4 @@ gmFunctionEntry lbl_803A0800[] = {
 // Registers the dancer's script functions
 void fn_80259588(gmMachine* a_machine) {
     a_machine->RegisterTypeLibrary(lbl_804E6800, lbl_803A0800, 3);
-}
-
-// 0x8025A144
-// The dancer's animations
-Struct_8001C9D4* Struct_802578C4::fn_vt54(int* count) {
-    *count = 15;
-    return unk3F0;
 }

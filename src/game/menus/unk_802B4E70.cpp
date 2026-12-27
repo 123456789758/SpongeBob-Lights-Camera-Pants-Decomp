@@ -9,7 +9,8 @@
 #include "game/menus/unk_802991A4.h"
 #include "game/system/unk_800D1A88.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/text/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/rendering/unk_80062F18.h"
 #include "engine/scripts/unk_8006D004.h"
@@ -26,7 +27,7 @@ RwRaster* RwRasterClear(int value);
 
 extern Struct_800D1BE8* lbl_804E69A0;
 // What lbl_804E6764 points at, as this unit calls it: the calls pass no arguments, and nothing ever
-// sets it (unk_80020014.h types it as the movie screen, Struct_800B30C4)
+// sets it (unk_8002096C.h types it as the movie screen, Struct_800B30C4)
 class Struct_802B4E70_Movie {
 public:
     virtual void fn_vt08();
@@ -139,23 +140,20 @@ bool Struct_802B4E70::fn_vt14(float dt)
 // 0x802B5330
 Struct_801F65A4* Struct_802B4E70::fn_802B5330() const
 {
-    return static_cast<Struct_801F65A4*>(
-        ((Struct_80061FC8*)unk10)->fn_8006202C("HUD"));
+    return static_cast<Struct_801F65A4*>(unk10->fn_8006202C("HUD"));
 }
 
 // 0x802B5360
 Struct_802991A4* Struct_802B4E70::fn_802B5360() const
 {
-    return static_cast<Struct_802991A4*>(
-        ((Struct_80061FC8*)unk10)->fn_8006202C(lbl_804E6310));
+    return static_cast<Struct_802991A4*>(unk10->fn_8006202C(lbl_804E6310));
 }
 
 // 0x802B5388
 void Struct_802B4E70::fn_802B5388(int state, bool force)
 {
     if (unk18 != state || force) {
-        Struct_801F65A4* hud =
-            static_cast<Struct_801F65A4*>(((Struct_80061FC8*)unk10)->fn_8006202C("HUD"));
+        Struct_801F65A4* hud = static_cast<Struct_801F65A4*>(unk10->fn_8006202C("HUD"));
         switch (unk18) {
         case 0:
             if (unk24 != 0) {
@@ -204,9 +202,8 @@ bool Struct_802B4E70::fn_802B54E8(float dt)
             unk1C = 0.0f;
         }
     }
-    if (((Struct_80061FC8*)unk10)->fn_8006202C(lbl_804E6310) != 0) {
-        unkA0 = static_cast<Struct_802991A4*>(((Struct_80061FC8*)unk10)->fn_8006202C(lbl_804E6310))
-                    ->unkC0;
+    if (unk10->fn_8006202C(lbl_804E6310) != 0) {
+        unkA0 = static_cast<Struct_802991A4*>(unk10->fn_8006202C(lbl_804E6310))->unkC0;
     }
     switch (unkA0) {
     case 2:

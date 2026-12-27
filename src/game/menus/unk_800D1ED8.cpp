@@ -2,10 +2,8 @@
 // The memory card's menu (new game, save game, load game and the boot scan): each a state of a page
 // of a flash movie, with the save file read and written through the card, and the messages and
 // widgets the menu puts on the page. The names are made up.
-// NON-MATCHING: 2 functions
 #include "game/menus/unk_800D1ED8.h"
 #include "game/system/unk_800D4714.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/scripts/unk_8006D004.h"
 #include "engine/util/unk_8009C08C.h"
 #include "engine/files/unk_8009EB0C.h"
@@ -14,6 +12,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+// What the card's last operation gave
+static inline int fn_result(const Struct_8006FC10_Info* info) {
+    return info->unk4;
+}
 // The memory card (defined elsewhere)
 extern Struct_800706E0* lbl_804E6768;
 
@@ -28,7 +30,12 @@ enum Struct_800D35A0_Message {
     Message_2A, Message_2B, Message_2C, Message_2D, Message_2E, Message_2F, Message_30,
     Message_31, Message_32, Message_33,
 };
-// The messages' ids: the 3E6 group, and the ones of the errors (states -1 to -7) by card slot
+// The messages of the errors (states -1 to -7), by card slot
+static const int lbl_80386890[7 * 2] = {
+    0x04, 0x06, 0x18, 0x19, 0x1A, 0x1B, 0x28, 0x29, 0x24, 0x25, 0x1C, 0x1D, 0x2D, 0x2D,
+};
+
+// The messages' ids: the 3E6 group
 static const unsigned int lbl_803868C8[0x34] = {
     0x03E60000, 0x03E60001, 0x03E60002, 0x03E60003, 0x03E60004, 0x03E60005, 0x03E60006, 0x03E60007,
     0x03E60008, 0x03E60009, 0x03E6000A, 0x03E6000B, 0x03E6000C, 0x03E6000D, 0x03E6000E, 0x03E6000F,
@@ -38,11 +45,6 @@ static const unsigned int lbl_803868C8[0x34] = {
     0x03E60028, 0x03E60029, 0x03E6002A, 0x03E6002B, 0x03E6002C, 0x03E6002D, 0x03E6002E, 0x03E6002F,
     0x03E60030, 0x03E60031, 0x03E60032, 0x03E60033,
 };
-static const int lbl_80386890[7 * 2] = {
-    0x04, 0x06, 0x18, 0x19, 0x1A, 0x1B, 0x28, 0x29, 0x24, 0x25, 0x1C, 0x1D, 0x2D, 0x2D,
-};
-// The names the numbered widgets of a page have
-static const char* lbl_8039AB50[] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"};
 
 // The names the menus' XML is read and written with (kept as pointers)
 const char* lbl_804E5780 = "SPONGE_BOB_2005.DAT";
@@ -57,7 +59,16 @@ const char* lbl_804E57A0 = "ActiveWidget";
 const char* lbl_804E57A4 = "InteractType";
 const char* lbl_804E57A8 = "0";
 const char* lbl_804E57AC = "1";
+
+// Dummy, not in the game: the linker stripped whatever used this string. What it did is unknown.
+static const char* dummy() {
+    return "3";
+}
+
 const char* lbl_804E57B0 = "5";
+
+// The names the numbered widgets of a page have
+static const char* lbl_8039AB50[] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"};
 const char* lbl_804E57B4 = "Name";
 const char* lbl_804E57B8 = "Type";
 const char* lbl_804E57BC = "IsInteractable";
@@ -67,10 +78,8 @@ const char* lbl_804E57C8 = "Dialogue";
 const char* lbl_804E57CC = "Text";
 const char* lbl_804E57D0 = "0";
 const char* lbl_804E57D4 = "1";
-const char* lbl_804E57D8 = "%d %b %y, %I:%M%p";
 
 Struct_800D35A0::Struct_800D35A0() {
-    // NON-MATCHING: first draft
     unk3C = 0;
     unk40 = 0;
     unk44 = 0;
@@ -100,7 +109,6 @@ void Struct_800D35A0::fn_vt0C() {
 // 0x800D1F84
 // Handles a command to the menu by name (from the flash movie): starts a mode, or leaves
 int Struct_800D35A0::fn_vt14(const char* command) {
-    // NON-MATCHING: first draft
     if (command == 0 || (unk3C != 0 && stricmp(command, "S_CLOSE") != 0)) {
         return 0;
     }
@@ -145,25 +153,27 @@ int Struct_800D35A0::fn_vt14(const char* command) {
 // card's format, 0xE no file, and -1 to -7 an error). Gives back 1 when a new page was made, 2
 // when it can't have its memory and 3 when it's left.
 int Struct_800D35A0::fn_vt10(Struct_8009F0C0** e) {
-    // NON-MATCHING: first draft
     if (unk3C == 0) {
         return 0;
     }
     Struct_8009F0C0* root = *e;
     int result = 0;
     unk38 = root->fn_8009F040(lbl_804E5794);
+    const char* data;
+    int size;
     Struct_8009F0C0* input = root->fn_8009F040(lbl_804E5790);
     Struct_8006FC10* card = static_cast<Struct_8006FC10*>(lbl_804E6768);
     Struct_8006FC10_Info* info = 0;
     bool activate = false;
+    Struct_80098CF0* stream;
     bool back = false;
     if (unk30 == 0) {
-        unk30 = fn_800959F4(0x28000, 0);
+        unk30 = static_cast<char*>(fn_800959F4(0x28000, 0));
         if (unk30 == 0) {
             unk3C = 0;
             return 2;
         }
-        unk34 = reinterpret_cast<Struct_800D35A0_Slot*>(static_cast<char*>(unk30) + 0x844);
+        unk34 = reinterpret_cast<Struct_800D35A0_Slot*>(unk30 + 0x844);
     }
 
     // A new state makes a new page; else see what was chosen on this one
@@ -236,7 +246,7 @@ int Struct_800D35A0::fn_vt10(Struct_8009F0C0** e) {
                     }
                     break;
                 } else if (info->unk4 != 4) {
-                    fn_800D34BC(info->unk4);
+                    fn_800D34BC(fn_result(info));
                 }
                 unk4C = 4;
             }
@@ -250,7 +260,7 @@ int Struct_800D35A0::fn_vt10(Struct_8009F0C0** e) {
                         unk40 = -4;
                     }
                 } else {
-                    fn_800D34BC(info->unk4);
+                    fn_800D34BC(fn_result(info));
                 }
                 unk4C = 4;
             }
@@ -355,7 +365,7 @@ int Struct_800D35A0::fn_vt10(Struct_8009F0C0** e) {
                         unk40 = 5;
                     }
                 } else {
-                    fn_800D34BC(info->unk4);
+                    fn_800D34BC(fn_result(info));
                 }
             }
             break;
@@ -434,7 +444,7 @@ int Struct_800D35A0::fn_vt10(Struct_8009F0C0** e) {
         }
         switch (unk4C) {
         case 1: {
-            Struct_80098CF0* stream = &fn_800D47F0()->unk8;
+            stream = &fn_800D47F0()->unk8;
             fn_800D47F0();
             // The slot's name: what was given, and when it was saved
             unk34[unk58].unk4[0] = '\0';
@@ -448,9 +458,9 @@ int Struct_800D35A0::fn_vt10(Struct_8009F0C0** e) {
             fn_8009C188(&date, lbl_804E57D8, text);
             strncat(unk34[unk58].unk4, text, 0x7F - strlen(unk34[unk58].unk4));
             unk34[unk58 + 1].unk0 = stream->fn_vt14();
-            const char* data = stream->unk1C;
-            int size = fn_800D47F0()->unk0;
-            memcpy(&static_cast<char*>(unk30)[unk58 * size + 0x2000], data, stream->fn_vt14());
+            data = stream->unk1C;
+            size = fn_800D47F0()->unk0;
+            memcpy(unk30 + unk58 * size + 0x2000, data, stream->fn_vt14());
             if (card->fn_8006FD04(lbl_804E5780, unk30, 0x28000) == 0) {
                 unk4C = 5;
             }
@@ -461,7 +471,7 @@ int Struct_800D35A0::fn_vt10(Struct_8009F0C0** e) {
                 if (info->unk4 == 0) {
                     unk40 = 6;
                 } else {
-                    fn_800D34BC(info->unk4);
+                    fn_800D34BC(fn_result(info));
                 }
             }
             break;
@@ -469,11 +479,11 @@ int Struct_800D35A0::fn_vt10(Struct_8009F0C0** e) {
         break;
     case 10: {
         // Loads the slot's save from the file
-        Struct_80098CF0* stream = &fn_800D47F0()->unk8;
+        stream = &fn_800D47F0()->unk8;
         stream->unk10 = 0;
         stream->unk14 = 0;
-        stream->fn_vt1C(&static_cast<char*>(unk30)[unk58 * fn_800D47F0()->unk0 + 0x2000],
-                        unk34[unk58 + 1].unk0);
+        Struct_800D49D8* save = fn_800D47F0();
+        stream->fn_vt1C(unk30 + unk58 * save->unk0 + 0x2000, unk34[unk58 + 1].unk0);
         unk40 = 6;
         break;
     }
@@ -543,7 +553,7 @@ int Struct_800D35A0::fn_vt10(Struct_8009F0C0** e) {
                 if (info->unk4 == 0) {
                     fn_800D3264();
                 } else {
-                    fn_800D34BC(info->unk4);
+                    fn_800D34BC(fn_result(info));
                 }
             }
             break;
@@ -581,7 +591,7 @@ int Struct_800D35A0::fn_vt10(Struct_8009F0C0** e) {
                 if (info->unk4 == 0 || info->unk4 == 8) {
                     fn_800D3264();
                 } else {
-                    fn_800D34BC(info->unk4);
+                    fn_800D34BC(fn_result(info));
                 }
             }
             break;

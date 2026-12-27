@@ -3,7 +3,6 @@
 // rider and throw goo at it, fetch an item, or wander), steers its rider towards where it wants to
 // go, turning a little on the way, and says when to throw goo and when to charge. The file name and
 // the names in it are made up.
-// NON-MATCHING: 22 functions
 #include "game/minigames/boatingschool/gooladiators/unk_8016D018.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8014AAD8.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8014DBDC.h"
@@ -34,6 +33,9 @@ float lbl_804E5A50 = 0.8f;
 float lbl_804E5A54 = 0.0f;
 float lbl_804E5A58 = 1.0f;
 #pragma explicit_zero_data off
+// The furthest through its second kind of turn it goes, and the fastest its facing turns
+static const float lbl_804E9044 = 0.7f;
+static const float lbl_804E90E4 = 6.2831855f;
 
 // The middle of the table
 Struct_80007C74 lbl_804C3188(0.0f, 0.0f, 0.0f);
@@ -42,7 +44,6 @@ Struct_80007C74 lbl_804C3188(0.0f, 0.0f, 0.0f);
 inline Struct_80007C74::Struct_80007C74() {}
 
 static inline void fn_scale(Struct_80007C74* v, float s) {
-    // NON-MATCHING: first draft
     v->x *= s;
     v->y *= s;
     v->z *= s;
@@ -50,7 +51,6 @@ static inline void fn_scale(Struct_80007C74* v, float s) {
 
 // Makes v length 1 (or leaves it 0)
 static inline void fn_normalize(Struct_80007C74* v) {
-    // NON-MATCHING: first draft
     float len = sqrtf(v->fn_lengthSq());
     if (len == 0.0f) {
         v->x = v->y = v->z = 0.0f;
@@ -59,15 +59,28 @@ static inline void fn_normalize(Struct_80007C74* v) {
     }
 }
 
-// The smaller one
-static inline float fn_min(float a, float b) {
-    // NON-MATCHING: first draft
-    return a < b ? a : b;
+// v at length 1
+static inline Struct_80007C74 fn_normalized(Struct_80007C74 v) {
+    fn_normalize(&v);
+    return v;
 }
 
-// The angle a between -pi and pi
-static inline float fn_wrap(float a) {
-    // NON-MATCHING: first draft
+// The smaller one
+static inline float fn_min(const float& a, const float& b) {
+    if (a < b) {
+        return a;
+    }
+    return b;
+}
+
+// The direction along the floor at angle
+static inline Struct_80007C74 fn_heading(float angle) {
+    return Struct_80007C74((float)cos(angle), 0.0f, (float)sin(angle));
+}
+
+// The angle a turned by d, between -pi and pi
+static inline float fn_wrap(float a, float d) {
+    a += d;
     while (a > 3.1415927f) {
         a -= 6.2831855f;
     }
@@ -78,9 +91,7 @@ static inline float fn_wrap(float a) {
 }
 
 // The object h is a handle of (0 if it's gone)
-static inline Struct_80021F3C* fn_objectOf(const Struct_80026CAC& handle) {
-    // NON-MATCHING: first draft
-    Struct_80026CAC h(handle);
+static inline Struct_80021F3C* fn_objectOf(Struct_80026CAC h) {
     Struct_80021F3C* o = fn_getObject(h);
     if (o != 0) {
         return o;
@@ -100,7 +111,7 @@ Struct_8016D018::Struct_8016D018() {
 // A player that hasn't started, facing up, with no target
 Struct_8016D034::Struct_8016D034() {
     unk50 = -100.0f;
-    unk4 = 5;
+    unk4 = kStateNone;
     unk8 = false;
     unk9 = false;
     unkA = 0;
@@ -150,25 +161,61 @@ void Struct_8016D034::fn_8016D15C() {
     unk70 = 0;
 }
 
+// Turns for duration, by angle from where it faces (inlined everywhere, its name is ours)
+void Struct_8016D034::fn_startTurn(float duration, float angle, int kind) {
+    Struct_80021F3C* o = fn_80171970();
+    unk60 = fn_8018D284(o->unk6C->unk10.at.x, o->unk6C->unk10.at.z);
+    unk64 = 0.0f;
+    unk68 = duration;
+    unk6C = angle;
+    unk70 = kind;
+}
+
+// Does its turn while it's wandering (inlined where it's used, its name is ours)
+void Struct_8016D034::fn_turnStep(float dt) {
+    if (unk4 == kStateWander && unk70 != 0) {
+        unk64 += dt;
+        float t = unk64 / unk68;
+        t = lbl_804E5A3C < t ? lbl_804E5A3C : t;
+        if (unk70 == 2 && t < 0.7f) {
+            t = fn_min(lbl_804E9044, 3.0f * t);
+        }
+        Struct_80007C74 dir = fn_heading(unk6C * t + unk60);
+        float speed = 0.6f;
+        if (unk70 == 2 && t >= 0.3f) {
+            speed = 0.8f;
+        }
+        const Struct_80007C74& v = dir * speed * fn_801719C4();
+        fn_80170234(&v);
+        fn_801703EC(dt, &dir);
+        if (unk64 >= unk68) {
+            if (unk70 == 2) {
+                float duration = fn_randRange(0.35f, 0.7f);
+                fn_startTurn(duration, 0.0f, 3);
+            } else {
+                unk70 = 0;
+            }
+        }
+    }
+}
+
 // 0x8016D17C
 // Where the rider object o will be in t, if it keeps its speed and slows down (k says how much of
 // how far it can go counts)
 Struct_80007C74 fn_8016D17C(Struct_80021F3C* o, float t, float k) {
-    // NON-MATCHING: first draft
     if (o == 0) {
         return lbl_804C0F60;
     }
-    Struct_80007C74 pos(o->unk6C->unk10.unk30);
+    Struct_80007C74 pos(o->unk6C->unk10.pos);
     Struct_801506B8* rider = fn_8014DE5C(o);
     const Struct_80007C74& speed = rider->unk654;
     if (fn_length(speed) <= 0.000001f || t <= 0.000001f) {
         return pos;
     }
-    Struct_80007C74 step = speed * t;
+    Struct_80007C74 step(speed.x * t, speed.y * t, speed.z * t);
     float stop = k * (t * rider->fn_80158B94());
     stop += rider->fn_80158B80(t);
-    Struct_80007C74 back = -speed;
-    fn_normalize(&back);
+    Struct_80007C74 back = fn_normalized(-speed);
     if (stop < fn_length(step)) {
         pos += step;
         pos += back * stop;
@@ -185,31 +232,31 @@ Struct_80007C74 Struct_8016D034::fn_8016D618(float t, float k) {
 // 0x8016D674
 // Starts it wandering
 void Struct_8016D034::fn_8016D674() {
-    fn_8016D698(0);
+    fn_8016D698(kStateWander);
 }
 
 // 0x8016D698
 // Changes its state, and sets up what the new one needs
 void Struct_8016D034::fn_8016D698(int state) {
-    int old = unk4;
-    if (old != state) {
+    if (unk4 != state) {
+        Struct_8016D034_State old = unk4;
         unk78 = 0.0f;
-        unk4 = state;
+        unk4 = static_cast<Struct_8016D034_State>(state);
         switch (old) {
-        case 0:
+        case kStateWander:
             fn_8016D15C();
             break;
         }
         switch (state) {
-        case 0:
+        case kStateWander:
             unk38.unk0 = 0;
             break;
-        case 3:
+        case kStateChase:
             unk54 = 0.0f;
             unk28 = 0.0f;
             fn_8016D75C();
             break;
-        case 2:
+        case kStateAvoid:
             unk7C = 0.0f;
             unk80 = 0;
             break;
@@ -234,22 +281,10 @@ void Struct_8016D034::fn_8016D7A0(const Struct_80026CAC* target) {
     }
 }
 
-// Turns for duration, by angle from where it faces
-inline void Struct_8016D034::fn_startTurn(float duration, float angle, int kind) {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = fn_80171970();
-    unk60 = fn_8018D284(o->unk6C->unk10.unk20.x, o->unk6C->unk10.unk20.z);
-    unk64 = 0.0f;
-    unk68 = duration;
-    unk6C = angle;
-    unk70 = kind;
-}
-
 // 0x8016D7B4
 // Steps it on by dt: once it's had time to react, it chooses its state, acts on it and does its
 // turn if it's wandering
 void Struct_8016D034::fn_8016D7B4(float dt) {
-    // NON-MATCHING: first draft
     unk74 += dt;
     unk78 += dt;
     if (unk74 <= fn_80171AFC()->unk28) {
@@ -273,63 +308,35 @@ void Struct_8016D034::fn_8016D7B4(float dt) {
     fn_80170DC4(dt);
     fn_80170678();
     switch (unk4) {
-    case 0:
+    case kStateWander:
         fn_8016F540(dt);
         break;
-    case 1:
+    case kStateEscape:
         fn_8016F2E4(dt);
         break;
-    case 2:
+    case kStateAvoid:
         fn_8016EFCC(dt);
         break;
-    case 3:
+    case kStateChase:
         fn_8016E688(dt);
         break;
-    case 4:
+    case kStateFetch:
         fn_80171518(dt);
         break;
     }
     fn_801715C4(dt);
-    if (unk4 == 0 && unk70 != 0) {
-        unk64 += dt;
-        float t = unk64 / unk68;
-        if (lbl_804E5A3C < t) {
-            t = lbl_804E5A3C;
-        }
-        if (unk70 == 2 && t < 0.7f) {
-            float fast = 3.0f * t;
-            t = fast < 0.7f ? fast : 0.7f;
-        }
-        float angle = unk6C * t + unk60;
-        Struct_80007C74 dir((float)cos(angle), 0.0f, (float)sin(angle));
-        float speed = 0.6f;
-        if (unk70 == 2 && t >= 0.3f) {
-            speed = 0.8f;
-        }
-        const Struct_80007C74& v = dir * speed * fn_801719C4();
-        fn_80170234(&v);
-        fn_801703EC(dt, &dir);
-        if (unk64 >= unk68) {
-            if (unk70 == 2) {
-                float duration = fn_randRange(0.35f, 0.7f);
-                fn_startTurn(duration, 0.0f, 3);
-            } else {
-                unk70 = 0;
-            }
-        }
-    }
+    fn_turnStep(dt);
 }
 
 // 0x8016DB24
 // Whether it has to get away from the edge: it's about to go over, or it's chasing its target and
 // what's beyond it isn't worth it
 bool Struct_8016D034::fn_8016DB24() {
-    // NON-MATCHING: first draft
     bool result = false;
     Struct_80007C74 ahead = fn_8016D618(0.5f, 0.15f);
     float dist = fn_801717E0(&ahead);
     float edge = lbl_804E5A38 - fn_80171DE0();
-    if (unk4 == 1) {
+    if (unk4 == kStateEscape) {
         edge -= 0.5f;
     }
     if (dist >= edge) {
@@ -340,16 +347,20 @@ bool Struct_8016D034::fn_8016DB24() {
             result = true;
         }
     }
-    if (result && unk4 == 3) {
+    if (result && unk4 == kStateChase) {
         Struct_80021F3C* target = fn_8016E478();
         if (!fn_8014DE5C(target)->fn_80151FBC()) {
-            Struct_80007C74 pos(target->unk6C->unk10.unk30);
+            Struct_80007C74 pos(target->unk6C->unk10.pos);
             Struct_80007C74 to = pos - fn_80171A30();
-            float width = 1.5f * fn_8017194C()->fn_80151EA4();
-            if (fn_8016ECBC(1000.0f, width, fn_80171AA0(), &to)) {
+            if (fn_8016ECBC(fn_80171AA0(), &to, 1000.0f, 1.5f * fn_8017194C()->fn_80151EA4())) {
                 result = false;
             } else {
-                Struct_80007C74 toMiddle = lbl_804C3188 - fn_80171A30();
+                const Struct_80007C74& at = fn_80171A30();
+                float x, y, z;
+                z = lbl_804C3188.z - at.z;
+                y = lbl_804C3188.y - at.y;
+                x = lbl_804C3188.x - at.x;
+                Struct_80007C74 toMiddle(x, y, z);
                 float dot = fn_dot(*fn_80171AA0(), toMiddle);
                 float cosine = dot / fn_length(*fn_80171AA0()) / fn_length(toMiddle);
                 if (fn_length(*fn_80171AA0()) <= 0.1f || cosine >= 0.3f) {
@@ -361,22 +372,26 @@ bool Struct_8016D034::fn_8016DB24() {
     return result;
 }
 
+// How far apart a and b are along the floor, squared
+static inline float fn_floorDistSq(const RwV3d& a, const Struct_80007C74& b) {
+    float dx = a.x - b.x;
+    float dz = a.z - b.z;
+    return dx * dx + dz * dz;
+}
+
 // 0x8016E08C
 // Whether something on the table is in its way (it remembers what)
 bool Struct_8016D034::fn_8016E08C() {
-    // NON-MATCHING: first draft
     fn_80171970();
     Struct_8014AAD8* table = fn_801718EC();
     for (unsigned int i = 0; i < table->unk40.unk4; i++) {
         Struct_80021F3C* o = fn_getObject(table->unk40.unk0[i]);
         float reach = 0.5f + (fn_8019B5D4(o) + fn_80171DE0());
-        if (unk4 == 2) {
+        if (unk4 == kStateAvoid) {
             reach += 0.5f;
         }
         Struct_80007C74 p = fn_8016D618(0.5f, 0.15f);
-        float dz = o->unk6C->unk10.unk30.z - p.z;
-        float dx = o->unk6C->unk10.unk30.x - p.x;
-        if (dx * dx + dz * dz <= reach * reach) {
+        if (fn_floorDistSq(o->unk6C->unk10.pos, p) <= reach * reach) {
             unk84 = o->unk58;
             return true;
         }
@@ -385,22 +400,32 @@ bool Struct_8016D034::fn_8016E08C() {
     return false;
 }
 
+// v's length along the floor
+static inline float fn_flatLength(const Struct_80007C74& v) {
+    return sqrtf(v.x * v.x + v.z * v.z);
+}
+
+// Gives which way o faces, as a unit vector
+static inline void fn_getFacing(Struct_80021F3C* o, Struct_80007C74* face) {
+    *face = fn_facing(o);
+    fn_normalize(face);
+}
+
 // 0x8016E1D4
 // Chooses its state
 void Struct_8016D034::fn_8016E1D4() {
-    // NON-MATCHING: first draft
     if (fn_8016DB24()) {
-        fn_8016D698(1);
+        fn_8016D698(kStateEscape);
     } else if (fn_8016E08C()) {
-        fn_8016D698(2);
+        fn_8016D698(kStateAvoid);
     } else if (fn_80170214()) {
         if (unk38.unk0 != 0 && fn_80171440(unk38)) {
-            fn_8016D698(3);
+            fn_8016D698(kStateChase);
         } else {
-            if (unk4 == 1 && unk78 <= 0.5f) {
+            if (fn_state() == kStateEscape && unk78 <= 0.5f) {
                 return;
             }
-            fn_8016D698(0);
+            fn_8016D698(kStateWander);
         }
     }
 }
@@ -408,13 +433,12 @@ void Struct_8016D034::fn_8016E1D4() {
 // 0x8016E3D8
 // Whether its target is within margin of the edge
 bool Struct_8016D034::fn_8016E3D8(float margin) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* target = fn_8016E478();
     if (target == 0) {
         return false;
     }
     Struct_80007C74 p = fn_8016D17C(target, 0.1f, 0.0f);
-    return lbl_804E5A38 - margin <= fn_801717E0(&p);
+    return fn_801717E0(&p) >= lbl_804E5A38 - margin;
 }
 
 // 0x8016E478
@@ -427,7 +451,6 @@ Struct_80021F3C* Struct_8016D034::fn_8016E478() const {
 // Thinks again about its target: forgets it if it's gone or has been chased long enough, and
 // remembers it if it's near the edge
 void Struct_8016D034::fn_8016E4CC() {
-    // NON-MATCHING: first draft
     unk4C = 0.0f;
     Struct_80021F3C* target = fn_8016E478();
     if (target != 0) {
@@ -446,12 +469,12 @@ void Struct_8016D034::fn_8016E4CC() {
         if (target != 0 && fn_8014DE64(target)) {
             there = true;
         }
-        if (fn_80171B58() <= unk54 || !there) {
-            fn_8016D698(0);
+        if (unk54 >= fn_80171B58() || !there) {
+            fn_8016D698(kStateWander);
         }
     }
     unkA = 0;
-    if (unk4 == 3) {
+    if (unk4 == kStateChase) {
         fn_8016D75C();
     }
 }
@@ -459,16 +482,15 @@ void Struct_8016D034::fn_8016E4CC() {
 // 0x8016E688
 // The state of chasing its target: it aims at it, and throws its goo when the target is ahead
 void Struct_8016D034::fn_8016E688(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* target = fn_8016E478();
     Struct_8015C524* goo = fn_8017194C()->fn_80152E80();
     if (target == 0 || goo == 0) {
-        fn_8016D698(0);
+        fn_8016D698(kStateWander);
         return;
     }
     if (!goo->fn_8015C73C()) {
         if (!fn_8014DE64(target)) {
-            fn_8016D698(0);
+            fn_8016D698(kStateWander);
         } else {
             if (unk54 <= fn_lerp(0.5f, 0.0f, fn_80171E3C())) {
                 return;
@@ -482,11 +504,12 @@ void Struct_8016D034::fn_8016E688(float dt) {
             }
             float width = 1.1f * goo->fn_8015C884();
             Struct_80021F3C* o = fn_80171970();
-            Struct_80007C74 at(o->unk6C->unk10.unk20);
-            fn_normalize(&at);
+            Struct_80007C74 at;
+            fn_getFacing(o, &at);
             float range = fn_801714B8();
-            bool fire = fn_8016ECBC(range, width, &at, &to);
-            if (sqrtf(to.x * to.x + to.z * to.z) <= 1.25f * range && fn_80171FD4(0.0f)) {
+            bool fire = fn_8016ECBC(&at, &to, range, width);
+            float reach = 1.25f * range;
+            if (fn_flatLength(to) <= reach && fn_80171FD4(0.0f)) {
                 fire = true;
             }
             if (unk78 > 3.0f && unk74 - unk50 > 3.0f && fn_80171BE0()) {
@@ -498,14 +521,25 @@ void Struct_8016D034::fn_8016E688(float dt) {
     }
 }
 
+// Puts (x, y, z) in out
+static inline void fn_set(Struct_80007C74& out, float x, float y, float z) {
+    out.x = x;
+    out.y = y;
+    out.z = z;
+}
+
+// Copies v to out
+static inline void fn_copy(Struct_80007C74& out, Struct_80007C74 v) {
+    fn_set(out, v.x, v.y, v.z);
+}
+
 // 0x8016ECBC
 // Whether something at `to` from it is ahead along dir, within maxDist and width of the line
-bool Struct_8016D034::fn_8016ECBC(float maxDist, float width, const Struct_80007C74* dir,
-                                 const Struct_80007C74* to) {
-    // NON-MATCHING: first draft
-    Struct_80007C74 pos = fn_80171A30();
-    Struct_80007C74 end = pos + *to;
-    if (fn_dot(*dir, *to) >= 0.0f) {
+bool Struct_8016D034::fn_8016ECBC(const Struct_80007C74* dir, const Struct_80007C74* to, float maxDist, float width) {
+    Struct_80007C74 pos;
+    fn_copy(pos, fn_80171A30());
+    Struct_80007C74 end(pos.x + to->x, pos.y + to->y, pos.z + to->z);
+    if (fn_dot(*to, *dir) >= 0.0f) {
         if (fn_length(*to) <= maxDist) {
             Struct_80007C74 side(-dir->z, 0.0f, dir->x);
             fn_normalize(&side);
@@ -521,7 +555,6 @@ bool Struct_8016D034::fn_8016ECBC(float maxDist, float width, const Struct_80007
 // 0x8016EFCC
 // The state of going around what's in the way: it keeps going one way around it for a while
 void Struct_8016D034::fn_8016EFCC(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_getObject(unk84);
     if (o != 0) {
         unk7C += dt;
@@ -530,8 +563,9 @@ void Struct_8016D034::fn_8016EFCC(float dt) {
             unk7C = 0.0f;
         }
         Struct_80007C74 pos = fn_80171A30();
-        Struct_80007C74 tangent = -Struct_80007C74(o->unk6C->unk10.unk30.x - pos.x, 0.0f,
-                                                   o->unk6C->unk10.unk30.z - pos.z);
+        const RwV3d& at = o->unk6C->unk10.pos;
+        Struct_80007C74 away(at.x - pos.x, 0.0f, at.z - pos.z);
+        Struct_80007C74 tangent = -away;
         tangent = Struct_80007C74(-tangent.z, 0.0f, tangent.x);
         if (unk80 == 0) {
             if (fn_dot(*fn_80171AA0(), tangent) < 0.0f) {
@@ -541,10 +575,12 @@ void Struct_8016D034::fn_8016EFCC(float dt) {
             }
         }
         if (unk80 == 2) {
-            tangent = -tangent;
+            tangent.x = -tangent.x;
+            tangent.y = -tangent.y;
+            tangent.z = -tangent.z;
         }
         fn_normalize(&tangent);
-        Struct_80007C74 v = tangent * fn_801719C4();
+        const Struct_80007C74& v = tangent * fn_801719C4();
         fn_80170234(&v);
         fn_801703EC(dt, &tangent);
     }
@@ -554,29 +590,33 @@ void Struct_8016D034::fn_8016EFCC(float dt) {
 // The state of getting away from the edge: it goes for the middle, and charges if it's still going
 // over
 void Struct_8016D034::fn_8016F2E4(float dt) {
-    // NON-MATCHING: first draft
     Struct_80007C74 dir = lbl_804C3188 - fn_80171A30();
     fn_normalize(&dir);
     const Struct_80007C74& v = dir * fn_801719C4();
     fn_80170234(&v);
     fn_801703EC(dt, &dir);
     Struct_80007C74 p = fn_8016D618(0.5f, 0.8f);
-    if (lbl_804E5A38 <= fn_801717E0(&p) && fn_80172004(0.0f)) {
+    if (fn_801717E0(&p) >= lbl_804E5A38 && fn_80172004(0.0f)) {
         unk9 = true;
     }
+}
+
+// Puts a - b in out
+static inline void fn_setDifference(Struct_80007C74& out, const Struct_80007C74& a,
+                                    const Struct_80007C74& b) {
+    fn_set(out, a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
 // 0x8016F540
 // The state of wandering: it turns away from the edge when it's heading for it, and otherwise
 // turns a random way every so often
 void Struct_8016D034::fn_8016F540(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_80171970();
-    Struct_80007C74 at(o->unk6C->unk10.unk20);
-    fn_normalize(&at);
+    Struct_80007C74 at = fn_normalized(fn_facing(o));
     o = fn_80171970();
-    Struct_80007C74 pos(o->unk6C->unk10.unk30);
-    Struct_80007C74 out = pos - lbl_804C3188;
+    Struct_80007C74 pos(o->unk6C->unk10.pos);
+    Struct_80007C74 out;
+    fn_setDifference(out, pos, lbl_804C3188);
     float cosine = fn_dot(at, out) / fn_length(at) / fn_length(out);
     if (unk70 != 2) {
         bool near = false;
@@ -595,8 +635,8 @@ void Struct_8016D034::fn_8016F540(float dt) {
                     duration = fn_randRange(0.3f, 0.5f);
                 }
                 if (cosine <= 0.6f) {
-                    if (fn_length(out) > 0.5f * lbl_804E5A38) {
-                        turn = fn_min(lbl_804E5A40, turn);
+                    if (fn_length(out) > lbl_804E5A38 / 2.0f) {
+                        turn = lbl_804E5A40 < turn ? lbl_804E5A40 : turn;
                     }
                 }
                 float side = fn_dot(perp, out) / fn_length(out);
@@ -615,7 +655,7 @@ void Struct_8016D034::fn_8016F540(float dt) {
         }
     }
     if (unk70 == 0) {
-        float turn = fn_randRange(-0.9424778f, 0.9424778f);
+        float turn = fn_randRange(-0.3f * 3.1415927f, 0.3f * 3.1415927f);
         if ((turn >= 0.0f && unk6C >= 0.0f) || (turn <= 0.0f && unk6C <= 0.0f)) {
             turn = -turn;
         }
@@ -624,14 +664,18 @@ void Struct_8016D034::fn_8016F540(float dt) {
     }
 }
 
+// How fast something moving at v goes
+static inline float fn_speedOf(Struct_80007C74 v) {
+    return fn_length(v);
+}
+
 // 0x8016FFF8
 // Goes to the point it's set (rate isn't used)
 void Struct_8016D034::fn_8016FFF8(float rate, float dt) {
-    // NON-MATCHING: first draft
     Struct_80007C74 pos = fn_80171A30();
     Struct_80007C74 dir = unk2C - pos;
     fn_normalize(&dir);
-    float speed = fn_length(*fn_80171AA0());
+    float speed = fn_speedOf(*fn_80171AA0());
     const Struct_80007C74& v = dir * fn_801719C4();
     fn_80170234(&v);
     fn_801703EC(dt, &dir);
@@ -640,23 +684,20 @@ void Struct_8016D034::fn_8016FFF8(float rate, float dt) {
 // 0x80170214
 // Whether it's getting away from the edge or going around something
 bool Struct_8016D034::fn_80170214() {
-    return unk4 == 1 || unk4 == 2;
+    return unk4 == kStateEscape || unk4 == kStateAvoid;
 }
 
 // 0x80170234
 // Sets where it wants to go: slowed down if it's been pushed, and pausing now and then (the worse
 // the player, the more often and the longer)
 void Struct_8016D034::fn_80170234(const Struct_80007C74* v) {
-    // NON-MATCHING: first draft
     unkC = *v;
     if (fn_80171910()) {
-        fn_scale(&unkC, fn_80171E3C() * 0.85f + 0.15f);
+        fn_scale(&unkC, fn_lerp(0.15f, 1.0f, fn_80171E3C()));
     } else if (unk70 != 2 && !fn_80170214()) {
         if (unk44 > 0.0f) {
             float t = (unk48 - unk44) / 0.5f;
-            if (lbl_804E5A44 < t) {
-                t = lbl_804E5A44;
-            }
+            t = lbl_804E5A44 < t ? lbl_804E5A44 : t;
             fn_scale(&unkC, 1.0f - t);
         } else if (unk40 <= 0.0f) {
             float longest = fn_lerp(fn_80171AFC()->unk1C, 0.0f, fn_80171E3C());
@@ -672,18 +713,17 @@ void Struct_8016D034::fn_80170234(const Struct_80007C74* v) {
 // 0x801703EC
 // Turns it towards dir, at most a whole turn a second
 void Struct_8016D034::fn_801703EC(float dt, const Struct_80007C74* dir) {
-    // NON-MATCHING: first draft
     if (dt <= 0.000001f || sqrtf(unk1C.x * unk1C.x + unk1C.z * unk1C.z) <= 0.000001f) {
         unk1C = *dir;
         return;
     }
     float current = fn_8018D284(unk1C.x, unk1C.z);
     float wanted = fn_8018D284(dir->x, dir->z);
-    float rate = fn_wrap(wanted - current) / dt;
+    float rate = fn_wrap(wanted, -current) / dt;
     if (fabsf(rate) >= 6.2831855f) {
-        rate = fn_clamp(rate, lbl_804E5A48, 6.2831855f);
+        rate = fn_clamp(rate, lbl_804E5A48, lbl_804E90E4);
         float turn = rate * dt;
-        float angle = fn_wrap(current + turn);
+        float angle = fn_wrap(current, turn);
         unk1C = Struct_80007C74((float)cos(angle), 0.0f, (float)sin(angle));
     } else {
         unk1C = *dir;
@@ -693,16 +733,15 @@ void Struct_8016D034::fn_801703EC(float dt, const Struct_80007C74* dir) {
 // 0x80170678
 // While wandering, looks for an item near by to fetch
 void Struct_8016D034::fn_80170678() {
-    // NON-MATCHING: first draft
-    if (unk4 == 0) {
-        const Struct_80007C74& pos = fn_80171A30();
+    if (unk4 == kStateWander) {
+        Struct_8016CFF8_Box* box;
         Struct_80021F3C* item =
-            fn_801718EC()->fn_8014BB7C(&pos);
+            fn_801718EC()->fn_8014BB7C(&fn_80171A30());
         if (item != 0) {
             if (item->unk2C != 0 && item->unk2C->unk14 != 0) {
                 fn_8017194C();
                 float margin = lbl_804E5978;
-                Struct_8016CFF8_Box* box =
+                box =
                     reinterpret_cast<Struct_8016CFF8_Box*>(fn_80171970()->unk2C->unk14);
                 if (fn_801717E0(&box->unk30) >= lbl_804E5A38) {
                     return;
@@ -713,7 +752,7 @@ void Struct_8016D034::fn_80170678() {
             }
             fn_801707BC(item);
             unk38 = item->unk58;
-            fn_8016D698(4);
+            fn_8016D698(kStateFetch);
         }
     }
 }
@@ -722,14 +761,13 @@ void Struct_8016D034::fn_80170678() {
 // Aims at o: a rider where it'll be (and a bit to one side if the player isn't the best), anything
 // else where it is
 void Struct_8016D034::fn_801707BC(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     if (o == 0) {
         return;
     }
-    if (o->fn_vt44() == 0x48u) {
-        Struct_80007C74 pos(o->unk6C->unk10.unk30);
+    if (o->fn_vt44() == 0x48) {
+        Struct_80007C74 pos(o->unk6C->unk10.pos);
         Struct_80021F3C* self = fn_80171970();
-        Struct_80007C74 to = pos - Struct_80007C74(self->unk6C->unk10.unk30);
+        Struct_80007C74 to = pos - Struct_80007C74(self->unk6C->unk10.pos);
         float dist = fn_length(to);
         float range = fn_min(dist, fn_801714B8());
         float lead;
@@ -749,14 +787,18 @@ void Struct_8016D034::fn_801707BC(Struct_80021F3C* o) {
         float off = unk28 * (1.0f - fn_80171E3C());
         Struct_80007C74 side(-to.z, 0.0f, to.x);
         fn_normalize(&side);
-        Struct_80007C74 target = aim + side * off;
+        side *= off;
+        const Struct_80007C74& target = aim + side;
         fn_80170C5C(&target);
     } else {
         Struct_80007C74 p;
         if (o->unk2C != 0 && o->unk2C->unk14 != 0) {
             p = reinterpret_cast<Struct_8016CFF8_Box*>(o->unk2C->unk14)->unk30;
         } else {
-            p = Struct_80007C74(o->unk6C->unk10.unk30);
+            const RwV3d& at = o->unk6C->unk10.pos;
+            p.x = at.x;
+            p.y = at.y;
+            p.z = at.z;
         }
         fn_80170C5C(&p);
     }
@@ -773,16 +815,14 @@ void Struct_8016D034::fn_80170C5C(const Struct_80007C74* p) {
 // How long it waits between throws: from the object's script's numbers, shorter the better the
 // player (f isn't used)
 float Struct_8016D034::fn_80170C70(float f) {
-    float min = static_cast<Struct_8004729C*>(fn_80171970()->unk24)
-                    ->fn_8004766C("m_minFireDelay", lbl_804E5A4C);
-    float max = static_cast<Struct_8004729C*>(fn_80171970()->unk24)
-                    ->fn_8004766C("m_maxFireDelay", lbl_804E5A50);
+    float min = fn_80171970()->unk24->fn_8004766C("m_minFireDelay", lbl_804E5A4C);
+    float max = fn_80171970()->unk24->fn_8004766C("m_maxFireDelay", lbl_804E5A50);
     return fn_lerp(max, min, fn_80171E3C());
 }
 
 // 0x80170D08
 // Whether a player in table other than self is after h
-bool fn_80170D08(Struct_8014AAD8* table, Struct_80026CAC h, Struct_8016D034* self) {
+bool fn_80170D08(const Struct_8014AAD8* table, Struct_80026CAC h, Struct_8016D034* self) {
     if (h.unk0 == 0 || table == 0) {
         return false;
     }
@@ -798,21 +838,29 @@ bool fn_80170D08(Struct_8014AAD8* table, Struct_80026CAC h, Struct_8016D034* sel
     return false;
 }
 
+// The same for player's own table, given its rider's part
+static inline bool fn_claimed(Struct_8016D034* player, Struct_80026CAC h) {
+    if (player->fn_8017194C() != 0) {
+        const Struct_8014AAD8* table = player->fn_8017194C()->fn_80150D20();
+        return fn_80170D08(table, h, player);
+    }
+    return false;
+}
+
 // The rider whose goo is about to hit player (0 if there's none)
 static inline Struct_80021F3C* fn_threat(Struct_8016D034* player) {
-    // NON-MATCHING: first draft
     Struct_80007C74 pos = player->fn_80171A30();
     for (unsigned int i = 0; i < player->fn_801718EC()->unk28.unk4; i++) {
         Struct_8016B468* goo =
             reinterpret_cast<Struct_8016B468*>(player->fn_801718EC()->fn_8014B014(i));
         if (goo != 0 && goo->fn_8016B780()) {
-            if (goo->unk20C.unk0 != player->fn_80171970()->unk58.unk0) {
+            Struct_80021F3C* rider = player->fn_80171970();
+            if (goo->unk20C.unk0 != rider->unk58.unk0) {
                 Struct_80021F3C* thrower = fn_objectOf(goo->unk20C);
                 if (thrower != 0 && fn_8014DE64(thrower)) {
-                    Struct_80007C74 from;
-                    Struct_80007C74 step;
-                    goo->fn_8016BEB0(reinterpret_cast<Struct_800059D4*>(&from),
-                                     reinterpret_cast<Struct_800059D4*>(&step));
+                    Struct_800059D4 from;
+                    Struct_800059D4 step;
+                    goo->fn_8016BEB0(&from, &step);
                     float d = fn_8018CD24(from.x, from.z, from.x + step.x, from.z + step.z, pos.x,
                                           pos.z);
                     if (d < 2.5f * goo->unk218 + fn_8014DE5C(thrower)->fn_80151EA4()) {
@@ -829,15 +877,14 @@ static inline Struct_80021F3C* fn_threat(Struct_8016D034* player) {
 // Every so often, looks for a new target: the rider whose goo is about to hit it, the one it
 // remembers, or the nearest (or farthest) one
 void Struct_8016D034::fn_80170DC4(float dt) {
-    // NON-MATCHING: first draft
     unk4C += dt;
     unk54 += dt;
-    if (unk4 == 0 || unk4 == 4) {
-        Struct_80021F3C* const remembered = fn_objectOf(unk3C);
+    if (unk4 == kStateWander || unk4 == kStateFetch) {
+        Struct_80021F3C* remembered = fn_objectOf(unk3C);
         if (remembered != 0 && !fn_8014DE64(remembered)) {
             unk3C.unk0 = 0;
         }
-        if (fn_8017194C() != 0 && fn_80170D08(fn_8017194C()->fn_80150D20(), unk3C, this)) {
+        if (fn_claimed(this, unk3C)) {
             unk3C.unk0 = 0;
         }
         bool found = false;
@@ -847,17 +894,16 @@ void Struct_8016D034::fn_80170DC4(float dt) {
             threat = fn_threat(this);
         }
         if (threat != 0) {
+            item = threat;
             if (unk3C.unk0 == 0) {
                 unk3C = threat->unk58;
             }
-            item = threat;
             found = true;
         }
         Struct_80007C74 here = fn_80171A30();
         Struct_80007C74 from = here;
         if (item == 0 && unk3C.unk0 != 0 && fn_80171440(unk3C)) {
-            item = fn_objectOf(unk3C);
-            if (item != 0) {
+            if ((item = fn_objectOf(unk3C)) != 0) {
                 found = true;
             }
         }
@@ -872,9 +918,8 @@ void Struct_8016D034::fn_80170DC4(float dt) {
             if (unk4C >= fn_80171CFC()) {
                 found = true;
             } else {
-                Struct_80007C74 there(item->unk6C->unk10.unk30);
-                float reach = fn_80171D58();
-                float range = fn_min(reach, 2.0f * fn_801714B8());
+                Struct_80007C74 there(item->unk6C->unk10.pos);
+                float range = fn_min(fn_80171D58(), 2.0f * fn_801714B8());
                 const Struct_80007C74& between = there - from;
                 const Struct_80007C74* d = &between;
                 if (fn_length(*d) <= range) {
@@ -884,7 +929,7 @@ void Struct_8016D034::fn_80170DC4(float dt) {
         }
         if (found && item != 0) {
             unk38 = item->unk58;
-            fn_8016D698(3);
+            fn_8016D698(kStateChase);
         }
     }
 }
@@ -912,7 +957,7 @@ float Struct_8016D034::fn_801714B8() {
 // The state of fetching an item: goes to it until it's gone
 void Struct_8016D034::fn_80171518(float dt) {
     if (fn_getObject(unk38) == 0) {
-        fn_8016D698(0);
+        fn_8016D698(kStateWander);
     } else {
         fn_8016FFF8(6.2831855f, 1.0f);
     }
@@ -922,7 +967,6 @@ void Struct_8016D034::fn_80171518(float dt) {
 // Decides whether to charge: now and then when it's been pushed and is going fast; it goes on
 // charging while it's not heading for the middle
 void Struct_8016D034::fn_801715C4(float dt) {
-    // NON-MATCHING: first draft
     Struct_80007C74* speed = fn_80171AA0();
     if (fn_80171ED0(0, dt, 0.35f, 3.4028235e38f, 0.0f) && fn_80171910()) {
         if (fn_length(*speed) > 10.0f) {
@@ -931,8 +975,8 @@ void Struct_8016D034::fn_801715C4(float dt) {
     }
     if (unk9) {
         Struct_80021F3C* o = fn_80171970();
-        Struct_80007C74 pos(o->unk6C->unk10.unk30);
-        Struct_80007C74 toMiddle = lbl_804C3188 - pos;
+        const RwV3d& at = o->unk6C->unk10.pos;
+        Struct_80007C74 toMiddle(lbl_804C3188.x - at.x, lbl_804C3188.y - at.y, lbl_804C3188.z - at.z);
         if (speed->fn_lengthSq() < 0.000001f || fn_dot(toMiddle, *speed) > 0.0f) {
             unk9 = false;
         }
@@ -942,9 +986,8 @@ void Struct_8016D034::fn_801715C4(float dt) {
 // 0x801717E0
 // How far p is from the middle of the table (on the floor)
 float Struct_8016D034::fn_801717E0(const Struct_80007C74* p) {
-    // NON-MATCHING: first draft
-    float dx = lbl_804C3188.x - p->x;
     float dz = lbl_804C3188.z - p->z;
+    float dx = lbl_804C3188.x - p->x;
     return sqrtf(dx * dx + dz * dz);
 }
 
@@ -988,7 +1031,7 @@ float Struct_8016D034::fn_801719C4() {
 // Where it is, on the floor
 Struct_80007C74 Struct_8016D034::fn_80171A30() const {
     Struct_80021F3C* o = fn_80171970();
-    return Struct_80007C74(o->unk6C->unk10.unk30.x, 0.0f, o->unk6C->unk10.unk30.z);
+    return Struct_80007C74(o->unk6C->unk10.pos.x, 0.0f, o->unk6C->unk10.pos.z);
 }
 
 // 0x80171AA0
@@ -1013,7 +1056,7 @@ float Struct_8016D034::fn_80171B58() {
 // Whether, while it's chasing, another rider is after it and can be gone after (which it then
 // does)
 bool Struct_8016D034::fn_80171BE0() {
-    if (unk4 != 3) {
+    if (unk4 != kStateChase) {
         return false;
     }
     Struct_8014AAD8* table = fn_801718EC();
@@ -1056,9 +1099,13 @@ float Struct_8016D034::fn_80171E3C() {
 // The i'th choice it makes once each period (true for the rest of timeout after the last time it
 // was; dt isn't used)
 bool Struct_8016D034::fn_80171ED0(int i, float dt, float period, float timeout, float chance) {
-    // NON-MATCHING: first draft
     float phase = fmod(unk74, 2.0f * period);
-    int half = phase < period ? 0 : 1;
+    int half;
+    if (phase < period) {
+        half = 0;
+    } else {
+        half = 1;
+    }
     if (unk88[i].unk4 != half) {
         unk88[i].unk4 = half;
         unk88[i].unk8 = fn_80172028(true, chance);
@@ -1086,11 +1133,10 @@ bool Struct_8016D034::fn_80172004(float chance) {
 // 0x80172028
 // want, unless it's true and a roll beats how good it is (which counts as at least chance)
 bool Struct_8016D034::fn_80172028(bool want, float chance) {
-    // NON-MATCHING: first draft
     if (want) {
         float roll = fn_randRange(0.0f, 1.0f);
         float skill = fn_80171E3C();
-        if (skill < chance) {
+        if (chance > skill) {
             skill = chance;
         }
         if (roll > skill) {

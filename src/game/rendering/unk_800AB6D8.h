@@ -107,7 +107,7 @@ public:
     /* 0x2C */ Struct_80009A94<Struct_800ABC78_Entry*> unk2C;
 };
 
-// Whether the game's frame time is what the animations step by (unk_80020014.cpp)
+// Whether the game's frame time is what the animations step by (unk_8002096C.cpp)
 extern float lbl_804E678C;
 // The offset of the game's data in a RenderWare object (a plugin's)
 extern int lbl_804E6944;

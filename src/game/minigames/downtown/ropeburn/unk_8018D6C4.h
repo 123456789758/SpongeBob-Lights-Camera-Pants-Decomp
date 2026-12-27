@@ -10,6 +10,7 @@
 
 class gmMachine;
 class Struct_800477D4;
+class Struct_800331EC;
 
 // What the climber's part is made from
 struct Struct_8018D6C4_Data : public Struct_800BEBE8_Data {
@@ -37,9 +38,7 @@ struct Struct_8018D6C4_State {
     float fn_jumpHeight() const {
         float t = 0.5f * unk40;
         float height = fabsf(0.5f * unk14 * (t * t));
-        height = 2.0f + height;
-        height += unk48;
-        return height;
+        return 2.0f + height + unk48;
     }
 
     /* 0x00 */ const char* unk0;  // the name of the object the camera is kept by
@@ -117,7 +116,7 @@ public:
     // Falls off
     void fn_8018E814(float dt);
     // Sets the climbing animation
-    void fn_8018EAE8(Struct_80021F3C* o, Struct_8001DA18* e);
+    void fn_8018EAE8(Struct_800331EC* mover, Struct_8001DA18* e);
     // Moves the climber along the rope it's on
     void fn_8018EB90(bool move, float dt);
     // Keeps the camera near the climber

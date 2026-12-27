@@ -1,12 +1,11 @@
 // The file name is made up (the original's isn't known).
 // The game's save: two streams of its data (the one saved and the one played), and copying one to
-// the other. The names are made up.
+// the other; and the format of its date. The names are made up.
 #include "game/system/unk_800D4714.h"
 #include <stdlib.h>
 
-// The movie being played and its segment (what the scripts last said to play)
-char lbl_804C3148[32];
-char lbl_804C3168[32];
+// The format of the date a save was made
+const char* lbl_804E57D8 = "%d %b %y, %I:%M%p";
 
 // 0x800D4714
 // Makes room for size bytes in each of the save's streams
@@ -33,6 +32,9 @@ Struct_800D49D8* fn_800D47F0() {
     static Struct_800D49D8 lbl_804C30FC;
     return &lbl_804C30FC;
 }
+
+// 0x800D4848
+Struct_800D49D8::~Struct_800D49D8() {}
 
 // 0x800D48AC
 // Copies one of the save's streams to the other, and goes back to the start of both

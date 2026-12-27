@@ -15,31 +15,31 @@ class gmThread;
 struct Struct_800432BC_Data {
     Struct_800432BC_Data(int type) { unk0 = type; }
 
-    int unk0;
+    /* 0x00 */ int unk0;
 };
 
 struct Struct_800432BC_Beam : public Struct_800432BC_Data {
     Struct_800432BC_Beam() : Struct_800432BC_Data(1) {}
 
-    Struct_80026CAC unk4[2];
-    RwV3d unkC;
-    RwV3d unk18;
-    const char* unk24;
-    const char* unk28;
+    /* 0x04 */ Struct_80026CAC unk4[2];
+    /* 0x0C */ RwV3d unkC;
+    /* 0x18 */ RwV3d unk18;
+    /* 0x24 */ const char* unk24;
+    /* 0x28 */ const char* unk28;
 };
 
 struct Struct_800432BC_Mesh : public Struct_800432BC_Data {
     Struct_800432BC_Mesh() : Struct_800432BC_Data(2) {}
 
-    bool unk4;
-    float unk8;
+    /* 0x04 */ bool unk4;
+    /* 0x08 */ float unk8;
 };
 
 // A change to a beam's width over time: what it goes to, how fast, and which end (1 start, 2 end)
 struct Struct_80043FD0_Key {
-    float unk0;
-    float unk4;
-    int unk8;
+    /* 0x00 */ float unk0;
+    /* 0x04 */ float unk4;
+    /* 0x08 */ int unk8;
 };
 
 // An object's effect part (type 3): it plays an effect (a beam between two objects, or a mesh
@@ -47,13 +47,15 @@ struct Struct_80043FD0_Key {
 class Struct_80043244 : public Struct_80042090 {
 public:
     Struct_80043244(Struct_80021F3C* o);
+    // 0x800448F4
     virtual ~Struct_80043244() {}
     virtual void fn_vt2C(float dt);
     virtual bool fn_vt14();
     virtual void fn_vt0C();
+    // 0x80044994
     virtual int fn_vt40() { return 3; }
     virtual bool fn_vt44();
-    virtual void fn_vt4C(bool on, const unsigned char* rgba);
+    virtual void fn_vt4C(bool on, unsigned char* rgba);
     // Stops the effect
     virtual void fn_vt18();
 
@@ -82,15 +84,15 @@ public:
     void fn_8004409C(const char* from, const char* to, const RwV3d* a, const RwV3d* b);
 
     // The effect's resource (-1 for none), and the effect
-    int unk3C;
-    Struct_800A62A4* unk40;
+    /* 0x3C */ int unk3C;
+    /* 0x40 */ Struct_800A62A4* unk40;
     // How long it's played
-    float unk44;
-    float unk48;
+    /* 0x44 */ float unk44;
+    /* 0x48 */ float unk48;
     // Its bounding sphere
-    Struct_80042090_Sphere unk4C;
-    Struct_800432BC_Data* unk5C;
-    Struct_80009A94<Struct_80043FD0_Key> unk60;
+    /* 0x4C */ Struct_80042090_Sphere unk4C;
+    /* 0x5C */ Struct_800432BC_Data* unk5C;
+    /* 0x60 */ Struct_80009A94<Struct_80043FD0_Key> unk60;
 };
 
 // IFxP2PSetParams

@@ -3,7 +3,7 @@
 
 #include "engine/files/unk_80063AFC.h"
 #include "engine/sound/unk_8004C728.h"
-#include "game/system/unk_800B04CC.h"
+#include "game/movies/unk_800B18E0.h"
 #include "gmThread.h"
 #include "gmMachine.h"
 

@@ -31,10 +31,10 @@ public:
     // Places the mesh by m (only while it has no owner)
     bool fn_8000B188(const Struct_80007BC8* m);
 
-    Struct_80007BC8 unkA0;
-    Struct_80007BC8 unkE0;
-    Struct_80007C74 unk120; // the mesh's center relative to its position
-    Struct_8000C478* unk12C;
+    /* 0xA0 */ Struct_80007BC8 unkA0;
+    /* 0xE0 */ Struct_80007BC8 unkE0;
+    /* 0x120 */ Struct_80007C74 unk120; // the mesh's center relative to its position
+    /* 0x12C */ Struct_8000C478* unk12C;
 };
 
 #endif

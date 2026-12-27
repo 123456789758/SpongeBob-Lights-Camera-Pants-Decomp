@@ -2,7 +2,6 @@
 // does: it looks ahead to the level's next gate, picks a hole through it (getting it wrong now and
 // then, depending on its skill), and works the pump, the valve and the stick to get there without
 // hitting the ground or anything else. The file name and the names in it are made up.
-// NON-MATCHING: 12 functions
 #include "game/minigames/goolagoon/inflatablepants/unk_801B9DD4.h"
 #include "game/players/unk_800BE874.h"
 #include "game/util/unk_8019B028.h"
@@ -23,18 +22,15 @@
 
 // 0x80007C74 (the out-of-line copy)
 inline Struct_80007C74::Struct_80007C74() {
-    // NON-MATCHING: first draft
 }
 
 // The larger of the two
 static inline float fn_max(const float& a, const float& b) {
-    // NON-MATCHING: first draft
     return a > b ? a : b;
 }
 
 // Makes v a unit vector (zero if it has no length)
 static inline void fn_normalize(Struct_80007C74* v) {
-    // NON-MATCHING: first draft
     float len = sqrtf(v->fn_lengthSq());
     if (len == 0.0f) {
         v->x = v->y = v->z = 0.0f;
@@ -56,8 +52,7 @@ static inline bool fn_elapsed(float& t, float dt, float wait) {
 
 // A number from o's script (def if it has none)
 static inline float fn_scriptNumber(Struct_80021F3C* o, const char* key, const float& def) {
-    // NON-MATCHING: first draft
-    return static_cast<Struct_8004729C*>(o->unk24)->fn_8004766C(key, def);
+    return o->unk24->fn_8004766C(key, def);
 }
 
 // 0x801B9DD4
@@ -123,7 +118,6 @@ inline void Struct_801B9DD4::fn_801B9F24() {
 
 // 0x801B9F40
 void Struct_801B9DD4::fn_801B9F40(float dt) {
-    // NON-MATCHING: first draft
     if (fn_8019B74C(fn_801BC8F0(), 0.2f)) {
         fn_801B9F24();
     }
@@ -141,7 +135,7 @@ void Struct_801B9DD4::fn_801B9F40(float dt) {
 
     if (fn_801BC9CC()->fn_801C31D8()) {
         if (unk4 == 1) {
-            if (fn_elapsed(unk9C, dt, fn_801BC8F0() * -1.8f + 2.0f)) {
+            if (fn_elapsed(unk9C, dt, fn_lerp(2.0f, 0.2f, fn_801BC8F0()))) {
                 if (!fn_801BC1D0()) {
                     if (fn_8019B74C(fn_max(0.5f, fn_801BC8F0()), 0.0f)) {
                         fn_801BBD98();
@@ -203,6 +197,11 @@ bool Struct_801B9DD4::fn_801BA270(float f) {
     return true;
 }
 
+// (its only call is inlined, so it isn't in the game on its own; the name is ours)
+bool Struct_801B9DD4::fn_wallFar() {
+    return fn_801BC9CC()->fn_801C4BB8() >= 0.5f;
+}
+
 // 0x801BA334
 void Struct_801B9DD4::fn_801BA334() {
     if (unk8C != 0 && unk98 > 0) {
@@ -231,11 +230,13 @@ void Struct_801B9DD4::fn_801BA370(float dt) {
 
 // 0x801BA3B4
 inline void Struct_801B9DD4::fn_801BA3B4(int a, int b) {
-    // NON-MATCHING: first draft
-    float t = fn_801BC9CC()->unk64C;
+    float air;
+    float t;
+    float held;
+    t = fn_801BC9CC()->unk64C;
     if (t > fn_scriptNumber(fn_801BC978(), "m_pantBlowoutTime", 0.0f) - 1.0f) {
-        float held = fn_801BC9CC()->unk6D0.unk2C;
-        float air = fn_801BC9CC()->unk790.unk8;
+        held = fn_801BC9CC()->unk6D0.unk2C;
+        air = fn_801BC9CC()->unk790.fn_amount();
         if (air + held >= fn_801BC9CC()->unk790.fn_801B9CE0() && fn_801BC8C8()) {
             return;
         }
@@ -243,12 +244,16 @@ inline void Struct_801B9DD4::fn_801BA3B4(int a, int b) {
     unk54 = true;
 }
 
+// The room o is in
+static inline Struct_8005DF84* fn_roomOf(const Struct_80021F3C* o) {
+    return o->unk50;
+}
+
 // 0x801BA480
 // Looks for things in the way, and steers round them
 void Struct_801B9DD4::fn_801BA480(float dt) {
-    // NON-MATCHING: first draft
     Struct_801B8A2C* me = fn_801BC978();
-    Struct_8005DF84* world = me->unk50;
+    Struct_8005DF84* world = fn_roomOf(me);
     Struct_80007C74 pos = fn_801BC2A0();
     float radius = 0.5f + me->fn_801B8D74();
     Struct_80007C74 ahead = fn_801BBCB0(0.35f);
@@ -260,7 +265,7 @@ void Struct_801B9DD4::fn_801BA480(float dt) {
     for (unsigned int i = 0; i < level->unk3C.unk4; i++) {
         Struct_80021F3C* o = fn_getObject(level->unk3C.unk0[i]);
         if (o != 0 && o->unk2C != 0 && o->unk2C->unk14 != 0 &&
-            static_cast<unsigned int>(o->unk38->unk30) == static_cast<unsigned int>(world->unk8)) {
+            static_cast<unsigned int>(o->unk38->unk30) == world->unk8) {
             Struct_8000A870 hit;
             if (o->unk2C->unk14->fn_8000A5C4(&pos, &ahead, &hit, radius) ||
                 o->unk2C->unk14->fn_8000A5A4(&pos.x, 0, radius)) {
@@ -276,7 +281,7 @@ void Struct_801B9DD4::fn_801BA480(float dt) {
                 }
                 if (unk44 > 1.2f && unk48 > 1.0f) {
                     if (pos.x < x) {
-                        if (fn_801BC9CC()->fn_801C4BB8() >= 0.5f) {
+                        if (fn_wallFar()) {
                             unk55 = false;
                             if (hit.unk18 <= 0.5f) {
                                 fn_801BBC78();
@@ -301,7 +306,6 @@ void Struct_801B9DD4::fn_801BA480(float dt) {
 // 0x801BA7E8
 // Works the pump, the valve and the stick for this step
 void Struct_801B9DD4::fn_801BA7E8(float dt) {
-    // NON-MATCHING: first draft
     if (fn_801BC1D0()) {
         fn_801BAEBC();
     } else if (fn_801BC8C8()) {
@@ -358,7 +362,8 @@ void Struct_801B9DD4::fn_801BA7E8(float dt) {
 
     if (!unk55 && unk20 && fn_801BC9CC()->unk648 && unk5C > 0.0f && fn_801BC8C8()) {
         Struct_80007C74 p = fn_801BC2A0();
-        if (!(unk8.unk4.y < p.y - 0.5f) || !(unk8.unk4.x > p.x + 0.5f)) {
+        Struct_80007C74 goal = unk8.unk4;
+        if (!(goal.y < p.y - 0.5f) || !(goal.x > p.x + 0.5f)) {
             fn_801BA3B4(2, 3);
             unk5C = -1.0f;
         }
@@ -366,7 +371,7 @@ void Struct_801B9DD4::fn_801BA7E8(float dt) {
 
     if (unk38 > 2.0f) {
         if (unkA0 != 0) {
-            if (unk38 > 2.0f + (fn_801BC8F0() * -1.5f + 2.0f)) {
+            if (unk38 > 2.0f + fn_lerp(2.0f, 0.5f, fn_801BC8F0())) {
                 unkA0 = 0;
                 unk38 = 0.0f;
             } else if (unkA0 == 1) {
@@ -393,7 +398,6 @@ inline void Struct_801B9DD4::fn_801BAEB0(float x, float y) {
 // 0x801BAEBC
 // Heads for the target
 void Struct_801B9DD4::fn_801BAEBC() {
-    // NON-MATCHING: first draft
     if (!unk20) {
         return;
     }
@@ -408,8 +412,7 @@ void Struct_801B9DD4::fn_801BAEBC() {
         fn_801BC1D8();
         return;
     }
-    Struct_80007C74 aim = target;
-    fn_801BB1CC(&pos, &aim);
+    fn_801BB1CC(&pos, &Struct_80007C74(target));
     fn_801BB9E8(&pos, &target);
     if (fn_801BBC94()) {
         if (unk4 == 1 && unk58 == 0.0f && unk5C == 0.0f) {
@@ -419,7 +422,7 @@ void Struct_801B9DD4::fn_801BAEBC() {
         unk58 *= fn_randRange(0.0f, 1.0f);
         unk5C *= fn_randRange(0.0f, 1.0f);
     }
-    if (part->fn_801C4D50() < 1.5f && pos.x < target.x) {
+    if (part->fn_801C4D50() < 1.5f && target.x > pos.x) {
         unk55 = false;
     }
     if (fn_801BC9CC()->unk790.fn_801B9D68() < 0.1f && unk5C > 0.0f && fn_801BC8C8()) {
@@ -432,22 +435,22 @@ void Struct_801B9DD4::fn_801BAEBC() {
 
 // 0x801BB1CC
 void Struct_801B9DD4::fn_801BB1CC(const Struct_80007C74* pos, Struct_80007C74* target) {
-    // NON-MATCHING: first draft
     target->y += 0.6f;
     Struct_801C0A78* part = fn_801BC9CC();
-    float dy = target->y - pos->y;
     float climb = part->unk6D0.unk3C[18];
-    float want = 5.0f * dy * dy;
+    float err = unk68;
+    float dy = target->y - pos->y;
+    float want = 5.0f * (dy * dy);
     if (dy < 0.0f) {
         want = -fabsf(want);
     }
-    float err = unk68;
-    err = want - (err + 2.0f * part->unk610.y / 0.5f);
+    err += 2.0f * part->unk610.y / 0.5f;
+    float diff = want - err;
 
     if (fn_8019B74C(fn_801BC8F0(), 0.5f)) {
-        if (err > 1.5f * climb) {
+        if (diff > 1.5f * climb) {
             fn_801BA3B4(2, 3);
-        } else if (err < 1.8f * -climb) {
+        } else if (diff < 1.8f * -climb) {
             Struct_80007C74 to(target->x - pos->x, target->y - pos->y, 0.0f);
             fn_normalize(&to);
             Struct_80007C74 vel = part->unk610;
@@ -457,13 +460,21 @@ void Struct_801B9DD4::fn_801BB1CC(const Struct_80007C74* pos, Struct_80007C74* t
             }
             unk55 = true;
         }
-        unk5C = fn_clamp(err / climb, -1.0f, 1.0f);
+        unk5C = fn_clamp(diff / climb, -1.0f, 1.0f);
     }
 
     Struct_80007C74 to(target->x - pos->x, target->y - pos->y, 0.0f);
     fn_normalize(&to);
-    float down = part->unk790.fn_801B9D68() < 0.6f ? -0.3f : -0.1f;
-    Struct_80007C74 level(1.0f, down, 0.0f);
+    Struct_80007C74 level;
+    if (part->unk790.fn_801B9D68() < 0.6f) {
+        level.x = 1.0f;
+        level.y = -0.3f;
+        level.z = 0.0f;
+    } else {
+        level.x = 1.0f;
+        level.y = -0.1f;
+        level.z = 0.0f;
+    }
     fn_normalize(&level);
     if (!unk2C && !fn_801BBC94() && to.y < 0.0f && fn_dot(to, level) >= 0.9f) {
         if (part->unk790.fn_801B9D68() > 0.3f) {
@@ -481,19 +492,21 @@ void Struct_801B9DD4::fn_801BB1CC(const Struct_80007C74* pos, Struct_80007C74* t
 // 0x801BB9E8
 // Holds back or presses on, and checks what's ahead isn't blocked
 void Struct_801B9DD4::fn_801BB9E8(const Struct_80007C74* pos, const Struct_80007C74* target) {
-    // NON-MATCHING: first draft
     Struct_801C0A78* part = fn_801BC9CC();
     float dy = fabsf(pos->y - target->y);
     Struct_80007C74 ahead = fn_801BBCB0(0.3f);
-    float margin = dy > 0.6f ? 1.0f : 0.25f;
+    float margin = 0.25f;
+    if (dy > 0.6f) {
+        margin = 1.0f;
+    }
     if (unk58 == 0.0f && fn_8019B74C(fn_801BC8F0(), 0.2f)) {
-        if (ahead.x < target->x - margin || pos->x < target->x) {
+        if (target->x - margin > ahead.x || target->x > pos->x) {
             if (dy < 0.8f) {
                 unk58 = 1.0f;
             }
         } else {
             float past = 2.0f * margin + target->x;
-            if (ahead.x > past && pos->x > past) {
+            if (past < ahead.x && past < pos->x) {
                 unk58 = -1.0f;
             }
         }
@@ -533,16 +546,15 @@ bool Struct_801B9DD4::fn_801BBC94() {
 
 // 0x801BBCB0
 inline Struct_80007C74 Struct_801B9DD4::fn_801BBCB0(float t) {
-    // NON-MATCHING: first draft
     Struct_80007C74 v = fn_801BC9CC()->unk610;
-    v.y += 0.5f * (fn_801BC9CC()->unk838 * t);
+    float accel = fn_801BC9CC()->unk838;
+    v.y += 0.5f * (accel * t);
     return fn_801BC978()->fn_801B8DF0() + v * t;
 }
 
 // 0x801BBD98
 // Picks the next gate and a hole through it
 void Struct_801B9DD4::fn_801BBD98() {
-    // NON-MATCHING: first draft
     int index = -1;
     Struct_801BC324_Gate* gate = fn_801BC7A4(&index);
     if (gate != 0 && index == 0 && fn_801BC9CC()->fn_801C4DAC(gate->unk0) < -1.0f) {
@@ -568,13 +580,11 @@ void Struct_801B9DD4::fn_801BBD98() {
                 Struct_801BCA70* level = fn_801BC950();
                 if (index < static_cast<int>(level->unk7C.unk4)) {
                     Struct_80007C74 old = t.unk4;
-                    const Struct_801BC324_Target& before =
-                        fn_801BC324(pos, &level->unk7C.unk0[index]);
-                    Struct_80007C74 delta = old - before.unk4;
-                    t = before;
+                    t = fn_801BC324(pos, &level->unk7C.unk0[index]);
+                    Struct_80007C74 delta = old - t.unk4;
                     float amount = fn_randRange(0.5f, 1.0f);
                     t.unk10 = true;
-                    t.unk4 += delta * amount;
+                    t.unk4 = t.unk4 + delta * amount;
                 }
             }
         }
@@ -607,10 +617,11 @@ void Struct_801B9DD4::fn_801BC1D8() {
 }
 
 // 0x801BC1F8
-void Struct_801B9DD4::fn_801BC1F8(Struct_801BC324_Target* t) {
-    // NON-MATCHING: first draft
+void Struct_801B9DD4::fn_801BC1F8(const Struct_801BC324_Target* t) {
     Struct_80007C74 pos = fn_801BC2A0();
-    unk80 = t->unk4 - pos;
+    // (the position is read here through a type that isn't const, and again for the copy below)
+    Struct_80007C74& at = const_cast<Struct_80007C74&>(t->unk4);
+    unk80 = Struct_80007C74(at.x - pos.x, at.y - pos.y, at.z - pos.z);
     unk8 = *t;
     unk20 = true;
 }
@@ -630,15 +641,17 @@ void Struct_801B9DD4::fn_801BC2DC(Struct_801C0A78* other) {
 // 0x801BC324
 Struct_801BC324_Target Struct_801B9DD4::fn_801BC324(const Struct_80007C74& from,
                                                     Struct_801BC324_Gate* gate) {
-    // NON-MATCHING: first draft
     Struct_801BC324_Target t;
     t.unk14 = gate;
     if (gate->unk14.unk4 == 0) {
         return t;
     }
-    Struct_80007C74 centre = fn_getObject(gate->unk24)->unk6C->unk10.unk30;
-    bool noFirst = fn_801BC9CC()->fn_801C4E20(centre) < 1.3f && fn_801BC8C8();
+    Struct_80007C74 centre = fn_getObject(gate->unk24)->unk6C->unk10.pos;
+    bool noFirst = false;
     bool noLast = false;
+    if (fn_801BC9CC()->fn_801C4E20(centre) < 1.3f && fn_801BC8C8()) {
+        noFirst = true;
+    }
     Struct_80007C74 over = fn_801BC760(&gate->unk14.unk0[gate->unk14.unk4 - 1], -gate->unkC);
     // (from the ground)
     float bottom = centre.y - gate->unk10;
@@ -655,7 +668,7 @@ Struct_801BC324_Target Struct_801B9DD4::fn_801BC324(const Struct_80007C74& from,
     bool lowest = false;
     if (fn_801BC8A0()) {
         // Any of them
-        unsigned int r = rand() % (gate->unk14.unk4 + 1);
+        unsigned int r = rand() % (gate->fn_count() + 1);
         if (noFirst && r == 0) {
             r++;
         }
@@ -663,15 +676,15 @@ Struct_801BC324_Target Struct_801B9DD4::fn_801BC324(const Struct_80007C74& from,
             r--;
         }
         if (r < gate->unk14.unk4) {
-            t.unk0 = 1;
             lowest = r == 0;
+            t.unk0 = 1;
             t.unk4 = fn_801BC760(&gate->unk14.unk0[r], gate->unkC);
         } else {
             t.fn_set(over);
         }
     } else {
         // The hole nearest its height
-        unsigned int count = gate->unk14.unk4;
+        unsigned int count = gate->fn_count();
         for (unsigned int i = 0; i < count; i++) {
             if (noFirst && i == 0) {
                 continue;
@@ -722,15 +735,14 @@ Struct_80007C74 fn_801BC760(const Struct_801BC760_Point* p, float f) {
 
 // 0x801BC7A4
 Struct_801BC324_Gate* Struct_801B9DD4::fn_801BC7A4(int* index) {
-    // NON-MATCHING: first draft
     if (fn_801BC950() == 0) {
         return 0;
     }
     Struct_801BCA70* level = fn_801BC950();
     float x = fn_801BC978()->fn_801B8DF0().x;
     int found = -1;
-    for (unsigned int i = fn_801BC950()->unkE0; i < level->unk7C.unk4; i++) {
-        if (x < level->unk7C.unk0[i].unk0.x) {
+    for (unsigned int i = fn_801BC950()->fn_firstNet(); i < level->unk7C.unk4; i++) {
+        if (level->unk7C.unk0[i].unk0.x > x) {
             found = i;
             break;
         }

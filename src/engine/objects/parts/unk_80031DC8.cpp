@@ -2,8 +2,6 @@
 // The movement parts' base: making and releasing one, its jitter (a random shake of the object's
 // model, fading in and out), and the scripts' movement functions (IMoveType and the jitter ones).
 // The names are made up.
-// NON-MATCHING: fn_vt7C (50%: the original's parameter isn't const) and 5 more at 98-99.9%
-// (register choice and scheduling); the rest match.
 #include "engine/objects/parts/unk_80031DC8.h"
 #include "engine/objects/parts/unk_80031170.h"
 #include "engine/objects/parts/unk_80032EE0.h"
@@ -24,19 +22,20 @@ inline Struct_80007C74::Struct_80007C74() {}
 
 // The movement parts' base
 
+// 0x80031DC8
 Struct_80031DC8::Struct_80031DC8() : Struct_8002CE84(0, 4, 0) {
-    // NON-MATCHING: offsets or constants
     unk38 = 0;
     unk3C = 0;
     unk7C = true;
     unk7D = true;
-    unk5C.z = unk5C.y = unk5C.x = 0.0f;
-    unk68.imag.z = unk68.imag.y = unk68.imag.x = 0.0f;
+    unk5C.x = unk5C.y = unk5C.z = 0.0f;
+    unk68.imag.x = unk68.imag.y = unk68.imag.z = 0.0f;
     unk68.real = 1.0f;
     unk78 = 0;
-    unk50.z = unk50.y = unk50.x = 0.0f;
+    unk50.x = unk50.y = unk50.z = 0.0f;
 }
 
+// 0x80031EA8
 void Struct_80031DC8::fn_vt0C() {
     if (unk78 != 0) {
         fn_80095A24(unk78);
@@ -45,12 +44,66 @@ void Struct_80031DC8::fn_vt0C() {
     fn_80095A24(this);
 }
 
+// 0x80031F00
 void Struct_80031DC8::fn_vt2C(float dt) {
     fn_8003256C(this, dt);
 }
 
+// The limits of a jitter's fade in, fade out, interval and smoothing
+#pragma explicit_zero_data on
+float lbl_804E54B0 = 0.0f;
+float lbl_804E54B4 = 0.0f;
+float lbl_804E54B8 = 0.0f;
+float lbl_804E54BC = 0.0f;
+#pragma explicit_zero_data off
+float lbl_804E54C0 = 1.0f;
+
+// Sets how long a jitter fades in, runs and fades out, how often it picks an offset, and its
+// smoothing, and starts it (this name and the next one are made up too: both were inlined
+// everywhere, so the original has no copies of their own)
+void fn_setTimes(Struct_80031F20* j, float fadeIn, float time, float fadeOut, float interval,
+                 float smooth) {
+    float fi = lbl_804E54B0 > fadeIn ? lbl_804E54B0 : fadeIn;
+    float fo = lbl_804E54B4 > fadeOut ? lbl_804E54B4 : fadeOut;
+    // No fade in if it's running already
+    j->unk4 = j->unk0 >= 0.0f ? 0.0f : fi;
+    j->unk8 = fo;
+    j->unkC = time < 0.0f ? -1.0f : fo + (fi + time);
+    j->unk0 = 0.0f;
+    float every = interval > lbl_804E54B8 ? interval : lbl_804E54B8;
+    j->unk14 = every;
+    j->unk10 = every;
+    j->unk18 = interval > 0.1f ? fn_clamp(smooth, lbl_804E54BC, lbl_804E54C0) : 0.0f;
+}
+
+// Sets how far a jitter shakes on each axis
+void fn_setSize(Struct_80031F20* j, const Struct_80007C74* amp) {
+    // The steps fit the largest axis in a byte
+    int axis = amp->fn_80009D00();
+    unsigned int n = 100.0f * fabsf((*amp)[axis]);
+    unsigned char bits = 0;
+    while (n >>= 1) {
+        bits++;
+    }
+    j->unk1F = bits + 1;
+    float s = 100.0f / (float)(1 << j->unk1F);
+    j->unk1C = s * (255.0f * fabsf(amp->x));
+    j->unk1D = s * (255.0f * fabsf(amp->y));
+    j->unk1E = s * (255.0f * fabsf(amp->z));
+    j->unk20.z = 0.0f;
+    j->unk20.y = 0.0f;
+    j->unk20.x = 0.0f;
+}
+
+// A random offset no further than amp on each axis, scaled
+static inline void fn_randOffset(RwV3d* out, const Struct_80007C74& amp, float scale) {
+    out->x = scale * fn_randRange(-amp.x, amp.x);
+    out->y = scale * fn_randRange(-amp.y, amp.y);
+    out->z = scale * fn_randRange(-amp.z, amp.z);
+}
+
+// 0x80031F20
 bool fn_80031F20(Struct_80031F20* j, float dt) {
-    // NON-MATCHING: register allocation (integer and float), stack layout
     if (!(j->unk0 >= 0.0f)) {
         return false;
     }
@@ -75,88 +128,43 @@ bool fn_80031F20(Struct_80031F20* j, float dt) {
     // How far it's faded in (t is turned into it)
     if (t <= j->unk4) {
         t = t / j->unk4;
+    } else if (j->unkC < 0.0f) {
+        t = 1.0f;
+    } else if (t > j->unkC) {
+        j->unk14 += j->unkC - t;
+        t = 0.0f;
+    } else if (t > j->unkC - j->unk8) {
+        t = (j->unkC - t) / j->unk8;
     } else {
-        float end = j->unkC;
-        if (end < 0.0f) {
-            t = 1.0f;
-        } else if (t > end) {
-            j->unk14 += end - t;
-            t = 0.0f;
-        } else if (t > end - j->unk8) {
-            t = (end - t) / j->unk8;
-        } else {
-            t = 1.0f;
-        }
+        t = 1.0f;
     }
     // A new offset, not too near the last one
-    float step = (float)(1 << j->unk1F) / 25500.0f;
-    float x = j->unk1C * step;
-    float y = j->unk1D * step;
-    float z = j->unk1E * step;
-    float minDistSq = t * (t * (0.36f * (x * x + y * y + z * z)));
-    float nx = -x;
-    float ny = -y;
-    float nz = -z;
+    Struct_80007C74 amp(j->unk1C, j->unk1D, j->unk1E);
+    amp *= (float)(1 << j->unk1F) / 25500.0f;
+    float minDistSq = t * (t * (0.36f * amp.fn_lengthSq()));
     do {
-        j->unk20.x = t * fn_randRange(nx, x);
-        j->unk20.y = t * fn_randRange(ny, y);
-        j->unk20.z = t * fn_randRange(nz, z);
+        fn_randOffset(&j->unk20, amp, t);
     } while (Struct_80007C74(j->unk2C.x - j->unk20.x, j->unk2C.y - j->unk20.y,
                              j->unk2C.z - j->unk20.z).fn_lengthSq() < minDistSq);
     return true;
 }
 
-// The limits of a jitter's fade in, fade out, interval and smoothing
-#pragma explicit_zero_data on
-float lbl_804E54B0 = 0.0f;
-float lbl_804E54B4 = 0.0f;
-float lbl_804E54B8 = 0.0f;
-float lbl_804E54BC = 0.0f;
-#pragma explicit_zero_data off
-float lbl_804E54C0 = 1.0f;
-
+// 0x80032290
 void fn_80032290(Struct_80031DC8* m, float fadeIn, float time, float fadeOut, float interval,
                  float smooth, const Struct_80007C74* amp) {
-    // NON-MATCHING: register moves; float register allocation (1 more instruction than the original)
     if (m->unk78 == 0) {
-        m->unk78 = (Struct_80031F20*)fn_800959F4(sizeof(Struct_80031F20), 0);
+        void* mem = fn_800959F4(sizeof(Struct_80031F20), 0);
+        m->unk78 = (Struct_80031F20*)mem;
         new (m->unk78) Struct_80031F20;
     }
     Struct_80031F20* j = m->unk78;
-    float fi = lbl_804E54B0 > fadeIn ? lbl_804E54B0 : fadeIn;
-    float fo = lbl_804E54B4 > fadeOut ? lbl_804E54B4 : fadeOut;
-    // No fade in if it's running already
-    j->unk4 = j->unk0 >= 0.0f ? 0.0f : fi;
-    j->unk8 = fo;
-    j->unkC = time < 0.0f ? -1.0f : fo + (fi + time);
-    j->unk0 = 0.0f;
-    float every = interval > lbl_804E54B8 ? interval : lbl_804E54B8;
-    j->unk14 = every;
-    j->unk10 = every;
-    float sm;
-    if (interval > 0.1f) {
-        sm = smooth < lbl_804E54BC ? lbl_804E54BC : (smooth > lbl_804E54C0 ? lbl_804E54C0 : smooth);
-    } else {
-        sm = 0.0f;
-    }
-    j->unk18 = sm;
-    // The steps fit the largest axis in a byte
-    unsigned int n = 100.0f * fabsf((*amp)[amp->fn_80009D00()]);
-    unsigned char bits = 0;
-    while (n >>= 1) {
-        bits++;
-    }
-    j->unk1F = bits + 1;
-    float s = 100.0f / (float)(1 << j->unk1F);
-    j->unk1C = s * (255.0f * fabsf(amp->x));
-    j->unk1D = s * (255.0f * fabsf(amp->y));
-    j->unk1E = s * (255.0f * fabsf(amp->z));
-    j->unk20.x = j->unk20.y = j->unk20.z = 0.0f;
+    fn_setTimes(j, fadeIn, time, fadeOut, interval, smooth);
+    fn_setSize(j, amp);
     fn_80031F20(j, 0.0f);
 }
 
+// 0x8003256C
 void fn_8003256C(Struct_80031DC8* m, float dt) {
-    // NON-MATCHING: float register allocation, stack layout
     if (m->unk78 == 0) {
         return;
     }
@@ -166,8 +174,9 @@ void fn_8003256C(Struct_80031DC8* m, float dt) {
         if (j->unk0 >= 0.0f) {
             if (j->unk14 >= 0.01f) {
                 // Eased from the last offset to the new one
+                float t;
                 float smooth = j->unk18;
-                float t = j->unk10 / j->unk14;
+                t = j->unk10 / j->unk14;
                 if (smooth > 0.001f) {
                     float c = cos(3.1415927f * t);
                     t = smooth * ((0.5f - 0.5f * c) - t) + t;
@@ -181,10 +190,10 @@ void fn_8003256C(Struct_80031DC8* m, float dt) {
                 offset.z = j->unk20.z;
             }
         } else {
-            offset.z = offset.y = offset.x = 0.0f;
+            offset.x = offset.y = offset.z = 0.0f;
         }
     } else {
-        offset.z = offset.y = offset.x = 0.0f;
+        offset.x = offset.y = offset.z = 0.0f;
         m->fn_8006CA64("JITTER");
         fn_80095A24(m->unk78);
         m->unk78 = 0;
@@ -195,10 +204,10 @@ void fn_8003256C(Struct_80031DC8* m, float dt) {
     }
 }
 
-void Struct_80031DC8::fn_vt7C(const Struct_8003272C* x) {
-    // NON-MATCHING: loads and stores, branch layout; register allocation (1 fewer instruction than the original)
+// 0x8003272C
+void Struct_80031DC8::fn_vt7C(Struct_8003272C* x) {
     Struct_8002CE84::unk1C = 0;
-    if (x->unk4 < 2) {
+    if (x->unk4 <= 1) {
         unk20 = 0;
     } else {
         unk20 = 1;
@@ -210,6 +219,7 @@ void Struct_80031DC8::fn_vt7C(const Struct_8003272C* x) {
     }
 }
 
+// 0x80032788
 bool fn_80032788(Struct_80021F3C* o, int kind) {
     if (o != 0 && o->unk28 != 0) {
         if (kind != 0) {
@@ -220,6 +230,7 @@ bool fn_80032788(Struct_80021F3C* o, int kind) {
     return false;
 }
 
+// 0x800327F8
 // IMoveType(): the kind of the object's movement part (0 if none)
 int fn_800327F8(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -235,6 +246,7 @@ int fn_800327F8(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x800328D0
 // IMoveJitter(amp, fadeIn = 0, time = -1, fadeOut = 0, interval = 0, smooth = 0): shakes the
 // object's model, and returns the part (it signals "JITTER" when done)
 int fn_800328D0(gmThread* a_thread) {
@@ -250,6 +262,7 @@ int fn_800328D0(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80032B68
 // IMoveSetJitter(fadeIn, amp, interval = 0, smooth = 0): shakes the object's model until stopped
 int fn_80032B68(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -269,9 +282,9 @@ int fn_80032B68(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80032D8C
 // IMoveStopJitter(fadeOut): stops the shaking (fading out), and returns the part
 int fn_80032D8C(gmThread* a_thread) {
-    // NON-MATCHING: loads and stores; register allocation (1 fewer instruction than the original)
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && o->unk28 != 0) {
         GM_CHECK_NUM_PARAMS(1);
@@ -282,7 +295,7 @@ int fn_80032D8C(gmThread* a_thread) {
             j->unkC = j->unk0 + fadeOut;
             j->unk8 = fadeOut;
         }
-        a_thread->PushUser(m->fn_8006CA14());
+        a_thread->PushUser(o->unk28->fn_8006CA14());
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -295,6 +308,7 @@ gmFunctionEntry lbl_80393800[] = {
     {"IMoveStopJitter", fn_80032D8C},
 };
 
+// 0x80032EE0
 void fn_80032EE0(gmMachine* a_machine, int a_type) {
     a_machine->RegisterTypeLibrary(a_type, lbl_80393800, 4);
 }

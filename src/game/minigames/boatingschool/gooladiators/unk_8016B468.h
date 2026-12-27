@@ -90,6 +90,8 @@ public:
     bool fn_8016B7A0();
     // Starts it, to reach x (at speed y, z is how far it goes)
     void fn_8016B7B4(float x, float y, float z, int a, bool b);
+    // Starts its animations anew. Inlined everywhere, so the name is ours
+    void fn_restartAnims();
     // Looks for what it hits between its last place and now
     void fn_8016B87C(Struct_80026CAC* hit);
     // Whether the pinball moving by step is still moving after t (of the step) has gone
@@ -124,8 +126,12 @@ public:
     // Has h be what rides it
     void fn_setRider(Struct_80026CAC h) { unk20C = h; }
 
+    // The height of the point it reaches for
+    float fn_endHeight() const { return unk1C8; }
+    // How far it moved in the last step
+    float fn_speed() const { return unk1A4; }
+
     // The object it's a part of
-    // NON-MATCHING: first draft
     Struct_80021F3C* fn_object() const { return Struct_80023F8C::unk4; }
 
     /* 0x1A0 */ float unk1A0;

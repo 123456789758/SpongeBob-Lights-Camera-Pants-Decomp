@@ -29,6 +29,20 @@ public:
     bool fn_800D4D2C(float dt);
     // The player of it (0 until its file has loaded)
     Struct_8037A5E4* fn_flash() { return static_cast<Struct_8037A5E4*>(unk10); }
+    // The files it loads by itself
+    Struct_80009A94<Struct_8006477C_Item>& fn_files() { return unk74; }
+    // Loads the file name by itself. Inlined everywhere, so the name is ours
+    void fn_load(const char* name) {
+        Struct_8006477C_Item item = {0, 10};
+        item.unk0 = name;
+        fn_files().fn_80009A94(item);
+        unk68.unk0 = "";
+        unk68.unk8 = unk74.unk0;
+        unk68.unk4 = unk74.unk4;
+        unk18.fn_80064964(&unk68);
+        unk54.fn_80064490(&unk18);
+        unk54.fn_80064504();
+    }
 
     /* 0x08 */ Struct_8009A2A8 unk8;
     /* 0x0C */ bool unkC;

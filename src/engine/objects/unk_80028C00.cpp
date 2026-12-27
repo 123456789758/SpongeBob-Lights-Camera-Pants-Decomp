@@ -2,8 +2,8 @@
 // A trigger (an object of type 4): a collision trigger (a box or a sphere, from the object's frame)
 // that calls the object's script functions OnTriggerEnter and OnTriggerLeave with the objects that
 // come into it and leave it. The names are made up.
-// NON-MATCHING: 1 of 8 functions still differs (it has a note). This file also emits an unused weak
-// copy of gmUserObject::GetType, which the original's linker would have stripped.
+// This file also emits an unused weak copy of gmUserObject::GetType, which the original's linker
+// would have stripped.
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/physics/unk_80009DAC.h"
 #include "engine/world/unk_8005C3B0.h"
@@ -16,7 +16,7 @@
 inline Struct_80007C74::Struct_80007C74() {}
 
 // The scale of m's axes
-void fn_80094F10(const RwMatrix* m, Struct_80007C74* scale);
+void fn_80094F10(const RwMatrixTag* m, Struct_80007C74* scale);
 
 // Takes scale s out of axis v (an axis with no scale is zeroed first)
 static inline void fn_unscale(Struct_80007C74& v, float s) {
@@ -32,6 +32,7 @@ static inline void fn_unscale(Struct_80007C74& v, float s) {
 static void fn_80029064(Struct_80021F3C* o, Struct_80021F3C* other);
 static void fn_800292D0(Struct_80021F3C* o, Struct_80021F3C* other);
 
+// 0x80028C00
 // Called by the collision trigger as objects come and go
 static void fn_80028C00(Struct_8000BE94* t, Struct_80009DAC* o, int left) {
     Struct_80030D80* otherPart = o->unkC;
@@ -47,29 +48,33 @@ static void fn_80028C00(Struct_8000BE94* t, Struct_80009DAC* o, int left) {
     }
 }
 
+// 0x80028C58
 Struct_80028C58::Struct_80028C58(const Struct_80026CAC& h, int type)
     : Struct_80021F3C(h, type | 0x10) {}
 
+// 0x80028CA0
 Struct_80028C58::~Struct_80028C58() {}
 
+// 0x80028D08
 bool Struct_80028C58::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
-    // NON-MATCHING: the data and the frame's matrix are kept in each other's registers (r28/r30).
+    RwMatrixTag* m;
+    Struct_8000BE94* t;
     Struct_80028D08* d = static_cast<Struct_80028D08*>(data);
     Struct_80021F3C::fn_vt24(world, data);
     unk2C = fn_80030538(this);
     int mask = d->unk64;
-    Struct_8000BE94* t = static_cast<Struct_8000BE94*>(unk2C->unk14);
+    t = static_cast<Struct_8000BE94*>(unk2C->unk14);
     t->unk58 = 0x40;
     t->unk5C = mask;
     t->unkA0 = fn_80028C00;
     // The trigger is where the frame is, as big as its scale
-    RwMatrix* m = &unk6C->unk10;
-    Struct_80007C74 pos(m->unk30);
+    m = &unk6C->unk10;
+    Struct_80007C74 pos(m->pos);
     Struct_80007C74 scale;
     fn_80094F10(m, &scale);
     if (d->unk60 == 0) {
         // A box: the frame's axes without the scale
-        Struct_80007C74 axes[3] = {m->unk0, m->unk10, m->unk20};
+        Struct_80007C74 axes[3] = {m->right, m->up, m->at};
         fn_unscale(axes[0], scale.x);
         fn_unscale(axes[1], scale.y);
         fn_unscale(axes[2], scale.z);
@@ -101,28 +106,30 @@ bool Struct_80028C58::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
     return true;
 }
 
+// 0x80029064
 // Calls o's script function OnTriggerEnter with other
 static void fn_80029064(Struct_80021F3C* o, Struct_80021F3C* other) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = o->unk24;
     if (script == 0) {
         return;
     }
     if (gmCallScript::BeginObject("OnTriggerEnter", &script->unk18, script->fn_8004724C(), true)) {
         gmCallScript::Thread()->m_user = (int)o;
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(other->fn_80022D64())->fn_8004724C());
+        gmCallScript::AddParamUser(other->fn_80022D64()->fn_8004724C());
         gmCallScript::End();
     }
 }
 
+// 0x800292D0
 // Calls o's script function OnTriggerLeave with other
 static void fn_800292D0(Struct_80021F3C* o, Struct_80021F3C* other) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = o->unk24;
     if (script == 0) {
         return;
     }
     if (gmCallScript::BeginObject("OnTriggerLeave", &script->unk18, script->fn_8004724C(), true)) {
         gmCallScript::Thread()->m_user = (int)o;
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(other->fn_80022D64())->fn_8004724C());
+        gmCallScript::AddParamUser(other->fn_80022D64()->fn_8004724C());
         gmCallScript::End();
     }
 }

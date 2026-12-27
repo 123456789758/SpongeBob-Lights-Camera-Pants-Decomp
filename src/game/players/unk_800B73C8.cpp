@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // A player object that can be made as any type, which the minigames' player objects are derived
 // from. The names are made up.
-// NON-MATCHING: 1 function
 #include "game/players/unk_800B608C.h"
 #include "game/players/unk_80193844.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
@@ -15,6 +14,7 @@
 // reads it: it takes what's at 0x140 as a name, where unk_800BE874.h has a float.
 class Struct_801938C8 : public Struct_8002CE84 {
 public:
+    /* 0x28 */ int unk28[(0x140 - 0x28) / 4];
     // The name the animation blender is given
     /* 0x140 */ const char* unk140;
 };
@@ -85,13 +85,7 @@ bool Struct_800B73C8::fn_vt58(float d) {
 // 0x800B763C
 // Gives the animation blender the name its mode part has
 void Struct_800B73C8::fn_800B763C() {
-    // NON-MATCHING: first draft
     if (unk30 != 0) {
         unk30->unkB0->fn_8001D32C(static_cast<Struct_801938C8*>(unk34)->unk140);
     }
-}
-
-// 0x800B7684
-unsigned int Struct_800B73C8::fn_vt44() {
-    return 0x22;
 }

@@ -25,6 +25,7 @@ public:
     void fn_802998EC(Struct_8009F1C0* doc);
     // Makes the widgets listed in the document's Output element
     bool fn_80299AA4(Struct_8009F0C0* output);
+    int fn_state() const { return unkC0; }
 
     /* 0x28 */ Struct_80009A94<Struct_801E8300*> unk28;  // the answers' widgets
     /* 0x38 */ Struct_80262F40* unk38;                   // the menu tree

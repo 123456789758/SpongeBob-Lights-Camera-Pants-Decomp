@@ -15,39 +15,39 @@ class Struct_800A07EC;
 // how many bytes it was asked for, where they go, how many to read from the disc, where from, and the
 // next read in the queue
 struct Struct_800A0F7C {
-    Struct_800A07EC* unk0;
-    int unk4;
-    int unk8;
-    int unkC;
-    char* unk10;
-    int unk14;
-    int unk18;
-    Struct_800A07EC* unk1C;
-    Struct_800A0F7C* unk20;
+    /* 0x00 */ Struct_800A07EC* unk0;
+    /* 0x04 */ int unk4;
+    /* 0x08 */ int unk8;
+    /* 0x0C */ int unkC;
+    /* 0x10 */ char* unk10;
+    /* 0x14 */ int unk14;
+    /* 0x18 */ int unk18;
+    /* 0x1C */ Struct_800A07EC* unk1C;
+    /* 0x20 */ Struct_800A0F7C* unk20;
 };
 
 // A read in a file's list
 struct Struct_800A0F7C_Node {
-    Struct_800A0F7C* unk0;
-    Struct_800A0F7C_Node* unk4;
+    /* 0x00 */ Struct_800A0F7C* unk0;
+    /* 0x04 */ Struct_800A0F7C_Node* unk4;
 };
 
 class Struct_800A07EC : public DVDFileInfo {
 public:
-    int unk3C;
-    int unk40;
-    int unk44;
-    Struct_800A0F7C_Node* unk48;
-    Struct_800A0F7C_Node* unk4C;
+    /* 0x3C */ int unk3C;
+    /* 0x40 */ int unk40;
+    /* 0x44 */ int unk44;
+    /* 0x48 */ Struct_800A0F7C_Node* unk48;
+    /* 0x4C */ Struct_800A0F7C_Node* unk4C;
 };
 
 // A hash table from file names to their numbers on the disc
 class Struct_800A1188 {
 public:
     struct Node {
-        const char* unk0;
-        int unk4;
-        Node* unk8;
+        /* 0x00 */ const char* unk0;
+        /* 0x04 */ int unk4;
+        /* 0x08 */ Node* unk8;
     };
 
     Struct_800A1188(int size);
@@ -58,9 +58,9 @@ public:
     // Empties it
     void fn_800A1400();
 
-    Node** unk0;
-    int unk4;
-    int unk8;
+    /* 0x00 */ Node** unk0;
+    /* 0x04 */ int unk4;
+    /* 0x08 */ int unk8;
 };
 
 // Sets the check the drive's status is run through (false = the drive isn't ready)

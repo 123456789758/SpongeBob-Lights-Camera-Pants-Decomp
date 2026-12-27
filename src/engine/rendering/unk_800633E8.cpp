@@ -2,7 +2,6 @@
 // The screen: the rasters the game draws into and its z buffer, its aspect ratios, what draws the
 // world on it, and a camera drawing into its rasters (with a frame of its own). The names are made
 // up.
-// NON-MATCHING: a first draft, not matched yet.
 #include "game/rendering/unk_8010BC20.h"
 
 extern "C" {
@@ -18,14 +17,15 @@ RwCamera* RwCameraEndUpdate(RwCamera* camera);
 
 // RenderWare's engine: the device's render state setter is at 0x20
 struct Struct_800633E8_Engine {
-    int unk0[8];
-    bool (*unk20)(int state, int value);
+    /* 0x00 */ int unk0[8];
+    /* 0x20 */ bool (*unk20)(int state, int value);
 };
 extern "C" Struct_800633E8_Engine* RwEngineInstance;
 
 // The aspect ratio a camera raster's pixels are stretched to
 float lbl_804E55E8 = 1.263f;
 
+// 0x800633E8
 Struct_800633E8::Struct_800633E8() {
     unk4 = 0;
     unk8 = 0;
@@ -35,10 +35,12 @@ Struct_800633E8::Struct_800633E8() {
     unk18 = 0;
 }
 
+// 0x80063418
 Struct_800633E8::~Struct_800633E8() {
     fn_800635B8();
 }
 
+// 0x80063474
 bool Struct_800633E8::fn_80063474(int width, int height, int depth, int zDepth, int type, int zType) {
     fn_800635B8();
     if (depth != -1) {
@@ -63,6 +65,7 @@ bool Struct_800633E8::fn_80063474(int width, int height, int depth, int zDepth, 
     return true;
 }
 
+// 0x800635B8
 bool Struct_800633E8::fn_800635B8() {
     if (unk4 != 0) {
         RwRasterDestroy(unk4);
@@ -79,12 +82,13 @@ bool Struct_800633E8::fn_800635B8() {
     return true;
 }
 
+// 0x80063630
 RwCamera* Struct_800633E8::fn_80063630() {
     RwCamera* camera = RwCameraCreate();
     if (camera != 0) {
         _rwObjectHasFrameSetFrame(camera, RwFrameCreate());
-        camera->unk60 = unk4;
-        camera->unk64 = unk8;
+        camera->frameBuffer = unk4;
+        camera->zBuffer = unk8;
         RwCameraSetProjection(camera, 1);
         RwCameraBeginUpdate(camera);
         RwEngineInstance->unk20(20, 1);

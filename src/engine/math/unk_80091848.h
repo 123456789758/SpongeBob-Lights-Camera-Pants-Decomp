@@ -8,6 +8,6 @@ void fn_80091848(Struct_8000E068* out, const Struct_8000E068* a, const Struct_80
 
 // The CRC-32 of a string, and of size bytes of data
 unsigned int fn_80091984(const char* name);
-unsigned int fn_800919C0(const void* data, unsigned int size);
+unsigned int fn_800919C0(const void* data, int size);
 
 #endif

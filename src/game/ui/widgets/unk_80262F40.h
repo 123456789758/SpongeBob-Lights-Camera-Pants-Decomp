@@ -8,12 +8,9 @@
 
 // A function to call with an argument
 struct Struct_8026350C {
-    // NON-MATCHING: first draft
     Struct_8026350C() : unk0(0), unk4(0) {}
-    // NON-MATCHING: first draft
     Struct_8026350C(void (*fn)(void*), void* arg) : unk0(fn), unk4(arg) {}
     void fn_call() const {
-        // NON-MATCHING: first draft
         if (unk0 != 0) {
             unk0(unk4);
         }
@@ -23,15 +20,13 @@ struct Struct_8026350C {
     /* 0x04 */ void* unk4;
 };
 
-// The menus' highlight and unhighlight callbacks are Struct_801E8300::fn_8026377C and fn_80263808
-// (unk_80262F40.cpp), which a Struct_8026350C calls with the widget as its argument. A member
-// function can't be had as a plain function pointer, so they're declared by their names in the target.
-extern "C" void fn_8026377C__15Struct_801E8300Fv(void* widget);
-extern "C" void fn_80263808__15Struct_801E8300Fv(void* widget);
+// The menus' highlight and unhighlight callbacks, which a Struct_8026350C calls with the widget as its
+// argument
+void fn_8026377C(void* widget);
+void fn_80263808(void* widget);
 
 // A state of the tree
 struct Struct_80263620 {
-    // NON-MATCHING: first draft
     Struct_80263620(int index) : unk1C(index) {
         for (int i = 0; i < 4; i++) {
             unk20[i] = 0;
@@ -54,7 +49,11 @@ public:
     virtual bool fn_vt10();
     virtual bool fn_vt14(float dt);
     virtual bool fn_vt1C();
-    virtual int fn_vt2C();
+    // 0x80263948
+    // The menu tree widget's kind
+    virtual int fn_vt2C() {
+        return 7;
+    }
 
     // Finds or makes the state named after a widget, and one with a name
     Struct_80263620* fn_8026309C(Struct_801E8300* w);
@@ -90,5 +89,17 @@ public:
     /* 0x78 */ Struct_80263620* unk78;  // the current state
     /* 0x7C */ Struct_80009A94<Struct_80263620*> unk7C;  // every state
 };
+
+// 0x802609D4
+// Links a menu's items up and down, wrapping round
+template <class T>
+void fn_802609D4(Struct_80262F40* menu, T** items, unsigned int count) {
+    for (unsigned int i = 1; i <= count; i++) {
+        T* item = items[i - 1];
+        T* next = i >= count ? items[0] : items[i];
+        menu->fn_80263134(item, 3, next);
+        menu->fn_80263134(next, 2, item);
+    }
+}
 
 #endif

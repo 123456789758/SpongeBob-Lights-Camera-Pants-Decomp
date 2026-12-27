@@ -1,15 +1,17 @@
 #ifndef ENGINE_UNK_8005CC4C_H
 #define ENGINE_UNK_8005CC4C_H
 
+#include "engine/util/unk_800A61E8.h"
 #include <new>
+
+// The larger of a and b (unk_types.h)
+template <class T>
+T fn_larger(const T& a, const T& b);
 
 // An array whose entries are constructed and destroyed (unlike Struct_80009A94, it runs their
 // constructors and destructors). Placeholder names throughout.
 template <class T>
 struct Struct_8005CC4C {
-    // The capacity a first grow starts from
-    static unsigned int lbl_804E55CC;
-
     Struct_8005CC4C() {
         unk0 = 0;
         unk4 = 0;
@@ -20,18 +22,29 @@ struct Struct_8005CC4C {
 
     // Destroys every entry and frees them
     void fn_clear();
-    // Grows the capacity to at least n
-    void fn_grow(unsigned int n, bool);
     // Sets the size to n (constructing the new entries)
     void fn_resize(unsigned int n);
+    // Grows the capacity to at least n
+    void fn_grow(unsigned int n, bool);
+    // Makes it a copy of a: the entries it had are destroyed, and new ones constructed from a's
+    Struct_8005CC4C& operator=(const Struct_8005CC4C& a);
+    T& operator[](unsigned int i) { return unk0[i]; }
+    // 0x800A5834
     // Adds an entry at the end
     T* fn_add() {
-        // NON-MATCHING: in the text drawing's out-of-line copy, the original calls the
-        // placement-construct helper (fn_800A61E8) where ours constructs in place
         if (unk4 >= unk8) {
             fn_grow(unk4 + 1, false);
         }
-        return new (&unk0[unk4++]) T;
+        return fn_construct(&unk0[unk4++]);
+    }
+    // Adds an entry made from v at the end
+    template <class U>
+    void fn_add(const U& v) {
+        if (unk4 >= unk8) {
+            fn_grow(unk4 + 1, false);
+        }
+        new (&unk0[unk4]) T(v);
+        unk4++;
     }
     // The index of the last v (-1 if none)
     unsigned int fn_find(const T& v) const {
@@ -56,15 +69,13 @@ struct Struct_8005CC4C {
         }
     }
 
-    T* unk0;
-    unsigned int unk4;
-    unsigned int unk8;
-    unsigned int unkC;
+    /* 0x00 */ T* unk0;
+    /* 0x04 */ unsigned int unk4;
+    /* 0x08 */ unsigned int unk8;
+    /* 0x0C */ unsigned int unkC;
 };
 
-template <class T>
-unsigned int Struct_8005CC4C<T>::lbl_804E55CC = 2;
-
+// 0x8005CC4C (the first of 7 instances)
 template <class T>
 void Struct_8005CC4C<T>::fn_clear() {
     if (unk0 != 0) {
@@ -78,6 +89,34 @@ void Struct_8005CC4C<T>::fn_clear() {
     unk4 = 0;
 }
 
+// 0x800A8A54
+template <class T>
+Struct_8005CC4C<T>& Struct_8005CC4C<T>::operator=(const Struct_8005CC4C<T>& a) {
+    for (unsigned int i = 0; i < unk4; i++) {
+        unk0[i].~T();
+    }
+    if (unk8 >= a.unk4) {
+        unk4 = a.unk4;
+        for (unsigned int i = 0; i < unk4; i++) {
+            new (&unk0[i]) T(a.unk0[i]);
+        }
+        return *this;
+    }
+    if (unk0 != 0) {
+        operator delete[](unk0);
+        unk0 = 0;
+    }
+    unk8 = unk4 = a.unk4;
+    if (unk8 != 0) {
+        unk0 = (T*)operator new[](unk8 * sizeof(T));
+        for (unsigned int i = 0; i < unk4; i++) {
+            new (&unk0[i]) T(a.unk0[i]);
+        }
+    }
+    return *this;
+}
+
+// 0x8005CDD0 (the first of 7 instances)
 template <class T>
 void Struct_8005CC4C<T>::fn_grow(unsigned int n, bool) {
     if (unk8 < n) {
@@ -85,11 +124,7 @@ void Struct_8005CC4C<T>::fn_grow(unsigned int n, bool) {
         if (unkC != 0) {
             cap = unkC * (n / unkC + 1);
         } else {
-            unsigned int v = n + 1;
-            if (lbl_804E55CC > v) {
-                v = lbl_804E55CC;
-            }
-            v--;
+            unsigned int v = fn_larger<unsigned int>(2, n + 1) - 1;
             v |= v >> 16;
             v |= v >> 8;
             v |= v >> 4;
@@ -110,6 +145,7 @@ void Struct_8005CC4C<T>::fn_grow(unsigned int n, bool) {
     }
 }
 
+// 0x8005CCE4, 0x800A8D30, 0x80198944
 template <class T>
 void Struct_8005CC4C<T>::fn_resize(unsigned int n) {
     if (n < unk4) {
@@ -121,7 +157,7 @@ void Struct_8005CC4C<T>::fn_resize(unsigned int n) {
             fn_grow(n, false);
         }
         for (unsigned int i = unk4; i < n; i++) {
-            new (&unk0[i]) T;
+            fn_construct(&unk0[i]);
         }
     }
     unk4 = n;

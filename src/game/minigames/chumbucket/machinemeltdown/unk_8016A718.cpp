@@ -2,11 +2,9 @@
 // main one (the one the others need), and the two players who repair them. It finds the machine
 // that needs repairing the most, and tells the scripts how efficient the machines are. The file
 // name and the names in it are made up.
-// NON-MATCHING: 5 functions
 #include "game/minigames/chumbucket/machinemeltdown/unk_8016A718.h"
 #include "game/minigames/krustykrab/orderup/unk_80165F14.h"
 #include "game/minigames/chumbucket/machinemeltdown/unk_8015B4D4.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/objects/parts/unk_80031DC8.h"
 #include "engine/memory/unk_8009597C.h"
 #include "engine/math/unk_80093884.h"
@@ -18,13 +16,11 @@
 #include "engine/objects/parts/unk_800446B4.h"
 
 extern "C" {
-RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 }
 
 // The machines' manager of the object a script's function was called on (0 if it isn't one)
-static inline Struct_8016A718* fn_manager(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+static inline Struct_8016A718* fn_manager(Struct_80021F3C* o) {
     if (o == 0) {
         return 0;
     }
@@ -37,6 +33,11 @@ static inline Struct_8016A718* fn_manager(gmThread* a_thread) {
 // The machine's part of o, which is a machine (type 0x47)
 static inline Struct_8015B4D4* fn_machine(Struct_80021F3C* o) {
     return reinterpret_cast<Struct_8015B4D4*>(o->unk34);
+}
+
+// The object of the script a_thread runs
+static inline Struct_80021F3C* fn_this(gmThread* a_thread) {
+    return (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
 }
 
 // The machines' manager's scripts' functions (registered by fn_8016B2D4)
@@ -52,7 +53,6 @@ Struct_8016A718::~Struct_8016A718() {
 // 0x8016A79C
 // Makes the machines' manager for o
 Struct_8016A718* fn_8016A79C(Struct_80021F3C* o, Struct_80022270* data) {
-    // NON-MATCHING: first draft
     Struct_8016A718* m = (Struct_8016A718*)fn_800959F4(sizeof(Struct_8016A718), 0);
     new (m) Struct_8016A718;
     m->fn_vt10(o);
@@ -137,7 +137,7 @@ bool Struct_8016A718::fn_8016AB94(Struct_80021F3C* o) {
 // The least efficient machine whose efficiency is between low and high (the main one is taken to
 // have a little less)
 Struct_80021F3C* Struct_8016A718::fn_8016ABD8(float high, float low) {
-    // NON-MATCHING: first draft
+    float best = high;
     Struct_80021F3C* result = 0;
     for (unsigned int i = 0; i < unk28.unk4; i++) {
         Struct_80021F3C* o = fn_getObject(unk28.unk0[i]);
@@ -147,8 +147,8 @@ Struct_80021F3C* Struct_8016A718::fn_8016ABD8(float high, float low) {
             if ((int)i == unk38) {
                 efficiency -= 0.05f;
             }
-            if (efficiency < high && efficiency > low) {
-                high = efficiency;
+            if (efficiency < best && efficiency > low) {
+                best = efficiency;
                 result = o;
             }
         }
@@ -160,8 +160,8 @@ Struct_80021F3C* Struct_8016A718::fn_8016ABD8(float high, float low) {
 // The same, but only for machines whose place is by from (closer than dist along the x axis), or
 // the main one when it has stopped
 Struct_80021F3C* Struct_8016A718::fn_8016ACE4(Struct_80021F3C* from, float high, float low, float dist) {
-    // NON-MATCHING: first draft
-    float x = from->unk6C->unk10.unk30.x;
+    float x = from->unk6C->unk10.pos.x;
+    float best = high;
     Struct_80021F3C* result = 0;
     for (unsigned int i = 0; i < unk28.unk4; i++) {
         Struct_80021F3C* o = fn_getObject(unk28.unk0[i]);
@@ -171,10 +171,10 @@ Struct_80021F3C* Struct_8016A718::fn_8016ACE4(Struct_80021F3C* from, float high,
             if ((int)i == unk38) {
                 efficiency -= 0.05f;
             }
-            if (efficiency < high && efficiency > low) {
+            if (efficiency < best && efficiency > low) {
                 bool near = false;
                 Struct_80021F3C* by = fn_getObject(machine->unk1B8);
-                if (by != 0 && fabsf(by->unk6C->unk10.unk30.x - x) < dist) {
+                if (by != 0 && fabsf(by->unk6C->unk10.pos.x - x) < dist) {
                     near = true;
                 }
                 if ((int)i == unk38 && efficiency < 0.000001f) {
@@ -182,7 +182,7 @@ Struct_80021F3C* Struct_8016A718::fn_8016ACE4(Struct_80021F3C* from, float high,
                     near = true;
                 }
                 if (near) {
-                    high = efficiency;
+                    best = efficiency;
                     result = o;
                 }
             }
@@ -195,8 +195,8 @@ Struct_80021F3C* Struct_8016A718::fn_8016ACE4(Struct_80021F3C* from, float high,
 // Gets how efficient the machines are: the average of all but the main one (or 0 when the main one
 // has stopped)
 int fn_8016AEA4(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    Struct_8016A718* m = fn_manager(a_thread);
+    Struct_80021F3C* o = fn_this(a_thread);
+    Struct_8016A718* m = fn_manager(o);
     if (m == 0) {
         return GM_EXCEPTION;
     }
@@ -209,7 +209,7 @@ int fn_8016AEA4(gmThread* a_thread) {
         float count = 0.0f;
         for (unsigned int i = 0; i < m->unk28.unk4; i++) {
             if ((int)i != m->unk38) {
-                Struct_80021F3C* o = fn_getObject(m->unk28.unk0[i]);
+                Struct_80021F3C* o = fn_findObject(m->unk28.unk0[i]);
                 if (o != 0 && o->fn_vt44() == 0x47) {
                     result += fn_machine(o)->unk1CC;
                     count += 1.0f;
@@ -220,13 +220,13 @@ int fn_8016AEA4(gmThread* a_thread) {
             result /= count;
         }
         if (m->unk38 >= 0) {
-            Struct_80021F3C* o = fn_getObject(m->unk28.unk0[m->unk38]);
+            Struct_80021F3C* o = fn_findObject(m->unk28.unk0[m->unk38]);
             if (o != 0 && o->fn_vt44() == 0x47 && fn_machine(o)->unk1CC < 0.000001f) {
                 result = 0.0f;
             }
         }
     } else if (m->unk38 >= 0) {
-        Struct_80021F3C* o = fn_getObject(m->unk28.unk0[m->unk38]);
+        Struct_80021F3C* o = fn_findObject(m->unk28.unk0[m->unk38]);
         if (o != 0 && o->fn_vt44() == 0x47 && fn_machine(o)->unk1CC >= 0.000001f) {
             result = 1.0f;
         }
@@ -238,17 +238,17 @@ int fn_8016AEA4(gmThread* a_thread) {
 // 0x8016B160
 // Gets the object of the player the number says (0 or 1)
 int fn_8016B160(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(i, 0);
-    Struct_8016A718* m = fn_manager(a_thread);
+    Struct_80021F3C* o = fn_this(a_thread);
+    Struct_8016A718* m = fn_manager(o);
     if (m == 0) {
         return GM_EXCEPTION;
     }
     if (i >= 0 && i < 2) {
         Struct_80021F3C* o = fn_getObject(m->unk3C[i]);
         if (o != 0) {
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0) {
                 a_thread->PushUser(script->fn_8004724C());
             }

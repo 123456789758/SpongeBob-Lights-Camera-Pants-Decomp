@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // The objects with blob shadows: they draw their shadow into a texture through a camera of their
 // own, and lay it on the ground. The names are made up.
-// NON-MATCHING: 3 functions
 #include "game/minigames/goolagoon/inflatablepants/unk_801C0A78.h"
 #include "game/camera/unk_801CDD44.h"
 #include "game/rendering/unk_800AD704.h"
@@ -21,26 +20,12 @@
 #include "gmVector3Lib.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
 #include "engine/cutscenes/unk_80054C8C.h"
+#include "engine/math/unk_80309484.h"
+#include "engine/rendering/unk_80310BE0.h"
+#include "engine/rendering/unk_803128D8.h"
+#include "engine/camera/unk_8030B280.h"
+#include "engine/objects/unk_803508D0.h"
 
-struct Struct_801CECAC_Texture {
-    /* 0x00 */ RwRaster* unk0;
-    /* 0x04 */ int unk4[19];
-    /* 0x50 */ unsigned int unk50;  // its filter and addressing
-};
-struct Struct_801CECAC_Raster {
-    /* 0x00 */ int unk0[3];
-    /* 0x0C */ int unkC;  // its width
-};
-struct Struct_801CECAC_Camera {
-    /* 0x00 */ int unk0;
-    /* 0x04 */ RwFrame* unk4;
-    /* 0x08 */ int unk8[0x16];
-    /* 0x60 */ RwRaster* unk60;
-    /* 0x64 */ RwRaster* unk64;
-    /* 0x68 */ int unk68[6];
-    /* 0x80 */ float unk80;
-    /* 0x84 */ float unk84;
-};
 // RenderWare's engine: its z buffer's near value, its render states and its 2D primitives
 struct Struct_801CECAC_Engine {
     /* 0x00 */ int unk0[7];
@@ -59,16 +44,6 @@ struct Struct_801CF678_Vertex {
     /* 0x14 */ float unk14;
 };
 
-struct RwV2d {
-    /* 0x00 */ float x;
-    /* 0x04 */ float y;
-};
-
-struct RpAtomic {
-    /* 0x00 */ int unk0[18];
-    /* 0x48 */ void (*unk48)(RpAtomic*);  // its render callback
-};
-
 extern "C" {
 extern Struct_801CECAC_Engine* RwEngineInstance;
 void RwRasterDestroy(RwRaster* r);
@@ -80,8 +55,8 @@ void RwRasterPushContext(RwRaster* r);
 void RwRasterClear(int pixel);
 void RwRasterPopContext();
 bool RpClumpDestroy(RpClump* clump);
-RpClump* fn_80351C54(RpClump* clump);  // RpClumpClone, it seems
-void AtomicDefaultRenderCallBack(RpAtomic* atomic);
+RpClump* fn_80351C54(RpClump* clump);  // makes a copy of a clump, it seems
+RpAtomic* AtomicDefaultRenderCallBack(RpAtomic* atomic);
 RwCamera* RwCameraSetProjection(RwCamera* camera, int projection);
 RwCamera* RwCameraSetViewWindow(RwCamera* camera, const RwV2d* window);
 RwCamera* RwCameraSetNearClipPlane(RwCamera* camera, float d);
@@ -110,15 +85,20 @@ Struct_801CED34::Struct_801CED34(const Struct_80026CAC& h)
 Struct_801CED34::~Struct_801CED34() {
 }
 
+// A colour value from 0 to 1 as one from 0 to 255
+static inline float fn_scale(float v) {
+    v = 255.0f * v;
+    return v;
+}
+
 // 0x801CEE54
 // Sets it up from its data
 bool Struct_801CED34::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
-    // NON-MATCHING: first draft
     Struct_8002780C::fn_vt24(world, data);
     Struct_801CEE54_Data* d = static_cast<Struct_801CEE54_Data*>(data);
-    Struct_801CFC2C::unk4 = 255.0f * d->unk74;
-    Struct_801CFC2C::unk5 = 255.0f * d->unk78;
-    Struct_801CFC2C::unk6 = 255.0f * d->unk7C;
+    Struct_801CFC2C::unk4 = fn_scale(d->unk74);
+    Struct_801CFC2C::unk5 = fn_scale(d->unk78);
+    Struct_801CFC2C::unk6 = fn_scale(d->unk7C);
     unk94 = fn_80064600(d->unk6C);
     Struct_801CFC2C::unk8 = d->unk80;
     Struct_801CFC2C::unkC = d->unk84;
@@ -172,7 +152,7 @@ bool Struct_801CED34::fn_vt10_Shadow() {
         if (unkAC) {
             return true;
         }
-        return (unsigned int)(unk50->unk8 - model->unk30) < 0xF;
+        return unk50->unk8 - model->unk30 < 0xF;
     }
     return false;
 }
@@ -180,7 +160,6 @@ bool Struct_801CED34::fn_vt10_Shadow() {
 // 0x801CF114
 // Where its shadow is cast from
 void Struct_801CED34::fn_vt14_Shadow(Struct_80007C74* pos) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* parent = fn_801CF788();
     Struct_80030D80* body = parent->unk2C;
     Struct_80009DAC* col;
@@ -190,7 +169,7 @@ void Struct_801CED34::fn_vt14_Shadow(Struct_80007C74* pos) {
         pos->z = col->unk30.z;
         pos->y -= col->unk3C.y - 0.04f;
     } else {
-        const RwV3d& at = RwFrameGetLTM(parent->unk6C)->unk30;
+        const RwV3d& at = RwFrameGetLTM(parent->unk6C)->pos;
         pos->x = at.x;
         pos->y = at.y;
         pos->z = at.z;
@@ -201,17 +180,20 @@ void Struct_801CED34::fn_vt14_Shadow(Struct_80007C74* pos) {
         }
         if (unkB0 >= 0) {
             Struct_80007C74 bone = parent->unk30->fn_8002B0CC(unkB0, false);
-            pos->x = bone.x;
-            pos->z = bone.z;
+            // The bone's place, at the height pos already has
+            bone.y = pos->y;
+            *pos = bone;
         }
     }
     if (unkAA) {
-        const RwMatrix* m = &parent->unk6C->unk10;
-        Struct_80007C74 a;
-        Struct_80007C74 b;
-        fn_place(&b, Struct_80007C74(0.0f, 0.0f, 0.0f), m);
-        fn_place(&a, unk6C->unk10.unk30, m);
-        Struct_80007C74 d = a - b;
+        const RwMatrixTag* own = &unk6C->unk10;
+        const RwMatrixTag* m = &parent->unk6C->unk10;
+        Struct_80007C74 b(0.0f, 0.0f, 0.0f);
+        fn_placeHere(&b, m);
+        Struct_80007C74 a = own->pos;
+        fn_placeHere(&a, m);
+        Struct_80007C74 d = a;
+        d -= b;
         d.y = 0.0f;
         *pos += d;
     }
@@ -235,7 +217,7 @@ void Struct_801CED34::fn_vt20_Shadow(float* x, float* y) {
 }
 
 // 0x801CF3B0
-RwMatrix* Struct_801CED34::fn_vt1C_Shadow() {
+RwMatrixTag* Struct_801CED34::fn_vt1C_Shadow() {
     if (!unkAB) {
         return RwFrameGetLTM(fn_801CF788()->unk6C);
     }
@@ -261,9 +243,9 @@ void Struct_801CED34::fn_801CF3F0(bool on) {
 // 0x801CF434
 // Gives a cloned atomic the render callback its plugin has
 static RpAtomic* fn_801CF434(RpAtomic* atomic, void* data) {
-    atomic->unk48 = *(void (**)(RpAtomic*))((char*)atomic + lbl_804E6940 + 0x28);
-    if (atomic->unk48 == 0) {
-        atomic->unk48 = AtomicDefaultRenderCallBack;
+    atomic->renderCallBack = *(RpAtomic* (**)(RpAtomic*))((char*)atomic + lbl_804E6940 + 0x28);
+    if (atomic->renderCallBack == 0) {
+        atomic->renderCallBack = AtomicDefaultRenderCallBack;
     }
     return atomic;
 }
@@ -275,7 +257,7 @@ bool Struct_801CED34::fn_vt34() {
         unk90 = 0;
     }
     if (unk8C != 0) {
-        RwRaster* raster = reinterpret_cast<Struct_801CECAC_Texture*>(unk8C)->unk0;
+        RwRaster* raster = unk8C->raster;
         RwTextureSetRaster(unk8C, 0);
         RwRasterDestroy(raster);
         RwTextureDestroy(unk8C);
@@ -319,8 +301,8 @@ void Struct_801CED34::fn_vt0C() {
             if (shadow != 0) {
                 unk8C = RwTextureCreate(shadow);
                 if (unk8C != 0) {
-                    Struct_801CECAC_Texture* t = reinterpret_cast<Struct_801CECAC_Texture*>(unk8C);
-                    t->unk50 = (t->unk50 & ~0xFF) | 2;
+                    RwTexture* t = unk8C;
+                    t->filterAddressing = (t->filterAddressing & ~0xFF) | 2;
                 }
             }
         }
@@ -390,16 +372,51 @@ Struct_80021F3C* Struct_801CED34::fn_801CF788() {
     return parent != 0 ? parent->fn_80023F9C() : 0;
 }
 
+// Blurs the shadow: draws it into the other raster a pixel off and back, twice (it isn't in the game
+// by itself, only as part of fn_vt24_Shadow; its name is ours)
+static void fn_blur(RwCamera* camera, RwRaster* shadow, RwRaster* work) {
+    float width = shadow->width;
+    float uv = 1.0f / width;
+    float recipZ = 1.0f / camera->farPlane;
+    for (unsigned int i = 0; i < 2; i++) {
+        camera->frameBuffer = work;
+        if (RwCameraBeginUpdate(camera) != 0) {
+            RwEngineInstance->unk20(10, (void*)2);
+            RwEngineInstance->unk20(11, (void*)1);
+            RwEngineInstance->unk20(6, 0);
+            RwEngineInstance->unk20(8, 0);
+            RwEngineInstance->unk20(9, (void*)2);
+            RwEngineInstance->unk20(1, shadow);
+            fn_801CF678(0.0f, 0.0f, width, width, RwEngineInstance->unk1C, recipZ, uv);
+            RwCameraEndUpdate(camera);
+            RwGameCubeCameraTextureFlush(camera->frameBuffer, 0);
+        }
+        camera->frameBuffer = shadow;
+        if (RwCameraBeginUpdate(camera) != 0) {
+            RwEngineInstance->unk20(1, work);
+            fn_801CF678(0.0f, 0.0f, width, width, RwEngineInstance->unk1C, recipZ, 0.0f);
+            RwEngineInstance->unk20(10, (void*)5);
+            RwEngineInstance->unk20(11, (void*)6);
+            RwCameraEndUpdate(camera);
+            RwGameCubeCameraTextureFlush(camera->frameBuffer, 0);
+        }
+    }
+}
+
+// Whether the object's shadow is drawn: always, the height isn't looked at (the original has a check
+// of the object that always passes; that it's about the height is a guess)
+static inline bool fn_checkHeight(Struct_80021F3C* o) {
+    float height = fabsf(o->unk6C->unk10.pos.y);
+    return true;
+}
+
 // 0x801CF7CC
 // Renders the model into its texture, seen from above, and blurs it
 void Struct_801CED34::fn_vt24_Shadow(RwCamera* camera) {
-    // NON-MATCHING: first draft
-    if (unk8C == 0 || fn_801CF754() == 0) {
+    if (unk8C == 0 || fn_801CF754() == 0 || !fn_checkHeight(fn_801CF788())) {
         return;
     }
-    fn_801CF788();
     if (unk88 != 0) {
-        Struct_801CECAC_Camera* c = reinterpret_cast<Struct_801CECAC_Camera*>(camera);
         RwSphere sphere;
         fn_800ADF84(unk88, &sphere);
         RwV2d window;
@@ -408,12 +425,12 @@ void Struct_801CED34::fn_vt24_Shadow(RwCamera* camera) {
         RwCameraSetProjection(camera, 2);
         RwCameraSetViewWindow(camera, &window);
         RwV3d pos = {0.0f, 0.0f, 0.0f};
+        pos.y = 1.5f * sphere.radius;
         RwV3d target = {0.0f, 0.0f, 0.0f};
         RwV3d up = {0.0f, 0.0f, -1.0f};
-        pos.y = 1.5f * sphere.radius;
-        fn_800ADB1C(c->unk4, &pos, &target, &up);
-        RwRaster* shadow = reinterpret_cast<Struct_801CECAC_Texture*>(unk8C)->unk0;
-        c->unk60 = shadow;
+        fn_800ADB1C(static_cast<RwFrame*>(camera->object.object.parent), &pos, &target, &up);
+        RwRaster* shadow = unk8C->raster;
+        camera->frameBuffer = shadow;
         RwCameraSetNearClipPlane(camera, 0.1f);
         RwCameraSetFarClipPlane(camera, 5.0f * sphere.radius);
         RwRGBA clear = {255, 255, 255, 0};
@@ -425,35 +442,9 @@ void Struct_801CED34::fn_vt24_Shadow(RwCamera* camera) {
         RwCameraEndUpdate(camera);
         RwGameCubeCameraTextureFlush(shadow, 0);
 
-        float width = reinterpret_cast<Struct_801CECAC_Raster*>(shadow)->unkC;
-        float recipZ = 1.0f / c->unk84;
-        float uv = 1.0f / width;
-        RwRaster* work = unk90;
-        for (unsigned int i = 0; i < 2; i++) {
-            c->unk60 = work;
-            if (RwCameraBeginUpdate(camera) != 0) {
-                RwEngineInstance->unk20(10, (void*)2);
-                RwEngineInstance->unk20(11, (void*)1);
-                RwEngineInstance->unk20(6, 0);
-                RwEngineInstance->unk20(8, 0);
-                RwEngineInstance->unk20(9, (void*)2);
-                RwEngineInstance->unk20(1, shadow);
-                fn_801CF678(0.0f, 0.0f, width, width, RwEngineInstance->unk1C, recipZ, uv);
-                RwCameraEndUpdate(camera);
-                RwGameCubeCameraTextureFlush(c->unk60, 0);
-            }
-            c->unk60 = shadow;
-            if (RwCameraBeginUpdate(camera) != 0) {
-                RwEngineInstance->unk20(1, work);
-                fn_801CF678(0.0f, 0.0f, width, width, RwEngineInstance->unk1C, recipZ, 0.0f);
-                RwEngineInstance->unk20(10, (void*)5);
-                RwEngineInstance->unk20(11, (void*)6);
-                RwCameraEndUpdate(camera);
-                RwGameCubeCameraTextureFlush(c->unk60, 0);
-            }
-        }
-        c->unk60 = 0;
-        c->unk60 = shadow;
+        fn_blur(camera, shadow, unk90);
+        camera->frameBuffer = 0;
+        camera->frameBuffer = shadow;
         RwCameraClear(camera, &clear, 2);
     }
 }

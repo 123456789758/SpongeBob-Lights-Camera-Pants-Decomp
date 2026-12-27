@@ -164,22 +164,33 @@ static int GM_CDECL gmfRandSeed(gmThread * a_thread)
 
 
 
+// SBLCP: a parameter whose type is checked again, for an assert that isn't in a release build. The game has a
+// second check in gmfAbs that does nothing; what it was for, and so this function, is a guess
+static inline gmVariable & gmCheckedParam(gmThread * a_thread, int a_param, gmType a_type)
+{
+  gmVariable & var = a_thread->Param(a_param);
+  if(var.m_type == a_type) return var;
+
+  GM_ASSERT(false);
+  return var;
+}
+
+
+
 static int GM_CDECL gmfAbs(gmThread * a_thread)
 {
-  // NON-MATCHING: 57 instructions to the original's 58. In the float path the original loads m_stack
-  // again for PushFloat; this reuses the one loaded for ParamType(0), so its registers differ too.
   GM_CHECK_NUM_PARAMS(1);
 
   if(a_thread->ParamType(0) == GM_INT)
   {
-    int intValue = a_thread->Param(0).m_value.m_int;
+    int intValue = gmCheckedParam(a_thread, 0, GM_INT).m_value.m_int;
     a_thread->PushInt(labs(intValue)); // SBLCP: the game calls labs
 
     return GM_OK;
   }
   else if(a_thread->ParamType(0) == GM_FLOAT)
   {
-    float floatValue = a_thread->Param(0).m_value.m_float;
+    float floatValue = gmCheckedParam(a_thread, 0, GM_FLOAT).m_value.m_float;
     a_thread->PushFloat((float)fabsf(floatValue));
 
     return GM_OK;

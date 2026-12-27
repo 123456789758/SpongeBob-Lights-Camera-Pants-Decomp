@@ -41,7 +41,10 @@ public:
     virtual bool fn_vt24(Struct_8005DF84* world, Struct_80022270* data);
     virtual bool fn_vt34();
     virtual void fn_vt0C();
-    virtual unsigned int fn_vt44();
+    // 0x800B7684
+    virtual unsigned int fn_vt44() {
+        return 0x22;
+    }
     // Passes on to the base and does nothing more
     virtual void fn_vt4C();
     virtual void fn_vt50();

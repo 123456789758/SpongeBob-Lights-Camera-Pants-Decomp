@@ -7,6 +7,7 @@
 #include "engine/physics/unk_80008514.h"
 #include "engine/sound/unk_8007490C.h"
 #include "engine/sound/unk_8004C728.h"
+#include "engine/util/unk_8020D7B0.h"
 #include "gmVariable.h"
 #include <new>
 
@@ -20,38 +21,11 @@ class gmMachine;
 // A sound playing (or waiting to be heard)
 class Struct_800477D4 : public Struct_80008A8C {
 public:
-    Struct_800477D4() {
-        unk4 = 0;
-        unk0 = 0;
-        unk10 = 0;
-        unk50 = 0;
-        unk14 = false;
-        unk15 = false;
-        unk16 = false;
-        unk17 = false;
-        unk18 = false;
-        unk19 = false;
-        unk1A = false;
-        unk1B = false;
-        unk1C = 0;
-        unk3C = 0;
-        unk1D = false;
-        unk1E = false;
-        unk20.z = 0.0f;
-        unk20.y = 0.0f;
-        unk20.x = 0.0f;
-        unk2C = 0.0f;
-        unk30 = 0.0f;
-        unk34 = 1.0f;
-        unk38 = 0.0f;
-        unk40 = 0;
-        unk54 = 0;
-        unk58 = 0;
-    }
+    Struct_800477D4();
     virtual ~Struct_800477D4();
 
     // Sets it up to play the sound with the given name (waiting until it's heard if delayed)
-    bool fn_8004785C(const Struct_8009A2A8& name, bool delayed, unsigned char x, float start);
+    bool fn_8004785C(const Struct_8009A2A8& name, bool delayed, bool x, float start);
     // Starts it playing
     bool fn_80047974(float start);
     // Stops it (fading out over fade), keeping it waiting if keep
@@ -67,6 +41,39 @@ public:
     gmUserObject* fn_80047D00();
     // Its voice is done
     void fn_80047D4C(Struct_80071684_Playing* voice, int x);
+    // Moves it (to where it's heard from), and sets how fast it moves
+    void fn_setPosition(const Struct_80007C74& p) {
+        unk1D = true;
+        unk20 = p;
+        if (unk10 != 0) {
+            lbl_804E6758->fn_vt38(unk10, &p);
+        }
+    }
+    void fn_setVelocity(const Struct_80007C74& v) {
+        unk1E = true;
+        if (unk10 != 0) {
+            lbl_804E6758->fn_vt48(unk10, &v);
+        }
+    }
+    // Sets the pitch added to its own
+    void fn_addPitch(float pitch) {
+        unk30 = pitch;
+        if (unk10 != 0) {
+            lbl_804E6758->fn_vt2C(unk10, unk2C + unk30);
+        }
+    }
+    // Sets its reverb
+    void fn_setReverb(int n, float a, float b, float c) {
+        unk40 = n;
+        if (n > 0) {
+            unk44 = a;
+            unk48 = b;
+            unk4C = c;
+        }
+        if (unk10 != 0) {
+            lbl_804E6758->fn_vt58(unk10, n, a, b, c);
+        }
+    }
     // Has done called with data when it's over
     void fn_whenDone(void (*done)(Struct_800477D4*, void*, int), void* data) {
         unk54 = done;
@@ -75,56 +82,55 @@ public:
     // Whether it's playing (it is while paused)
     bool fn_isPlaying() const { return unk15 || unk3C > 0; }
 
-    Struct_8009A2A8 unkC;
+    /* 0x0C */ Struct_8009A2A8 unkC;
     // Its voice (0 if none)
-    Struct_80071684_Playing* unk10;
+    /* 0x10 */ Struct_80071684_Playing* unk10;
     // Whether it's playing, paused, waiting to be heard, and the sound's flags
-    bool unk14;
-    bool unk15;
-    bool unk16;
-    bool unk17;
-    bool unk18;
-    bool unk19;
-    bool unk1A;
-    bool unk1B;
-    unsigned char unk1C;
+    /* 0x14 */ bool unk14;
+    /* 0x15 */ bool unk15;
+    /* 0x16 */ bool unk16;
+    /* 0x17 */ bool unk17;
+    /* 0x18 */ bool unk18;
+    /* 0x19 */ bool unk19;
+    /* 0x1A */ bool unk1A;
+    /* 0x1B */ bool unk1B;
+    /* 0x1C */ bool unk1C;
     // Whether it has a position, and a velocity
-    bool unk1D;
-    bool unk1E;
-    Struct_80007C74 unk20;
+    /* 0x1D */ bool unk1D;
+    /* 0x1E */ bool unk1E;
+    /* 0x20 */ Struct_80007C74 unk20;
     // Its pitch and the pitch added to it, its volume, and how far it's heard
-    float unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
+    /* 0x2C */ float unk2C;
+    /* 0x30 */ float unk30;
+    /* 0x34 */ float unk34;
+    /* 0x38 */ float unk38;
     // How many times it's been paused
-    int unk3C;
+    /* 0x3C */ int unk3C;
     // Its reverb
-    int unk40;
-    float unk44;
-    float unk48;
-    float unk4C;
-    gmUserObject* unk50;
+    /* 0x40 */ int unk40;
+    /* 0x44 */ float unk44;
+    /* 0x48 */ float unk48;
+    /* 0x4C */ float unk4C;
+    /* 0x50 */ gmUserObject* unk50;
     // Called when it's done
-    void (*unk54)(Struct_800477D4* s, void* data, int x);
-    void* unk58;
+    /* 0x54 */ void (*unk54)(Struct_800477D4* s, void* data, int x);
+    /* 0x58 */ void* unk58;
 };
 
 // An object's sound part (in the manager's list of them): the sounds it plays (from where it is), and the prefix of their names
 class Struct_80047DF8 : public Struct_80023F8C, public Struct_80008A8C {
 public:
     Struct_80047DF8() {
-        Struct_80023F8C::unk4 = 0;
         unk1C.unk0 = &unk1C;
         unk1C.unk4 = &unk1C;
         Struct_80008A8C::unk4 = 0;
         Struct_80008A8C::unk0 = 0;
         unk10 = 0.0f;
     }
-    virtual ~Struct_80047DF8() {}
     // Releases it
     virtual void fn_vt0C();
-    virtual void fn_vt10(Struct_80021F3C* o) { Struct_80023F8C::unk4 = o; }
+    virtual ~Struct_80047DF8();
+    virtual void fn_vt10(Struct_80021F3C* o);
     virtual void fn_vt18();
     virtual void fn_vt1C(bool show);
 
@@ -136,48 +142,40 @@ public:
     bool fn_80048390(float dt);
 
     // The pitch added to its sounds
-    float unk10;
+    /* 0x10 */ float unk10;
     // The sound it plays when shown, and the prefix of its sounds' names
-    Struct_8009A2A8 unk14;
-    Struct_8009A2A8 unk18;
+    /* 0x14 */ Struct_8009A2A8 unk14;
+    /* 0x18 */ Struct_8009A2A8 unk18;
     // Its sounds
-    Struct_80008A8C unk1C;
+    /* 0x1C */ Struct_80008A8C unk1C;
 };
 
 // A sound waiting to be played (when there's room)
 struct Struct_8004C6A8 : public Struct_80008A8C {
-    Struct_8004C6A8(const Struct_8009A2A8& name, float time, int priority, const Struct_80007C74* pos);
+    // 0x8004C6A8
+    Struct_8004C6A8(Struct_8009A2A8 name, float time, int priority, const Struct_80007C74* pos)
+        : unk8(name) {
+        unkC = time;
+        unk10 = priority;
+        unk14 = *pos;
+    }
 
-    Struct_8009A2A8 unk8;
-    float unkC;
-    int unk10;
-    Struct_80007C74 unk14;
+    /* 0x08 */ Struct_8009A2A8 unk8;
+    /* 0x0C */ float unkC;
+    /* 0x10 */ int unk10;
+    /* 0x14 */ Struct_80007C74 unk14;
 };
 
 // How many times a sound has played, and when it last did
 struct Struct_8004CB30_Value {
-    int unk0;
-    float unk4;
-};
+    Struct_8004CB30_Value() {}
+    Struct_8004CB30_Value(int n, float time) {
+        unk0 = n;
+        unk4 = time;
+    }
 
-// A hash table of sounds by name
-class Struct_8004CA68 {
-public:
-    struct Entry {
-        Struct_8009A2A8 unk0;
-        Struct_8004CB30_Value unk4;
-        Entry* unkC;
-    };
-
-    Struct_8004CA68(int size);
-    ~Struct_8004CA68();
-    Struct_8004CB30_Value* fn_8004CB30(const Struct_8009A2A8& name);
-    bool fn_8004CBE8(const Struct_8009A2A8& name, const Struct_8004CB30_Value& v);
-    void fn_8004CCF4();
-
-    Entry** unk0;
-    int unk4;
-    int unk8;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ float unk4;
 };
 
 // The world's sound manager: the sounds playing, the listeners, and the sounds waiting
@@ -204,8 +202,8 @@ public:
     Struct_800477D4* fn_80048FD4(const Struct_8009A2A8& name, bool loop, float start);
     void fn_800491BC();
     bool fn_80049338(const Struct_8009A2A8& name, int priority, const Struct_80007C74* pos);
-    void fn_80049564(const Struct_8009A2A8& name, int priority, const Struct_80026CAC* h, float wait);
-    void fn_80049830(Struct_8004C728* names, int priority, const Struct_80026CAC* h, float wait);
+    void fn_80049564(const Struct_8009A2A8& name, int priority, float wait, const Struct_80026CAC* h);
+    void fn_80049830(const Struct_8004C728& names, int priority, float wait, const Struct_80026CAC* h);
     // Stops every sound, pauses them (all, or only the pausable ones), and resumes them
     void fn_80049AC8();
     void fn_80049D3C(bool all);
@@ -218,21 +216,21 @@ public:
     bool fn_8004A488(float radius, const Struct_80007C74* pos);
     Struct_80007C74 fn_8004A514(float radius, const Struct_80007C74* pos);
 
-    float unk4;
+    /* 0x04 */ float unk4;
     // The volume
-    float unk8;
-    RwV3d unkC;
-    Struct_80009A94<Struct_80007BC8> unk18;
+    /* 0x08 */ float unk8;
+    /* 0x0C */ RwV3d unkC;
+    /* 0x18 */ Struct_80009A94<Struct_80007BC8> unk18;
     // The free sounds and their pool
-    Struct_800087C8 unk28;
+    /* 0x28 */ Struct_800087C8 unk28;
     // The sound parts, the sounds not from anywhere, the music, and the sounds waiting
-    Struct_800489D8_List unk40;
-    Struct_800489D8_List unk48;
-    int unk50;
-    Struct_800489D8_List unk54;
-    Struct_800489D8_List unk5C;
+    /* 0x40 */ Struct_800489D8_List unk40;
+    /* 0x48 */ Struct_800489D8_List unk48;
+    /* 0x50 */ int unk50;
+    /* 0x54 */ Struct_800489D8_List unk54;
+    /* 0x5C */ Struct_800489D8_List unk5C;
     // How often each sound has played
-    Struct_8004CA68 unk64;
+    /* 0x64 */ Struct_8020D7B0<Struct_8004CB30_Value> unk64;
 };
 
 // A sound's done callback: clears the pointer to the sound that data points at

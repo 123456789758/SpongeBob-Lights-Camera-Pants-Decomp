@@ -2,11 +2,11 @@
 // An XML document: its elements (with their attributes, names, text and children, all in the
 // document's own memory), reading one from a file through the XML reader and writing one to a file.
 // The names are made up.
-// NON-MATCHING: fn_8009ECC4, fn_8009F294, fn_8009F3E8, fn_8009F740 and fn_8009F884 differ in register numbers only.
 #include "engine/files/unk_8009EB0C.h"
 #include "engine/files/unk_8009D3C0.h"
 #include <string.h>
 
+// 0x8009EA0C
 void Struct_8009EB0C::fn_8009EA0C() {
     if (unk0 != 0) {
         Struct_8009EB0C_Attribute* a = (Struct_8009EB0C_Attribute*)unk4.fn_800A01EC();
@@ -24,6 +24,7 @@ void Struct_8009EB0C::fn_8009EA0C() {
     }
 }
 
+// 0x8009EB0C
 const char* Struct_8009EB0C::fn_8009EB0C(const char* name) {
     for (Struct_8009EB0C_Attribute* a = (Struct_8009EB0C_Attribute*)unk4.unk0; a != (void*)&unk4;
          a = (Struct_8009EB0C_Attribute*)a->unk0) {
@@ -34,6 +35,7 @@ const char* Struct_8009EB0C::fn_8009EB0C(const char* name) {
     return 0;
 }
 
+// 0x8009EB7C
 void Struct_8009EB0C::fn_8009EB7C(const char* name, const char* value) {
     Struct_8009EB0C_Attribute* a;
     for (a = (Struct_8009EB0C_Attribute*)unk4.unk0; a != (void*)&unk4; a = (Struct_8009EB0C_Attribute*)a->unk0) {
@@ -60,9 +62,9 @@ void Struct_8009EB0C::fn_8009EB7C(const char* name, const char* value) {
     memcpy(a->unkC, value, valueSize);
 }
 
+// 0x8009ECC4
 // Frees an element, its attributes and everything under it
 void Struct_8009F0C0::fn_8009ECC4() {
-    // NON-MATCHING: register allocation
     if (unk18 != 0) {
         unk28->fn_800A023C(unk18);
         unk18 = 0;
@@ -82,6 +84,7 @@ void Struct_8009F0C0::fn_8009ECC4() {
     unk28->fn_800A023C(this);
 }
 
+// 0x8009EFA8
 void Struct_8009F0C0::fn_8009EFA8(const char* name) {
     if (unk14.unk0 != 0) {
         unk28->unk4.fn_80096170(unk14.unk0);
@@ -95,6 +98,7 @@ void Struct_8009F0C0::fn_8009EFA8(const char* name) {
     }
 }
 
+// 0x8009F040
 Struct_8009F0C0* Struct_8009F0C0::fn_8009F040(const char* name) {
     Struct_8009F0C0* c = fn_800A0220();
     while (c != 0) {
@@ -106,6 +110,7 @@ Struct_8009F0C0* Struct_8009F0C0::fn_8009F040(const char* name) {
     return 0;
 }
 
+// 0x8009F0C0
 Struct_8009F0C0* Struct_8009F0C0::fn_8009F0C0() {
     Struct_8009F0C0* parent = unk1C;
     if (parent != 0) {
@@ -118,6 +123,7 @@ Struct_8009F0C0* Struct_8009F0C0::fn_8009F0C0() {
     return 0;
 }
 
+// 0x8009F108
 bool Struct_8009F0C0::fn_8009F108(Struct_8009F0C0* child) {
     if (child->unk1C == this) {
         child->fn_8009F194();
@@ -126,12 +132,14 @@ bool Struct_8009F0C0::fn_8009F108(Struct_8009F0C0* child) {
     return false;
 }
 
+// 0x8009F144
 Struct_8009F0C0* Struct_8009F0C0::fn_8009F144() {
     Struct_8009F0C0* c = unk28->fn_8009F294();
     fn_addChild(c);
     return c;
 }
 
+// 0x8009F194
 void Struct_8009F0C0::fn_8009F194() {
     if (unk0 != 0) {
         unk0->unk4 = unk4;
@@ -140,22 +148,25 @@ void Struct_8009F0C0::fn_8009F194() {
     unk1C = 0;
 }
 
+// 0x8009F1C0
 Struct_8009F1C0::Struct_8009F1C0() {
     unk0 = fn_8009F294();
 }
 
+// 0x8009F200
 Struct_8009F1C0::~Struct_8009F1C0() {
 }
 
+// 0x8009F258
 void Struct_8009F1C0::fn_8009F258() {
     unk4.fn_800961B4();
     unk0 = fn_8009F294();
 }
 
+// 0x8009F294
 // Makes an element with nothing in it
 Struct_8009F0C0* Struct_8009F1C0::fn_8009F294() {
-    // NON-MATCHING: register allocation
-    Struct_8009F0C0* e = (Struct_8009F0C0*)unk4.fn_80096020(sizeof(Struct_8009F0C0));
+    Struct_8009F0C0* const e = (Struct_8009F0C0*)unk4.fn_80096020(sizeof(Struct_8009F0C0));
     new (e) Struct_8009F0C0;
     e->unk14.unk0 = 0;
     e->unk18 = 0;
@@ -181,15 +192,31 @@ inline void Struct_8009F0C0::fn_setText(const char* text) {
     }
 }
 
+inline void Struct_8009F0C0::fn_addText(const char* text) {
+    if (unk18 == 0) {
+        fn_setText(text);
+    } else {
+        int old = strlen(unk18);
+        int add = strlen(text);
+        char* joined = (char*)unk28->unk4.fn_80096020(old + add + 1);
+        memcpy(joined, unk18, old);
+        memcpy(joined + old, text, add);
+        //! @bug: the terminator goes over the last character, not after it
+        joined[old + add - 1] = 0;
+        unk28->unk4.fn_80096170(unk18);
+        unk18 = joined;
+    }
+}
+
 // What the reader's callbacks work on: the element being read and the document
 struct Struct_8009F3E8 {
-    Struct_8009F0C0* unk0;
-    Struct_8009F1C0* unk4;
+    /* 0x00 */ Struct_8009F0C0* unk0;
+    /* 0x04 */ Struct_8009F1C0* unk4;
 };
 
+// 0x8009F3E8
 // A start tag: makes the element (the root is the document's own) and sets its name and attributes
 void fn_8009F3E8(void* user, const char* name, const char** attributes) {
-    // NON-MATCHING: integer arithmetic; register allocation (1 more instruction than the original)
     Struct_8009F3E8* f = (Struct_8009F3E8*)user;
     if (f->unk0 == 0) {
         f->unk0 = f->unk4->unk0;
@@ -201,42 +228,31 @@ void fn_8009F3E8(void* user, const char* name, const char** attributes) {
         f->unk0 = e;
     }
     f->unk0->fn_8009EFA8(name);
-    for (const char** a = attributes; a[0] != 0; a += 2) {
-        f->unk0->unk8.fn_8009EB7C(a[0], a[1]);
+    for (int i = 0; attributes[i] != 0; i += 2) {
+        f->unk0->unk8.fn_8009EB7C(attributes[i], attributes[i + 1]);
     }
 }
 
+// 0x8009F730
 // An end tag: back up to the parent
 void fn_8009F730(void* user, const char* name) {
     Struct_8009F3E8* f = (Struct_8009F3E8*)user;
     f->unk0 = f->unk0->unk1C;
 }
 
+// 0x8009F740
 // Text: added to the element's
 void fn_8009F740(void* user, const char* text, int length) {
-    // NON-MATCHING: register moves; register allocation (1 more instruction than the original)
     Struct_8009F3E8* f = (Struct_8009F3E8*)user;
     char* t = (char*)f->unk4->fn_alloc(length + 1);
     memcpy(t, text, length + 1);
     t[length] = 0;
-    Struct_8009F0C0* e = f->unk0;
-    if (e->unk18 == 0) {
-        e->fn_setText(t);
-    } else {
-        int old = strlen(e->unk18);
-        int add = strlen(t);
-        char* joined = (char*)e->unk28->unk4.fn_80096020(old + add + 1);
-        memcpy(joined, e->unk18, old);
-        memcpy(joined + old, t, add);
-        joined[old + add - 1] = 0;
-        e->unk28->unk4.fn_80096170(e->unk18);
-        e->unk18 = joined;
-    }
+    f->unk0->fn_addText(t);
     f->unk4->unk4.fn_80096170(t);
 }
 
+// 0x8009F884
 bool Struct_8009F1C0::fn_8009F884(Struct_80099910* file) {
-    // NON-MATCHING: integer arithmetic; register allocation (1 more instruction than the original)
     Struct_8009D3C0* reader = fn_8009D3C0();
     Struct_8009F3E8 f;
     f.unk0 = 0;
@@ -270,6 +286,7 @@ static inline void fn_put(Struct_80098734* out, const void* p, unsigned int n) {
     }
 }
 
+// 0x8009FA80
 // Writes an element and everything in it, indented by depth tabs
 void fn_8009FA80(Struct_80098734* out, Struct_8009F0C0* e, int depth) {
     if (e == 0) {
@@ -312,6 +329,7 @@ void fn_8009FA80(Struct_80098734* out, Struct_8009F0C0* e, int depth) {
     }
 }
 
+// 0x800A0100
 bool Struct_8009F1C0::fn_800A0100(Struct_80098F50* file) {
     Struct_80098734 out(file, true, 0x10000, 0);
     const char* header = "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\n";

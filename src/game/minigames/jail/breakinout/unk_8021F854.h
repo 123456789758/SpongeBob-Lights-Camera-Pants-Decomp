@@ -43,9 +43,9 @@ struct Struct_8021F870 {
     void fn_802201A0();
     void fn_802201D8();
     // Whether it may walk, and whether it has just given way
-    bool fn_80220210();
-    bool fn_80220304();
-    float fn_8022052C();
+    bool fn_80220210() const;
+    bool fn_80220304() const;
+    float fn_8022052C() const;
     void fn_8022053C(Struct_8021F870* other);
     // Keeps it apart from the other computer players near it
     void fn_80220334();
@@ -69,7 +69,7 @@ struct Struct_8021F870 {
     void fn_80221AF4(float dt);
     void fn_80222220(float dt);
     // Dodges a watch light; whether it has to
-    bool fn_802226E8(Struct_80021F3C* light, bool flip);
+    bool fn_802226E8(const Struct_80021F3C* light, bool flip);
     // Moves away from the player nearest it
     void fn_80222DA0();
     // Dashes at a player

@@ -39,7 +39,12 @@ public:
     virtual void fn_vt2C(float dt);
     virtual bool fn_vt14();
     virtual void fn_vt0C();
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x801D76F8
+    // Its animations
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 17;
+        return unk490;
+    }
     // Sets up its animations
     virtual void fn_vt58();
     virtual void fn_vt5C(Struct_8001C9D4* s, const char* event);
@@ -61,7 +66,7 @@ public:
     // Picks the animations
     void fn_801D4410(Struct_800331EC* mover, Struct_8001DA18* anim);
     // What happens when it runs into o
-    void fn_801D533C(Struct_80021F3C* o, const Struct_8000A870* hit);
+    void fn_801D533C(Struct_80021F3C* o, Struct_8000A870* hit);
     // Which way (-1, 0, 1) to steer to keep clear on the way to target
     int fn_801D5944(Struct_800059D4* target);
     // Takes off from the ramp ahead
@@ -117,7 +122,7 @@ public:
     /* 0x47C */ Struct_80026CAC unk47C;  // the attached object
     // The collision callback it took over
     /* 0x480 */ void (*unk480)(Struct_80009DAC* self, Struct_80009DAC* other, int touch,
-                               const Struct_8000A870* hit);
+                               Struct_8000A870* hit);
     /* 0x484 */ bool unk484;
     /* 0x485 */ bool unk485;  // whether it just landed
     /* 0x488 */ int unk488;   // the trick it's doing (-1 none)

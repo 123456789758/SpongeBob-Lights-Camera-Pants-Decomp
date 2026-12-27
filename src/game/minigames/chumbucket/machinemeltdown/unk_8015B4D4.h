@@ -37,7 +37,6 @@ class Struct_8015B4D4 : public Struct_80126BF0 {
 public:
     // (inlined into the maker; it has no address of its own)
     Struct_8015B4D4() {
-        // NON-MATCHING: first draft
         unk1A0 = 0;
         unk1A4 = 0;
         unk1B8 = 0;
@@ -91,20 +90,20 @@ void fn_8015C3CC(gmMachine* a_machine);
 
 // Defined in unk_8015053C.cpp (its header doesn't declare these):
 // calls the object's script function name, with another object (and a number)
-void fn_8015A090(Struct_80021F3C* o, const char* name, Struct_80021F3C* other, const float& f);
+void fn_8015A090(const Struct_80021F3C* o, const char* name, Struct_80021F3C* other, const float& f);
 // ... with a number
-void fn_8015A358(Struct_80021F3C* o, const char* name, const float& f);
+void fn_8015A358(const Struct_80021F3C* o, const char* name, const float& f);
 // ... with another object, a vector and three numbers
-void fn_8015A5C4(Struct_80021F3C* o, const char* name, Struct_80021F3C* other, const Struct_80007C74& v,
+void fn_8015A5C4(const Struct_80021F3C* o, const char* name, Struct_80021F3C* other, const Struct_80007C74& v,
                  const float& a, const float& b, const float& c);
 // Calls the global script function name
 void fn_8015A978(const char* name);
 // ... with a number and another object
-void fn_8015AB48(Struct_80021F3C* o, const char* name, const int& i, Struct_80021F3C* other);
+void fn_8015AB48(const Struct_80021F3C* o, const char* name, const int& i, const Struct_80021F3C* other);
 // ... with a number and two other objects
-void fn_8015AE10(Struct_80021F3C* o, const char* name, const int& i, Struct_80021F3C* a, Struct_80021F3C* b);
+void fn_8015AE10(const Struct_80021F3C* o, const char* name, const int& i, const Struct_80021F3C* a, const Struct_80021F3C* b);
 // ... with another object, a vector and two numbers
-void fn_8015B134(Struct_80021F3C* o, const char* name, Struct_80021F3C* other, const Struct_80007C74& v,
+void fn_8015B134(const Struct_80021F3C* o, const char* name, Struct_80021F3C* other, const Struct_80007C74& v,
                  const float& a, const float& b);
 
 #endif

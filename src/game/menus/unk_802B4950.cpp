@@ -9,7 +9,6 @@
 #include "game/ui/unk_801F65A4.h"
 #include "game/menus/unk_802991A4.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/rendering/unk_80062F18.h"
 
 extern const char* lbl_804E6310;  // the renderer's name (unk_802B4E70.cpp)

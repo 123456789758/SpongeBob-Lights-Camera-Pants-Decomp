@@ -4,8 +4,6 @@
 // and the manager keeping each group's parts in a tree and letting a few parts look each frame.
 // Then the scripts' awareness functions (destroying an object's awareness part, and setting and
 // getting the groups it's published in). The names are made up.
-// NON-MATCHING: 8 functions are at 90-99% (register choice in the pool and iterator constructors,
-// scheduling in the tree erase and the list functions); the rest match.
 #include "engine/objects/parts/unk_8002EAFC.h"
 #include "engine/objects/parts/unk_8002FCF8.h"
 #include "gmThread.h"
@@ -13,8 +11,10 @@
 #include <math.h>
 #include <new>
 
+// 0x8002EB70
 Struct_8002EB70::~Struct_8002EB70() {}
 
+// 0x8002EBCC
 void Struct_8002EB70::fn_vt1C(bool show) {
     Struct_8002EE6C* m = unk20;
     if (m != 0) {
@@ -29,17 +29,18 @@ void Struct_8002EB70::fn_vt1C(bool show) {
 
 // The data an awareness part is made from
 struct Struct_8002EC4C {
-    unsigned int unk0;
-    unsigned int unk4;
-    float unk8;
-    float unkC;
-    float unk10;
+    /* 0x00 */ unsigned int unk0;
+    /* 0x04 */ unsigned int unk4;
+    /* 0x08 */ float unk8;
+    /* 0x0C */ float unkC;
+    /* 0x10 */ float unk10;
 };
 
-Struct_80023F8C* fn_8002EC4C(Struct_80021F3C* o, void* data) {
-    // NON-MATCHING: register allocation
+// 0x8002EC4C
+Struct_8002EB70* fn_8002EC4C(Struct_80021F3C* o, void* data) {
     Struct_8002EC4C* d = (Struct_8002EC4C*)data;
-    Struct_8002EB70* p = new (fn_800959F4(sizeof(Struct_8002EB70), 0)) Struct_8002EB70;
+    Struct_8002EB70* p = (Struct_8002EB70*)fn_800959F4(sizeof(Struct_8002EB70), 0);
+    new (p) Struct_8002EB70;
     p->fn_vt10(o);
     p->unk18 = d->unk0;
     p->unk1C = d->unk4;
@@ -49,6 +50,7 @@ Struct_80023F8C* fn_8002EC4C(Struct_80021F3C* o, void* data) {
     return p;
 }
 
+// 0x8002ED48
 void Struct_8002EB70::fn_vt0C() {
     if (unk20 != 0) {
         unk20->fn_8002FAC4(this);
@@ -57,6 +59,7 @@ void Struct_8002EB70::fn_vt0C() {
     fn_80095A24(this);
 }
 
+// 0x8002EDA4
 void Struct_8002EB70::fn_8002EDA4(bool every) {
     Struct_8002EE6C* m = unk20;
     if (m == 0) {
@@ -72,28 +75,32 @@ void Struct_8002EB70::fn_8002EDA4(bool every) {
     fn_pushBack(&m->unk38);
 }
 
+// 0x8002EE3C
 void Struct_8002EB70::fn_8002EE3C() {
     if (unk20 != 0) {
         unk20->fn_8002F3E8(this);
     }
 }
 
+// 0x8002EE6C
 Struct_8002EE6C::Struct_8002EE6C() : unk4(0x20), unk1C(0x10) {
     unk34 = 0;
     unk1C8 = 2;
     unk1CC = 0;
 }
 
+// 0x8002EF20
 Struct_8002EE6C::~Struct_8002EE6C() {
-    // NON-MATCHING: register moves; register allocation (1 fewer instruction than the original)
     // Takes every part out of every group
     for (int i = 0; i < 32; i++) {
+        Struct_80030048_Iter<Struct_8002EB70*> it;
         for (;;) {
-            Struct_80030048_Iter<Struct_8002EB70*> it(&unk48[i]);
+            it.fn_begin(&unk48[i]);
             if (!it.fn_valid()) {
                 break;
             }
-            fn_8002FAC4(it.fn_get()->unkC);
+            Struct_8002EE6C_Tree::Node* n = it.fn_get();
+            fn_8002FAC4(n->unkC);
         }
     }
     Struct_8002FBB4* r;
@@ -116,6 +123,7 @@ static inline Struct_8002EB70* fn_popFront(Struct_80008A8C* list) {
     return static_cast<Struct_8002EB70*>(link);
 }
 
+// 0x8002F1D4
 void Struct_8002EE6C::fn_8002F1D4() {
     Struct_8002EB70* p;
     int n = unk1C8;
@@ -127,6 +135,7 @@ void Struct_8002EE6C::fn_8002F1D4() {
     }
 }
 
+// 0x8002F2D4
 void Struct_8002EE6C::fn_8002F2D4(Struct_8002EB70* p) {
     int group = 0;
     for (int mask = p->unk18; mask != 0; mask >>= 1, group++) {
@@ -136,6 +145,7 @@ void Struct_8002EE6C::fn_8002F2D4(Struct_8002EB70* p) {
     }
 }
 
+// 0x8002F354
 void Struct_8002EE6C::fn_8002F354(Struct_8002EB70* p) {
     int group = 0;
     for (int mask = p->unk18; mask != 0; mask >>= 1, group++) {
@@ -154,33 +164,38 @@ static inline float fn_halfConeCos(short angle) {
     return cos(0.017453292f * (0.5f * angle));
 }
 
+// p's object
+static inline Struct_80021F3C* fn_objectOf(Struct_8002EB70* p) {
+    return p->Struct_80023F8C::unk4;
+}
+
+// 0x8002F3E8
 void Struct_8002EE6C::fn_8002F3E8(Struct_8002EB70* p) {
-    // NON-MATCHING: register allocation (integer and float)
     Struct_8002FBB4* seen = p->unk24;
     if (seen == 0) {
         seen = fn_8002FBB4();
     }
     seen->unk0.fn_resize(0);
     p->unk24 = seen;
-    Struct_80021F3C* o = p->Struct_80023F8C::unk4;
-    RwMatrix* m = RwFrameGetLTM(o->unk6C);
+    Struct_80021F3C* o = fn_objectOf(p);
+    RwMatrixTag* m = RwFrameGetLTM(o->unk6C);
     float rangeSq = p->unk10 * p->unk10;
-    Struct_80007C74 pos(m->unk30);
-    Struct_80007C74 at(m->unk20);
-    int group = 0;
-    for (int mask = p->unk1C; mask != 0; mask >>= 1, group++) {
+    Struct_80007C74 pos(m->pos);
+    Struct_80007C74 at(m->at);
+    int mask = p->unk1C;
+    for (int group = 0; mask != 0; mask >>= 1, group++) {
         if (!(mask & 1)) {
             continue;
         }
         for (Struct_80030048_Iter<Struct_8002EB70*> it(&unk48[group]); it.fn_valid(); it.fn_next()) {
             Struct_8002EE6C_Tree::Node* node = it.fn_get();
-            Struct_80021F3C* oo = node->unkC->Struct_80023F8C::unk4;
+            Struct_80021F3C* oo = fn_objectOf(node->unkC);
             if (oo == o || !oo->unk10) {
                 continue;
             }
-            RwMatrix* om = RwFrameGetLTM(oo->unk6C);
-            Struct_80007C74 d(om->unk30.x - pos.x, om->unk30.y - pos.y, om->unk30.z - pos.z);
-            Struct_80007C74 oat(om->unk20);
+            RwMatrixTag* om = RwFrameGetLTM(oo->unk6C);
+            Struct_80007C74 oat(om->at);
+            Struct_80007C74 d(om->pos.x - pos.x, om->pos.y - pos.y, om->pos.z - pos.z);
             float dist = fn_dot(d, d);
             if (dist < rangeSq) {
                 dist = sqrtf(dist);
@@ -206,6 +221,7 @@ void Struct_8002EE6C::fn_8002F3E8(Struct_8002EB70* p) {
     }
 }
 
+// 0x8002FAB0
 void fn_8002FAB0(void* x, Struct_80023F8C* p) {
     Struct_8002EB70* a = static_cast<Struct_8002EB70*>(p);
     if (a->unk20 != 0) {
@@ -214,6 +230,7 @@ void fn_8002FAB0(void* x, Struct_80023F8C* p) {
     a->unk20 = (Struct_8002EE6C*)x;
 }
 
+// 0x8002FAC4
 void Struct_8002EE6C::fn_8002FAC4(Struct_8002EB70* p) {
     if (p->unk20 != this) {
         return;
@@ -235,33 +252,39 @@ void Struct_8002EE6C::fn_8002FAC4(Struct_8002EB70* p) {
     p->unk20 = 0;
 }
 
+// 0x8002FBB4
 Struct_8002FBB4* Struct_8002EE6C::fn_8002FBB4() {
-    // NON-MATCHING: instruction order
     Struct_8002FBB4* r = unk34;
     if (r != 0) {
         unk34 = r->unk10;
         r->unk0.fn_resize(0);
         return r;
     }
-    return new (unk1C.fn_alloc()) Struct_8002FBB4;
+    Struct_8002FBB4* p = (Struct_8002FBB4*)unk1C.fn_alloc();
+    new (p) Struct_8002FBB4;
+    return p;
 }
 
+// 0x8002FC60
 void Struct_8002EE6C::fn_8002FC60(Struct_8002FBB4* r) {
     r->unk10 = unk34;
     unk34 = r;
 }
 
+// 0x8002FC70
 Struct_8002EE6C_Tree::Node* Struct_8002EE6C::fn_8002FC70(Struct_8002EB70* p) {
-    // NON-MATCHING: instruction order; register allocation
-    Struct_8002EE6C_Tree::Node* n = new (unk4.fn_alloc()) Struct_8002EE6C_Tree::Node;
+    Struct_8002EE6C_Tree::Node* n = (Struct_8002EE6C_Tree::Node*)unk4.fn_alloc();
+    new (n) Struct_8002EE6C_Tree::Node;
     n->unkC = p;
     return n;
 }
 
+// 0x8002FCE0
 void Struct_8002EE6C::fn_8002FCE0(Struct_8002EE6C_Tree::Node* n) {
     unk4.fn_free(n);
 }
 
+// 0x8002FCF8
 // IAwareDestroy(): releases the object's awareness part
 int fn_8002FCF8(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -271,13 +294,14 @@ int fn_8002FCF8(gmThread* a_thread) {
     return GM_OK;
 }
 
+// 0x8002FD40
 // IAwareSetPublish(groups): sets the groups the object's awareness part is published in
 int fn_8002FD40(gmThread* a_thread) {
     GM_CHECK_NUM_PARAMS(1);
     int groups = a_thread->ParamInt(0);
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0) {
-        Struct_8002EB70* p = static_cast<Struct_8002EB70*>(o->unk40);
+        Struct_8002EB70* p = o->unk40;
         if (p != 0) {
             if (p->unk20 != 0 && p->unk28) {
                 // Published again in the new groups
@@ -292,14 +316,13 @@ int fn_8002FD40(gmThread* a_thread) {
     return GM_OK;
 }
 
+// 0x8002FEDC
 // IAwareGetPublish(): the groups the object's awareness part is published in
 int fn_8002FEDC(gmThread* a_thread) {
-    // NON-MATCHING: register allocation
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0) {
-        Struct_8002EB70* p = static_cast<Struct_8002EB70*>(o->unk40);
-        if (p != 0) {
-            a_thread->PushInt(p->unk18);
+        if (o->unk40 != 0) {
+            a_thread->PushInt(o->unk40->unk18);
         }
     }
     return GM_OK;
@@ -311,6 +334,7 @@ gmFunctionEntry lbl_80393730[] = {
     {"IAwareGetPublish", fn_8002FEDC},
 };
 
+// 0x8002FF44
 void fn_8002FF44(gmMachine* a_machine, int a_type) {
     a_machine->RegisterTypeLibrary(a_type, lbl_80393730, 3);
 }

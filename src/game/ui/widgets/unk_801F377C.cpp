@@ -2,12 +2,11 @@
 // The text widget: it takes a string (by name from the string tables, or as given), wraps it to its
 // width in its font and draws the lines in the world with a shadow, plain, wobbling or in the other
 // styles, and sizes itself to them. The names are made up.
-// NON-MATCHING: 3 functions
 #include "game/ui/widgets/unk_801F377C.h"
 #include "game/ui/unk_801E1008.h"
 #include "game/ui/unk_801E47AC.h"
 #include "game/ui/widgets/unk_801F2C78.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/text/unk_80020014.h"
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/scripts/unk_8006D004.h"
 #include "engine/memory/unk_8009597C.h"
@@ -16,7 +15,6 @@
 #include <string.h>
 
 static inline Struct_801F_Color fn_getTextColor() {
-    // NON-MATCHING: first draft
     Struct_801F_Color color;
     color.unk0 = lbl_804E6914;
     color.unk1 = lbl_804E6915;
@@ -27,6 +25,13 @@ static inline Struct_801F_Color fn_getTextColor() {
 
 // Called before a font is taken on (if set)
 void (*lbl_804E6A70)();
+
+inline Struct_80007C74::Struct_80007C74() {}
+
+// The view of the screen w is on
+static inline Struct_801E47AC* fn_viewOf(Struct_801E8300* w) {
+    return w->unk4->unk1C;
+}
 
 // 0x801F377C
 Struct_801F377C::Struct_801F377C(const Struct_8009A2A8& name) : Struct_801E8300(name) {
@@ -90,10 +95,14 @@ static inline void fn_step(Struct_80007C74& p, const Struct_80007C74& dir, float
     p.z += dir.z * s;
 }
 
+// Scales m by the widget's size and its text's
+static inline void fn_sizeBy(RwMatrixTag& m, Struct_801F377C* text, float height) {
+    fn_scaleBy(m, text->unk48 * text->unkC8, text->unk4C * text->unkC8 / height, 1.0f);
+}
+
 // 0x801F3A84
 // Draws the lines
-bool Struct_801F377C::fn_vt18(RwMatrix* m, unsigned int depth) {
-    // NON-MATCHING: first draft
+bool Struct_801F377C::fn_vt18(RwMatrixTag* m, unsigned int depth) {
     if (fn_vt48() && unk8->unk6C) {
         return Struct_801E8300::fn_vt18(m, 0);
     }
@@ -105,13 +114,13 @@ bool Struct_801F377C::fn_vt18(RwMatrix* m, unsigned int depth) {
             fn_moveBy(mat, unk2C, unk30, 0.0f);
             float height = view->fn_vt8C();
             fn_scaleBy(mat, 1.0f, height, 1.0f);
-            fn_turnBy(mat, unk72 ? unk8->unk3C + unk3C : unk3C);
-            fn_scaleBy(mat, unk48 * unkC8, unk4C * unkC8 / height, 1.0f);
+            fn_turnBy(mat, fn_angleOf(this));
+            fn_sizeBy(mat, this, height);
             float y = 0.0f;
             if (unk68 % 3 == 2) {
                 y = -unk40.unk4;
             } else if (unk68 % 3 == 1) {
-                y = -unk40.unk4 * 0.5f;
+                y = -unk40.unk4 / 2.0f;
             }
             fn_800A3DA8(*(unsigned int*)&color);
             fn_800A1AB0(unk90.unk0);
@@ -122,18 +131,18 @@ bool Struct_801F377C::fn_vt18(RwMatrix* m, unsigned int depth) {
             if (depth != 0) {
                 origin.z += 0.5f * depth;
             }
-            Struct_80007C74 right(mat.unk0);
-            Struct_80007C74 up(mat.unk10);
-            float sx = 1.0f / unk4->unk1C->fn_vt80();
-            Struct_801E47AC* v = unk4->unk1C;
-            float sy = height / view->fn_vt88();
-            sy = 1.0f / v->fn_vt84() * sy;
+            Struct_80007C74 up;
+            Struct_80007C74 right(mat.right);
+            up = mat.up;
+            float sx = 1.0f / fn_viewOf(this)->fn_vt80();
+            float sy = 1.0f / fn_viewOf(this)->fn_vt84() * (height / view->fn_vt88());
             for (int i = 0; i < (int)unk80.unk4; i++) {
                 switch (unk94) {
                 case 1: {
                     fn_800A1B68(true, true);
-                    Struct_80007C74 down = -up;
-                    fn_800A2E78(sx, sy, unk98.unk0, unk98.unk4, unk80[i], &origin, &right, &down, align);
+                    Struct_80007C74 down(-up.x, -up.y, -up.z);
+                    fn_800A2E78(sx, sy, unk80[i], &origin, &right, &down, align, unk98.unk0,
+                                unk98.unk4);
                     break;
                 }
                 case 2:
@@ -146,14 +155,14 @@ bool Struct_801F377C::fn_vt18(RwMatrix* m, unsigned int depth) {
                     break;
                 case 4: {
                     fn_800A1B68(true, false);
-                    Struct_80007C74 down = -up;
+                    Struct_80007C74 down(-up.x, -up.y, -up.z);
                     fn_800A25A0(sx, sy, unk80[i], &origin, &right, &down, align);
                     break;
                 }
                 case 0:
                 default: {
                     fn_800A1B68(true, true);
-                    Struct_80007C74 down = -up;
+                    Struct_80007C74 down(-up.x, -up.y, -up.z);
                     fn_800A25A0(sx, sy, unk80[i], &origin, &right, &down, align);
                     break;
                 }
@@ -181,7 +190,7 @@ void Struct_801F377C::fn_801F4224(float sx, float sy, const unsigned short* text
     fn_800A3DC8(unkA8.unk0, unkA8.unk1, unkA8.unk2, alpha);
     if (wobble) {
         Struct_80007C74 down = -*up;
-        fn_800A2E78(sx, sy, unk98.unk0, unk98.unk4, text, &shadow, right, &down, align);
+        fn_800A2E78(sx, sy, text, &shadow, right, &down, align, unk98.unk0, unk98.unk4);
     } else {
         Struct_80007C74 down = -*up;
         fn_800A25A0(sx, sy, text, &shadow, right, &down, align);
@@ -189,7 +198,7 @@ void Struct_801F377C::fn_801F4224(float sx, float sy, const unsigned short* text
     fn_800A3DC8(saved.unk0, saved.unk1, saved.unk2, alpha);
     if (wobble) {
         Struct_80007C74 down = -*up;
-        fn_800A2E78(sx, sy, unk98.unk0, unk98.unk4, text, pos, right, &down, align);
+        fn_800A2E78(sx, sy, text, pos, right, &down, align, unk98.unk0, unk98.unk4);
     } else {
         Struct_80007C74 down = -*up;
         fn_800A25A0(sx, sy, text, pos, right, &down, align);
@@ -272,7 +281,6 @@ static inline int fn_wideLength(const unsigned short* text) {
 // 0x801F47C8
 // Looks the string up, wraps the text to the width and sizes itself to the lines
 bool Struct_801F377C::fn_801F47C8() {
-    // NON-MATCHING: first draft
     const unsigned short* text = 0;
     unsigned short* buffer = 0;
     unkC8 = 1.0f;
@@ -302,7 +310,7 @@ bool Struct_801F377C::fn_801F47C8() {
         int length = unk7C.fn_length();
         buffer = (unsigned short*)fn_800959F4((length + 1) * sizeof(unsigned short), 0);
         for (int i = 0; i < length; i++) {
-            buffer[i] = (unsigned char)unk7C.unk0[i];
+            buffer[i] = unk7C.unk0[i];
         }
         buffer[length] = 0;
         text = buffer;
@@ -312,12 +320,9 @@ bool Struct_801F377C::fn_801F47C8() {
         unkCC = false;
         return false;
     }
-    Struct_801E47AC* view = unk4->unk1C;
+    Struct_801E47AC* view = fn_viewOf(this);
     view->fn_vt80();
-    float height = view->fn_vt88();
-    float scale = view->fn_vt8C();
-    float ratio = scale / height;
-    ratio = 1.0f / view->fn_vt84() * ratio;
+    float ratio = 1.0f / view->fn_vt84() * (view->fn_vt8C() / view->fn_vt88());
     fn_800A1AB0(unk90.unk0);
     fn_800A5398(unkAC);
     int top;
@@ -382,29 +387,33 @@ void Struct_801F377C::fn_801F4E00(int spacing) {
     unkAC = spacing;
 }
 
-// 0x801F4E08
-// Works out its size from the lines, for a view
-void Struct_801F377C::fn_801F4E08(Struct_801E47AC* view) {
-    // NON-MATCHING: first draft
-    unk74 = view;
-    float sx = 1.0f / view->fn_vt80();
-    view->fn_vt88();
-    view->fn_vt8C();
-    view->fn_vt84();
-    int n = unk80.unk4;
-    float width = unkBC * sx;
-    float height = unkB0 - unkB4;
+// Makes room for the lines after the first: the widest line's width, and the lines' height
+static inline void fn_fitLines(Struct_801F377C* text, int n, float sx, float& width, float& height)
+{
     if (n > 1) {
         int widest = 0;
-        for (unsigned int i = 0; i < unk80.unk4; i++) {
-            int w = fn_800A3ED0(unk80[i]);
+        for (int i = 0; i < text->unk80.unk4; i++) {
+            int w = fn_800A3ED0(text->unk80.unk0[i]);
             if (widest < w) {
                 widest = w;
             }
         }
         width = sx * widest;
-        height = unkB8 * (n - 1) + height;
+        height = text->unkB8 * (n - 1) + height;
     }
+}
+
+// 0x801F4E08
+// Works out its size from the lines, for a view
+void Struct_801F377C::fn_801F4E08(Struct_801E47AC* view) {
+    unk74 = view;
+    float sx = 1.0f / view->fn_vt80();
+    view->fn_vt88();
+    view->fn_vt8C();
+    view->fn_vt84();
+    float width = unkBC * sx;
+    float height = unkB0 - unkB4;
+    fn_fitLines(this, unk80.unk4, sx, width, height);
     Struct_801F_Size size;
     size.unk0 = width;
     size.unk4 = height;

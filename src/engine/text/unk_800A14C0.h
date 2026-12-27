@@ -3,20 +3,13 @@
 
 #include "engine/unk_types.h"
 #include "engine/util/unk_8005CC4C.h"
+#include "engine/rendering/unk_80304924.h"
 
 // The text drawing (unk_800A14C0.cpp): the fonts in use, and the glyph quads queued up for each of
 // their texture pages, drawn on the screen or in the world. Placeholder names throughout.
 
 struct RwCamera;
 struct RwRaster;
-
-// RenderWare's colour
-struct RwRGBA {
-    unsigned char red;
-    unsigned char green;
-    unsigned char blue;
-    unsigned char alpha;
-};
 
 struct RwTexDictionary;
 // A font file and a glyph in one (unk_800AEF4C.h)
@@ -26,36 +19,38 @@ class Struct_800AFC88;
 // its alpha multiplied in, and how many vertices it has
 struct Struct_800A14C0_Batch {
     bool fn_isSame(bool blend, bool twoPass) const { return blend == unk0 && twoPass == unk1; }
+    bool fn_isOther(bool blend, bool twoPass) const { return blend != unk0 || twoPass != unk1; }
 
-    bool unk0;
-    bool unk1;
-    int unk4;
+    /* 0x00 */ bool unk0;
+    /* 0x01 */ bool unk1;
+    /* 0x04 */ int unk4;
 };
 
-// A vertex of text drawn on the screen (RenderWare's 2D immediate-mode vertex)
+// A vertex of text drawn on the screen (as passed to RenderWare's 2D drawing)
 struct Struct_800A14C0_Vertex2D {
-    float unk0;
-    float unk4;
-    float unk8;
-    RwRGBA unkC;
-    float unk10;
-    float unk14;
+    /* 0x00 */ float unk0;
+    /* 0x04 */ float unk4;
+    /* 0x08 */ float unk8;
+    /* 0x0C */ RwRGBA unkC;
+    /* 0x10 */ float unk10;
+    /* 0x14 */ float unk14;
 };
 
-// A vertex of text drawn in the world (RenderWare's 3D immediate-mode vertex: position, normal,
+// A vertex of text drawn in the world (as passed to RenderWare's 3D drawing: position, normal,
 // colour, uv)
 struct Struct_800A14C0_Vertex3D {
-    RwV3d unk0;
-    RwV3d unkC;
-    RwRGBA unk18;
-    float unk1C;
-    float unk20;
+    /* 0x00 */ RwV3d unk0;
+    /* 0x0C */ RwV3d unkC;
+    /* 0x18 */ RwRGBA unk18;
+    /* 0x1C */ float unk1C;
+    /* 0x20 */ float unk20;
 };
 
 // A font's texture page and the text queued on it
 class Struct_800A4200 {
 public:
     Struct_800A4200();
+    ~Struct_800A4200() {}
     // Draws the queued text
     void fn_800A42A8();
     // Empties the queues
@@ -64,18 +59,18 @@ public:
     bool fn_isEmpty() const { return unk34.unk0[0].unk4 == 0 && unk64.unk0[0].unk4 == 0; }
 
     // The page's texture
-    RwRaster* unk0;
+    /* 0x00 */ RwRaster* unk0;
     // The vertex colours saved while a batch is drawn in two passes
-    Struct_80009A94<RwRGBA> unk4;
+    /* 0x04 */ Struct_80009A94<RwRGBA> unk4;
     // The quads queued to be drawn on the screen: their vertices, their indices (six a quad), and
     // the batches they're drawn in
-    Struct_80009A94<Struct_800A14C0_Vertex2D> unk14;
-    Struct_80009A94<unsigned short> unk24;
-    Struct_80009A94<Struct_800A14C0_Batch> unk34;
+    /* 0x14 */ Struct_80009A94<Struct_800A14C0_Vertex2D> unk14;
+    /* 0x24 */ Struct_80009A94<unsigned short> unk24;
+    /* 0x34 */ Struct_80009A94<Struct_800A14C0_Batch> unk34;
     // The same for the quads queued in the world
-    Struct_80009A94<Struct_800A14C0_Vertex3D> unk44;
-    Struct_80009A94<unsigned short> unk54;
-    Struct_80009A94<Struct_800A14C0_Batch> unk64;
+    /* 0x44 */ Struct_80009A94<Struct_800A14C0_Vertex3D> unk44;
+    /* 0x54 */ Struct_80009A94<unsigned short> unk54;
+    /* 0x64 */ Struct_80009A94<Struct_800A14C0_Batch> unk64;
 };
 
 // A font in use: how many hold it, its file, and its pages
@@ -92,9 +87,12 @@ public:
     // Empties its pages' queues
     void fn_800A51C8();
 
-    int unk0;
-    Struct_800AFC88* unk4;
-    Struct_8005CC4C<Struct_800A4200> unk8;
+    // One of its pages
+    Struct_800A4200& fn_page(unsigned int i) { return unk8.unk0[i]; }
+
+    /* 0x00 */ int unk0;
+    /* 0x04 */ Struct_800AFC88* unk4;
+    /* 0x08 */ Struct_8005CC4C<Struct_800A4200> unk8;
 };
 
 // Calls back with each line of wrapped text, and whether it ended a paragraph
@@ -124,9 +122,9 @@ void fn_800A1E90(const unsigned short* text, int align, float x, float y);
 void fn_800A25A0(float sx, float sy, const unsigned short* text, const Struct_80007C74* origin,
                  const Struct_80007C74* right, const Struct_80007C74* up, int align);
 // The same, with each letter wobbling
-void fn_800A2E78(float sx, float sy, float wobble, float tilt, const unsigned short* text,
-                 const Struct_80007C74* origin, const Struct_80007C74* right, const Struct_80007C74* up,
-                 int align);
+void fn_800A2E78(float sx, float sy, const unsigned short* text, const Struct_80007C74* origin,
+                 const Struct_80007C74* right, const Struct_80007C74* up, int align, float wobble,
+                 float tilt);
 // Queues text on the screen where a point in the world is (if the camera sees it)
 extern "C" void fn_800A3BB8(const unsigned short* text, const Struct_80007C74* pos, int align);
 // The text colour, and the one last set, a byte a part

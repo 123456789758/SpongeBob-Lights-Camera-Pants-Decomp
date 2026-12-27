@@ -2,7 +2,6 @@
 // The front end's screen: it makes the effects, the HUD, the level and character selects, the title
 // and the trailers, shows the ones each of its states wants, moves on once a level has loaded, plays
 // the title music, and clears the pad when it changes state. The names are made up.
-// NON-MATCHING: 2 functions
 #include "game/menus/unk_80179FA4.h"
 #include "game/ui/unk_800D4A20.h"
 #include "game/system/unk_800D5EF0.h"
@@ -19,9 +18,9 @@
 #include "engine/world/unk_8005C3B0.h"
 #include "engine/scripts/unk_8006D004.h"
 #include "engine/input/unk_8006FB30.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 
-// unk_80020014.cpp
+// unk_8002096C.cpp
 extern bool lbl_804E6750;
 
 // Called when the music's done
@@ -115,7 +114,6 @@ bool Struct_80179FA4::fn_vt18() {
 // 0x8017A470
 // Once the level has loaded, starts it (or the pause after it); restarts the music when it's due
 bool Struct_80179FA4::fn_vt10(float dt) {
-    // NON-MATCHING: first draft
     if (unk20 == 2 && !unk10->unk18 && unk10->unk1C != 0 && unk10->unk1C->unk38.unk4 == 0) {
         bool ready = true;
         Struct_801F8B5C* loading =
@@ -136,7 +134,7 @@ bool Struct_80179FA4::fn_vt10(float dt) {
             }
         }
     }
-    if (unk20 == 5 && unk14 != 0 && unk14->unkC0 == 4) {
+    if (unk20 == 5 && unk14 != 0 && unk14->fn_state() == 4) {
         fn_vt2C(3);
     }
     if (unk28 > 0.0f) {
@@ -153,19 +151,18 @@ bool Struct_80179FA4::fn_vt10(float dt) {
 // wants (0 nothing, 1 and 2 loading, 3 playing, 5 to 7 the menus over a level, 8 the title, 9 the
 // level, 10 the trailers)
 bool Struct_80179FA4::fn_vt2C(int state) {
-    // NON-MATCHING: first draft
     if (state == unk20) {
         return true;
     }
-    if (!fn_80179DCC(state) && state != 8) {
+    if (!fn_80179DCC(state)) {
         switch (state) {
-        case 5:
+        case 9:
             if (unk20 != 3) {
                 return false;
             }
             break;
-        case 6:
-            if (unk20 != 3 && unk20 != 7) {
+        case 5:
+            if (unk20 != 3) {
                 return false;
             }
             break;
@@ -174,11 +171,12 @@ bool Struct_80179FA4::fn_vt2C(int state) {
                 return false;
             }
             break;
-        case 9:
-            if (unk20 != 3) {
+        case 6:
+            if (unk20 != 3 && unk20 != 7) {
                 return false;
             }
             break;
+        case 8:
         case 10:
             break;
         default:
@@ -247,22 +245,6 @@ bool Struct_80179FA4::fn_vt2C(int state) {
         fn_setSystemActive(unk40, false);
         fn_setSystemShown(unk40, false);
         break;
-    case 6:
-        fn_setSystemActive(unk10, true);
-        fn_setSystemShown(unk10, true);
-        fn_setSystemActive(unk30, true);
-        fn_setSystemShown(unk30, true);
-        fn_setSystemActive(unk14, false);
-        fn_setSystemShown(unk14, false);
-        fn_setSystemActive(unk38, true);
-        fn_setSystemShown(unk38, true);
-        fn_setSystemActive(unk34, true);
-        fn_setSystemShown(unk34, false);
-        fn_setSystemActive(unk3C, false);
-        fn_setSystemShown(unk3C, false);
-        fn_setSystemActive(unk40, false);
-        fn_setSystemShown(unk40, false);
-        break;
     case 7:
         fn_setSystemActive(unk10, true);
         fn_setSystemShown(unk10, true);
@@ -274,6 +256,22 @@ bool Struct_80179FA4::fn_vt2C(int state) {
         fn_setSystemShown(unk38, false);
         fn_setSystemActive(unk34, true);
         fn_setSystemShown(unk34, true);
+        fn_setSystemActive(unk3C, false);
+        fn_setSystemShown(unk3C, false);
+        fn_setSystemActive(unk40, false);
+        fn_setSystemShown(unk40, false);
+        break;
+    case 6:
+        fn_setSystemActive(unk10, true);
+        fn_setSystemShown(unk10, true);
+        fn_setSystemActive(unk30, true);
+        fn_setSystemShown(unk30, true);
+        fn_setSystemActive(unk14, false);
+        fn_setSystemShown(unk14, false);
+        fn_setSystemActive(unk38, true);
+        fn_setSystemShown(unk38, true);
+        fn_setSystemActive(unk34, true);
+        fn_setSystemShown(unk34, false);
         fn_setSystemActive(unk3C, false);
         fn_setSystemShown(unk3C, false);
         fn_setSystemActive(unk40, false);

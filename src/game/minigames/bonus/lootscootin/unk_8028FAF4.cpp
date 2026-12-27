@@ -1,7 +1,7 @@
 // Loot Scootin': The manager part: it throws chests into the sea and floats things on it, sinks and
 // removes them, checks what the cannonballs hit, leans the ship's cargo as it rocks and sets the
 // sea's height. The file name and the names in it are made up.
-// NON-MATCHING: 10 functions
+#include "engine/util/unk_8001FEB4.h"
 #include "game/system/unk_800CB2A0.h"
 #include "game/minigames/bonus/lootscootin/unk_8028FAF4.h"
 #include "game/minigames/bonus/lootscootin/unk_802695B0.h"
@@ -28,19 +28,18 @@
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/input/unk_8006FB30.h"
 #include "game/minigames/bonus/lootscootin/unk_8028BA9C.h"
+#include "game/minigames/bonus/lootscootin/unk_802938FC.h"
 #include "game/system/unk_800DA790.h"
 #include "game/unk_ids.h"
 #include "game/minigames/jail/breakinout/unk_802350B4.h"
 #include "game/rendering/unk_80175B84.h"
+#include "game/minigames/bonus/lootscootin/unk_802933A8.h"
 #include "gmCallScript.h"
 
-// Adds the manager's script functions, and calls an object's script function with an object (and
-// whether to run it at once)
+// Adds the manager's script functions
 void fn_80292A48(gmMachine* a_machine);
-void fn_802933A8(Struct_80021F3C* o, const char* name, Struct_80021F3C* other);
-void fn_80293628(Struct_80021F3C* o, const char* name, bool* now, const Struct_80021F3C* other);
 // (declared as unk_800BE874.cpp declares it)
-extern "C" RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+extern "C" RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 
 // How fast a chest sinks, the range of its fall's blend, the share of its curve it can cover and the
 // longest it keeps rising
@@ -59,7 +58,7 @@ inline Struct_80007C74::Struct_80007C74() {}
 template <class T>
 static inline T* fn_cast(Struct_80026CAC h)
 {
-    Struct_80021F3C* o = fn_getObject(h);
+    Struct_80021F3C* o = fn_findObject(h);
     if (o != 0) {
         return static_cast<T*>(o);
     }
@@ -70,37 +69,21 @@ static inline T* fn_cast(Struct_80026CAC h)
 static inline void fn_setFrame(Struct_80021F3C* o, Struct_80031DC8_Matrix* m)
 {
     RwMatrixOptimize(m, 0);
-    m->unkC &= ~0x20000;
+    m->flags &= ~0x20000;
     RwFrameTransform(o->unk6C, m, 0);
 }
 
 // How far a is from b
-static inline float fn_distance(const RwV3d& a, const Struct_80007C74& b)
+static inline float fn_distance(const RwV3d& a, Struct_80007C74& b)
 {
     return sqrtf(Struct_80007C74(a.x - b.x, a.y - b.y, a.z - b.z).fn_lengthSq());
-}
-
-// v at length 1 (0 if it has none)
-static inline Struct_80007C74 fn_normalized(const Struct_80007C74& v)
-{
-    float len = fn_length(v);
-    float x, y, z;
-    if (len == 0.0f) {
-        x = y = z = 0.0f;
-    } else {
-        float s = 1.0f / len;
-        x = v.x * s;
-        y = v.y * s;
-        z = v.z * s;
-    }
-    return Struct_80007C74(x, y, z);
 }
 
 extern int lbl_804E674C;
 extern Struct_8006FB30* lbl_804E675C;
 
 // 0x8028FAF4
-// The crane level's manager object's type
+// The Dutchman's object's type
 unsigned int Struct_802938FC::fn_vt44()
 {
     return 0x84;
@@ -143,7 +126,7 @@ void Struct_8028FAF4::fn_vt2C(float dt)
 // The way down the ship
 Struct_80007C74 Struct_8028FAF4::fn_8028FE0C()
 {
-    const RwV3d& up = fn_8029246C()->unk6C->unk10.unk10;
+    const RwV3d& up = fn_8029246C()->unk6C->unk10.up;
     return Struct_80007C74(-up.x, -up.y, -up.z);
 }
 
@@ -167,14 +150,14 @@ void Struct_8028FAF4::fn_8028FE64(Struct_80021F3C* o)
 void Struct_8028FAF4::fn_8028FFE4(const Struct_80021F3C* source, const Struct_80007C74& pos,
                                   const Struct_80009A94<Struct_80026CAC>& handles)
 {
-    // NON-MATCHING: first draft
     unsigned int n = unk38.unk4;
     unk38.fn_resize(n + handles.unk4);
     unk38.fn_resize(n);
     for (unsigned int i = 0; i < handles.unk4; i++) {
         Struct_80021F3C* o = fn_getObject(handles.unk0[i]);
         fn_802924F4(o, true);
-        float length = fn_distance(fn_position(o), pos);
+        // The cast drops const, so pos is read again for the entry below
+        float length = fn_distance(fn_position(o), const_cast<Struct_80007C74&>(pos));
         unk38.fn_80009A94(Struct_8028FAF4_Float(pos, length, handles.unk0[i], source->unk58));
     }
 }
@@ -204,12 +187,13 @@ void Struct_8028FAF4::fn_80290304(const Struct_80021F3C* source, const Struct_80
 void Struct_8028FAF4::fn_802905FC(Struct_8002CE84* source,
                                   const Struct_80009A94<Struct_80026CAC>& handles)
 {
-    // NON-MATCHING: first draft
     unsigned int n = unk48.unk4;
     unk48.fn_resize(n + handles.unk4);
     unk48.fn_resize(n);
-    for (unsigned int i = 0; i < handles.unk4; i++) {
-        fn_802906EC(source, handles.unk0[i], (float)i / (float)handles.unk4);
+    // (the count is read afresh each time round, and that reading is used in the body)
+    unsigned int count;
+    for (unsigned int i = 0; i < (count = handles.unk4); i++) {
+        fn_802906EC(source, handles.unk0[i], (float)i / (float)count);
     }
 }
 
@@ -239,12 +223,11 @@ void Struct_8028FAF4::fn_802906EC(Struct_8002CE84* source, Struct_80026CAC h, fl
 // Counts the players and finds the cargo
 bool Struct_8028FAF4::fn_vt14()
 {
-    // NON-MATCHING: first draft
     unkC0 = 0;
     Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
-    unsigned int i;
+    int i;
     for (i = 0; i < world->unk18C.unk4; i++) {
-        if (world->unk18C.unk0[i].unk0 != 0) {
+        if (world->unk18C[i].unk0 != 0) {
             unkC0++;
         }
     }
@@ -261,19 +244,23 @@ void Struct_8028FAF4::fn_vt18()
 {
 }
 
+// The room that o's first child is
+static inline Struct_8006E550* fn_roomOf(Struct_80021F3C* o) {
+    return o->unk60[0];
+}
+
 // 0x802909E0
 // Once the room's loaded, finds the models that move with the ship and stops the sea
 void Struct_8028FAF4::fn_802909E0()
 {
-    // NON-MATCHING: first draft
     if (unkBC) {
         return;
     }
     Struct_80021F3C* owner = Struct_80023F8C::unk4;
     if (owner->unk5C > 0 && owner->unk60[0]->fn_vt38()) {
-        Struct_8006E550* room = Struct_80023F8C::unk4->unk60[0];
+        Struct_8006E550* room = fn_roomOf(Struct_80023F8C::unk4);
         for (unsigned int i = 0; i < room->unk34.unk4; i++) {
-            Struct_80026CAC h(room->unk34.unk0[i]);
+            Struct_80026CAC h(room->unk34[i]);
             Struct_80021F3C* o = fn_getObject(h);
             if (o != 0 && o->fn_vt44() == 3) {
                 unk9C.fn_80009A94(o->unk58);
@@ -347,11 +334,11 @@ void Struct_8028FAF4::fn_80290D00(Struct_80021F3C* o)
 // ignored.
 void Struct_8028FAF4::fn_80290D78(float)
 {
-    RwMatrix lean = fn_8029246C()->unk6C->unk10;
-    lean.unk30.x = lbl_804C0F60.x;
-    lean.unk30.y = lbl_804C0F60.y;
-    lean.unk30.z = lbl_804C0F60.z;
-    RwMatrix m = lean;
+    RwMatrixTag lean = fn_8029246C()->unk6C->unk10;
+    lean.pos.x = lbl_804C0F60.x;
+    lean.pos.y = lbl_804C0F60.y;
+    lean.pos.z = lbl_804C0F60.z;
+    RwMatrixTag m = lean;
     fn_80094840(&m);
     for (unsigned int i = 0; i < unk9C.unk4; i++) {
         fn_cast<Struct_80023FF8>(unk9C.unk0[i])->fn_80024A4C(&m, false);
@@ -378,19 +365,47 @@ void Struct_8028FAF4::fn_80290D78(float)
     }
 }
 
+// Whether y is under level, or no more than margin over it
+static inline bool fn_isBelow(float y, float level, float margin)
+{
+    return y < level + margin;
+}
+
+// How far a is from b, leaving out the height
+static inline float fn_flatDistance(const Struct_80007C74& a, const Struct_80007C74& b)
+{
+    float dx = a.x - b.x;
+    float dz = a.z - b.z;
+    return sqrtf(dx * dx + dz * dz);
+}
+
+// Makes v length 1 (0 if it has none)
+static inline void fn_normalize(Struct_80007C74& v)
+{
+    float len = fn_length(v);
+    if (len == 0.0f) {
+        v.x = v.y = v.z = 0.0f;
+    } else {
+        float s = 1.0f / len;
+        v.x *= s;
+        v.y *= s;
+        v.z *= s;
+    }
+}
+
 // 0x80291148
 // Sinks the chests thrown in (removing those at the bottom), then moves what floats
 void Struct_8028FAF4::fn_80291148(float dt)
 {
-    // NON-MATCHING: first draft
     RwFrame* water = fn_80290B7C()->unk6C;
     float gravity = 22.0f * dt;
-    Struct_80007C74 center(water->unk10.unk30);
+    Struct_80007C74 center(water->unk10.pos);
     unsigned int i;
     for (i = 0; i < unk48.unk4;) {
-        Struct_8028FAF4_Fall& f = unk48.unk0[i];
-        Struct_80021F3C* o = fn_getObject(f.unk0);
-        float blend = fn_clamp((unk58 - f.unk20) * unk6C.unk0, lbl_804E618C, lbl_804E6190);
+        Struct_8028FAF4_Fall& f = unk48[i];
+        Struct_80021F3C* o = fn_findObject(f.unk0);
+        float age = unk58 - f.unk20;
+        float blend = fn_clamp(age * unk6C.unk0, lbl_804E618C, lbl_804E6190);
         if (fn_position(o).y < 0.0f && blend >= 1.0f) {
             fn_800DA790(o, "OnChestBottomCollide");
             // Have the world free it (once)
@@ -413,12 +428,11 @@ void Struct_8028FAF4::fn_80291148(float dt)
         }
         float y = f.unk14.unk8 + (f.unk14.unk0 * (ease * ease) + f.unk14.unk4 * ease);
         y += 3.0f * (lbl_804E6198 < blend ? lbl_804E6198 : blend);
-        float dx = f.unk28.x - center.x;
-        float dz = f.unk28.z - center.z;
-        float dist = sqrtf(dx * dx + dz * dz);
+        float dist = fn_flatDistance(f.unk28, center);
         Struct_80007C74 out(center.x - f.unk28.x, 0.0f, center.z - f.unk28.z);
-        out = fn_normalized(out) * dist;
-        Struct_80007C74 p = f.unk28 + out * ease;
+        fn_normalize(out);
+        Struct_80007C74 way = out * dist * ease;
+        Struct_80007C74 p(f.unk28.x + way.x, f.unk28.y + way.y, f.unk28.z + way.z);
         if (ease >= 0.92f) {
             f.unk24 -= gravity;
             p.y = f.unk24 * dt + fn_position(o).y;
@@ -427,11 +441,11 @@ void Struct_8028FAF4::fn_80291148(float dt)
             f.unk24 = f.unk10 * (1.5f * (2.0f * ease * f.unk14.unk0 + f.unk14.unk4));
         }
         Struct_80031DC8_Matrix m = o->unk6C->unk10;
-        m.unk30.x = p.x;
-        m.unk30.y = p.y;
-        m.unk30.z = p.z;
+        m.pos.x = p.x;
+        m.pos.y = p.y;
+        m.pos.z = p.z;
         lbl_804E67C8->fn_8005F8B8(o, o->unk60[0], &m);
-        if (!f.unk34 && p.y < center.y + 0.75f) {
+        if (!f.unk34 && fn_isBelow(p.y, center.y, 0.75f)) {
             fn_802933A8(o, "OnEnterChest", f.unk4.fn_get());
             f.unk34 = true;
         }
@@ -450,11 +464,10 @@ void Struct_8028FAF4::fn_80291148(float dt)
 // Has each moving cannonball knock the players it runs into (once each while they touch)
 void Struct_8028FAF4::fn_80291990(float dt)
 {
-    // NON-MATCHING: first draft
     Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
     for (unsigned int i = 0; i < unk5C.unk4; i++) {
-        Struct_8028FAF4_Ball& ball = unk5C.unk0[i];
-        Struct_80021F3C* o = fn_getObject(ball.unk0);
+        Struct_8028FAF4_Ball& ball = unk5C[i];
+        Struct_80021F3C* o = fn_findObject(ball.unk0);
         Struct_80007C74 last = ball.unk4;
         float moved = fn_distance(fn_position(o), last);
         if (moved < 1e-6f) {
@@ -465,8 +478,8 @@ void Struct_8028FAF4::fn_80291990(float dt)
         ball.unk4.y = at.y;
         ball.unk4.z = at.z;
         float radius = o->unk2C->unk14->fn_extent()->x;
-        for (unsigned int j = 0; j < world->unk18C.unk4; j++) {
-            Struct_80021F3C* player = fn_cast<Struct_80021F3C>(world->unk18C.unk0[j]);
+        for (int j = 0; j < world->unk18C.unk4; j++) {
+            Struct_80021F3C* player = fn_cast<Struct_80021F3C>(world->unk18C[j]);
             Struct_8000A870 hit;
             if (player->unk2C->unk14->fn_8000A5C4(
                     &last, reinterpret_cast<const Struct_80007C74*>(&fn_position(o)), &hit, radius)) {
@@ -492,35 +505,64 @@ void Struct_8028FAF4::fn_80291990(float dt)
     }
 }
 
+// Turns m, whose up is at up, towards dir by no more than angle
+static inline void fn_turnTowards(Struct_80031DC8_Matrix* m, Struct_80007C74 up, Struct_80007C74 dir,
+                                  Struct_80007C74 axis, float angle) {
+    fn_801B82DC(m, &up, &dir, &axis, angle);
+}
+
+// Sets v
+static inline void fn_set(Struct_80007C74& v, float x, float y, float z)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+
+// Sets out to a - b
+static inline void fn_sub(Struct_80007C74& out, const RwV3d& a, const Struct_80007C74& b)
+{
+    fn_set(out, a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+// The larger of two
+static inline float fn_max(float a, float b)
+{
+    if (a > b) {
+        return a;
+    }
+    return b;
+}
+
 // 0x80291E04
 // Moves something floating, false once it's hit the floor
 bool Struct_8028FAF4::fn_80291E04(Struct_8028FAF4_Float& f, float dt)
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_getObject(f.unk14);
     if (f.unkC > 1e-6f) {
-        const RwMatrix& frame = o->unk6C->unk10;
-        Struct_80007C74 d(frame.unk30.x - f.unk0.x, frame.unk30.y - f.unk0.y, frame.unk30.z - f.unk0.z);
+        const RwMatrixTag& frame = o->unk6C->unk10;
+        Struct_80007C74 d;
+        fn_sub(d, frame.pos, f.unk0);
         Struct_80031DC8_Matrix m = frame;
-        Struct_80007C74 up(m.unk10);
+        Struct_80007C74 up(m.up);
         float low = 0.17f * -sqrtf(d.x * d.x + d.z * d.z);
-        d.y = d.y > low ? d.y : low;
-        Struct_80007C74 dir = fn_normalized(d);
-        Struct_80007C74 pos(m.unk30);
-        m.unk30.x = lbl_804C0F60.x;
-        m.unk30.y = lbl_804C0F60.y;
-        m.unk30.z = lbl_804C0F60.z;
-        Struct_80007C74 axis(0.0f, 0.0f, 1.0f);
-        fn_801B82DC(&m, &up, &dir, &axis, 6.2831855f * dt);
+        d.y = fn_max(d.y, low);
+        fn_normalize(d);
+        Struct_80007C74 dir = d;
+        Struct_80007C74 pos(m.pos);
+        m.pos.x = lbl_804C0F60.x;
+        m.pos.y = lbl_804C0F60.y;
+        m.pos.z = lbl_804C0F60.z;
+        fn_turnTowards(&m, up, dir, Struct_80007C74(0.0f, 0.0f, 1.0f), 6.2831855f * dt);
         if (dir.y < 0.0f) {
-            m.unk30.x = pos.x;
-            m.unk30.y = pos.y;
-            m.unk30.z = pos.z;
+            m.pos.x = pos.x;
+            m.pos.y = pos.y;
+            m.pos.z = pos.z;
         } else {
             Struct_80007C74 at = f.unk0 + dir * f.unkC;
-            m.unk30.x = at.x;
-            m.unk30.y = at.y;
-            m.unk30.z = at.z;
+            m.pos.x = at.x;
+            m.pos.y = at.y;
+            m.pos.z = at.z;
         }
         fn_setFrame(o, &m);
     }
@@ -579,12 +621,11 @@ void Struct_8028FAF4::fn_802924F4(Struct_80021F3C* o, bool floating)
 
 // The crane level manager of the object a script's function was called on (0 if it isn't one)
 static inline Struct_8028FAF4* fn_managerOf(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o == 0) {
         return 0;
     }
-    if ((unsigned int)o->fn_vt44() != 0x83) {
+    if (o->fn_vt44() != 0x83) {
         return 0;
     }
     return static_cast<Struct_8028FAF4*>(o->unk34);
@@ -639,7 +680,7 @@ int fn_80292890(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ParamUser_NoCheckTypeOrParam(0);
     if (o != 0) {
         manager->unk5C.fn_push(
-            Struct_8028FAF4_Ball(o->unk58, o->unk6C->unk10.unk30));
+            Struct_8028FAF4_Ball(o->unk58, o->unk6C->unk10.pos));
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -655,64 +696,4 @@ gmFunctionEntry lbl_803A16F8[] = {
 // 0x80292A48
 void fn_80292A48(gmMachine* a_machine) {
     a_machine->RegisterTypeLibrary(lbl_804E6800, lbl_803A16F8, 3);
-}
-
-// Starts a call of o's script function
-static inline bool fn_beginObject(Struct_80021F3C* o, const char* name) {
-    // NON-MATCHING: first draft
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
-    if (script != 0) {
-        if (gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C(), false)) {
-            gmCallScript::Thread()->m_user = (int)o;
-            return true;
-        }
-    }
-    return false;
-}
-
-// 0x802933A8
-void fn_802933A8(Struct_80021F3C* o, const char* name, Struct_80021F3C* other) {
-    // NON-MATCHING: first draft
-    if (fn_beginObject(o, name)) {
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(other->unk24)->fn_8004724C());
-        gmCallScript::End();
-    }
-}
-
-// 0x80293628
-void fn_80293628(Struct_80021F3C* o, const char* name, bool* now, const Struct_80021F3C* other) {
-    // NON-MATCHING: first draft
-    if (fn_beginObject(o, name)) {
-        gmCallScript::AddParamInt(*now ? 1 : 0);
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(other->unk24)->fn_8004724C());
-        gmCallScript::End();
-    }
-}
-
-// 0x802938FC
-Struct_802938FC::Struct_802938FC(const Struct_80026CAC& h) : Struct_80027A14(h, 0) {
-}
-
-// 0x80293944
-Struct_802938FC::~Struct_802938FC() {
-}
-
-// 0x802939AC
-// Sets it up, and makes its mode part
-bool Struct_802938FC::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
-    Struct_80027A14::fn_vt24(world, data);
-    unk34 = fn_8028BD00(this, static_cast<Struct_8028BD00_Data*>(data));
-    return true;
-}
-
-// 0x802939F8
-void Struct_802938FC::fn_vt0C() {
-    Struct_80021F3C::fn_vt0C();
-    fn_80293A30(this)->fn_8028C838();
-}
-
-// 0x80293A30
-// o's Dutchman part
-Struct_8028BA9C* fn_80293A30(Struct_80021F3C* o) {
-    return static_cast<Struct_8028BA9C*>(o->unk34);
 }

@@ -6,6 +6,7 @@
 #include "engine/objects/unk_80027A14.h"
 #include "engine/files/unk_80063AFC.h"
 #include "engine/memory/unk_8009597C.h"
+#include <new>
 
 // Goo-ladiators: The pinball table's part (unk_8014AAD8.cpp): it keeps the pinballs and the
 // power-ups on the table, drops them, and bounces the pinballs off each other. Placeholder names
@@ -64,7 +65,6 @@ struct Struct_8014B108_List {
     }
     // Adds a node for h at the end
     void fn_add(Struct_80026CAC h) {
-        // NON-MATCHING: first draft
         Struct_8014B108_Node* n = new (fn_800959F4(sizeof(Struct_8014B108_Node), 0)) Struct_8014B108_Node;
         n->unk0 = h;
         if (unk4 == 0) {
@@ -81,7 +81,6 @@ struct Struct_8014B108_List {
     }
     // Moves n on to the node after it, and takes out (and frees) the one it was
     void fn_erase(Struct_8014B108_Node*& next) {
-        // NON-MATCHING: first draft
         Struct_8014B108_Node* n = next;
         if (n == 0) {
             return;
@@ -129,6 +128,8 @@ public:
     virtual void fn_vt0C();
     virtual void fn_vt18();
 
+    // How far from the middle it reaches
+    float fn_radius() const { return unk88; }
     // Whether p is within its reach (across the table)
     bool fn_8014AE5C(const Struct_80007C74* p) const;
     // The i'th pinball's object, and its ball part
@@ -140,7 +141,7 @@ public:
     // The power-up nearest p
     Struct_80021F3C* fn_8014BB7C(const Struct_80007C74* p) const;
     // The pinball nearest p (or farthest from it), leaving out the one with the handle exclude
-    Struct_80021F3C* fn_8014BC34(const Struct_80007C74* p, Struct_80026CAC exclude, bool far);
+    Struct_80021F3C* fn_8014BC34(const Struct_80007C74* p, Struct_80026CAC exclude, bool far) const;
     // Collects the collision objects of the pinballs that can be hit, leaving out exclude
     void fn_8014BDCC(Struct_80009A94<Struct_80009DAC*>* out, Struct_80026CAC exclude) const;
     // Adds a pinball
@@ -187,8 +188,11 @@ public:
 // Makes the table's part for o from its data
 Struct_8014AAD8* fn_8014ADA0(Struct_80021F3C* o, Struct_8014DA88_Data* data);
 
+// 0x8014DA58
 // Makes the table's part in the memory given
-Struct_8014AAD8* fn_8014DA58(Struct_8014AAD8* p);
+inline Struct_8014AAD8* fn_8014DA58(Struct_8014AAD8* p) {
+    return new (p) Struct_8014AAD8;
+}
 
 // Whether two moving spheres meet: where along each one's move they do (0-1), and 0 if both are
 // within it, 1 if not, 2 if they don't touch

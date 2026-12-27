@@ -3,6 +3,8 @@
 
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/memory/unk_8009597C.h"
+#include "game/system/unk_800DA790.h"
+#include "gmCallScript.h"
 
 // Jellyfish Jamboree: The jellyfish manager's part (unk_8018507C.cpp). Placeholder names
 // throughout.
@@ -21,9 +23,22 @@ struct Struct_8018507C_Node {
 
 // The manager's list of the zones' objects
 struct Struct_8018507C_List {
+    // Goes through the zones
+    struct Iterator {
+        Iterator(const Struct_8018507C_List& list) : unk0(list.unk0) {}
+        bool fn_valid() const { return unk0 != 0; }
+        void fn_next() {
+            if (unk0 != 0) {
+                unk0 = unk0->unk8;
+            }
+        }
+
+        /* 0x00 */ Struct_8018507C_Node* unk0;
+    };
+
     Struct_8018507C_List() {
-        unk0 = 0;
         unk4 = 0;
+        unk0 = 0;
     }
     // Adds n at the end
     void fn_add(Struct_8018507C_Node* n) {
@@ -130,5 +145,23 @@ void fn_80186C60(gmMachine* m);
 int fn_801868E8(gmThread* a_thread);
 int fn_801869E0(gmThread* a_thread);
 int fn_80186B7C(gmThread* a_thread);
+
+// Call the script function name of o, if it has one, with the given parameter
+
+// 0x80186CB0
+inline void fn_80186CB0(const Struct_80021F3C* o, const char* name, const float& a) {
+    if (fn_beginScript(o, name)) {
+        gmCallScript::AddParamFloat(a);
+        gmCallScript::End();
+    }
+}
+
+// 0x80186F1C
+inline void fn_80186F1C(const Struct_80021F3C* o, const char* name, const bool& a) {
+    if (fn_beginScript(o, name)) {
+        gmCallScript::AddParamInt(a ? 1 : 0);
+        gmCallScript::End();
+    }
+}
 
 #endif

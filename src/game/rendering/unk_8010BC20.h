@@ -7,23 +7,16 @@
 #include "engine/physics/unk_80007BC8.h"
 #include "engine/physics/unk_8000C478.h"
 #include "engine/files/unk_80063AFC.h"
+#include "engine/rendering/unk_80310BE0.h"
 
 // The viewports (unk_8010BC20.cpp): what draws the world for the cameras on the screen, split up
 // between them, fading over them, and the script functions of the viewports and of the cameras
 // they use. Also the script functions of the characters' scores. Placeholder names throughout.
-// The screen they're on and RenderWare's camera are in unk_80062F18.h.
+// The screen they're on is in unk_80062F18.h.
 
 class gmMachine;
 class gmThread;
 
-// RenderWare (only the parts used)
-struct RwRaster {
-    /* 0x00 */ int unk0[3];
-    // Its size and its depth
-    /* 0x0C */ int unkC;
-    /* 0x10 */ int unk10;
-    /* 0x14 */ int unk14;
-};
 struct RwRect {
     /* 0x00 */ int x;
     /* 0x04 */ int y;
@@ -286,5 +279,10 @@ void fn_8010BBC8(gmMachine* a_machine);
 extern Struct_8010BFDC* lbl_804E6A18;
 extern bool lbl_804E6A1C;
 extern Struct_8010D524* lbl_804E6A20;
+
+// The viewport at i (0 if none)
+inline Struct_8010BFDC* fn_view(int i) {
+    return lbl_804E6A20->fn_get(i);
+}
 
 #endif

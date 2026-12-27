@@ -11,27 +11,31 @@ public:
         unk4 = 0;
         fn_80041FE8(-1);
     }
+    // 0x80021518
     virtual void fn_vt08() { delete this; }
     // The pad on chan, if it's connected and the mask on top lets it be read (0 if not)
     virtual Struct_80029550* fn_vt0C(int chan, unsigned int mask) = 0;
     virtual void fn_vt10(int chan, bool on) = 0;
     // The status of the pad on chan
     virtual int fn_vt14(int chan) = 0;
-    virtual bool fn_vt18(int chan, int a, int b) = 0;
+    virtual bool fn_vt18(int chan, const unsigned char* a, int b) = 0;
     virtual int fn_vt1C() = 0;
     virtual int fn_vt20() = 0;
     // Moves it on a frame
     virtual void fn_vt24(float dt) = 0;
+    // 0x80021598
     virtual int fn_vt28() { return 0; }
+    // 0x800215A0
     virtual int fn_vt2C() { return 0; }
+    // 0x80021550
     virtual ~Struct_8006FB30() {}
 
     // Pushes a mask, and pops it (the mask given isn't looked at)
     void fn_80041FE8(unsigned int mask);
     void fn_80042004(unsigned int mask);
 
-    int unk4;
-    unsigned int unk8[16];
+    /* 0x04 */ int unk4;
+    /* 0x08 */ unsigned int unk8[16];
 };
 
 // Makes the pads

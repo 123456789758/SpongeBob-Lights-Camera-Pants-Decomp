@@ -36,19 +36,19 @@ struct Struct_8001E37C : Struct_80008A8C {
         unk1C = unk18;
     }
 
-    Struct_8001BDBC* unk8;
-    RtAnimInterpolator* unkC;
-    int unk10;
-    unsigned int unk14;
-    float unk18;
-    float unk1C;
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2C;
-    float unk30;
-    float unk34;
-    gmUserObject* unk38;
+    /* 0x08 */ Struct_8001BDBC* unk8;
+    /* 0x0C */ RtAnimInterpolator* unkC;
+    /* 0x10 */ int unk10;
+    /* 0x14 */ unsigned int unk14;
+    /* 0x18 */ float unk18;
+    /* 0x1C */ float unk1C;
+    /* 0x20 */ float unk20;
+    /* 0x24 */ float unk24;
+    /* 0x28 */ float unk28;
+    /* 0x2C */ float unk2C;
+    /* 0x30 */ float unk30;
+    /* 0x34 */ float unk34;
+    /* 0x38 */ gmUserObject* unk38;
 };
 
 // A list head (empty, it points at itself)
@@ -57,6 +57,8 @@ struct Struct_8001BF64_List : Struct_80008A8C {
         unk0 = this;
         unk4 = this;
     }
+    // Nothing to do (the links aren't the list's)
+    ~Struct_8001BF64_List() {}
 };
 
 // Blends the animations playing on a hierarchy (by their weights) and keeps its root still, or moving
@@ -70,8 +72,10 @@ public:
     virtual bool fn_8001C124(float dt);
     // Blends the animations into the hierarchy (the bind pose if there are none)
     virtual bool fn_8001C1EC();
+    // 0x8001C9D0
     // Called before an animation is taken out
     virtual void fn_8001C9D0(Struct_8001E37C* a) {}
+    // 0x8001C9CC
     // Called with each event an animation passes
     virtual void fn_8001C9CC(Struct_8001E37C* a, const char* event) {}
     // Starts anim playing (0 if it can't be)
@@ -83,22 +87,18 @@ public:
     // A sphere round all the animations' spheres (false if there are none)
     bool fn_8001C794(Struct_80007C74* center, float* radius);
 
-    RpHAnimHierarchy* unk4;
-    Struct_80007BC8* unk8;
-    Struct_8001BF64_List unkC;
-    float unk14;
-    float unk18;
-    float unk1C;
-    float unk20;
-    float unk24;
-    float unk28;
-    unsigned int unk2C;
-    float unk30;
-    float unk34;
-    float unk38;
-    float unk3C;
-    float unk40;
-    unsigned int unk44;
+    /* 0x04 */ RpHAnimHierarchy* unk4;
+    /* 0x08 */ Struct_80007BC8* unk8;
+    /* 0x0C */ Struct_8001BF64_List unkC;
+    /* 0x14 */ Struct_80007C74 unk14;
+    /* 0x20 */ Struct_80007C74 unk20;
+    /* 0x2C */ unsigned int unk2C;
+    /* 0x30 */ float unk30;
+    /* 0x34 */ float unk34;
+    /* 0x38 */ float unk38;
+    /* 0x3C */ float unk3C;
+    /* 0x40 */ float unk40;
+    /* 0x44 */ unsigned int unk44;
 };
 
 #endif

@@ -16,7 +16,7 @@ class gmMachine;
 // number the bubble has been counting
 struct Struct_80127890_Extra {
     Struct_80127890_Extra(float f) {
-        unk0 = (Struct_80021F3C*)0;
+        unk0 = 0;
         unk4 = 0;
         unk8 = f;
     }
@@ -30,7 +30,7 @@ struct Struct_80127890_Extra {
 // turning, how long it's lived, and the extra part it has
 struct Struct_80127890_Bubble {
     Struct_80127890_Bubble() {
-        unk0 = (Struct_80021F3C*)0;
+        unk0 = 0;
         unk4 = 0;
         unk8 = 0;
         unkC.x = 0.0f;
@@ -118,6 +118,8 @@ public:
     void fn_80127FCC(float dt);
     void fn_801296A4(float dt);
     void fn_8012A4B0(float dt);
+    // Freezes or lets go the bubbles and the players
+    void fn_freeze(int on);
     // Puts a bubble's extra part where the ground under it is
     void fn_8012ADA4(Struct_80127890_Bubble* b);
     // Makes a bubble worth points where the object name is, a bad one, and some bubbles bursting;

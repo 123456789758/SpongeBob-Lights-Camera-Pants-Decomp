@@ -1,7 +1,7 @@
 # SpongeBob SquarePants: Lights, Camera, Pants!
 
-A work-in-progress decompilation of *SpongeBob SquarePants: Lights, Camera, Pants!* (GameCube,
-2005).
+A matching decompilation of *SpongeBob SquarePants: Lights, Camera, Pants!* (GameCube, 2005).
+Everything except the RenderWare library is decompiled.
 
 This repository does **not** contain any game assets or assembly. You need your own copy of the
 game to build it.
@@ -17,23 +17,25 @@ Metrowerks CodeWarrior (MWCC).
 
 | | Code (fuzzy) | Code (matched) | Functions matched | Files linked | Data matched |
 |---|---:|---:|---:|---:|---:|
-| **Game code** (engine and game) | 98.45% | 44.40% | 7084 / 8872 | 0 / 440 | 3.89% |
-| **SDK** (Dolphin SDK, MSL C, runtime, MetroTRK) | 100% | 100% | 1117 / 1117 | 191 / 191 | 99.93% |
-| **Third-party libraries** (HVQM4, GameMonkey) | 99.99% | 99.83% | 450 / 451 | 27 / 28 | 90.48% |
-| **RenderWare** | 0% | 0% | 0 / 1501 | 0 / 129 | 0% |
-| **All** | **84.84%** | **44.49%** | **8651 / 11941** | **218 / 788** | **19.01%** |
-| **All (excluding RenderWare)** | **98.66%** | **51.73%** | **8651 / 10440** | **218 / 659** | **19.14%** |
+| **Game code** (engine and game) | 100% | 100% | 8870 / 8870 | 415 / 415 | 100% |
+| **SDK** (Dolphin SDK, MSL C, runtime, MetroTRK) | 100% | 100% | 1117 / 1117 | 194 / 194 | 100% |
+| **Third-party libraries** (HVQM4, GameMonkey) | 100% | 100% | 451 / 451 | 28 / 28 | 100% |
+| **RenderWare** | 0% | 0% | 0 / 1501 | 0 / 166 | 0% |
+| **All** | **86.00%** | **86.00%** | **10438 / 11939** | **637 / 803** | **98.87%** |
+| **All (excluding RenderWare)** | **100%** | **100%** | **10438 / 10438** | **637 / 637** | **100%** |
 
 - **Fuzzy:** how close the compiled code is to the original overall, instruction by instruction.
 - **Matched:** code in functions that compile to exactly the original's instructions.
 - **Linked:** files that match completely and are linked into `main.dol` from source.
 
-The game code is THQ Studio Australia's engine ([`src/engine`](src/engine), 1487 of 1984 functions
-matching) and the game built on it ([`src/game`](src/game), 5597 of 6887). All of it is written out in
-C++. A function that doesn't match yet has a `// NON-MATCHING` comment. The original names aren't
-known, so files, classes and functions are named after their addresses. No game or engine file is
-linked from source yet. RenderWare is split into its files but not decompiled yet
-([see below](#renderware)).
+Every function of the game, the engine, the SDK and the libraries matches, and so does their data.
+They are all linked from source. RenderWare is outside the scope of this project: it's split into its
+files, but linked from the original objects ([see below](#renderware)).
+
+The game code is THQ Studio Australia's engine ([`src/engine`](src/engine), 1983 functions) and the
+game built on it ([`src/game`](src/game), 6887). All of it is written out in C++, except one text
+drawing function (`fn_800B4C64`) that was hand-written assembly in the original. The original names
+aren't known, so files, classes and functions are named after their addresses.
 
 `ninja` prints these numbers at the end of every build; `build/GQQE78/report.json` has them per
 file and per function.
@@ -71,8 +73,8 @@ so they're under `bonus` and `tiebreakers`. Inside, each minigame has its own fo
 | Dolphin SDK (2004, revision 0x2301) | Nintendo, built with MWCC GC/1.2.5n | the [dolsdk2004](https://github.com/doldecomp/dolsdk2004) decomp ([see below](#dolphin-sdk)) | all 88 files matching |
 | MSL C, PowerPC EABI runtime, MetroTRK 2.6 | Metrowerks, built with MWCC GC/2.7 | the [Twilight Princess](https://github.com/zeldaret/tp) decomp, with the parts it lacks (or has in another version) from the [Pikmin 2](https://github.com/projectPiki/pikmin2), [n100f](https://github.com/mitsevox/n100f) and [Mario Kart GP 2](https://github.com/naari3/mkgp2-decomp) decomps | all files matching |
 | HVQM4 1.5 video decoder | Hudson Soft, built with MWCC GC/1.2.5 | the [LEGO Star Wars](https://github.com/ellierocks767/lsw1-decomp) decomp's (CC0), itself from the [Mortal Kombat: Deadly Alliance](https://github.com/ShulkMaster/mk-da) decomp's (CC0) | matching |
-| GameMonkey Script (about 1.1) | Auran (MIT licence), built with MWCC GC/2.7 | the official 1.0 and 1.21 releases from [gmscript.com](https://www.gmscript.com/gamemonkey/downloads/) ([see below](#gamemonkey-script)) | all files matching except `gmMathLib.cpp`, where one function (`gmfAbs`) reloads a pointer the compiler keeps in a register |
-| RenderWare Graphics | Criterion Software, prebuilt, MWCC GC/2.5 | split like the Heavy Iron decomps ([see below](#renderware)) | 116 files split, none decompiled |
+| GameMonkey Script (about 1.1) | Auran (MIT licence), built with MWCC GC/2.7 | the official 1.0 and 1.21 releases from [gmscript.com](https://www.gmscript.com/gamemonkey/downloads/) ([see below](#gamemonkey-script)) | all files matching |
+| RenderWare Graphics | Criterion Software, prebuilt, MWCC GC/2.5 | split like the Heavy Iron decomps ([see below](#renderware)) | 166 files split, none decompiled |
 
 #### Dolphin SDK
 
@@ -109,9 +111,16 @@ its own row in the progress table.
 
 The files were found by matching the game's functions, in order and by size, with those decomps'
 symbols (and [Battle for Bikini Bottom](https://github.com/bfbbdecomp/bfbb)'s, for `bafsys.c`). Their
-functions and data are named as they are there. About 500 functions in 13 address ranges match
-none of those games and are not split yet. They include plugins those games don't use: the game
-has `rpuvanim.c`'s source-control ID string, for example.
+functions and data are named as they are there.
+
+The game also has RenderWare code that isn't in those games' symbols, such as the 2D toolkit (`rt2d`), the
+standard particles (`rpprtstd`) and UV animation (`rpuvanim`). It was split and named the same way
+from other games' debug symbols: [Piglet's Big Game](https://github.com/tgsm/pbg), the
+[GTA San Andreas Android](https://github.com/Almamu/gtasa-android-matching) debug info and
+[PS2 prototype symbol tables](https://github.com/HAB3X/ps2-decomp-library). Some RenderWare type
+names in `src/` are from the [Ratatouille prototype's debug info](https://github.com/seilc/hidwarfs).
+Files and libraries that none of these name are called `unk_<address>`, and functions they don't name
+keep their `fn_<address>` names.
 
 ## Dependencies
 

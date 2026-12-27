@@ -1,7 +1,6 @@
 // Weight & Sea: The lifter, the lifting machine's part: it takes the weights of a load out on the
 // two ends of the bar, lifts them or drops them, and calls the scripts as it does, with its script
 // functions. The file name and the names in it are made up.
-// NON-MATCHING: 12 functions
 
 #include "game/minigames/goolagoon/weightandsea/unk_8019D8E4.h"
 #include "game/players/unk_800BE874.h"
@@ -26,73 +25,42 @@ static inline Struct_8019D448* fn_getLifter(Struct_80021F3C* o)
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x5Eu) {
+    if (o->fn_vt44() != 0x5E) {
         return 0;
     }
     return static_cast<Struct_8019D448*>(o->unk34);
 }
 
-// The lifter's weight station
-static inline Struct_801A23A8* fn_station(const Struct_8019D448* p)
+// Clears b if what's on the bar doesn't start the i'th load out
+inline void Struct_8019D448::fn_compare(int i, bool& b) const
 {
-    return fn_getStation(fn_getObject(p->unk3C4));
-}
-
-// Whether the i'th load out can still be made with what's on the bar (without the last trim0 and
-// trim1 weights), put in b
-inline void Struct_8019D448::fn_check(int i, bool& b, int trim0, int trim1) const
-{
-    b = unk3EC[i].unk10;
-    if (b) {
-        if (unk3D4[0] != 0) {
-            int n = strlen(unk3D4) - trim0;
-            if (n <= (int)strlen(unk3EC[i].unk0)) {
-                for (int j = 0; j < n; j++) {
-                    if (unk3D4[j] != unk3EC[i].unk0[j]) {
-                        b = false;
-                        break;
-                    }
+    int j;
+    if (unk3D4[0] != 0) {
+        j = strlen(unk3D4);
+        int n = j;
+        if (n <= (int)strlen(unk3EC[i].unk0)) {
+            for (j = 0; j < n; j++) {
+                if (unk3D4[j] != unk3EC[i].unk0[j]) {
+                    b = false;
+                    break;
                 }
-            } else {
-                b = false;
             }
-        }
-        if (unk3D9[0] != 0 && b) {
-            int n = strlen(unk3D9) - trim1;
-            if (n <= (int)strlen(unk3EC[i].unk5)) {
-                for (int j = 0; j < n; j++) {
-                    if (unk3D9[j] != unk3EC[i].unk5[j]) {
-                        b = false;
-                        break;
-                    }
-                }
-            } else {
-                b = false;
-            }
+        } else {
+            b = false;
         }
     }
-}
-
-// Sets any if some load out can still be made
-inline void Struct_8019D448::fn_checkAny(bool& any, int trim0, int trim1) const
-{
-    for (int i = 0; i < 10; i++) {
-        bool b;
-        fn_check(i, b, trim0, trim1);
-        if (b) {
-            any = true;
-            break;
-        }
-    }
-}
-
-// Which load outs can still be made (any is set if one can)
-inline void Struct_8019D448::fn_checkAll(bool& any, bool* fits) const
-{
-    for (int i = 0; i < 10; i++) {
-        fn_check(i, fits[i], 0, 0);
-        if (fits[i]) {
-            any = true;
+    if (unk3D9[0] != 0 && b) {
+        j = strlen(unk3D9);
+        int n = j;
+        if (n <= (int)strlen(unk3EC[i].unk5)) {
+            for (j = 0; j < n; j++) {
+                if (unk3D9[j] != unk3EC[i].unk5[j]) {
+                    b = false;
+                    break;
+                }
+            }
+        } else {
+            b = false;
         }
     }
 }
@@ -111,19 +79,27 @@ static inline int fn_countLeft(const Struct_8019D448* p)
 
 static inline bool fn_anyLeft(const Struct_8019D448* p)
 {
+    bool any = false;
     for (int i = 0; i < 10; i++) {
         if (p->unk3EC[i].unk10) {
-            return true;
+            any = true;
+            break;
         }
     }
-    return false;
+    return any;
+}
+
+// Whether there's still a weight to lift and the game goes on
+static inline bool fn_canGoOn(Struct_8019D448* p)
+{
+    return fn_anyLeft(p) && p->unk3E8;
 }
 
 // Takes the last weight off the first or the second end
 static inline void fn_throwOff0(Struct_8019D448* p)
 {
     Struct_80021F3C* station = fn_getObject(p->unk3C4);
-    if (station != 0 && station->fn_vt44() == 0x5Fu) {
+    if (station != 0 && station->fn_vt44() == 0x5F) {
         static_cast<Struct_801A23A8*>(station->unk34)->fn_801A306C(p->fn_object(), p->unk3B4);
     }
     if (strlen(p->unk3D4) != 0) {
@@ -135,7 +111,7 @@ static inline void fn_throwOff0(Struct_8019D448* p)
 static inline void fn_throwOff1(Struct_8019D448* p)
 {
     Struct_80021F3C* station = fn_getObject(p->unk3C4);
-    if (station != 0 && station->fn_vt44() == 0x5Fu) {
+    if (station != 0 && station->fn_vt44() == 0x5F) {
         static_cast<Struct_801A23A8*>(station->unk34)->fn_801A306C(p->fn_object(), p->unk3B8);
     }
     if (strlen(p->unk3D9) != 0) {
@@ -147,8 +123,8 @@ static inline void fn_throwOff1(Struct_8019D448* p)
 // Takes all the weights off
 static inline void fn_throwOffAll(Struct_8019D448* p, Struct_80021F3C* o)
 {
-    Struct_80021F3C* station = fn_getObject(p->unk3C4);
-    if (station != 0 && station->fn_vt44() == 0x5Fu) {
+    Struct_80021F3C* station = fn_findObject(p->unk3C4);
+    if (station != 0 && station->fn_vt44() == 0x5F) {
         static_cast<Struct_801A23A8*>(station->unk34)->fn_801A2FF0(o);
     }
     p->unk3CC[1] = 0;
@@ -180,15 +156,20 @@ static inline float fn_getPhase(Struct_8001C9D4* a)
     return a->unk4 != 0 ? a->unk4->fn_phase() : 0.0f;
 }
 
-// Back to idling: the mover's free again
-static inline void fn_stop(Struct_8019D448* p)
+// Back to idling: the mover (o's) is free again
+static inline void fn_stop(Struct_8019D448* p, Struct_80021F3C* o)
 {
-    Struct_80031DC8* mover = p->fn_object()->unk28;
+    Struct_80031DC8* mover = o->unk28;
     if (p->unk39C != 0) {
         mover->fn_vt64(0);
         mover->fn_vt54(0);
         p->unk39C = 0;
     }
+}
+
+static inline void fn_stop(Struct_8019D448* p)
+{
+    fn_stop(p, p->fn_object());
 }
 
 static inline void fn_setAnim(Struct_8001C9D4& a, int flags, const char* name)
@@ -197,11 +178,9 @@ static inline void fn_setAnim(Struct_8001C9D4& a, int flags, const char* name)
     a.unk28 = name;
 }
 
-// Pushes o away from p until it's r away
-static inline void fn_pushFrom(Struct_80021F3C* o, const Struct_80007C74& pos,
-                               const Struct_80007C74& p, float r)
+// Pushes o along d, the way to it from a point, until it's r away from there
+static inline void fn_pushAway(Struct_80021F3C* o, Struct_80007C74& d, float r)
 {
-    Struct_80007C74 d = pos - p;
     float len = sqrtf(d.fn_lengthSq());
     if (len < r && len > 1e-6f) {
         d *= 1.0f / len;
@@ -211,6 +190,19 @@ static inline void fn_pushFrom(Struct_80021F3C* o, const Struct_80007C74& pos,
             mover->fn_vt118(&d, true);
         }
     }
+}
+
+// Makes a lifter, idle, with a random number from 0 to 9. Inlined everywhere
+Struct_8019D448::Struct_8019D448() : unk3A0(0), unk3A4(0), unk3A8(0), unk3AC(0), unk3B0(0)
+{
+    unk39C = 0;
+    unk3CC[1] = 0;
+    unk3CC[0] = 0;
+    unk3D4[0] = 0;
+    unk3D9[0] = 0;
+    unk3E0 = rand() % 10;
+    unk3E4 = 0;
+    unk3E8 = true;
 }
 
 // 0x8019D8E4
@@ -260,7 +252,7 @@ bool Struct_8019D448::fn_vt14()
 {
     bool b = Struct_800BE874::fn_vt14();
     Struct_80021F3C* station = fn_object()->unk50->fn_8005E4E0(unk3C0);
-    if (station != 0 && station->fn_vt44() == 0x5Fu) {
+    if (station != 0 && station->fn_vt44() == 0x5F) {
         unk3C4 = station;
     }
     return b;
@@ -296,21 +288,63 @@ void Struct_8019D448::fn_8019DD40(float dt)
     fn_play(unk68, fn_object()->unk30, &unk4B4[0]);
 }
 
+// Sets any if some load out can still be made without the last TRIM0 and TRIM1 weights on the ends
+// (a macro as the uses share i, j, n and b)
+#define CHECK_LOAD_OUTS(TRIM0, TRIM1)                         \
+    for (i = 0; i < 10; i++) {                                \
+        b = unk3EC[i].unk10;                                  \
+        if (b) {                                              \
+            if (unk3D4[0] != 0) {                             \
+                n = strlen(unk3D4) - (TRIM0);                 \
+                if (n <= (int)strlen(unk3EC[i].unk0)) {       \
+                    for (j = 0; j < n; j++) {                 \
+                        if (unk3D4[j] != unk3EC[i].unk0[j]) { \
+                            b = false;                        \
+                            break;                            \
+                        }                                     \
+                    }                                         \
+                } else {                                      \
+                    b = false;                                \
+                }                                             \
+            }                                                 \
+            if (unk3D9[0] != 0 && b) {                        \
+                n = strlen(unk3D9) - (TRIM1);                 \
+                if (n <= (int)strlen(unk3EC[i].unk5)) {       \
+                    for (j = 0; j < n; j++) {                 \
+                        if (unk3D9[j] != unk3EC[i].unk5[j]) { \
+                            b = false;                        \
+                            break;                            \
+                        }                                     \
+                    }                                         \
+                } else {                                      \
+                    b = false;                                \
+                }                                             \
+            }                                                 \
+            if (b) {                                          \
+                any = true;                                   \
+                break;                                        \
+            }                                                 \
+        }                                                     \
+    }
+
 // 0x8019DD88
 void Struct_8019D448::fn_8019DD88()
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
     if (fn_countLeft(this) > 0) {
+        int i;
         bool any = false;
-        fn_checkAny(any, 0, 0);
+        int j;
+        int n;
+        bool b;
+        CHECK_LOAD_OUTS(0, 0);
         if (!any) {
             if (unk3E4 == 0) {
-                fn_checkAny(any, 1, 0);
+                CHECK_LOAD_OUTS(1, 0);
                 if (any) {
                     fn_throwOff0(this);
                 } else {
-                    fn_checkAny(any, 0, 1);
+                    CHECK_LOAD_OUTS(0, 1);
                     if (any) {
                         fn_throwOff1(this);
                     } else {
@@ -318,11 +352,11 @@ void Struct_8019D448::fn_8019DD88()
                     }
                 }
             } else {
-                fn_checkAny(any, 0, 1);
+                CHECK_LOAD_OUTS(0, 1);
                 if (any) {
                     fn_throwOff1(this);
                 } else {
-                    fn_checkAny(any, 1, 0);
+                    CHECK_LOAD_OUTS(1, 0);
                     if (any) {
                         fn_throwOff0(this);
                     } else {
@@ -377,26 +411,31 @@ bool Struct_8019D448::fn_8019E90C()
 // 0x8019E934
 void Struct_8019D448::fn_8019E934(float dt)
 {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = fn_object();
-    Struct_8001DA18* anim = o->unk30;
+    Struct_8001DA18* anim;
+    Struct_80021F3C* o = Struct_80023F8C::unk4;
+    anim = o->unk30;
     if (unk3A8 == 0) {
-        fn_stop(this);
+        fn_stop(this, o);
         return;
     }
     switch (unk3A4) {
     case 0:
-        fn_start(unk68, anim, unk3A8);
+        unk68.fn_8001CE00(anim);
+        unk68.fn_8001D09C(0.01f);
+        unk3A8->unkC = 1.0f;
+        unk68.fn_8001CE54();
         unk3A4 = 1;
         break;
     case 1:
-        fn_play(unk68, anim, unk3A8);
+        unk68.fn_8001CE00(anim);
+        unk3A8->unkC = 1.0f;
+        unk68.fn_8001CE54();
         if (fn_getPhase(unk3A8) > 0.975f) {
             int i = fn_801A0AE4();
             if (i >= 0) {
                 unk3EC[i].unk10 = false;
             }
-            if (fn_anyLeft(this) && unk3E8) {
+            if (fn_canGoOn(this)) {
                 fn_throwOffAll(this, o);
             }
             fn_play(unk68, anim, &unk4B4[0]);
@@ -415,19 +454,18 @@ void Struct_8019D448::fn_8019E934(float dt)
 // 0x8019ED00
 void Struct_8019D448::fn_8019ED00(float x, float y, float rangeX, float rangeY)
 {
-    // NON-MATCHING: first draft
-    x -= 0.5f;
-    y -= 0.5f;
-    if (fabsf(x) < rangeX && fabsf(y) < rangeY) {
+    float dx = x - 0.5f;
+    float dy = y - 0.5f;
+    if (fabsf(dx) < rangeX && fabsf(dy) < rangeY) {
         if (unk39C != 3) {
             unk3A4 = 0;
             unk39C = 3;
         }
-        if (fabsf(x) < rangeX * 0.5f && fabsf(y) < rangeY * 0.5f) {
+        if (fabsf(dx) < rangeX / 2.0f && fabsf(dy) < rangeY / 2.0f) {
             unk3A8 = &unk4B4[3];
-        } else if (fabsf(x) > fabsf(y)) {
+        } else if (fabsf(dx) > fabsf(dy)) {
             unk3A8 = &unk4B4[4];
-        } else if (fabsf(x) > fabsf(y)) {  // (the same test again)
+        } else if (fabsf(dx) > fabsf(dy)) {  // (the same test again)
             unk3A8 = &unk4B4[5];
         } else if (fn_randRange(0.0f, 1.0f) > 0.5f) {
             unk3A8 = &unk4B4[4];
@@ -439,32 +477,32 @@ void Struct_8019D448::fn_8019ED00(float x, float y, float rangeX, float rangeY)
             unk3AC = 0;
             unk39C = 4;
         }
-        if (x > rangeX) {
-            if (y > rangeY) {
+        if (dx > rangeX) {
+            if (dy > rangeY) {
                 unk3B0 = &unk4B4[8];
-            } else if (y < -rangeY) {
+            } else if (dy < -rangeY) {
                 unk3B0 = &unk4B4[12];
             } else {
                 unk3B0 = &unk4B4[6];
             }
-        } else if (x < -rangeX) {
-            if (y > rangeY) {
+        } else if (dx < -rangeX) {
+            if (dy > rangeY) {
                 unk3B0 = &unk4B4[13];
-            } else if (y < -rangeY) {
+            } else if (dy < -rangeY) {
                 unk3B0 = &unk4B4[11];
             } else {
                 unk3B0 = &unk4B4[9];
             }
         } else {
-            if (y > rangeY) {
+            if (dy > rangeY) {
                 unk3B0 = &unk4B4[7];
-            } else if (y < -rangeY) {
+            } else if (dy < -rangeY) {
                 unk3B0 = &unk4B4[10];
             }
         }
     }
 
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+    Struct_8004729C* script = fn_object()->unk24;
     if (script != 0) {
         if (gmCallScript::BeginObject("OnStartLift", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)fn_object();
@@ -493,8 +531,7 @@ void Struct_8019D448::fn_8019ED00(float x, float y, float rangeX, float rangeY)
 // 0x8019F2D0
 void Struct_8019D448::fn_8019F2D0(float dt)
 {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = fn_object();
+    Struct_80021F3C* o = Struct_80023F8C::unk4;
     Struct_8001DA18* anim = o->unk30;
     if (unk3B0 == 0) {
         fn_play(unk68, anim, &unk4B4[0]);
@@ -503,11 +540,16 @@ void Struct_8019D448::fn_8019F2D0(float dt)
     }
     switch (unk3AC) {
     case 0:
-        fn_start(unk68, anim, unk3B0);
+        unk68.fn_8001CE00(anim);
+        unk68.fn_8001D09C(0.01f);
+        unk3B0->unkC = 1.0f;
+        unk68.fn_8001CE54();
         unk3AC = 1;
         break;
     case 1:
-        fn_play(unk68, anim, unk3B0);
+        unk68.fn_8001CE00(anim);
+        unk3B0->unkC = 1.0f;
+        unk68.fn_8001CE54();
         if (fn_getPhase(unk3B0) > 0.975f) {
             fn_throwOffAll(this, o);
             fn_play(unk68, anim, &unk4B4[0]);
@@ -571,7 +613,7 @@ int Struct_8019D448::fn_8019F854(Struct_80021F3C* o)
     Struct_80007C74 end0;
     Struct_80007C74 end1;
     fn_801A1314(&end0, &end1, 0);
-    Struct_80007C74 pos(o->unk6C->unk10.unk30);
+    Struct_80007C74 pos(o->unk6C->unk10.pos);
     end0 -= pos;
     end0.y = 0.0f;
     if (sqrtf(end0.fn_lengthSq()) < unk3C8) {
@@ -588,17 +630,16 @@ int Struct_8019D448::fn_8019F854(Struct_80021F3C* o)
 // 0x8019FAFC
 int Struct_8019D448::fn_8019FAFC(Struct_80021F3C* o)
 {
-    // NON-MATCHING: first draft
     if (!fn_object()->Struct_8006440C::unk10) {
         return -1;
     }
     Struct_80007C74 end0;
     Struct_80007C74 end1;
     fn_801A1314(&end0, &end1, 0);
-    Struct_80007C74 pos(o->unk6C->unk10.unk30);
+    Struct_80007C74 pos(o->unk6C->unk10.pos);
     end0 -= pos;
-    end1 -= pos;
     end0.y = 0.0f;
+    end1 -= pos;
     end1.y = 0.0f;
     float d0 = sqrtf(end0.fn_lengthSq());
     float d1 = sqrtf(end1.fn_lengthSq());
@@ -623,12 +664,11 @@ void Struct_8019D448::fn_8019FDA4(int end, Struct_80007C74* pos, Struct_80007C74
 // 0x8019FE48
 void Struct_8019D448::fn_8019FE48(Struct_80021F3C* o, Struct_80021F3C* from, int end)
 {
-    // NON-MATCHING: first draft
     Struct_80007C74 end0;
     Struct_80007C74 end1;
     Struct_80007C74 mid;
     fn_801A1314(&end0, &end1, &mid);
-    Struct_80007C74 pos(o->unk6C->unk10.unk30);
+    Struct_80007C74 pos(o->unk6C->unk10.pos);
     float r = 0.1f + unk3C8;
     if (from == fn_object()) {
         Struct_80007C74 p;
@@ -637,10 +677,13 @@ void Struct_8019D448::fn_8019FE48(Struct_80021F3C* o, Struct_80021F3C* from, int
         } else {
             p = end0;
         }
-        fn_pushFrom(o, pos, p, r);
+        Struct_80007C74 d = pos - p;
+        fn_pushAway(o, d, r);
     } else {
-        fn_pushFrom(o, pos, end1, r);
-        fn_pushFrom(o, pos, end0, r);
+        Struct_80007C74 d = pos - end1;
+        fn_pushAway(o, d, r);
+        d = pos - end0;
+        fn_pushAway(o, d, r);
     }
 }
 
@@ -648,7 +691,7 @@ void Struct_8019D448::fn_8019FE48(Struct_80021F3C* o, Struct_80021F3C* from, int
 void Struct_8019D448::fn_801A03D8(int end, Struct_80021F3C* weight)
 {
     Struct_80021F3C* s = fn_getObject(unk3C4);
-    if (s != 0 && s->fn_vt44() == 0x5Fu) {
+    if (s != 0 && s->fn_vt44() == 0x5F) {
         Struct_801A23A8* station = static_cast<Struct_801A23A8*>(s->unk34);
         const char* bone = unk3B4;
         int side = 0;
@@ -675,16 +718,28 @@ void Struct_8019D448::fn_801A03D8(int end, Struct_80021F3C* weight)
 // 0x801A050C
 bool Struct_8019D448::fn_801A050C(int end, Struct_80021F3C* weight)
 {
-    // NON-MATCHING: first draft
+    int i;
     bool any = false;
-    Struct_801A23A8* const station = fn_station(this);
+    Struct_80021F3C* s = fn_getObject(unk3C4);
+    Struct_801A23A8* station = 0;
+    if (s != 0 && s->fn_vt44() == 0x5F) {
+        station = static_cast<Struct_801A23A8*>(s->unk34);
+    }
     if (station == 0) {
         return false;
     }
     bool fits[10];
-    fn_checkAll(any, fits);
+    for (int k = 0; k < 10; k++) {
+        fits[k] = unk3EC[k].unk10;
+        if (fits[k]) {
+            fn_compare(k, fits[k]);
+            if (fits[k]) {
+                any = true;
+            }
+        }
+    }
     if (any) {
-        for (int i = 0; i < 10; i++) {
+        for (i = 0; i < 10; i++) {
             if (fits[i]) {
                 char letters[2];
                 letters[0] = station->fn_801A315C(weight);
@@ -731,12 +786,20 @@ bool Struct_8019D448::fn_801A050C(int end, Struct_80021F3C* weight)
 // 0x801A0834
 bool Struct_8019D448::fn_801A0834(int end, char letter)
 {
-    // NON-MATCHING: first draft
+    int i;
     bool any = false;
     bool fits[10];
-    fn_checkAll(any, fits);
+    for (int k = 0; k < 10; k++) {
+        fits[k] = unk3EC[k].unk10;
+        if (fits[k]) {
+            fn_compare(k, fits[k]);
+            if (fits[k]) {
+                any = true;
+            }
+        }
+    }
     if (any) {
-        for (int i = 0; i < 10; i++) {
+        for (i = 0; i < 10; i++) {
             if (fits[i]) {
                 char letters[2];
                 letters[0] = letter;
@@ -831,14 +894,21 @@ float Struct_8019D448::fn_801A0C10()
 // 0x801A0C58
 Struct_80021F3C* Struct_8019D448::fn_801A0C58(Struct_80021F3C* o, Struct_80021F3C* holder)
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* s = fn_getObject(unk3C4);
-    if (s != 0 && s->fn_vt44() == 0x5Fu) {
+    if (s != 0 && s->fn_vt44() == 0x5F) {
         Struct_801A23A8* station = static_cast<Struct_801A23A8*>(s->unk34);
         Struct_80021F3C* held = station->fn_801A31D4(holder);
         bool any = false;
         bool fits[10];
-        fn_checkAll(any, fits);
+        for (int k = 0; k < 10; k++) {
+            fits[k] = unk3EC[k].unk10;
+            if (fits[k]) {
+                fn_compare(k, fits[k]);
+                if (fits[k]) {
+                    any = true;
+                }
+            }
+        }
         if (any) {
             for (int n = 0; n < 10; n++) {
                 int i = (n + unk3E0) % 10;
@@ -886,13 +956,20 @@ Struct_80021F3C* Struct_8019D448::fn_801A0C58(Struct_80021F3C* o, Struct_80021F3
 // 0x801A1034
 Struct_80021F3C* Struct_8019D448::fn_801A1034(Struct_80021F3C* o, int end)
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* s = fn_getObject(unk3C4);
-    if (s != 0 && s->fn_vt44() == 0x5Fu) {
+    if (s != 0 && s->fn_vt44() == 0x5F) {
         Struct_801A23A8* station = static_cast<Struct_801A23A8*>(s->unk34);
         bool any = false;
         bool fits[10];
-        fn_checkAll(any, fits);
+        for (int k = 0; k < 10; k++) {
+            fits[k] = unk3EC[k].unk10;
+            if (fits[k]) {
+                fn_compare(k, fits[k]);
+                if (fits[k]) {
+                    any = true;
+                }
+            }
+        }
         if (any) {
             for (int n = 0; n < 10; n++) {
                 int i = (n + unk3E0) % 10;
@@ -926,31 +1003,32 @@ int Struct_8019D448::fn_801A12D8(Struct_80021F3C* weight, int end)
 void Struct_8019D448::fn_801A1314(Struct_80007C74* end0, Struct_80007C74* end1,
                                   Struct_80007C74* bar)
 {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = fn_object();
-    Struct_8001DA18* anim = o->unk30;
+    Struct_80021F3C* o;
+    Struct_8001DA18* anim;
+    o = fn_object();
+    anim = o->unk30;
     Struct_8002CF54* shape = o->fn_80022E30();
-    float height = o->unk6C->unk10.unk30.y;
+    float height = o->unk6C->unk10.pos.y;
     Struct_80007C74 a(0.0f, 0.0f, 0.0f);
     Struct_80007C74 b(0.0f, 0.0f, 0.0f);
     Struct_80007C74 mid(0.0f, 0.0f, 0.0f);
 
     int i = shape->fn_8002D820(unk3B4);
-    if (i >= 0) {
+    if (i > -1) {
         Struct_80007C74 p = anim->fn_8002B0CC(i, false);
         a.x = p.x;
         a.y = height;
         a.z = p.z;
     }
     i = shape->fn_8002D820(unk3B8);
-    if (i >= 0) {
+    if (i > -1) {
         Struct_80007C74 p = anim->fn_8002B0CC(i, false);
         b.x = p.x;
         b.y = height;
         b.z = p.z;
     }
     i = shape->fn_8002D820(unk3BC);
-    if (i >= 0) {
+    if (i > -1) {
         Struct_80007C74 p = anim->fn_8002B0CC(i, false);
         mid.x = p.x;
         mid.y = height;
@@ -964,9 +1042,9 @@ void Struct_8019D448::fn_801A1314(Struct_80007C74* end0, Struct_80007C74* end1,
     }
 
     float width = 0.0f;
-    Struct_801A23A8* station = fn_station(this);
-    if (station != 0) {
-        width = station->unk40;
+    Struct_80021F3C* s = fn_getObject(unk3C4);
+    if (s != 0 && s->fn_vt44() == 0x5F) {
+        width = static_cast<Struct_801A23A8*>(s->unk34)->unk3C.unk4;
     }
 
     *end0 = a;
@@ -981,7 +1059,7 @@ void Struct_8019D448::fn_801A1314(Struct_80007C74* end0, Struct_80007C74* end1,
 // 0x801A1738
 void Struct_8019D448::fn_801A1738(const char* event)
 {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+    Struct_8004729C* script = fn_object()->unk24;
     if (script != 0) {
         if (gmCallScript::BeginObject(event, &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)fn_object();
@@ -993,7 +1071,7 @@ void Struct_8019D448::fn_801A1738(const char* event)
 // 0x801A1968
 void Struct_8019D448::fn_801A1968(const char* event, const char* a, const char* b)
 {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+    Struct_8004729C* script = fn_object()->unk24;
     if (script != 0) {
         if (gmCallScript::BeginObject(event, &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)fn_object();
@@ -1049,7 +1127,6 @@ int fn_801A1E14(gmThread* a_thread)
 // WS_Lifter_IsLoadOutPossible(index)
 int fn_801A1F80(gmThread* a_thread)
 {
-    // NON-MATCHING: first draft
     Struct_8019D448* lifter = fn_getLifter((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
     if (lifter == 0) {
         return GM_EXCEPTION;
@@ -1086,9 +1163,9 @@ int fn_801A1F80(gmThread* a_thread)
             }
         }
         a_thread->PushInt(1);
-    } else {
-        a_thread->PushInt(0);
+        return GM_OK;
     }
+    a_thread->PushInt(0);
     return GM_OK;
 }
 
@@ -1118,11 +1195,4 @@ gmFunctionEntry lbl_8039DD30[] = {
 void fn_801A235C(gmMachine* a_machine)
 {
     a_machine->RegisterTypeLibrary(lbl_804E6800, lbl_8039DD30, sizeof(lbl_8039DD30) / sizeof(lbl_8039DD30[0]));
-}
-
-// 0x801A23A8
-Struct_8001C9D4* Struct_8019D448::fn_vt54(int* count)
-{
-    *count = 14;
-    return unk4B4;
 }

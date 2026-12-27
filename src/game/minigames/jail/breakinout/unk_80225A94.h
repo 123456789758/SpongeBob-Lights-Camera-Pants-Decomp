@@ -21,7 +21,7 @@ public:
     virtual void fn_vt0C();
     virtual void fn_vt28();
     // Its mode part
-    Struct_8023009C* fn_80225C28();
+    Struct_8023009C* fn_80225C28() const;
     // 0x80225C30
     // Its type
     virtual unsigned int fn_vt44() { return 0x74; }

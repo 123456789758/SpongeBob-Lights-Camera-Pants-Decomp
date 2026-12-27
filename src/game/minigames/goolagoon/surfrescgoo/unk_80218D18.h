@@ -55,7 +55,6 @@ struct Struct_80219850 {
 struct Struct_80218D9C_Pool {
     // Inline in the factory
     Struct_80218D9C_Pool() {
-        // NON-MATCHING: first draft
         unk0.unk0 = 0;
         unk4 = unk8 = 0.0f;
         unkC = unk10 = 0.0f;
@@ -117,11 +116,9 @@ public:
 
 // Makes a whirlpool for o
 Struct_80218D9C* fn_80218D9C(Struct_80021F3C* o, Struct_80218D9C_Data* data);
-// Registers the whirlpool's script functions, gets the whirlpool of a script's object, and calls a
-// script function with a point
+// Registers the whirlpool's script functions, and gets the whirlpool of a script's object
 void fn_8021A868(gmMachine* m);
 Struct_80218D9C* fn_8021A898(gmThread* a_thread);
-void fn_8021AA00(Struct_80021F3C* o, const char* name, const float* pos);
 
 // The whirlpool's script functions
 int fn_8021A2F8(gmThread* a_thread);

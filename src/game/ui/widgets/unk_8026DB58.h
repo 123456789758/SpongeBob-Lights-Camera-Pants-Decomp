@@ -8,7 +8,6 @@
 
 // A frame of a flip book: its texture coordinates
 struct Struct_8026DE68 {
-    // NON-MATCHING: first draft
     Struct_8026DE68() : unk0(0.0f), unk4(0.0f), unk8(0.0f), unkC(0.0f) {}
 
     /* 0x00 */ float unk0;
@@ -19,7 +18,6 @@ struct Struct_8026DE68 {
 
 // A step of a flip book's sequence: the frame and how long it shows
 struct Struct_8026DDA0 {
-    // NON-MATCHING: first draft
     Struct_8026DDA0() : unk0(0), unk4(0.0f) {}
 
     /* 0x00 */ int unk0;
@@ -33,9 +31,13 @@ public:
     virtual ~Struct_8026DB58();
     virtual bool fn_vt10();
     virtual bool fn_vt14(float dt);
-    virtual bool fn_vt18(RwMatrix* m, unsigned int depth);
+    virtual bool fn_vt18(RwMatrixTag* m, unsigned int depth);
     virtual bool fn_vt1C();
-    virtual int fn_vt2C();
+    // 0x8026E81C
+    // The flip book's type
+    virtual int fn_vt2C() {
+        return 8;
+    }
 
     // Adds a step to the sequence, and takes out the one showing a frame
     void fn_8026DCF0(int frame, float time);
@@ -48,13 +50,11 @@ public:
 
     bool fn_hasSteps() const
     {
-        // NON-MATCHING: first draft
         return unkD0.unk4 != 0 ? true : false;
     }
     // Shows a frame of the texture
     void fn_showFrame(int i)
     {
-        // NON-MATCHING: first draft
         Struct_8026DE68* f = unkA8.unk0[i];
         fn_801F5DC8(f->unk0, f->unk4, f->unk8, f->unkC, 0.0f, 3);
     }

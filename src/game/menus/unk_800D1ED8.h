@@ -41,7 +41,7 @@ public:
     void fn_800D342C(int widget, const char* text);
 
     // The save file (all the slots), and the slots in it
-    /* 0x30 */ void* unk30;
+    /* 0x30 */ char* unk30;
     /* 0x34 */ Struct_800D35A0_Slot* unk34;
     // The page's element
     /* 0x38 */ Struct_8009F0C0* unk38;

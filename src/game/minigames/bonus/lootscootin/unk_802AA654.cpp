@@ -1,7 +1,6 @@
 // Loot Scootin': The computer player: it steers a carrier to pick up ingots and take them back to
 // the chest, balancing the stack, giving way to the other carriers and dodging the claw and what's
 // thrown. The file name and the names in it are made up.
-// NON-MATCHING: 13 functions
 #include "game/minigames/bonus/lootscootin/unk_802AA654.h"
 #include "engine/math/unk_80007C74.h"
 #include "engine/objects/parts/unk_80032EE0.h"
@@ -18,6 +17,7 @@
 #include "game/util/unk_8019C608.h"
 #include "game/minigames/bonus/lootscootin/unk_8028B908.h"
 #include "game/minigames/bonus/lootscootin/unk_8028BA9C.h"
+#include "game/minigames/bonus/lootscootin/unk_802938FC.h"
 #include "game/minigames/bonus/lootscootin/unk_8028FAF4.h"
 #include "game/ui/unk_801E47AC.h"
 #include "game/system/unk_800CB2A0.h"
@@ -37,15 +37,20 @@ float lbl_804E62C8 = 0.3f;
 float lbl_804E62CC = 1.0f;
 float lbl_804E62D0 = 0.5f;
 unsigned int lbl_804E62D4 = 1;
+#pragma explicit_zero_data on
 float lbl_804E62D8 = 0.0f;
 float lbl_804E62DC = 1.0f;
+#pragma explicit_zero_data off
+
+// The most the lean and the input go the other way
+static const float lbl_804EAFD4 = 33.333332f;
+static const float lbl_804EAFD8 = 18.0f;
 
 // The default constructor of the engine's vector, used before the classes that hold one
 inline Struct_80007C74::Struct_80007C74() {}
 
 // The handle's object, which is a carrier
 static inline Struct_802695B0* fn_carrierOf(const Struct_80026CAC& h) {
-    // NON-MATCHING: first draft
     Struct_80026CAC handle(h);
     Struct_802695B0* o = static_cast<Struct_802695B0*>(fn_getObject(handle));
     if (o != 0) {
@@ -55,28 +60,60 @@ static inline Struct_802695B0* fn_carrierOf(const Struct_80026CAC& h) {
 }
 
 // Keeps a value between two others
-static inline float fn_between(float v, const float& low, const float& high) {
-    // NON-MATCHING: first draft
-    return v < low ? low : (v > high ? high : v);
+static inline float fn_between(const float& v, const float& low, const float& high) {
+    if (v < low) {
+        return low;
+    }
+    if (v > high) {
+        return high;
+    }
+    return v;
 }
 
 // The handle's object
 static inline Struct_80021F3C* fn_objectOf(const Struct_80026CAC& h) {
-    // NON-MATCHING: first draft
     Struct_80026CAC handle = h;
     return handle.fn_get();
 }
 
 // The value t of the way from a to b
 static inline float fn_mix(float a, float b, float t) {
-    // NON-MATCHING: first draft
     return t * (b - a) + a;
 }
 
 // A script variable's user object
 static inline gmUserObject* fn_userOf(const gmVariable& v) {
-    // NON-MATCHING: first draft
     return static_cast<gmUserObject*>(GM_OBJECT(v.m_value.m_ref));
+}
+
+// A vector from o's script (def if it hasn't one)
+static inline Struct_80007C74 fn_scriptVector(const Struct_80021F3C* o, const char* key,
+                                              const Struct_80007C74& def) {
+    gmVariable v = o->unk24->unk18.Get(lbl_804E6770, key);
+    if (v.m_type == GM_VECTOR3) {
+        gmUserObject* u = fn_userOf(v);
+        if (u->m_userType == GM_VECTOR3 && u->m_user != 0) {
+            return *static_cast<Struct_80007C74*>(u->m_user);
+        }
+    }
+    return def;
+}
+
+// What holds the things o carries
+static inline Struct_800331EC* fn_holderOf(const Struct_80021F3C* o) {
+    return static_cast<Struct_800331EC*>(o->unk28);
+}
+
+// Where p's carrier is
+static inline const Struct_80007C74& fn_carrierPos(const Struct_802AA670* p) {
+    return fn_posOf(p->fn_802AA9A4());
+}
+
+// Turns v by angle about the up axis
+static inline void fn_turn(Struct_80007C74* v, float angle) {
+    Struct_80007C74 side;
+    fn_8018D430(&side, v, angle);
+    *v = side;
 }
 
 // 0x802AA654
@@ -88,7 +125,6 @@ Struct_802AA654::Struct_802AA654() {
 
 // 0x802AA670
 Struct_802AA670::Struct_802AA670() : unk34(0), unk6C(false) {
-    // NON-MATCHING: first draft
     unk28 = 0.0f;
     unk2C = 0.0f;
     unk30 = false;
@@ -109,7 +145,9 @@ Struct_802AA670::Struct_802AA670() : unk34(0), unk6C(false) {
     unk10 = -100.0f;
     unk50 = Struct_80007C74(0.0f, 0.0f, 0.0f);
     unk38 = Struct_80007C74(0.0f, 0.0f, 0.0f);
-    unk44.x = unk44.y = unk44.z = 0.0f;
+    unk44.x = 0.0f;
+    unk44.y = 0.0f;
+    unk44.z = 0.0f;
     unkA0 = 0.0f;
     unkA4 = 0.0f;
     unkA8 = 0.0f;
@@ -159,7 +197,8 @@ Struct_80021F3C* Struct_802AA670::fn_802AA9A4() const {
 // 0x802AA9F8
 // The carrier's mode part
 Struct_80263950* Struct_802AA670::fn_802AA9F8() const {
-    return static_cast<Struct_80263950*>(fn_802AA9A4()->unk34);
+    Struct_80021F3C* o = fn_802AA9A4();
+    return static_cast<Struct_80263950*>(o->unk34);
 }
 
 // 0x802AAA50
@@ -184,18 +223,22 @@ bool Struct_802AA670::fn_802AAA98() const {
     return !fn_802AACD4();
 }
 
+// How near another carrier counts as bumping into it
+static inline float fn_reach(const Struct_80263950* carrier) {
+    return carrier->unk310.unk10 + carrier->unk310.unk14;
+}
+
 // 0x802AAAD8
 // Bumped into another carrier: the one that gave way longer ago goes first
 void Struct_802AA670::fn_802AAAD8() {
-    // NON-MATCHING: first draft
     if (!fn_802AACD4()) {
         Struct_80263950* carrier =
             static_cast<Struct_802695B0*>(fn_802AA9A4())->fn_80269728();
-        float range = carrier->unk320 + carrier->unk324;
+        float range = fn_reach(carrier);
         Struct_80007C74 pos = *fn_802AC01C();
         Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
-        for (unsigned int i = 0; i < world->unk18C.unk4; i++) {
-            Struct_802695B0* o = fn_carrierOf(world->unk18C.unk0[i]);
+        for (int i = 0; i < world->unk18C.unk4; i++) {
+            Struct_802695B0* o = fn_carrierOf(world->unk18C[i]);
             if (o != 0 && o->fn_80269728() != 0 && o->fn_80269728()->unk6F0 != 0) {
                 Struct_802AA670* other = o->fn_80269728()->unk6F0;
                 if (other != this && !other->fn_802AACD4() &&
@@ -261,16 +304,38 @@ void Struct_802AA670::fn_802AACF4(float dt) {
     unk24 += dt;
 }
 
+// The lean of the pole's carrier
+static inline float fn_leanOf(const Struct_802AA670* p) {
+    return p->fn_802AA9F8()->unk650.unk8;
+}
+// Whether v has a length
+static inline bool fn_hasLength(const Struct_80007C74& v) {
+    return fn_length(v) > 0.0f;
+}
+// Gives v a length
+static inline void fn_setLength(Struct_80007C74& v, float length) {
+    fn_normalize(v);
+    v *= length;
+}
+// The body of o
+static inline Struct_80009DAC* fn_bodyOf(const Struct_80021F3C* o) {
+    return o->unk2C->unk14;
+}
+
+// The average of the lean's last eight speeds. The helper was inlined everywhere, its name is ours
+static float fn_averageRate(const Struct_802AA670* o) {
+    return o->unkA4 / 8.0f;
+}
+
 // 0x802AAF3C
 // Moves to keep the stack of ingots up; true if it's balancing
 bool Struct_802AA670::fn_802AAF3C(float dt) {
-    // NON-MATCHING: first draft
     if (!fn_802ADF70(2, dt, 1.0f, fn_mix(0.2f, 0.0f, fn_802ADEDC()), 0.2f)) {
         return false;
     }
     float oldX = unk38.x;
     float oldZ = unk38.z;
-    float turn = fn_802AA9F8()->unk650.unk8;
+    float turn = fn_leanOf(this);
     float rate = (turn - unkA0) / dt;
     unkA0 = turn;
     if (unkCC == 0) {
@@ -282,8 +347,8 @@ bool Struct_802AA670::fn_802AAF3C(float dt) {
     unkA4 += rate;
     unkA8 += rate;
     unkAC[unkCC] = rate;
-    float lean = fn_between(180.0f * (unkA4 * 0.125f) / 3.1415927f, lbl_804E62B8, 33.333332f);
-    unk5C = sqrtf(unk38.fn_lengthSq()) > 0.0f ? 1.0f : 0.0f;
+    float lean = fn_between(180.0f * fn_averageRate(this) / 3.1415927f, lbl_804E62B8, lbl_804EAFD4);
+    unk5C = fn_hasLength(unk38) ? 1.0f : 0.0f;
     Struct_80263950* carrier = fn_802AA9F8();
     if (carrier->unk650.unk4 <= 1 || carrier->fn_80268140()) {
         unk28 = 1.0f;
@@ -323,7 +388,7 @@ bool Struct_802AA670::fn_802AAF3C(float dt) {
         unk38 = Struct_80007C74(0.0f, 0.0f, 0.0f);
         return true;
     }
-    float input = -fn_between(18.0f * unk38.x, lbl_804E62BC, 18.0f);
+    float input = -fn_between(18.0f * unk38.x, lbl_804E62BC, lbl_804EAFD8);
     float diff = angle - input;
     if (fabsf(diff) < 8.5f) {
         if (fn_isZero(unk50) && fabsf(unk38.x) > fabsf(unk38.z)) {
@@ -347,10 +412,9 @@ bool Struct_802AA670::fn_802AAF3C(float dt) {
     } else {
         unk38.x = unk5C;
     }
-    fn_normalize(unk38);
-    unk38 *= 3.0f;
+    fn_setLength(unk38, 3.0f);
     if (fabsf(angle) > 5.0f) {
-        Struct_80009DAC* body = fn_802AA9A4()->unk2C->unk14;
+        Struct_80009DAC* body = fn_bodyOf(fn_802AA9A4());
         Struct_8001ED98* collision = fn_802AA9A4()->unk50->unk58;
         Struct_80007C74 side(-0.5f, 0.0f, 0.0f);
         if (angle < 0.0f) {
@@ -421,7 +485,6 @@ void Struct_802AA670::fn_802ABA28(float dt) {
 // 0x802ABB28
 // Collects ingots
 void Struct_802AA670::fn_802ABB28(float dt) {
-    // NON-MATCHING: first draft
     Struct_80263950* carrier = fn_802AA9F8();
     if (carrier->unk718.unk1C - carrier->unk650.unk4 == 0) {
         fn_802ADCE0(2);
@@ -449,7 +512,7 @@ void Struct_802AA670::fn_802ABB28(float dt) {
                 unk6C = false;
             }
             if (!unk6C) {
-                const Struct_80007C74& place = fn_802AD7F0();
+                Struct_80007C74 place = fn_802AD7F0();
                 unk60 = place;
                 unk6C = true;
             }
@@ -464,7 +527,7 @@ void Struct_802AA670::fn_802ABB28(float dt) {
 // Heads for the chest, coming at it from in front
 void Struct_802AA670::fn_802ABDA0() {
     Struct_80007C74 target = fn_802AD714();
-    Struct_80007C74 pos = fn_802AA9A4()->unk6C->unk10.unk30;
+    Struct_80007C74 pos = fn_802AA9A4()->unk6C->unk10.pos;
     float dx = fabsf(pos.x - target.x);
     if (dx > 1.5f && fabsf(pos.z - target.z) < 1.2f) {
         target.z = pos.z + dx;
@@ -503,13 +566,23 @@ void Struct_802AA670::fn_802AC00C() {
 // 0x802AC01C
 // Where the carrier is
 const RwV3d* Struct_802AA670::fn_802AC01C() const {
-    return &fn_802AA9A4()->unk6C->unk10.unk30;
+    return &fn_802AA9A4()->unk6C->unk10.pos;
+}
+
+// The manager of the minigame p is in
+static inline Struct_8028FAF4* fn_managerOf(const Struct_802AA670* p) {
+    return p->fn_802AA9F8()->fn_80267E18()->fn_8028BA7C();
+}
+
+// Whether what part is doing moves it
+static inline bool fn_isMoving(Struct_8028BA9C* part) {
+    return part->unk2C != 0 && part->fn_8028C4F8() &&
+           (part->unk2C == 4 || part->unk2C == 5 || part->unk2C == 6);
 }
 
 // 0x802AC078
 // Looks for something to dodge
 void Struct_802AA670::fn_802AC078(float dt) {
-    // NON-MATCHING: first draft
     if (!fn_802ADF70(0, dt, 0.5f, 3.4028235e38f, 0.2f)) {
         unk8 = 0;
         unk50 = Struct_80007C74(0.0f, 0.0f, 0.0f);
@@ -519,25 +592,19 @@ void Struct_802AA670::fn_802AC078(float dt) {
         unkC = 0.1f + unk1C + fn_randRange(0.0f, 0.05f);
         unk8 = 0;
         unk50 = Struct_80007C74(0.0f, 0.0f, 0.0f);
-        Struct_8028FAF4* manager =
-            static_cast<Struct_8028B908*>(fn_802AA9F8()->fn_80267E18())->fn_8028BA7C();
+        Struct_8028FAF4* manager = fn_managerOf(this);
         for (unsigned int i = 0; i < manager->unk5C.unk4; i++) {
             if (fn_802AC318(fn_objectOf(manager->unk5C.unk0[i].unk0))) {
                 break;
             }
         }
         if (unk8 == 0) {
-            manager = static_cast<Struct_8028B908*>(fn_802AA9F8()->fn_80267E18())->fn_8028BA7C();
+            manager = fn_802AA9F8()->fn_80267E18()->fn_8028BA7C();
             Struct_80021F3C* o = fn_objectOf(manager->unkAC);
             Struct_80021F3C* claw = o != 0 ? o : 0;
             if (claw != 0) {
                 Struct_8028BA9C* part = fn_80293A30(claw);
-                bool moving = false;
-                if (part->unk2C != 0 && part->fn_8028C4F8() &&
-                    (part->unk2C == 4 || part->unk2C == 5 || part->unk2C == 6)) {
-                    moving = true;
-                }
-                if (moving) {
+                if (fn_isMoving(part)) {
                     fn_802ACABC(claw);
                 }
             }
@@ -548,31 +615,23 @@ void Struct_802AA670::fn_802AC078(float dt) {
 // 0x802AC318
 // Dodges a thrown thing if it's coming this way
 bool Struct_802AA670::fn_802AC318(const Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
-    Struct_80007C74 pos = fn_802AA9A4()->unk6C->unk10.unk30;
+    Struct_80007C74 pos = fn_802AA9A4()->unk6C->unk10.pos;
     float reach = 0.2f + o->unk2C->unk14->fn_extent()->x;
-    Struct_80007C74 at = o->unk6C->unk10.unk30;
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
-    gmVariable v = script->unk18.Get(lbl_804E6770, "m_velocity");
-    Struct_80007C74 velocity;
-    if (v.m_type == GM_VECTOR3 && fn_userOf(v)->m_userType == GM_VECTOR3 &&
-        fn_userOf(v)->m_user != 0) {
-        velocity = *static_cast<Struct_80007C74*>(fn_userOf(v)->m_user);
-    } else {
-        velocity = Struct_80007C74(0.0f, 0.0f, 0.0f);
-    }
-    if (sqrtf(velocity.fn_lengthSq()) < 0.1f) {
+    Struct_80007C74 at = o->unk6C->unk10.pos;
+    Struct_80007C74 velocity =
+        fn_scriptVector(o, "m_velocity", Struct_80007C74(0.0f, 0.0f, 0.0f));
+    if (fn_length(velocity) < 0.1f) {
         return false;
     }
     const Struct_80007C74& way = pos - at;
-    if (fn_dot(velocity, way) < 0.0f) {
+    if (fn_dot(way, velocity) < 0.0f) {
         return false;
     }
     Struct_80007C74 end = at + velocity * 0.5f;
     float radius = fn_802AA9A4()->unk2C->unk14->fn_extent()->x;
     Struct_80021F3C* carrier = fn_802AA9A4();
-    Struct_80007C74 next = fn_8022511C(
-        0.5f, carrier, static_cast<Struct_800331EC*>(fn_802AA9A4()->unk28));
+    Struct_800331EC* holder = fn_holderOf(fn_802AA9A4());
+    Struct_80007C74 next = fn_8022511C(0.5f, carrier, holder);
     at.y = pos.y;
     end.y = pos.y;
     next.y = pos.y;
@@ -581,17 +640,13 @@ bool Struct_802AA670::fn_802AC318(const Struct_80021F3C* o) {
                     reinterpret_cast<const Struct_800059D4*>(&pos),
                     reinterpret_cast<const Struct_800059D4*>(&next), reach, radius)) {
         unk8 = 2;
-        if (sqrtf(velocity.fn_lengthSq()) > 1.2f && fn_dot(velocity, pos - at) > 0.0f) {
+        if (fn_length(velocity) > 1.2f && fn_dot(velocity, pos - at) > 0.0f) {
             unk50 = end - at;
             float quarter = 1.5707964f;
             if (fn_8018D2C8(unk50.x, unk50.z, pos.x - at.x, pos.z - at.z) < 0.0f) {
-                Struct_80007C74 side;
-                fn_8018D430(&side, &unk50, quarter);
-                unk50 = side;
+                fn_turn(&unk50, quarter);
             } else {
-                Struct_80007C74 side;
-                fn_8018D430(&side, &unk50, -quarter);
-                unk50 = side;
+                fn_turn(&unk50, -quarter);
             }
         } else {
             unk50 = pos - at;
@@ -607,15 +662,16 @@ bool Struct_802AA670::fn_802AC318(const Struct_80021F3C* o) {
 // 0x802ACABC
 // Dodges the claw if it's coming this way
 bool Struct_802AA670::fn_802ACABC(Struct_80021F3C* claw) {
-    // NON-MATCHING: first draft
-    Struct_80007C74 pos = fn_802AA9A4()->unk6C->unk10.unk30;
-    Struct_80007C74 at = claw->unk6C->unk10.unk30;
+    const Struct_80007C74& p = fn_carrierPos(this);
+    const Struct_80007C74& c = fn_posOf(claw);
+    Struct_80007C74 pos = p;
+    Struct_80007C74 at = c;
     const Struct_80007C74& ahead = fn_80293A30(claw)->fn_8028C860() * 0.8f;
     Struct_80007C74 end = at + ahead * 1.5f;
     float radius = fn_802AA9A4()->unk2C->unk14->fn_extent()->x;
     Struct_80021F3C* carrier = fn_802AA9A4();
-    Struct_80007C74 next = fn_8022511C(
-        0.8f, carrier, static_cast<Struct_800331EC*>(fn_802AA9A4()->unk28));
+    Struct_800331EC* holder = fn_holderOf(fn_802AA9A4());
+    Struct_80007C74 next = fn_8022511C(0.8f, carrier, holder);
     at.y = pos.y;
     end.y = pos.y;
     next.y = pos.y;
@@ -624,18 +680,14 @@ bool Struct_802AA670::fn_802ACABC(Struct_80021F3C* claw) {
                     reinterpret_cast<const Struct_800059D4*>(&pos),
                     reinterpret_cast<const Struct_800059D4*>(&next), 0.8f, radius)) {
         unk8 = 1;
-        if (sqrtf(fn_80293A30(claw)->fn_8028C860().fn_lengthSq()) > 1.0f &&
+        if (fn_length(fn_80293A30(claw)->fn_8028C860()) > 1.0f &&
             fn_dot(fn_80293A30(claw)->fn_8028C860(), pos - at) > 0.0f) {
             unk50 = end - at;
             float quarter = 1.5707964f;
             if (fn_8018D2C8(unk50.x, unk50.z, pos.x - at.x, pos.z - at.z) < 0.0f) {
-                Struct_80007C74 side;
-                fn_8018D430(&side, &unk50, quarter);
-                unk50 = side;
+                fn_turn(&unk50, quarter);
             } else {
-                Struct_80007C74 side;
-                fn_8018D430(&side, &unk50, -quarter);
-                unk50 = side;
+                fn_turn(&unk50, -quarter);
             }
         } else {
             unk50 = pos - at;
@@ -651,20 +703,16 @@ bool Struct_802AA670::fn_802ACABC(Struct_80021F3C* claw) {
 // 0x802AD11C
 // Keeps the way it dodges on the deck
 void Struct_802AA670::fn_802AD11C() {
-    // NON-MATCHING: first draft
-    float oldX = unk50.x;
     if (!fn_isZero(unk50)) {
         Struct_80021F3C* o = fn_802AA9A4();
-        float oldZ = unk50.z;
-        float x = o->unk6C->unk10.unk30.x;
-        float z = o->unk6C->unk10.unk30.z;
+        Struct_80007C74 pos(o->unk6C->unk10.pos);
+        Struct_80007C74 before(unk50);
         float step = 1.0f + fn_802AD6A4();
         float stepX = unk50.x * step;
         float stepZ = unk50.z * step;
-        float nextX = x + stepX;
-        float nextZ = z + stepZ;
-        Struct_8028FAF4* manager =
-            static_cast<Struct_8028B908*>(fn_802AA9F8()->fn_80267E18())->fn_8028BA7C();
+        float nextX = pos.x + stepX;
+        float nextZ = pos.z + stepZ;
+        Struct_8028FAF4* manager = fn_802AA9F8()->fn_80267E18()->fn_8028BA7C();
         if (nextX < manager->unkC4) {
             unk50.x = 0.0f;
         } else if (nextX > manager->unkC8) {
@@ -673,7 +721,7 @@ void Struct_802AA670::fn_802AD11C() {
         if (!fn_isZero(unk50)) {
             fn_normalize(unk50);
             stepZ = unk50.z * step;
-            nextZ = z + stepZ;
+            nextZ = pos.z + stepZ;
         }
         if (nextZ < manager->unkCC) {
             unk50.z = 0.0f;
@@ -681,13 +729,13 @@ void Struct_802AA670::fn_802AD11C() {
             unk50.z = 0.0f;
         }
         if (unk50.fn_lengthSq() < 0.01f) {
-            if (fabsf(oldX) < fabsf(oldZ)) {
-                if (x < 0.5f * (manager->unkC4 + manager->unkC8)) {
+            if (fabsf(before.x) < fabsf(before.z)) {
+                if (pos.x < 0.5f * (manager->unkC4 + manager->unkC8)) {
                     unk50.x = 1.0f;
                 } else {
                     unk50.x = -1.0f;
                 }
-            } else if (z < 0.5f * (manager->unkD0 + manager->unkCC)) {
+            } else if (pos.z < 0.5f * (manager->unkD0 + manager->unkCC)) {
                 unk50.z = 1.0f;
             } else {
                 unk50.z = -1.0f;
@@ -707,8 +755,8 @@ float Struct_802AA670::fn_802AD6A4() const {
 // 0x802AD714
 // A point above the chest
 Struct_80007C74 Struct_802AA670::fn_802AD714() const {
-    // NON-MATCHING: first draft
-    return fn_802AA9F8()->fn_80268008();
+    Struct_80021F3C* o = fn_802AA9A4();
+    return static_cast<Struct_80263950*>(o->unk34)->fn_80268008();
 }
 
 // 0x802AD794
@@ -720,8 +768,7 @@ bool Struct_802AA670::fn_802AD794() const {
 // 0x802AD7F0
 // Picks a place for the next ingot, on one side of the deck or the other
 Struct_80007C74 Struct_802AA670::fn_802AD7F0() {
-    Struct_8028FAF4* manager =
-        static_cast<Struct_8028B908*>(fn_802AA9F8()->fn_80267E18())->fn_8028BA7C();
+    Struct_8028FAF4* manager = fn_802AA9F8()->fn_80267E18()->fn_8028BA7C();
     float low = 0.5f + manager->unkC4;
     float high = manager->unkC8 - 0.5f;
     float middle = 0.5f * (low + high);
@@ -734,16 +781,14 @@ Struct_80007C74 Struct_802AA670::fn_802AD7F0() {
 // 0x802AD914
 // A free place between two sides of the deck (near its own if it plays well)
 Struct_80007C74 Struct_802AA670::fn_802AD914(float low, float high) {
-    // NON-MATCHING: first draft
     if (fn_802ADE70()) {
-        float x = fn_802AA9A4()->unk6C->unk10.unk30.x;
+        float x = fn_802AA9A4()->unk6C->unk10.pos.x;
         float half = (high - low) * (1.0f - fn_802ADEDC());
         half = lbl_804E62D0 > half ? lbl_804E62D0 : half;
         low = fn_between(x - half, low, high);
         high = fn_between(x + half, low, high);
     }
-    Struct_8028FAF4* manager =
-        static_cast<Struct_8028B908*>(fn_802AA9F8()->fn_80267E18())->fn_8028BA7C();
+    Struct_8028FAF4* manager = fn_802AA9F8()->fn_80267E18()->fn_8028BA7C();
     float margin = fn_802ADEDC();
     float first = low + margin;
     float last = high - margin;
@@ -767,15 +812,14 @@ Struct_80007C74 Struct_802AA670::fn_802AD914(float low, float high) {
 // 0x802ADBF8
 // Whether another carrier is within range of p
 bool Struct_802AA670::fn_802ADBF8(const Struct_80007C74* p, float range) {
-    Struct_80026CAC h = fn_80242418<Struct_80026CAC>(unkDC, p, 0, 0);
-    Struct_80007C74 at = fn_getObject(h)->unk6C->unk10.unk30;
+    Struct_80026CAC h = fn_80237FDC<Struct_80026CAC, void*>(unkDC, p, 0, 0);
+    Struct_80007C74 at = fn_getObject(h)->unk6C->unk10.pos;
     return (at - *p).fn_lengthSq() < range * range;
 }
 
 // 0x802ADCE0
 // Changes what it's after
 void Struct_802AA670::fn_802ADCE0(int state) {
-    // NON-MATCHING: first draft
     if (unk4 != state) {
         switch (unk4) {
         case 2:
@@ -784,7 +828,7 @@ void Struct_802AA670::fn_802ADCE0(int state) {
         }
         switch (state) {
         case 2: {
-            unsigned int least = fn_802ADEDC() * 3.0f + 1.0f;
+            unsigned int least = fn_mix(1.0f, 4.0f, fn_802ADEDC());
             unsigned int count = rand() % (fn_802AA9F8()->unk718.unk1C + 1);
             unk78 = least > count ? least : count;
             if (!fn_802ADE98(true, 0.1f)) {
@@ -826,9 +870,13 @@ float Struct_802AA670::fn_802ADEDC() const {
 // Whether it acts on a kind of decision: decided anew each half period, and taken anyway once it
 // has waited long enough
 bool Struct_802AA670::fn_802ADF70(int kind, float dt, float period, float patience, float chance) {
-    // NON-MATCHING: first draft
     float t = fmod(unk1C, 2.0f * period);
-    int phase = t < period ? 0 : 1;
+    int phase;
+    if (t < period) {
+        phase = 0;
+    } else {
+        phase = 1;
+    }
     if (unk7C[kind].unk4 != phase) {
         unk7C[kind].unk4 = phase;
         unk7C[kind].unk8 = fn_802ADE98(true, chance);
@@ -844,12 +892,9 @@ bool Struct_802AA670::fn_802ADF70(int kind, float dt, float period, float patien
 // 0x802AE0E8
 // Takes over a carrier, after a random delay
 void Struct_802AA670::fn_802AE0E8(Struct_80026CAC h) {
-    // NON-MATCHING: first draft
     unkD4 = h;
-    float middle = fn_802AA9F8()->unk718.unk10;
-    middle *= 0.5f;
+    float middle = 0.5f * fn_802AA9F8()->unk718.unk10;
     float ease = 1.0f - fn_802AA9F8()->fn_80268114();
-    float most = ease * (fn_802AA9F8()->unk718.unk10 - middle) + middle;
-    float least = fn_802AA9F8()->unk718.unkC;
-    unkD8 = fn_randRange(least, most);
+    float most = fn_mix(middle, fn_802AA9F8()->unk718.unk10, ease);
+    unkD8 = fn_randRange(fn_802AA9F8()->unk718.unkC, most);
 }

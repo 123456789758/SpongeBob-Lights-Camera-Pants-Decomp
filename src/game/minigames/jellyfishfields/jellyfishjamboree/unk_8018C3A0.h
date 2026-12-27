@@ -10,6 +10,8 @@
 // Jellyfish Jamboree: The end of the net catcher and the jellyfish extractor's object
 // (unk_8018C3A0.cpp). Placeholder names throughout.
 
+class Struct_8017C9BC;
+
 // What the extractor's object is made from
 struct Struct_8018C3A0_Data : public Struct_80027AC4 {
     // The animation it plays
@@ -54,7 +56,7 @@ public:
 };
 
 // The mode part of o
-Struct_8002CE84* fn_8018C87C(Struct_80021F3C* o);
+Struct_8017C9BC* fn_8018C87C(Struct_80021F3C* o);
 // Swivels the arm before the extractor's model is drawn
 void fn_8018C884(Struct_80042090* p);
 

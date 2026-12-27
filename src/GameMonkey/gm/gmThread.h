@@ -185,6 +185,8 @@ public:
   inline void Sys_SetStartTime(gmuint32 a_startTime) { m_startTime = a_startTime; }
 
   /// \brief GetSystemMemUsed will return the number of bytes allocated by the system.
+  //! @bug: sizeof(this) is the size of the pointer, not of the thread.
+  // NOLINTNEXTLINE(bugprone-sizeof-expression)
   inline unsigned int GetSystemMemUsed() const { return (m_size * sizeof(gmVariable)) + sizeof(this); }
 
   void LogCallStack();

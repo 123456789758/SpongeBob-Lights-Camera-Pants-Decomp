@@ -24,17 +24,17 @@ public:
     virtual bool fn_vt20(bool in);
 
     // Places the collision object by m (only while it isn't in the collision world)
-    bool fn_80030B20(const RwMatrix* m);
+    bool fn_80030B20(const RwMatrixTag* m);
     // Moves the object to m. Out of the collision world its frame is set to m; in it, the collision
     // object is moved (unless noMove) and the frame takes m's axes (if axes) but keeps its position
-    bool fn_80030BD8(RwMatrix* m, bool axes, bool noMove);
+    bool fn_80030BD8(const RwMatrixTag* m, bool axes, bool noMove);
     // Moves the object's frame to where the collision object is
     void fn_80030D80();
 
-    Struct_80007C74 unk8;
-    Struct_80009DAC* unk14;
-    bool unk18;
-    bool unk19;
+    /* 0x08 */ Struct_80007C74 unk8;
+    /* 0x14 */ Struct_80009DAC* unk14;
+    /* 0x18 */ bool unk18;
+    /* 0x19 */ bool unk19;
 };
 
 Struct_80030D80* fn_80030538(Struct_80021F3C* o);

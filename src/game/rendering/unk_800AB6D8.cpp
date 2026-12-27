@@ -5,57 +5,31 @@
 // material's address or its texture's name, shared between the atomics, played by the atomics'
 // clump (starting, stopping, setting the time and speed by the materials' names) and stepped on each
 // frame. The names are made up.
-// NON-MATCHING: 2 functions
 #include "game/rendering/unk_800AB6D8.h"
 #include "game/rendering/unk_800AD704.h"
 #include "game/rendering/unk_800AF0F4.h"
 #include "engine/animation/unk_8001BDBC.h"
 #include "engine/files/unk_80097604.h"
+#include "engine/rendering/unk_803128D8.h"
+#include "engine/rendering/unk_80355C78.h"
+#include "engine/rendering/unk_803538F8.h"
+#include "engine/objects/unk_803508D0.h"
 #include <string.h>
 
 // RenderWare (only the parts used)
 struct RwTexture;
-struct RpMaterial {
-    /* 0x00 */ RwTexture* unk0;
-    /* 0x04 */ int unk4[5];
-    /* 0x18 */ short unk18;
-};
 struct RpMesh {
     /* 0x00 */ int unk0[2];
     /* 0x08 */ RpMaterial* unk8;
 };
 struct RpMeshHeader;
-struct RpGeometry {
-    /* 0x00 */ int unk0[2];
-    /* 0x08 */ unsigned int unk8;
-    /* 0x0C */ int unkC[5];
-    /* 0x20 */ RpMaterial** unk20;
-    /* 0x24 */ int unk24;
-};
-struct RpAtomic {
-    /* 0x00 */ int unk0[6];
-    /* 0x18 */ RpGeometry* unk18;
-};
-struct RwMatrix;
+struct RwMatrixTag;
 
 // What a material's animations are kept in: the two matrices they move, and the interpolators
-struct RpMatFXUVAnim {
-    /* 0x00 */ RwMatrix* unk0[2];
+struct RpUVAnimMaterialExtension {
+    /* 0x00 */ RwMatrixTag* unk0[2];
     /* 0x08 */ RtAnimInterpolator* unk8[8];
 };
-
-// An animation info (only the callbacks the interpolator keeps a copy of)
-struct Struct_800ABD6C_Info {
-    /* 0x00 */ int unk0[3];
-    /* 0x0C */ void* unkC;
-    /* 0x10 */ void* unk10;
-    /* 0x14 */ void* unk14;
-    /* 0x18 */ void* unk18;
-};
-
-inline Struct_800ABD6C_Info* fn_animInfo(RtAnimAnimation* anim) {
-    return (Struct_800ABD6C_Info*)anim->unk0;
-}
 
 // The atomics of a clump that have animated materials
 struct Struct_800ABE3C_Atomics {
@@ -90,12 +64,12 @@ RpMaterial* RpMatFXMaterialSetEnvMapCoefficient(RpMaterial* material, float coef
 RpMaterial* RpMaterialClone(RpMaterial* material);
 bool RpMaterialDestroy(RpMaterial* material);
 // The animations of a material: its animation of the matrix i, whether it has any, and updating
-RtAnimInterpolator* fn_80350588(RpMaterial* material, int i);
-int fn_803505A0(RpMaterial* material);
-void fn_803502C8(RpMaterial* material);
-RtAnimInterpInfo* fn_8037C88C(int type);
-RwMatrix* fn_803068D0();
-void fn_80306894(RwMatrix* m);
+RtAnimInterpolator* RpMaterialUVAnimGetInterpolator(RpMaterial* material, int i);
+int RpMaterialUVAnimExists(RpMaterial* material);
+void RpMaterialUVAnimApplyUpdate(RpMaterial* material);
+RtAnimInterpolatorInfo* fn_8037C88C(int type);
+RwMatrixTag* RwMatrixCreate();
+void RwMatrixDestroy(RwMatrixTag* m);
 }
 
 // The matfx data of a material (RenderWare's matfx plugin)
@@ -118,18 +92,12 @@ inline unsigned int& fn_materialFlags(RpMaterial* material) {
     return *(unsigned int*)((char*)material + lbl_804E6948);
 }
 
-// RenderWare (only the parts used)
-struct RwTexture {
-    /* 0x00 */ int unk0[4];
-    /* 0x10 */ char unk10[32];
-};
-
 static RpAtomic* fn_800AC700(RpAtomic* atomic, void* data);
 
 // Gives the interpolators of a material's animations their animation info
 static void fn_800ABD6C(RpMaterial* material);
 
-static RpMesh* fn_800AC750(RpMesh* mesh, RpMeshHeader* header, void* data);
+RpMesh* fn_800AC750(RpMesh* mesh, RpMeshHeader* header, void* data);
 
 // 0x800AB6D8
 Struct_800ABC78::Struct_800ABC78() : unk14(0x200), unk20(0x80) {
@@ -167,8 +135,8 @@ void Struct_800ABC78::fn_800AB8AC(RpClump* clump) {
 // 0x800AB8E0
 // Makes the matrices a material's animations move when it has animations that move them (and
 // lets go of those they don't)
-static RwMatrix** fn_800AB8E0(RwMatrix** matrices) {
-    RpMatFXUVAnim* anim = (RpMatFXUVAnim*)matrices;
+static RwMatrixTag** fn_800AB8E0(RwMatrixTag** matrices) {
+    RpUVAnimMaterialExtension* anim = (RpUVAnimMaterialExtension*)matrices;
     for (unsigned int id = 0; id < 2; id++) {
         unsigned int i = 0;
         unsigned int k = 0;
@@ -176,12 +144,12 @@ static RwMatrix** fn_800AB8E0(RwMatrix** matrices) {
         while (i < 8) {
             RtAnimInterpolator* interp = anim->unk8[i];
             if (interp != 0) {
-                if (id == ((unsigned int*)interp->unk0->unk14)[8 + k]) {
+                if (id == ((unsigned int*)interp->pCurrentAnim->customData)[8 + k]) {
                     used = 1;
                     break;
                 }
                 k++;
-                if (k < (unsigned int)interp->unk2C) {
+                if (k < (unsigned int)interp->numNodes) {
                     continue;
                 }
                 k = 0;
@@ -191,12 +159,12 @@ static RwMatrix** fn_800AB8E0(RwMatrix** matrices) {
             }
         }
         if (used && anim->unk0[id] == 0) {
-            anim->unk0[id] = fn_803068D0();
+            anim->unk0[id] = RwMatrixCreate();
             if (anim->unk0[id] == 0) {
                 return 0;
             }
         } else if (!used && anim->unk0[id] != 0) {
-            fn_80306894(anim->unk0[id]);
+            RwMatrixDestroy(anim->unk0[id]);
             anim->unk0[id] = 0;
         }
     }
@@ -205,12 +173,12 @@ static RwMatrix** fn_800AB8E0(RwMatrix** matrices) {
 
 // 0x800AB9FC
 Struct_800ABC78_Entry* Struct_800ABC78::fn_800AB9FC(RpAtomic* atomic, Struct_800ABC78_Entry* entry) {
-    RpGeometry* geometry = atomic->unk18;
+    RpGeometry* geometry = atomic->geometry;
     Struct_800AF0F4* data = fn_atomicData(atomic);
-    if (geometry->unk24 == 0) {
+    if (geometry->matList.numMaterials == 0) {
         return 0;
     }
-    RpMaterial* material = *geometry->unk20;
+    RpMaterial* material = *geometry->matList.materials;
     fn_800AE4F8(material);
     unsigned int& flags = fn_materialFlags(material);
     Struct_800ABC78_Entry* found = 0;
@@ -219,20 +187,20 @@ Struct_800ABC78_Entry* Struct_800ABC78::fn_800AB9FC(RpAtomic* atomic, Struct_800
         if (unk14.fn_800AD234((unsigned int*)&material) != 0) {
             // Another atomic uses the material: this one gets a copy of it
             RpMaterial* copy = RpMaterialClone(material);
-            if (fn_803505A0(material) != 0) {
+            if (RpMaterialUVAnimExists(material) != 0) {
                 for (int i = 0; i < 8; i++) {
-                    RtAnimInterpolator* from = fn_80350588(material, i);
-                    RtAnimInterpolator* to = fn_80350588(copy, i);
+                    RtAnimInterpolator* from = RpMaterialUVAnimGetInterpolator(material, i);
+                    RtAnimInterpolator* to = RpMaterialUVAnimGetInterpolator(copy, i);
                     if (from != 0 && to != 0) {
-                        fn_8037CF68(to, from->unk0);
+                        fn_8037CF68(to, from->pCurrentAnim);
                     }
                 }
-                fn_800AB8E0((RwMatrix**)((char*)copy + lbl_804E71A4));
+                fn_800AB8E0((RwMatrixTag**)((char*)copy + lbl_804E71A4));
                 fn_800ABD6C(copy);
             }
             material = copy;
         } else {
-            material->unk18++;
+            material->refCount++;
         }
     } else if (entry != 0) {
         found = entry;
@@ -241,7 +209,7 @@ Struct_800ABC78_Entry* Struct_800ABC78::fn_800AB9FC(RpAtomic* atomic, Struct_800
         if (e != 0 && *e != 0) {
             found = *e;
         } else {
-            if (fn_803505A0(material) != 0) {
+            if (RpMaterialUVAnimExists(material) != 0) {
                 fn_800ABD6C(material);
             }
             found = fn_800AC7C4(material);
@@ -255,8 +223,8 @@ Struct_800ABC78_Entry* Struct_800ABC78::fn_800AB9FC(RpAtomic* atomic, Struct_800
     }
     found->unkC++;
     if (!(flags >> 31)) {
-        found->unk8->unk18++;
-        *geometry->unk20 = found->unk8;
+        found->unk8->refCount++;
+        *geometry->matList.materials = found->unk8;
         RpGeometryForAllMeshes(geometry, fn_800AC750, found->unk8);
     }
     RpMaterialDestroy(material);
@@ -286,38 +254,38 @@ void Struct_800ABC78::fn_800ABC78(float dt) {
         RpMaterial* material = unk2C.unk0[i]->unk8;
         if ((fn_materialFlags(material) >> 29) & 1) {
             for (unsigned int j = 0; j < 8; j++) {
-                RtAnimInterpolator* interp = fn_80350588(material, j);
+                RtAnimInterpolator* interp = RpMaterialUVAnimGetInterpolator(material, j);
                 if (interp != 0) {
                     float step = dt * unk2C.unk0[i]->unk14;
                     if (step >= 0.0f) {
-                        fn_8037D44C(interp, step);
+                        RtAnimInterpolatorAddAnimTime(interp, step);
                     } else {
-                        fn_8037D1A4(interp, -step);
+                        RtAnimInterpolatorSubAnimTime(interp, -step);
                     }
                 }
             }
-            fn_803502C8(material);
+            RpMaterialUVAnimApplyUpdate(material);
         }
     }
 }
 
 // 0x800ABD6C
 static void fn_800ABD6C(RpMaterial* material) {
-    // NON-MATCHING: first draft
-    if (fn_803505A0(material) != 0) {
+    if (RpMaterialUVAnimExists(material) != 0) {
         switch ((fn_materialFlags(material) >> 24) & 3) {
         case 1:
             break;
         case 2:
+            RtAnimAnimation* anim;
             for (int i = 0; i < 8; i++) {
-                RtAnimInterpolator* interp = fn_80350588(material, i);
+                RtAnimInterpolator* interp = RpMaterialUVAnimGetInterpolator(material, i);
                 if (interp != 0) {
-                    RtAnimAnimation* anim = interp->unk0;
-                    anim->unk0 = fn_8037C88C(0xCAFE71);
-                    interp->unk3C = fn_animInfo(anim)->unkC;
-                    interp->unk40 = fn_animInfo(anim)->unk10;
-                    interp->unk44 = fn_animInfo(anim)->unk14;
-                    interp->unk48 = fn_animInfo(anim)->unk18;
+                    anim = interp->pCurrentAnim;
+                    anim->interpInfo = fn_8037C88C(0xCAFE71);
+                    interp->keyFrameApplyCB = anim->interpInfo->keyFrameApplyCB;
+                    interp->keyFrameBlendCB = anim->interpInfo->keyFrameBlendCB;
+                    interp->keyFrameInterpolateCB = anim->interpInfo->keyFrameInterpolateCB;
+                    interp->keyFrameAddCB = anim->interpInfo->keyFrameAddCB;
                 }
             }
             break;
@@ -330,7 +298,7 @@ static void fn_800ABD6C(RpMaterial* material) {
 static RpAtomic* fn_800ABE3C(RpAtomic* atomic, void* data) {
     Struct_800ABE3C_Atomics* list = (Struct_800ABE3C_Atomics*)data;
     RpMaterial* material = fn_atomicData(atomic)->unk0->unk8;
-    if (fn_materialFlags(material) >> 31 != 0 && fn_803505A0(material)) {
+    if (fn_materialFlags(material) >> 31 != 0 && RpMaterialUVAnimExists(material)) {
         if (list->unk80 < 32 && list->fn_find(atomic) == -1) {
             list->unk0[list->unk80++] = atomic;
         }
@@ -373,9 +341,9 @@ void fn_800AC084(void* clump, const char* name, bool loop) {
             flags = (flags & ~lbl_matPlaying) | lbl_matPlaying;
             flags = (flags & ~lbl_matLoop) | ((loop ? 1 : 0) << 30);
             for (unsigned int j = 0; j < 8; j++) {
-                RtAnimInterpolator* interp = fn_80350588(material, j);
+                RtAnimInterpolator* interp = RpMaterialUVAnimGetInterpolator(material, j);
                 if (interp != 0) {
-                    fn_8037CF68(interp, interp->unk0);
+                    fn_8037CF68(interp, interp->pCurrentAnim);
                 }
             }
         }
@@ -391,9 +359,9 @@ void fn_800AC174(void* clump, const char* name) {
         if (name == 0 || strcmp(fn_800AE4F8(material), name) == 0) {
             fn_materialFlags(material) &= ~lbl_matPlaying;
             for (unsigned int j = 0; j < 8; j++) {
-                RtAnimInterpolator* interp = fn_80350588(material, j);
+                RtAnimInterpolator* interp = RpMaterialUVAnimGetInterpolator(material, j);
                 if (interp != 0) {
-                    fn_8037CF68(interp, interp->unk0);
+                    fn_8037CF68(interp, interp->pCurrentAnim);
                 }
             }
         }
@@ -409,12 +377,12 @@ void fn_800AC244(void* clump, const char* name, float time) {
         const char* materialName = fn_800AE4F8(material);
         if (name == 0 || strcmp(materialName, name) == 0) {
             for (unsigned int j = 0; j < 8; j++) {
-                RtAnimInterpolator* interp = fn_80350588(material, j);
+                RtAnimInterpolator* interp = RpMaterialUVAnimGetInterpolator(material, j);
                 if (interp != 0) {
-                    fn_8037D860(interp, time);
+                    RtAnimInterpolatorSetCurrentTime(interp, time);
                 }
             }
-            fn_803502C8(material);
+            RpMaterialUVAnimApplyUpdate(material);
         }
     }
 }
@@ -427,9 +395,9 @@ float fn_800AC318(void* clump, const char* name) {
         RpMaterial* material = fn_atomicData(list.unk0[i])->unk0->unk8;
         const char* materialName = fn_800AE4F8(material);
         if (name == 0 || strcmp(materialName, name) == 0) {
-            RtAnimInterpolator* interp = fn_80350588(material, 0);
+            RtAnimInterpolator* interp = RpMaterialUVAnimGetInterpolator(material, 0);
             if (interp != 0) {
-                return interp->unk4;
+                return interp->currentTime;
             }
         }
     }
@@ -443,9 +411,9 @@ float fn_800AC3E4(void* clump, const char* name) {
     for (unsigned int i = 0; i < list.unk80; i++) {
         RpMaterial* material = fn_atomicData(list.unk0[i])->unk0->unk8;
         if (name == 0 || strcmp(fn_800AE4F8(material), name) == 0) {
-            RtAnimInterpolator* interp = fn_80350588(material, 0);
-            if (interp != 0 && interp->unk0 != 0) {
-                return interp->unk0->unkC;
+            RtAnimInterpolator* interp = RpMaterialUVAnimGetInterpolator(material, 0);
+            if (interp != 0 && interp->pCurrentAnim != 0) {
+                return interp->pCurrentAnim->duration;
             }
         }
     }
@@ -484,12 +452,12 @@ void Struct_800ABC78::fn_800AC610(const char* name, float time) {
         RpMaterial* material = entry->unk8;
         if ((fn_materialFlags(material) >> 29) & 1) {
             for (unsigned int i = 0; i < 8; i++) {
-                RtAnimInterpolator* interp = fn_80350588(material, i);
+                RtAnimInterpolator* interp = RpMaterialUVAnimGetInterpolator(material, i);
                 if (interp != 0) {
-                    fn_8037D860(interp, time);
+                    RtAnimInterpolatorSetCurrentTime(interp, time);
                 }
             }
-            fn_803502C8(material);
+            RpMaterialUVAnimApplyUpdate(material);
         }
     }
 }
@@ -498,9 +466,9 @@ void Struct_800ABC78::fn_800AC610(const char* name, float time) {
 float Struct_800ABC78::fn_800AC69C(const char* name) {
     Struct_800ABC78_Entry* entry = fn_800AC894(name);
     if (entry != 0 && ((fn_materialFlags(entry->unk8) >> 29) & 1)) {
-        RtAnimInterpolator* interp = fn_80350588(entry->unk8, 0);
-        if (interp != 0 && interp->unk0 != 0) {
-            return interp->unk0->unkC;
+        RtAnimInterpolator* interp = RpMaterialUVAnimGetInterpolator(entry->unk8, 0);
+        if (interp != 0 && interp->pCurrentAnim != 0) {
+            return interp->pCurrentAnim->duration;
         }
     }
     return 0.0f;
@@ -518,7 +486,7 @@ static RpAtomic* fn_800AC700(RpAtomic* atomic, void* data) {
 
 // 0x800AC750
 // Sets the material of a mesh
-static RpMesh* fn_800AC750(RpMesh* mesh, RpMeshHeader* header, void* data) {
+RpMesh* fn_800AC750(RpMesh* mesh, RpMeshHeader* header, void* data) {
     mesh->unk8 = (RpMaterial*)data;
     return mesh;
 }
@@ -526,8 +494,8 @@ static RpMesh* fn_800AC750(RpMesh* mesh, RpMeshHeader* header, void* data) {
 // 0x800AC758
 Struct_8009A2A8 Struct_800ABC78::fn_800AC758(RpMaterial* material) {
     Struct_8009A2A8 name;
-    if (material->unk0 != 0) {
-        name = material->unk0->unk10;
+    if (material->texture != 0) {
+        name = material->texture->name;
     }
     return name;
 }
@@ -569,19 +537,19 @@ Struct_800ABC78_Entry* Struct_800ABC78::fn_800AC894(const char* name) {
 // Stops an animation that ended
 static RtAnimInterpolator* fn_800AC938(RtAnimInterpolator* interp, unsigned int* flags) {
     *flags &= ~0x20000000;
-    fn_8037CF68(interp, interp->unk0);
+    fn_8037CF68(interp, interp->pCurrentAnim);
     return interp;
 }
 
 // 0x800AC978
 Struct_800ABC78_Entry* Struct_800ABC78::fn_800AC978(RpMaterial* material) {
-    // NON-MATCHING: first draft
-    Struct_800ABC78_Entry* entry = new (fn_800959F4(sizeof(Struct_800ABC78_Entry), 0)) Struct_800ABC78_Entry;
+    Struct_800ABC78_Entry* memory = (Struct_800ABC78_Entry*)fn_800959F4(sizeof(Struct_800ABC78_Entry), 0);
+    Struct_800ABC78_Entry* entry = new (memory) Struct_800ABC78_Entry;
     entry->unkC = 0;
     entry->unk10 = 0;
     entry->unk8 = material;
     entry->unk14 = 1.0f;
-    material->unk18++;
+    material->refCount++;
     unk8++;
     unk14.fn_800AD328((unsigned int*)&material, &entry);
     Struct_8009A2A8 name = fn_800AC758(material);
@@ -614,7 +582,7 @@ Struct_800ABC78_Entry* Struct_800ABC78::fn_800AC978(RpMaterial* material) {
         unk20.fn_800AD478(&name);
         unk20.fn_800AD56C(&name, &entry);
     }
-    if (fn_803505A0(material) != 0) {
+    if (RpMaterialUVAnimExists(material) != 0) {
         unsigned int effects = RpMatFXMaterialGetEffects(material);
         if (effects == 5 || effects == 6) {
             if (unk2C.fn_find(entry) == -1) {
@@ -626,10 +594,10 @@ Struct_800ABC78_Entry* Struct_800ABC78::fn_800AC978(RpMaterial* material) {
         unsigned int* flags = (unsigned int*)((char*)material + lbl_804E6948);
         if (!((*flags >> 30) & 1)) {
             for (int i = 0; i < 8; i++) {
-                RtAnimInterpolator* interp = fn_80350588(material, i);
+                RtAnimInterpolator* interp = RpMaterialUVAnimGetInterpolator(material, i);
                 if (interp != 0) {
-                    interp->unk18 = fn_800AC938;
-                    interp->unk1C = flags;
+                    interp->pAnimLoopCallBack = (RtAnimInterpolator* (*)(RtAnimInterpolator*, void*))fn_800AC938;
+                    interp->pAnimLoopCallBackData = flags;
                 }
             }
         }
@@ -659,7 +627,7 @@ void Struct_800ABC78::fn_800ACC6C(Struct_800ABC78_Entry* entry) {
             unk20.fn_800AD56C(&name, &next);
         }
     }
-    if (fn_803505A0(entry->unk8) != 0) {
+    if (RpMaterialUVAnimExists(entry->unk8) != 0) {
         unsigned int effects = RpMatFXMaterialGetEffects(entry->unk8);
         if (effects == 5 || effects == 6) {
             unsigned int i = unk2C.fn_find(entry);

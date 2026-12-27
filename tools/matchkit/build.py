@@ -43,9 +43,10 @@ def units() -> Dict[str, Unit]:
     if _units is not None:
         return _units
     text = open(os.path.join(ROOT, "build.ninja"), encoding="utf-8").read().replace("$\n", "")
+    text = re.sub(r"\n# (?=[^\n:]*\)\n)", " ", text)  # comments that ninja_syntax wrapped
     out = {}
     for block in re.split(r"\n(?=# )", text):
-        m = re.match(r"# (\S+): \S+ \(linked False\)\nbuild (\S+)\.o: mwcc\w*\s+(\S+)", block)
+        m = re.match(r"# (\S+): \S+ \(linked False\)\nbuild\s+(\S+)\.o:\s+mwcc\w*\s+(\S+)", block)
         if not m:
             continue
         mv = re.search(r"\n\s+mw_version = (\S+)", block)

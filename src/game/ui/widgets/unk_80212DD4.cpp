@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // A widget that shows a game object's model on a screen: every frame it steps the model, places the
 // object where the widget is (scaled, rotated and offset) and draws it. The names are made up.
-// NON-MATCHING: 2 functions
 #include "game/ui/widgets/unk_80212DD4.h"
 #include "game/ui/widgets/unk_801F377C.h"
 #include "engine/objects/parts/unk_80039F30.h"
@@ -36,12 +35,11 @@ bool Struct_80212DD4::fn_vt10() {
 // 0x80212ED4
 // Steps the model (if it's a skinned or an animated one) and spins it
 bool Struct_80212DD4::fn_vt14(float dt) {
-    // NON-MATCHING: first draft
     if (!unk6C) {
         Struct_80021F3C* o = fn_getObject(unk74);
         if (o != 0) {
-            Struct_80042090* model = o->unk38;
-            if (model != 0) {
+            if (o->fn_80061598() != 0) {
+                Struct_80042090* model = o->fn_80061598();
                 int kind = model->fn_vt40();
                 if (kind == 4 || kind == 3) {
                     model->unk2C_80 = 1;
@@ -64,8 +62,7 @@ static inline bool fn_isSet(const float& x) {
 
 // 0x80213004
 // Puts the object where the widget is, and draws its model
-bool Struct_80212DD4::fn_vt18(RwMatrix* m, unsigned int depth) {
-    // NON-MATCHING: first draft
+bool Struct_80212DD4::fn_vt18(RwMatrixTag* m, unsigned int depth) {
     if (unk74.unk0 == 0) {
         return false;
     }
@@ -83,8 +80,8 @@ bool Struct_80212DD4::fn_vt18(RwMatrix* m, unsigned int depth) {
             Struct_80031DC8_Matrix mat = *m;
             fn_moveBy(mat, unk2C, unk30, 0.0f);
             if (depth != 0) {
-                fn_setVector(mat.unk30, mat.unk30.x, mat.unk30.y,
-                             mat.unk30.z + 0.5f * depth);
+                fn_setVector(mat.pos, mat.pos.x, mat.pos.y,
+                             mat.pos.z + 0.5f * depth);
             }
             fn_scaleBy(mat, unk48, -unk4C, -unk48);
             if (fabsf(unk3C) > 1e-6f) {
@@ -94,7 +91,8 @@ bool Struct_80212DD4::fn_vt18(RwMatrix* m, unsigned int depth) {
                 fn_turnX(mat, unk84.x);
             }
             if (fn_isSet(unk84.y)) {
-                fn_turnY(mat, unk84.y);
+                float angle = unk84.y;
+                fn_turnY(mat, angle);
             }
             if (fn_isSet(unk84.z)) {
                 fn_turnZ(mat, unk84.z);
@@ -102,7 +100,7 @@ bool Struct_80212DD4::fn_vt18(RwMatrix* m, unsigned int depth) {
             if (unk78.fn_lengthSq() > 1e-6f) {
                 fn_moveBy(mat, unk78.x, unk78.y, unk78.z);
             }
-            mat.unkC &= ~0x20000;
+            mat.flags &= ~0x20000;
             RwFrameTransform(o->unk6C, &mat, 0);
             model->unk2C_80 = 1;
             model->fn_vt44();

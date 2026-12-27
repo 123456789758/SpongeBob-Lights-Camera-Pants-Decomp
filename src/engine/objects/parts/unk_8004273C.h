@@ -13,10 +13,12 @@ struct RpHAnimHierarchy;
 class Struct_800427D4 : public Struct_8011B778 {
 public:
     Struct_800427D4(Struct_80021F3C* o);
+    // 0x80043114
     virtual ~Struct_800427D4() {}
     virtual void fn_vt2C(float dt);
     virtual bool fn_vt14();
     virtual void fn_vt0C();
+    // 0x8004317C
     virtual int fn_vt40() { return 2; }
     virtual bool fn_vt48(Struct_80042090_Sphere* s);
     virtual bool fn_vt54(void* data);
@@ -29,18 +31,18 @@ public:
 
     // Whether the animation starts at a random point, loops, moves the object physically, and
     // keeps playing while it's not shown
-    signed char unk48_80 : 1;
-    signed char unk48_40 : 1;
-    signed char unk48_20 : 1;
-    signed char unk48_10 : 1;
+    /* 0x48:0 */ signed char unk48_80 : 1;
+    /* 0x48:1 */ signed char unk48_40 : 1;
+    /* 0x48:2 */ signed char unk48_20 : 1;
+    /* 0x48:3 */ signed char unk48_10 : 1;
     // The animation (-1 for none), and its speed
-    int unk4C;
-    float unk50;
+    /* 0x4C */ int unk4C;
+    /* 0x50 */ float unk50;
     // Its bounding sphere (local to the object), and where it is
-    RwV3d unk54;
-    float unk60;
-    Struct_80042090_Sphere unk64;
-    RpHAnimHierarchy* unk74;
+    /* 0x54 */ RwV3d unk54;
+    /* 0x60 */ float unk60;
+    /* 0x64 */ Struct_80042090_Sphere unk64;
+    /* 0x74 */ RpHAnimHierarchy* unk74;
 };
 
 // Registers the scripts' functions for model parts

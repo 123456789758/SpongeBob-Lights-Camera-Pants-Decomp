@@ -44,7 +44,6 @@ struct Struct_80165F98_Data {
 // One of the spots a waiter stands at: the object there, and where it is
 struct Struct_80165F98_Spot {
     Struct_80165F98_Spot(const char* name) {
-        // NON-MATCHING: first draft
         unk0 = name;
         unk10.fn_set(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
         unk10.fn_setFlags(0);
@@ -61,7 +60,6 @@ class Struct_80165F14 : public Struct_800BE874 {
 public:
     // In its first state, at the second spot, with nothing to carry
     Struct_80165F14() {
-        // NON-MATCHING: first draft
         unk39C = 2;
         unk3DC = 0;
         unk3D4 = new Struct_801623B0;
@@ -72,8 +70,12 @@ public:
         unk494 = false;
         fn_80169C4C();
     }
+    // 0x8016A708
     // Its animations (and how many)
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 10;
+        return unk498;
+    }
     virtual ~Struct_80165F14();
     // Switches it on, and releases it
     virtual bool fn_vt14();

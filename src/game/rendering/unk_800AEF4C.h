@@ -2,11 +2,13 @@
 #define GAME_UNK_800AEF4C_H
 
 // The game's RenderWare plugins (unk_800AEF4C.cpp): data on every atomic (the animated material and
-// lights), clump (collision mesh) and material, the font file, and the key frames of the texture
-// animations. Placeholder names throughout.
+// lights), clump (collision mesh) and material, and the font file. The key frames of the texture
+// animations are in unk_800B02FC.cpp. Placeholder names throughout.
+
+#include "engine/animation/unk_8037C768.h"
 
 struct RwStream;
-struct RwMatrix;
+struct RwMatrixTag;
 struct RwTexDictionary;
 struct Struct_800AF790;
 class Struct_8006784C;
@@ -73,7 +75,7 @@ public:
 };
 
 // The glyph for a character (the default one if the font hasn't it, 0 if it has no glyphs)
-const Struct_800B0018* fn_800B0018(Struct_800AFC88* font, short c);
+const Struct_800B0018* fn_800B0018(const Struct_800AFC88* font, short c);
 
 // A key frame of a texture animation (it shifts, scales and turns the texture)
 struct Struct_800B02FC_Key {
@@ -99,21 +101,7 @@ void fn_800B03E8(void* to, void* from);
 
 // What the texture animations' scheme gives RenderWare: its id, the sizes of its key frames, and what
 // it calls
-struct Struct_803960A8 {
-    /* 0x00 */ int unk0;
-    /* 0x04 */ int unk4;
-    /* 0x08 */ int unk8;
-    /* 0x0C */ void (*unkC)(void*, void*);
-    /* 0x10 */ void (*unk10)(void*, void*, void*, float);
-    /* 0x14 */ void (*unk14)(void*, void*);
-    /* 0x18 */ void (*unk18)();
-    /* 0x1C */ void (*unk1C)();
-    /* 0x20 */ void (*unk20)();
-    /* 0x24 */ void (*unk24)();
-    /* 0x28 */ void (*unk28)();
-    /* 0x2C */ int unk2C;
-};
-extern Struct_803960A8 lbl_803960A8;
+extern RtAnimInterpolatorInfo lbl_803960A8;
 
 // Does nothing (what the scheme calls where it has nothing to do)
 void fn_800B04C4();
@@ -126,7 +114,7 @@ int fn_800AF9C8(const Struct_800AF790* a, const Struct_800AF790* b);
 // (0xCAFE40) and the material's (0xCAFE45)
 int fn_800AFA74(int id, ...);
 
-// Sets how many pictures across and down the particle textures of a clump's emitters have (it gives how many emitters)
+// Sets the source and destination blend modes of a clump's emitters' particle tanks (it gives how many emitters)
 int fn_800AF02C(void* clump, int x, int y);
 
 #endif

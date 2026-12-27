@@ -8,12 +8,12 @@
 
 // What a chase mode is made from
 struct Struct_800541AC {
-    int unk0;
-    float unk4;
-    float unk8;
-    float unkC;
-    float unk10;
-    float unk14;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ float unk4;
+    /* 0x08 */ float unk8;
+    /* 0x0C */ float unkC;
+    /* 0x10 */ float unk10;
+    /* 0x14 */ float unk14;
 };
 
 class Struct_8005428C : public Struct_8004CF80 {
@@ -26,21 +26,22 @@ public:
         unk88 = 1.5f;
         unk74 = false;
     }
+    // 0x80054E54
     virtual ~Struct_8005428C() {}
     virtual void fn_vt2C(float dt);
-    virtual bool fn_vt38(const char* name, const char* value);
+    virtual int fn_vt38(const char* name, const char* value);
 
     // Whether it goes the way the camera faces (not the object)
-    bool unk74;
+    /* 0x74 */ bool unk74;
     // How much the object's speed adds to the distance
-    float unk78;
+    /* 0x78 */ float unk78;
     // How long it takes to catch up
-    float unk7C;
+    /* 0x7C */ float unk7C;
     // How far behind it stays
-    float unk80;
+    /* 0x80 */ float unk80;
     // How far above the object it looks, and how far above it it stays
-    float unk84;
-    float unk88;
+    /* 0x84 */ float unk84;
+    /* 0x88 */ float unk88;
 };
 
 Struct_8004CF80* fn_800541AC(Struct_80023FF8* camera, Struct_80024768* data);

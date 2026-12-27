@@ -2,7 +2,6 @@
 // destructor, the script functions it calls and its animations) and the jellyfish extractor's
 // object: it plays an animation and swivels its arm before it's drawn. The file name and the names
 // in it are made up.
-// NON-MATCHING: 2 functions
 #include "game/minigames/jellyfishfields/jellyfishjamboree/unk_8018C3A0.h"
 #include "game/minigames/jellyfishfields/jellyfishjamboree/unk_8017F308.h"
 #include "engine/objects/parts/unk_800446B4.h"
@@ -14,11 +13,12 @@
 #include "gmMachine.h"
 #include "gmVector3Lib.h"
 #include <math.h>
+#include "engine/math/unk_80007C74.h"
 
 extern "C" {
-RwMatrix* RwMatrixTranslate(RwMatrix* m, const RwV3d* v, int combine);
-RwMatrix* RwMatrixRotate(RwMatrix* m, const RwV3d* axis, float angle, int combine);
-RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+RwMatrixTag* RwMatrixTranslate(RwMatrixTag* m, const RwV3d* v, int combine);
+RwMatrixTag* RwMatrixRotate(RwMatrixTag* m, const RwV3d* axis, float angle, int combine);
+RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 }
 
 // The vector's default constructor, which leaves it unset
@@ -26,8 +26,9 @@ inline Struct_80007C74::Struct_80007C74() {}
 
 // The text of the object's script called name (def if there's none)
 static inline const char* fn_scriptString(Struct_80021F3C* o, const char* name, const char* def) {
-    // NON-MATCHING: first draft
-    return static_cast<Struct_8004729C*>(o->unk24)->fn_800476D4(name, def);
+    const char* value = def;
+    value = o->unk24->fn_800476D4(name, value);
+    return value;
 }
 
 // 0x8018C3A0
@@ -78,9 +79,8 @@ void Struct_8018C3A0::fn_vt0C() {
 
 // 0x8018C584
 void Struct_8018C3A0::fn_vt10() {
-    // NON-MATCHING: first draft
     Struct_80021F3C::fn_vt10();
-    static_cast<Struct_8017C9BC*>(fn_8018C87C(this))->fn_8017E1CC();
+    fn_8018C87C(this)->fn_8017E1CC();
 
     unk74 = fn_80022E30()->fn_8002D820(fn_scriptString(this, "m_leftHandBone", "wrist_L"));
     unk78 = fn_80022E30()->fn_8002D820(fn_scriptString(this, "m_rightHandBone", "wrist_R"));
@@ -91,21 +91,16 @@ void Struct_8018C3A0::fn_vt10() {
     unk88 = fn_scriptFloat(this, "m_jamJarjellyHeightMax", 0.4f);
     unk8C = fn_scriptFloat(this, "m_gaugeNeedleMinDeg", 60.0f);
     unk90 = fn_scriptFloat(this, "m_gaugeNeedleMaxDeg", -245.0f);
-    unk94 = reinterpret_cast<Struct_80007C74&>(unk6C->unk10.unk20);
-    float len = sqrtf(fn_dot(unk94, unk94));
-    if (len == 0.0f) {
-        unk94.x = unk94.y = unk94.z = 0.0f;
-    } else {
-        unk94 *= 1.0f / len;
-    }
+    unk94 = unk6C->unk10.at;
+    fn_normalize(unk94);
     if (unk7C >= 0 && unk30 != 0) {
         unkA0 = unk30->fn_8002B0CC(unk7C, true);
     }
 }
 
 // 0x8018C87C
-Struct_8002CE84* fn_8018C87C(Struct_80021F3C* o) {
-    return o->unk34;
+Struct_8017C9BC* fn_8018C87C(Struct_80021F3C* o) {
+    return static_cast<Struct_8017C9BC*>(o->unk34);
 }
 
 // 0x8018C884
@@ -115,28 +110,34 @@ void fn_8018C884(Struct_80042090* p) {
     }
 }
 
+// The bones' matrices of a character's model
+static inline RpHAnimHierarchy* fn_hierarchy(const Struct_8001DA18* c) {
+    return c->Struct_8001BF64::unk4;
+}
+
 // 0x8018C8B0
 void Struct_8018C3A0::fn_8018C8B0() {
-    // NON-MATCHING: first draft
     if (!unkB0) {
         unkB0 = true;
-        if (unk30 != 0 && unk30->Struct_8001BF64::unk4 != 0 && unk80 >= 0 && unk84 >= 0) {
-            RpHAnimHierarchy* h = unk30->Struct_8001BF64::unk4;
-            Struct_80007C74 pos(0.0f, 0.0f, 0.0f);
-            for (int i = unk80; i <= unk84; i++) {
-                RwMatrix* m = &reinterpret_cast<RwMatrix*>(fn_8032C22C(h))[i];
-                if (i == unk80) {
-                    pos = reinterpret_cast<Struct_80007C74&>(m->unk30);
+        if (unk30 != 0) {
+            RpHAnimHierarchy* h = fn_hierarchy(unk30);
+            if (h != 0 && unk80 >= 0 && unk84 >= 0) {
+                Struct_80007C74 pos(0.0f, 0.0f, 0.0f);
+                for (int i = unk80; i <= unk84; i++) {
+                    RwMatrixTag* m = &reinterpret_cast<RwMatrixTag*>(fn_8032C22C(h))[i];
+                    if (i == unk80) {
+                        pos = m->pos;
+                    }
+                    const Struct_80007C74& back = -pos;
+                    RwMatrixTranslate(m, (RwV3d*)&back, 2);
+                    // (the way the arm swivels about)
+                    RwV3d axis = {0.0f, 1.0f, 0.0f};
+                    float angle = 90.0f - unkAC;
+                    RwMatrixRotate(m, &axis, angle, 1);
+                    RwMatrixRotate(m, &axis, angle, 2);
+                    RwMatrixTranslate(m, reinterpret_cast<RwV3d*>(&pos), 2);
+                    RwMatrixOptimize(m, 0);
                 }
-                Struct_80007C74 back = -pos;
-                RwMatrixTranslate(m, reinterpret_cast<RwV3d*>(&back), 2);
-                // (the way the arm swivels about)
-                RwV3d axis = {0.0f, 1.0f, 0.0f};
-                float angle = 90.0f - unkAC;
-                RwMatrixRotate(m, &axis, angle, 1);
-                RwMatrixRotate(m, &axis, angle, 2);
-                RwMatrixTranslate(m, reinterpret_cast<RwV3d*>(&pos), 2);
-                RwMatrixOptimize(m, 0);
             }
         }
     }

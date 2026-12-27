@@ -43,14 +43,34 @@ struct Struct_801A23A8_Weight {
     /* 0x3C */ float unk3C;  // how fast it returns
 };
 
+// How the station moves its weights, and the places they return from
+struct Struct_801A23A8_Settings {
+    Struct_801A23A8_Settings()
+    {
+        unk0 = 1.0f;
+        unk4 = 1.0f;
+        unk8 = 0.0f;
+        unk1C = 1.0f;
+    }
+
+    /* 0x00 */ float unk0;  // how much of its speed a weight keeps when it bounces
+    /* 0x04 */ float unk4;  // how thick a weight is
+    /* 0x08 */ float unk8;  // gravity
+    /* 0x0C */ float unkC[3];  // how much each size of weight slows the player
+    /* 0x18 */ float unk18;  // a weight's radius
+    /* 0x1C */ float unk1C;  // the slowest and fastest return
+    /* 0x20 */ float unk20;
+    /* 0x24 */ float unk24;  // how fast a returned weight falls
+    /* 0x28 */ float unk28;  // how fast a weight comes off the bar
+    /* 0x2C */ const char* unk2C[4];  // the names of the places weights return from
+    /* 0x3C */ Struct_80026CAC unk3C[4];  // those places
+    /* 0x4C */ float unk4C;  // how near a weight has to be to be picked up
+};
+
 // The weight station's part (its object is of type 0x5F)
 class Struct_801A23A8 : public Struct_8002CE84 {
 public:
     Struct_801A23A8() : Struct_8002CE84(0, 4, 0) {
-        unk3C = 1.0f;
-        unk40 = 1.0f;
-        unk44 = 0.0f;
-        unk58 = 1.0f;
         unk28 = 0;
     }
     virtual ~Struct_801A23A8();
@@ -101,29 +121,9 @@ public:
 
     /* 0x28 */ int unk28;  // how many players
     /* 0x2C */ Struct_80026CAC unk2C[4];
-    /* 0x3C */ float unk3C;  // how much of its speed a weight keeps when it bounces
-    /* 0x40 */ float unk40;  // how thick a weight is
-    /* 0x44 */ float unk44;  // gravity
-    /* 0x48 */ float unk48[3];  // how much each size of weight slows the player
-    /* 0x54 */ float unk54;  // a weight's radius
-    /* 0x58 */ float unk58;  // the slowest and fastest return
-    /* 0x5C */ float unk5C;
-    /* 0x60 */ float unk60;  // how fast a returned weight falls
-    /* 0x64 */ float unk64;  // how fast a weight comes off the bar
-    /* 0x68 */ const char* unk68[4];  // the names of the places weights return from
-    /* 0x78 */ Struct_80026CAC unk78[4];
-    /* 0x88 */ float unk88;  // how near a weight has to be to be picked up
+    /* 0x3C */ Struct_801A23A8_Settings unk3C;
     /* 0x8C */ Struct_80009A94<Struct_801A23A8_Weight*> unk8C;
 };
-
-// The station part of o (0 if it isn't a weight station)
-inline Struct_801A23A8* fn_getStation(Struct_80021F3C* o) {
-    Struct_801A23A8* station = 0;
-    if (o != 0 && o->fn_vt44() == 0x5Fu) {
-        station = static_cast<Struct_801A23A8*>(o->unk34);
-    }
-    return station;
-}
 
 // Makes the station's part from its data
 Struct_8002CE84* fn_801A2490(Struct_80021F3C* o, Struct_80022270* data);

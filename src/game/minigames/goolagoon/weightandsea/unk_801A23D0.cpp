@@ -1,7 +1,6 @@
 // Weight & Sea: The weight station: it keeps the registered weights, moves them as they lie about,
 // are carried, sit on a bar, are thrown off and return, and tells their scripts. The file name and
 // the names in it are made up.
-// NON-MATCHING: 11 functions
 #include "game/minigames/goolagoon/weightandsea/unk_801A23D0.h"
 #include "game/minigames/goolagoon/weightandsea/unk_8019D4A4.h"
 #include "game/util/unk_80104D88_Matrix.h"
@@ -19,7 +18,7 @@
 #include <stdlib.h>
 #include "game/minigames/goolagoon/weightandsea/unk_801A5D60.h"
 #include "engine/input/unk_8006FB30.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/world/unk_8005C3B0.h"
 
 inline Struct_80007C74::Struct_80007C74() {}
 
@@ -63,20 +62,26 @@ static inline void fn_normalize(Struct_80007C74& v)
 
 // The same, for a vector passed by value
 static inline Struct_80007C74 fn_normalized(Struct_80007C74 v) {
-    fn_normalize(v);
+    float sq = v.fn_lengthSq();
+    float len = sqrtf(sq);
+    if (len == 0.0f) {
+        v.x = v.y = v.z = 0.0f;
+    } else {
+        v *= 1.0f / len;
+    }
     return v;
 }
 
 static inline const Struct_80007C74& fn_up(Struct_80021F3C* o)
 {
-    return reinterpret_cast<const Struct_80007C74&>(o->fn_matrix().unk10);
+    return reinterpret_cast<const Struct_80007C74&>(o->fn_matrix().up);
 }
 
 // Puts o at pos, turned as m has it (without the flag the frame's matrix is kept up to date by)
 static inline void fn_place(Struct_80021F3C* o, Struct_80104D88_Matrix& m, const Struct_80007C74& pos)
 {
-    fn_set(m.unk0.unk30, pos);
-    m.unk0.unkC &= ~0x20000;
+    fn_set(m.unk0.pos, pos);
+    m.unk0.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m.unk0, 0);
 }
 
@@ -87,7 +92,7 @@ static inline Struct_801A23A8* fn_thisStation(gmThread* a_thread)
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x5Fu) {
+    if (o->fn_vt44() != 0x5F) {
         return 0;
     }
     return static_cast<Struct_801A23A8*>(o->unk34);
@@ -96,7 +101,7 @@ static inline Struct_801A23A8* fn_thisStation(gmThread* a_thread)
 // The world's collision for o's rooms
 static inline Struct_800146B8* fn_getCollision(Struct_80021F3C* o)
 {
-    return reinterpret_cast<Struct_800146B8*>(o->unk50->unk58);
+    return o->unk50->unk58;
 }
 
 // 0x801A23D0
@@ -110,28 +115,27 @@ Struct_801A23A8::~Struct_801A23A8()
 // 0x801A2490
 Struct_8002CE84* fn_801A2490(Struct_80021F3C* o, Struct_80022270* data)
 {
-    // NON-MATCHING: first draft
     Struct_801A23A8* p = (Struct_801A23A8*)fn_800959F4(sizeof(Struct_801A23A8), 0);
     new (p) Struct_801A23A8;
     p->fn_vt10(o);
     fn_801A5C40(lbl_804E6770);
     Struct_801A23A8_Data* d = reinterpret_cast<Struct_801A23A8_Data*>(data);
-    p->unk3C = d->unk64;
-    p->unk40 = d->unk68;
-    p->unk44 = d->unk6C;
-    p->unk48[0] = d->unk70;
-    p->unk48[1] = d->unk74;
-    p->unk48[2] = d->unk78;
-    p->unk54 = d->unk7C;
-    p->unk58 = d->unk80;
-    p->unk5C = d->unk84;
-    p->unk60 = d->unk88;
-    p->unk64 = d->unk8C;
+    p->unk3C.unk0 = d->unk64;
+    p->unk3C.unk4 = d->unk68;
+    p->unk3C.unk8 = d->unk6C;
+    p->unk3C.unkC[0] = d->unk70;
+    p->unk3C.unkC[1] = d->unk74;
+    p->unk3C.unkC[2] = d->unk78;
+    p->unk3C.unk18 = d->unk7C;
+    p->unk3C.unk1C = d->unk80;
+    p->unk3C.unk20 = d->unk84;
+    p->unk3C.unk24 = d->unk88;
+    p->unk3C.unk28 = d->unk8C;
     for (int i = 0; i < 4; i++) {
-        p->unk68[i] = d->unk90[i];
-        p->unk78[i] = 0;
+        p->unk3C.unk2C[i] = d->unk90[i];
+        p->unk3C.unk3C[i] = 0;
     }
-    p->unk88 = d->unkA0;
+    p->unk3C.unk4C = d->unkA0;
     return p;
 }
 
@@ -146,9 +150,9 @@ void Struct_801A23A8::fn_vt0C()
 bool Struct_801A23A8::fn_vt14()
 {
     for (int i = 0; i < 4; i++) {
-        Struct_80021F3C* o = fn_object()->unk50->fn_8005E4E0(unk68[i]);
+        Struct_80021F3C* o = fn_object()->unk50->fn_8005E4E0(unk3C.unk2C[i]);
         if (o != 0) {
-            unk78[i] = o;
+            unk3C.unk3C[i] = o;
         }
     }
     return true;
@@ -163,15 +167,19 @@ void Struct_801A23A8::fn_801A26D8(const Struct_80026CAC& player)
     }
 }
 
+// Its part
+static inline Struct_801A5D60* fn_partOf(const Struct_80021F3C* o) {
+    return static_cast<Struct_801A5D60*>(o->unk34);
+}
+
 // 0x801A2704
 Struct_80021F3C* Struct_801A23A8::fn_801A2704(Struct_80021F3C* o)
 {
-    // NON-MATCHING: first draft
     for (int i = 0; i < unk28; i++) {
-        Struct_80021F3C* other = fn_getObject(unk2C[i]);
+        Struct_80021F3C* other = fn_findObject(unk2C[i]);
         if (other != o) {
-            Struct_80021F3C* a = fn_getObject(static_cast<Struct_801A5D60*>(o->unk34)->unk3A0.unk4);
-            Struct_80021F3C* b = fn_getObject(static_cast<Struct_801A5D60*>(other->unk34)->unk3A0.unk4);
+            Struct_80021F3C* a = fn_findObject(fn_partOf(o)->unk3A0.unk4);
+            Struct_80021F3C* b = fn_findObject(fn_partOf(other)->unk3A0.unk4);
             if (a == b) {
                 return other;
             }
@@ -189,12 +197,15 @@ void Struct_801A23A8::fn_vt2C(float dt)
 // 0x801A27E4
 void Struct_801A23A8::fn_801A27E4(float dt)
 {
-    // NON-MATCHING: first draft
-    for (unsigned int i = 0; i < unk8C.unk4; i++) {
-        Struct_801A23A8_Weight* w = unk8C.unk0[i];
+    for (int i = 0; i < (int)unk8C.unk4; i++) {
+        Struct_801A23A8_Weight* w = unk8C[i];
         Struct_80021F3C* o = fn_getObject(w->unk1C);
         if (o != 0) {
             switch (w->unk24) {
+            case 0:
+            default:
+                fn_801A3424(dt, w, o);
+                break;
             case 1:
                 fn_801A3DB0(dt, w, o);
                 break;
@@ -207,15 +218,9 @@ void Struct_801A23A8::fn_801A27E4(float dt)
             case 4:
                 fn_801A4C2C(dt, w, o);
                 break;
-            case 0:
-            default:
-                fn_801A3424(dt, w, o);
-                break;
             }
         } else {
-            if (i < unk8C.unk4) {
-                unk8C.fn_erase(i);
-            }
+            unk8C.fn_removeAt(i);
             i--;
             delete w;
         }
@@ -225,17 +230,16 @@ void Struct_801A23A8::fn_801A27E4(float dt)
 // 0x801A2944
 Struct_80021F3C* Struct_801A23A8::fn_801A2944(Struct_80021F3C* o)
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* best = 0;
-    Struct_80007C74 pos(o->fn_matrix().unk30);
-    float bestDist = unk88;
-    Struct_80007C74 facing(o->fn_matrix().unk20);
+    Struct_80007C74 pos(o->fn_matrix().pos);
+    Struct_80007C74 facing(o->fn_matrix().at);
+    float bestDist = unk3C.unk4C;
     for (int i = 0; i < (int)unk8C.unk4; i++) {
         Struct_801A23A8_Weight* w = unk8C[i];
         if (w->unk24 == 0 || w->unk24 == 4) {
             Struct_80021F3C* obj = fn_getObject(w->unk1C);
             if (obj != 0) {
-                Struct_80007C74 d(obj->fn_matrix().unk30);
+                Struct_80007C74 d(obj->fn_matrix().pos);
                 d -= pos;
                 d.y = 0.0f;
                 float dist = fn_length(d);
@@ -274,7 +278,6 @@ bool Struct_801A23A8::fn_801A2B24(Struct_80021F3C* o, const char* bone0, const c
 void Struct_801A23A8::fn_801A2C18(Struct_801A23A8_Weight* w, Struct_80021F3C* o,
                                   const char* bone0, const char* bone1, const char* bone2)
 {
-    // NON-MATCHING: first draft
     w->unk28 = o;
     w->unk24 = 1;
     Struct_8002CF54* shape = o->fn_80022E30();
@@ -283,7 +286,8 @@ void Struct_801A23A8::fn_801A2C18(Struct_801A23A8_Weight* w, Struct_80021F3C* o,
     w->unk34 = shape->fn_8002D820(bone2);
     Struct_80021F3C* weight = fn_getObject(w->unk1C);
     if (weight != 0) {
-        shape->fn_8002D240(weight->fn_80022E30(), "");
+        Struct_8002CF54* child = weight->fn_80022E30();
+        shape->fn_8002D240(child, "");
         fn_801A3DB0(0.0f, w, weight);
         fn_801A5508("OnGrab", weight, o);
     }
@@ -293,7 +297,6 @@ void Struct_801A23A8::fn_801A2C18(Struct_801A23A8_Weight* w, Struct_80021F3C* o,
 void Struct_801A23A8::fn_801A2D24(Struct_80021F3C* weight, Struct_80021F3C* o, const char* bone0,
                                   const char* bone1, int n)
 {
-    // NON-MATCHING: first draft
     Struct_801A23A8_Weight* w = 0;
     for (int i = 0; i < (int)unk8C.unk4; i++) {
         Struct_801A23A8_Weight* e = unk8C[i];
@@ -308,9 +311,10 @@ void Struct_801A23A8::fn_801A2D24(Struct_80021F3C* weight, Struct_80021F3C* o, c
         Struct_8002CF54* shape = o->fn_80022E30();
         w->unk2C = shape->fn_8002D820(bone0);
         w->unk30 = shape->fn_8002D820(bone1);
-        w->unk18 = (float)n * unk40;
+        w->unk18 = (float)n * unk3C.unk4;
         if (weight != 0) {
-            shape->fn_8002D240(weight->fn_80022E30(), "");
+            Struct_8002CF54* child = weight->fn_80022E30();
+        shape->fn_8002D240(child, "");
             fn_801A4370(0.0f, w, weight);
             fn_801A5508("OnLoad", weight, o);
         }
@@ -397,13 +401,13 @@ Struct_80021F3C* Struct_801A23A8::fn_801A3268(unsigned char letter, Struct_80021
     Struct_80021F3C* best = 0;
     float bestDist = 1000.0f;
     int size = letter - 'A';
-    Struct_80007C74 pos(o->fn_matrix().unk30);
+    Struct_80007C74 pos(o->fn_matrix().pos);
     for (int i = 0; i < (int)unk8C.unk4; i++) {
         Struct_801A23A8_Weight* w = unk8C[i];
         if (w->unk24 == 0 && w->unk20 == size) {
             Struct_80021F3C* obj = fn_getObject(w->unk1C);
             if (obj != 0) {
-                Struct_80007C74 d(obj->fn_matrix().unk30);
+                Struct_80007C74 d(obj->fn_matrix().pos);
                 d -= pos;
                 float dist = fn_length(d);
                 if (dist < bestDist) {
@@ -416,32 +420,41 @@ Struct_80021F3C* Struct_801A23A8::fn_801A3268(unsigned char letter, Struct_80021
     return best;
 }
 
+// a - b
+static inline Struct_80007C74 fn_minus(Struct_80007C74 a, const Struct_80007C74& b)
+{
+    a.z -= b.z;
+    a.y -= b.y;
+    a.x -= b.x;
+    return a;
+}
+
 // 0x801A3424
 void Struct_801A23A8::fn_801A3424(float dt, Struct_801A23A8_Weight* w, Struct_80021F3C* o)
 {
-    // NON-MATCHING: first draft
-    w->unk0.y += unk44 * dt;
+    w->unk0.y += unk3C.unk8 * dt;
     Struct_80104D88_Matrix m = fn_matrix(o);
-    Struct_80007C74 pos(m.unk0.unk30);
+    Struct_80007C74 pos(m.unk0.pos);
     m.fn_identity();
-    Struct_80007C74 to = w->unk0;
+    const Struct_80007C74& velocity = w->unk0;
+    Struct_80007C74 to = velocity;
     to *= dt;
     Struct_80007C74 from = pos;
     pos += to;
     Struct_800146B8* world = fn_getCollision(o);
     if (world != 0) {
         to = pos;
-        if (w->unk0.y > 0.0f) {
-            to.y += unk40;
+        if (velocity.y > 0.0f) {
+            to.y += unk3C.unk4;
         } else {
-            to.y -= unk40;
+            to.y -= unk3C.unk4;
         }
         Struct_8000A870 hit;
         if (world->fn_80015018(&from, &to, &hit, 2, (unsigned int)o->unk60[0]) &&
             fabsf(hit.unk0.y) > 0.707f) {
             bool bounced = true;
             Struct_80007C74 old = w->unk0;
-            w->unk0.y *= -unk3C;
+            w->unk0.y = old.y * -unk3C.unk0;
             if (fn_length(w->unk0) < 1.0f) {
                 bounced = false;
                 w->unk0 *= 0.0f;
@@ -451,9 +464,12 @@ void Struct_801A23A8::fn_801A3424(float dt, Struct_801A23A8_Weight* w, Struct_80
                 w->unk0 -= slow;
             }
             pos = hit.unkC;
-            Struct_80007C74 normal(hit.unk0.x, hit.unk0.y, 0.0f);
+            Struct_80007C74 normal;
+            normal.x = hit.unk0.x;
+            normal.y = hit.unk0.y;
+            normal.z = 0.0f;
             fn_normalize(normal);
-            pos += normal * unk40;
+            pos += normal * unk3C.unk4;
             if (bounced) {
                 fn_801A5298("OnBounce", o, fn_length(old));
             }
@@ -463,16 +479,17 @@ void Struct_801A23A8::fn_801A3424(float dt, Struct_801A23A8_Weight* w, Struct_80
                 if (other != w && other->unk24 == 0) {
                     Struct_80021F3C* p = fn_getObject(other->unk1C);
                     if (p != 0 && p != o) {
-                        Struct_80007C74 d = pos - Struct_80007C74(p->fn_matrix().unk30);
+                        Struct_80007C74 d = fn_minus(pos, p->fn_matrix().pos);
                         d.y = 0.0f;
                         float len = fn_length(d);
-                        if (len < 2.0f * unk54) {
+                        if (len < 2.0f * unk3C.unk18) {
                             if (len > 1e-6f) {
                                 d *= 1.0f / len;
                             } else {
                                 d.x = fn_randRange(0.0f, 1.0f) - fn_randRange(0.0f, 1.0f);
                             }
-                            pos += d * dt;
+                            d *= dt;
+                            pos += d;
                         }
                     }
                 }
@@ -482,27 +499,37 @@ void Struct_801A23A8::fn_801A3424(float dt, Struct_801A23A8_Weight* w, Struct_80
     fn_place(o, m, pos);
 }
 
+// Copies v to d
+static inline void fn_copy(Struct_80007C74& d, const Struct_80007C74& v)
+{
+    d.y = v.y;
+    d.z = v.z;
+    d.x = v.x;
+}
+
 // 0x801A3DB0
 void Struct_801A23A8::fn_801A3DB0(float dt, Struct_801A23A8_Weight* w, Struct_80021F3C* o)
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* holder = 0;
     Struct_80104D88_Matrix m;
-    Struct_80007C74 pos(m.unk0.unk30);
+    Struct_80007C74 pos(m.unk0.pos);
     m.fn_identity();
     if (w->unk2C > -1 && w->unk30 > -1) {
         holder = fn_getObject(w->unk28);
         if (holder != 0 && holder->unk30 != 0) {
             Struct_8001DA18* anim = holder->unk30;
             Struct_80007C74 a = anim->fn_8002B0CC(w->unk2C, true);
-            Struct_80007C74 b = anim->fn_8002B0CC(w->unk30, true);
+            Struct_80007C74 b;
+            fn_copy(b, anim->fn_8002B0CC(w->unk30, true));
             Struct_80007C74 right = fn_normalized(b - a);
-            Struct_80007C74 middle = a + b;
-            middle *= 0.5f;
-            pos = middle;
+            Struct_80007C74 mid = a;
+            mid += b;
+            mid *= 0.5f;
+            pos = mid;
             Struct_80007C74 up(0.0f, 1.0f, 0.0f);
             if (w->unk34 > -1) {
-                up = anim->fn_8002B0CC(w->unk34, true) - pos;
+                up = anim->fn_8002B0CC(w->unk34, true);
+                up -= pos;
                 fn_normalize(up);
             }
             Struct_801A5D60* player = static_cast<Struct_801A5D60*>(holder->unk34);
@@ -510,9 +537,9 @@ void Struct_801A23A8::fn_801A3DB0(float dt, Struct_801A23A8_Weight* w, Struct_80
                 up.y = 0.0f;
                 fn_normalize(up);
             }
-            fn_set(m.unk0.unk0, right);
-            fn_set(m.unk0.unk10, up);
-            fn_set(m.unk0.unk20, fn_cross(right, up));
+            fn_set(m.unk0.right, right);
+            fn_set(m.unk0.up, up);
+            fn_set(m.unk0.at, fn_cross(right, up));
         }
     }
     fn_place(o, m, pos);
@@ -521,27 +548,26 @@ void Struct_801A23A8::fn_801A3DB0(float dt, Struct_801A23A8_Weight* w, Struct_80
 // 0x801A4370
 void Struct_801A23A8::fn_801A4370(float dt, Struct_801A23A8_Weight* w, Struct_80021F3C* o)
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* holder = 0;
     Struct_80104D88_Matrix m;
-    Struct_80007C74 pos(m.unk0.unk30);
+    Struct_80007C74 pos(m.unk0.pos);
     m.fn_identity();
     if (w->unk2C > -1) {
         holder = fn_getObject(w->unk28);
         if (holder != 0 && holder->unk30 != 0) {
             Struct_8001DA18* anim = holder->unk30;
-            Struct_80007C74 a = anim->fn_8002B0CC(w->unk2C, true);
+            pos = anim->fn_8002B0CC(w->unk2C, true);
             Struct_80007C74 dir(0.0f, 1.0f, 0.0f);
             if (w->unk30 > -1) {
                 dir = anim->fn_8002B0CC(w->unk30, true);
-                dir -= a;
+                dir -= pos;
                 fn_normalize(dir);
             }
             Struct_80007C74 right(0.0f, 0.0f, 1.0f);
-            fn_set(m.unk0.unk0, right);
-            fn_set(m.unk0.unk10, dir);
-            fn_set(m.unk0.unk20, fn_cross(right, dir));
-            pos = a - dir * w->unk18;
+            fn_set(m.unk0.right, right);
+            fn_set(m.unk0.up, dir);
+            fn_set(m.unk0.at, fn_cross(right, dir));
+            pos -= dir * w->unk18;
         }
     }
     fn_place(o, m, pos);
@@ -550,11 +576,10 @@ void Struct_801A23A8::fn_801A4370(float dt, Struct_801A23A8_Weight* w, Struct_80
 // 0x801A4688
 void Struct_801A23A8::fn_801A4688(float dt, Struct_801A23A8_Weight* w, Struct_80021F3C* o)
 {
-    // NON-MATCHING: first draft
     bool off = true;
-    float end = 4.0f * unk40;
+    float end = 4.0f * unk3C.unk4;
     if (w->unk18 < end) {
-        w->unk18 += unk64 * dt;
+        w->unk18 += unk3C.unk28 * dt;
         if (w->unk18 >= end) {
             Struct_8002CF54* shape = o->fn_80022E30();
             Struct_80021F3C* holder = fn_getObject(w->unk28);
@@ -562,7 +587,7 @@ void Struct_801A23A8::fn_801A4688(float dt, Struct_801A23A8_Weight* w, Struct_80
             shape->fn_8002D3D4();
             w->unk28 = 0;
             w->unk0 = fn_up(o);
-            w->unk0 *= -unk64;
+            w->unk0 *= -unk3C.unk28;
         } else {
             off = false;
             if (w->unk2C > -1) {
@@ -572,29 +597,31 @@ void Struct_801A23A8::fn_801A4688(float dt, Struct_801A23A8_Weight* w, Struct_80
                     Struct_80007C74 a = anim->fn_8002B0CC(w->unk2C, true);
                     Struct_80007C74 dir(0.0f, 1.0f, 0.0f);
                     if (w->unk30 > -1) {
-                        dir = anim->fn_8002B0CC(w->unk30, true) - a;
+                        dir = anim->fn_8002B0CC(w->unk30, true);
+                        dir -= a;
                         fn_normalize(dir);
                     }
                     Struct_80104D88_Matrix m;
                     Struct_80007C74 right(0.0f, 0.0f, 1.0f);
-                    fn_set(m.unk0.unk0, right);
-                    fn_set(m.unk0.unk10, dir);
-                    fn_set(m.unk0.unk20, fn_cross(right, dir));
-                    fn_place(o, m, a - dir * w->unk18);
+                    fn_set(m.unk0.right, right);
+                    fn_set(m.unk0.up, dir);
+                    fn_set(m.unk0.at, fn_cross(right, dir));
+                    a -= dir * w->unk18;
+                    fn_place(o, m, a);
                 }
             }
         }
     }
     if (off) {
         Struct_80104D88_Matrix m = fn_matrix(o);
-        Struct_80007C74 pos(m.unk0.unk30);
-        w->unk0.y += unk44 * dt;
+        Struct_80007C74 pos(m.unk0.pos);
+        w->unk0.y += unk3C.unk8 * dt;
         pos += w->unk0 * dt;
         if (pos.y < -1.0f) {
             w->unk24 = 4;
-            w->unk3C = fn_randRange(unk58, unk5C);
+            w->unk3C = fn_randRange(unk3C.unk1C, unk3C.unk20);
             fn_801A5070("OnReturnStart", o);
-            Struct_80021F3C* spot = fn_getObject(unk78[rand() % 4]);
+            Struct_80021F3C* spot = fn_getObject(unk3C.unk3C[rand() % 4]);
             if (spot != 0) {
                 pos = fn_posOf(spot);
             } else {
@@ -608,26 +635,26 @@ void Struct_801A23A8::fn_801A4688(float dt, Struct_801A23A8_Weight* w, Struct_80
 // 0x801A4C2C
 void Struct_801A23A8::fn_801A4C2C(float dt, Struct_801A23A8_Weight* w, Struct_80021F3C* o)
 {
-    // NON-MATCHING: first draft
     Struct_80104D88_Matrix m = fn_matrix(o);
-    Struct_80007C74 pos(m.unk0.unk30);
-    Struct_80007C74 d = w->unkC - pos;
+    Struct_80007C74 pos(m.unk0.pos);
+    Struct_80007C74 d = w->unkC;
+    d -= pos;
     d.y = 0.0f;
     float dist = fn_length(d);
-    float step = w->unk3C * dt;
-    if (dist < 1e-6f + step) {
+    if (dist < 1e-6f + w->unk3C * dt) {
         pos = w->unkC;
         w->unk24 = 0;
-        w->unk0 = Struct_80007C74(0.0f, unk60, 0.0f);
+        w->unk0 = Struct_80007C74(0.0f, unk3C.unk24, 0.0f);
         fn_801A5070("OnReturnEnd", o);
     } else {
+        float step = w->unk3C * dt;
+        d *= 1.0f / dist;
+        pos += d * step;
         Struct_80007C74 right(0.0f, 1.0f, 0.0f);
-        Struct_80007C74 at = d * (1.0f / dist);
-        fn_set(m.unk0.unk0, right);
-        fn_set(m.unk0.unk20, at);
-        fn_set(m.unk0.unk10, fn_cross(at, right));
-        pos += at * step;
-        w->unk38 += unk54 / w->unk3C;
+        fn_set(m.unk0.right, right);
+        fn_set(m.unk0.at, d);
+        fn_set(m.unk0.up, fn_cross(d, right));
+        w->unk38 += unk3C.unk18 / w->unk3C;
         if (w->unk38 > 6.29f) {
             w->unk38 -= 6.29f;
         }
@@ -636,22 +663,22 @@ void Struct_801A23A8::fn_801A4C2C(float dt, Struct_801A23A8_Weight* w, Struct_80
         turn.fn_identity();
         float s = sin(angle);
         float c = cos(angle);
-        turn.unk0.unk0.x = c;
-        turn.unk0.unk20.x = s;
-        turn.unk0.unk0.z = -s;
-        turn.unk0.unk20.z = c;
+        turn.unk0.right.x = c;
+        turn.unk0.at.x = s;
+        turn.unk0.at.z = c;
+        turn.unk0.right.z = -s;
         fn_800953D0(&m.unk0, &turn.unk0);
     }
     Struct_800146B8* world = fn_getCollision(o);
     if (world != 0) {
         Struct_80007C74 top = pos;
         Struct_80007C74 bottom = pos;
-        top.y += 1.0f;
         bottom.y -= 1.0f;
+        top.y += 1.0f;
         Struct_8000A870 hit;
         if (world->fn_80015018(&top, &bottom, &hit, 2, (unsigned int)o->unk60[0]) &&
             fabsf(hit.unk0.y) > 0.707f) {
-            pos.y = hit.unkC.y + unk54;
+            pos.y = hit.unkC.y + unk3C.unk18;
         }
     }
     fn_place(o, m, pos);
@@ -660,7 +687,7 @@ void Struct_801A23A8::fn_801A4C2C(float dt, Struct_801A23A8_Weight* w, Struct_80
 // 0x801A5070
 void Struct_801A23A8::fn_801A5070(const char* event, Struct_80021F3C* o)
 {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = o->unk24;
     if (script != 0) {
         if (gmCallScript::BeginObject(event, &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
@@ -672,7 +699,7 @@ void Struct_801A23A8::fn_801A5070(const char* event, Struct_80021F3C* o)
 // 0x801A5298
 void Struct_801A23A8::fn_801A5298(const char* event, Struct_80021F3C* o, float value)
 {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = o->unk24;
     if (script != 0) {
         if (gmCallScript::BeginObject(event, &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
@@ -685,14 +712,13 @@ void Struct_801A23A8::fn_801A5298(const char* event, Struct_80021F3C* o, float v
 // 0x801A5508
 void Struct_801A23A8::fn_801A5508(const char* event, Struct_80021F3C* o, Struct_80021F3C* other)
 {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = o->unk24;
     if (script != 0) {
         if (gmCallScript::BeginObject(event, &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
             if (other != 0) {
                 if (other->unk24 != 0) {
-                    gmCallScript::AddParamUser(
-                        static_cast<Struct_8004729C*>(other->unk24)->fn_8004724C());
+                    gmCallScript::AddParamUser(other->unk24->fn_8004724C());
                 } else {
                     gmCallScript::AddParamNull();
                 }

@@ -12,6 +12,7 @@
 #include "game/minigames/jellyfishfields/jellyfishjamboree/unk_8017C9DC.h"
 #include "game/util/unk_8019B028.h"
 #include "game/util/unk_8019C608.h"
+#include "engine/math/unk_80007C74.h"
 
 // Jellyfish Jamboree: The jellyfish's behaviour part (unk_8017F308.cpp), and helpers that it and
 // the units after it use. Placeholder names throughout.
@@ -24,7 +25,7 @@ class Struct_80187194;
 // The object handle is for (0 if there isn't one)
 inline Struct_80021F3C* fn_lookUp(const Struct_80026CAC& handle) {
     Struct_80026CAC h(handle);
-    Struct_80021F3C* o = fn_getObject(h);
+    Struct_80021F3C* o = fn_findObject(h);
     return o != 0 ? o : 0;
 }
 
@@ -35,7 +36,7 @@ inline const Struct_80026CAC& fn_item(const Struct_80009A94<Struct_80026CAC>& li
 
 // A number from o's script
 inline float fn_scriptFloat(const Struct_80021F3C* o, const char* key, const float& def) {
-    return static_cast<Struct_8004729C*>(o->unk24)->fn_8004766C(key, def);
+    return o->unk24->fn_8004766C(key, def);
 }
 
 // What a push on the jellyfish keeps
@@ -228,10 +229,36 @@ public:
     /* 0x178 */ Struct_80026CAC unk178;
 };
 
-// Where the object will be after dt at its movement part's speed
-Struct_80007C74 fn_80184E34(float dt, Struct_80021F3C* o, Struct_800DC534* mover);
+// 0x80185048
 // b - a, wrapped into (-period/2, period/2]
-float fn_80185048(float a, float b, float period);
+template <class T>
+T fn_80185048(T a, T b, T period) {
+    T d = b - a;
+    if (d > period / 2.0f) {
+        return d - period;
+    }
+    if (d < -period / 2.0f) {
+        return d + period;
+    }
+    return d;
+}
+
+// 0x80184E34
+// Where the object will be after dt at its movement part's speed
+template <class T>
+Struct_80007C74 fn_80184E34(Struct_80021F3C* o, T* mover, float dt) {
+    Struct_80007C74 p(0.0f, 0.0f, 0.0f);
+    if (o != 0) {
+        p = reinterpret_cast<const Struct_80007C74&>(o->fn_matrix().pos);
+        if (mover != 0) {
+            float speed = mover->fn_vtA0();
+            Struct_80007C74 n = fn_facing(o);
+            fn_normalize(n);
+            p += n * speed * dt;
+        }
+    }
+    return p;
+}
 
 // Makes the jellyfish's part for o from its data
 Struct_8017F308* fn_8017F4FC(Struct_80021F3C* o, Struct_800DC068_Data* data);

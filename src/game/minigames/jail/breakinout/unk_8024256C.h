@@ -21,11 +21,9 @@ public:
     virtual bool fn_vt14();
     virtual void fn_vt0C();
 
-    // NON-MATCHING: first draft
     Struct_80021F3C* fn_object() const { return Struct_80023F8C::unk4; }
 
     // Whether an animation is the one that's picked
-    // NON-MATCHING: first draft
     bool fn_isPicked(int which) const { return unk28C && unk288 == which; }
 
     // Changes its state (again, if force)

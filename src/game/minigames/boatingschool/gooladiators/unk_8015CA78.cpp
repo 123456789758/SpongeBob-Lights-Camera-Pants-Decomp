@@ -1,14 +1,12 @@
 // Goo-ladiators: The object of type 0x4B: it finds the 0x4E object with the name it's given among
 // the objects hung on it, hides them, and has the goo part (unk_8015C524.cpp) for it. The file name
 // and the names in it are made up.
-// NON-MATCHING: 2 functions
 #include "game/minigames/boatingschool/gooladiators/unk_8015CA78.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8015C524.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8016B468.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8016CE00.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/world/unk_8005C3B0.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/objects/parts/unk_80042014.h"
 #include "engine/world/unk_8006E550.h"
 #include <string.h>
@@ -45,14 +43,14 @@ bool Struct_8015CA78::fn_vt34() {
 // 0x8015CBAC
 // Finds the 0x4E object with its name among the objects hung on it, and hides them all
 void Struct_8015CA78::fn_vt0C() {
-    // NON-MATCHING: first draft
     for (Struct_8002CF54* c = fn_80022E30()->fn_80023FC0(); c != 0; c = c->fn_80023FAC()) {
-        Struct_8016CE00* o = static_cast<Struct_8016CE00*>(c->fn_80023F9C());
+        Struct_80021F3C* o = c->fn_80023F9C();
         if (o != 0 && o->unk38 != 0 && o->fn_vt44() == 0x4E) {
-            if (stricmp(o->unk70, unk70) == 0) {
-                unk74 = o->fn_80061590();
+            Struct_8016CE00* ring = static_cast<Struct_8016CE00*>(c->fn_80023F9C());
+            if (stricmp(ring->unk70, unk70) == 0) {
+                unk74 = ring->fn_80061590();
             }
-            o->unk38->fn_80023FD4(false);
+            ring->unk38->fn_80023FD4(false);
         }
     }
     Struct_8015C524* part = static_cast<Struct_8015C524*>(unk34);
@@ -63,9 +61,7 @@ void Struct_8015CA78::fn_vt0C() {
 }
 
 // The object h is a handle to (0 if it's gone)
-static inline Struct_80021F3C* fn_objectOf(const Struct_80026CAC& handle) {
-    // NON-MATCHING: first draft
-    Struct_80026CAC h(handle);
+static inline Struct_80021F3C* fn_objectOf(Struct_80026CAC h) {
     Struct_80021F3C* o = fn_getObject(h);
     if (o != 0) {
         return o;
@@ -76,10 +72,9 @@ static inline Struct_80021F3C* fn_objectOf(const Struct_80026CAC& handle) {
 // 0x8015CCA0
 // Gives the 0x4E object it points at a handle
 void Struct_8015CA78::fn_8015CCA0(const Struct_80026CAC& h) const {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_objectOf(unk74);
     if (o != 0 && fn_8016CFF8(o) != 0) {
-        static_cast<Struct_8016B468*>(fn_8016CFF8(o))->fn_setRider(h);
+        fn_8016CFF8(o)->fn_setRider(h);
     }
 }
 

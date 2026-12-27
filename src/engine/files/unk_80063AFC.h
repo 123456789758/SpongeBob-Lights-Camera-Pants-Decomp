@@ -3,77 +3,26 @@
 
 #include "engine/unk_types.h"
 #include "engine/util/unk_8009A140.h"
+#include "engine/util/unk_80068FE4.h"
+#include "engine/files/unk_8006907C.h"
 
-// The resources (unk_80063DE8.cpp): files loaded by name, through the loaders registered for their
-// types, the sets of them objects take, and the objects' handles in the scripts. Placeholder names
-// throughout.
+// The resources (unk_80065254.cpp): files loaded by name, through the loaders registered for their
+// types, and the objects' handles in the scripts; and the sets of them objects take
+// (unk_8006440C.cpp). Placeholder names throughout.
 
 class gmUserObject;
 class gmMachine;
 struct Struct_80065730;
 
-// A list of links (the head is a link too, pointing at itself when empty)
-struct Struct_80068FE4 : public Struct_80008A8C {
-    Struct_80068FE4() {
-        unk0 = this;
-        unk4 = this;
-    }
-    // Whether it's empty
-    bool fn_80069018() const { return unk0 == this; }
-    // Takes the last link off (0 if there isn't one)
-    Struct_80008A8C* fn_80068FE4();
-    // Takes the first link off (0 if there isn't one)
-    Struct_80008A8C* fn_popFront();
-    // Puts n at the front, and at the back
-    void fn_pushFront(Struct_80008A8C* n) {
-        n->unk4 = this;
-        n->unk0 = unk0;
-        unk0->unk4 = n;
-        unk0 = n;
-    }
-    void fn_pushBack(Struct_80008A8C* n) {
-        n->unk4 = unk4;
-        n->unk0 = this;
-        unk4->unk0 = n;
-        unk4 = n;
-    }
-};
-
-// Takes n off its list
-inline void fn_80068FC8(Struct_80008A8C* n) {
-    n->unk0->unk4 = n->unk4;
-    n->unk4->unk0 = n->unk0;
-}
-
-inline Struct_80008A8C* Struct_80068FE4::fn_80068FE4() {
-    Struct_80008A8C* n = unk4;
-    if (n == this) {
-        return 0;
-    }
-    fn_80068FC8(n);
-    return n;
-}
-
-inline Struct_80008A8C* Struct_80068FE4::fn_popFront() {
-    Struct_80008A8C* n = unk0;
-    if (n == this) {
-        return 0;
-    }
-    fn_80068FC8(n);
-    n->unk4 = 0;
-    n->unk0 = 0;
-    return n;
-}
-
 // A resource: one file, loaded once however many take it, and freed (when its type needs the
 // memory) once nobody does
 struct Struct_8006784C : public Struct_80008A8C {
-    void* operator new(size_t size);
     ~Struct_8006784C() {
         if (unk24 != 0) {
             delete[] unk24;
         }
     }
+    // 0x8006902C
     // Destroys it (without freeing it)
     void fn_8006902C() { this->~Struct_8006784C(); }
 
@@ -89,37 +38,37 @@ struct Struct_8006784C : public Struct_80008A8C {
     void fn_addRef();
 
     // The next in its hash bucket
-    Struct_8006784C* unk8;
+    /* 0x08 */ Struct_8006784C* unk8;
     // Its type
-    Struct_80065730* unkC;
+    /* 0x0C */ Struct_80065730* unkC;
     // How many have taken it
-    unsigned int unk10;
-    void* unk14;
+    /* 0x10 */ unsigned int unk10;
+    /* 0x14 */ void* unk14;
     // How much memory it takes
-    int unk18;
-    Struct_8009A2A8 unk1C;
-    int unk20;
+    /* 0x18 */ int unk18;
+    /* 0x1C */ Struct_8009A2A8 unk1C;
+    /* 0x20 */ int unk20;
     // The whole file, while it's read in one go
-    char* unk24;
-    int unk28;
+    /* 0x24 */ char* unk24;
+    /* 0x28 */ int unk28;
     // What's passed on to its loader
-    int unk2C;
+    /* 0x2C */ int unk2C;
     // How much of the file is left to read, its size, the pieces read, and where its loader's
     // reading it from
-    unsigned int unk30;
-    unsigned int unk34;
-    int unk38;
-    unsigned int unk3C;
+    /* 0x30 */ unsigned int unk30;
+    /* 0x34 */ unsigned int unk34;
+    /* 0x38 */ int unk38;
+    /* 0x3C */ unsigned int unk3C;
     // The piece being loaded
-    int unk40;
+    /* 0x40 */ int unk40;
     // How many have taken it for a moment
-    int unk44;
-    int unk48;
+    /* 0x44 */ unsigned int unk44;
+    /* 0x48 */ int unk48;
     // Where it is on the disc (they're read in that order)
-    unsigned int unk4C;
+    /* 0x4C */ unsigned int unk4C;
     // Whether it's been cancelled, and whether it's read in pieces
-    bool unk50;
-    bool unk51;
+    /* 0x50 */ bool unk50;
+    /* 0x51 */ bool unk51;
 };
 
 // What loads a type's files (returns the data, and its size in size) and frees them
@@ -144,55 +93,39 @@ struct Struct_80065730 {
     // Frees unused resources while they take more memory than they may
     void fn_makeRoom();
 
-    Struct_8009A2A8 unk0;
-    Struct_8009A2A8 unk4;
+    /* 0x00 */ Struct_8009A2A8 unk0;
+    /* 0x04 */ Struct_8009A2A8 unk4;
     // Loads a file at once (returning its data), and frees one
-    void* (*unk8)(const char* name, int x, int* size);
-    void (*unkC)(const char* name, void* data, int size);
-    Struct_80067424_Load unk10;
-    bool (*unk14)(void* data, int size);
+    /* 0x08 */ void* (*unk8)(const char* name, int x, int* size);
+    /* 0x0C */ void (*unkC)(const char* name, void* data, int size);
+    /* 0x10 */ Struct_80067424_Load unk10;
+    /* 0x14 */ bool (*unk14)(void* data, int size);
     // The order the types are freed in
-    int unk18;
+    /* 0x18 */ int unk18;
     // Whether its files are read in pieces
-    bool unk1C;
+    /* 0x1C */ unsigned char unk1C;
     // The memory the resources in use take, all of them take, and they may take
-    unsigned int unk20;
-    unsigned int unk24;
-    unsigned int unk28;
+    /* 0x20 */ unsigned int unk20;
+    /* 0x24 */ unsigned int unk24;
+    /* 0x28 */ unsigned int unk28;
     // The resources in use, the unused ones (newest first), and those loading or failed
-    Struct_80068FE4 unk2C;
-    Struct_80068FE4 unk34;
-    Struct_80068FE4 unk3C;
-};
-
-// The resources by name
-struct Struct_8006907C {
-    Struct_8006907C(int size);
-    ~Struct_8006907C();
-    // Adds r (returning the one already there, if there is one)
-    Struct_8006784C* fn_80069140(Struct_8006784C* r);
-    // Takes r out
-    Struct_8006784C* fn_80069210(Struct_8006784C* r);
-    // The one with the given name (0 if none)
-    Struct_8006784C* fn_80069290(const Struct_8009A2A8& name);
-
-    Struct_8006784C** unk0;
-    int unk4;
-    unsigned int unk8;
+    /* 0x2C */ Struct_80068FE4 unk2C;
+    /* 0x34 */ Struct_80068FE4 unk34;
+    /* 0x3C */ Struct_80068FE4 unk3C;
 };
 
 // Where a piece of a file is read to
 struct Struct_800654BC_Slot {
-    Struct_8006784C* unk0;
-    unsigned int unk4;
+    /* 0x00 */ Struct_8006784C* unk0;
+    /* 0x04 */ unsigned int unk4;
     // Where it starts and ends in the file
-    unsigned int unk8;
-    unsigned int unkC;
+    /* 0x08 */ unsigned int unk8;
+    /* 0x0C */ unsigned int unkC;
     // The order it was read in
-    unsigned int unk10;
-    char* unk14;
+    /* 0x10 */ unsigned int unk10;
+    /* 0x14 */ char* unk14;
     // Whether it's been read
-    bool unk18;
+    /* 0x18 */ bool unk18;
 };
 
 // Registers the loader for the files with the given type and extension
@@ -219,19 +152,19 @@ void fn_800679A8(Struct_8006784C* r);
 // What a set of resources is made of: its name (a pack in the level's data), and the names of its
 // files and their types
 struct Struct_8006477C_Item {
-    const char* unk0;
-    int unk4;
+    /* 0x00 */ const char* unk0;
+    /* 0x04 */ int unk4;
 };
 struct Struct_8006477C_Desc {
-    const char* unk0;
-    unsigned int unk4;
-    Struct_8006477C_Item* unk8;
+    /* 0x00 */ const char* unk0;
+    /* 0x04 */ unsigned int unk4;
+    /* 0x08 */ Struct_8006477C_Item* unk8;
 };
 
 // A resource of a set, and whether it failed to load
 struct Struct_8006477C_Entry {
-    Struct_8006784C* unk0;
-    bool unk4;
+    /* 0x00 */ Struct_8006784C* unk0;
+    /* 0x04 */ bool unk4;
 };
 
 class Struct_8006440C;
@@ -252,20 +185,22 @@ struct Struct_8006477C : public Struct_80008A8C {
     void fn_80064D30(Struct_8006440C* u);
     void fn_80064E40(Struct_8006440C* u);
     void fn_8006500C(Struct_8006440C* u);
+    // Starts loading its resources
+    void fn_load();
     // The data of its i'th resource (0 if none)
     void* fn_80065128(int i);
 
     // The list it's on while it's loading
-    Struct_80068FE4* unk8;
+    /* 0x08 */ Struct_80068FE4* unk8;
     // What takes it: idle, waiting for it to load and with it loaded
-    Struct_80068FE4 unkC;
-    Struct_80068FE4 unk14;
-    Struct_80068FE4 unk1C;
-    Struct_80009A94<Struct_8006477C_Entry> unk24;
-    Struct_8006477C_Desc* unk34;
+    /* 0x0C */ Struct_80068FE4 unkC;
+    /* 0x14 */ Struct_80068FE4 unk14;
+    /* 0x1C */ Struct_80068FE4 unk1C;
+    /* 0x24 */ Struct_80009A94<Struct_8006477C_Entry> unk24;
+    /* 0x34 */ Struct_8006477C_Desc* unk34;
     // Whether it's been started loading, and whether it's loaded
-    bool unk38;
-    bool unk39;
+    /* 0x38 */ bool unk38;
+    /* 0x39 */ bool unk39;
 };
 
 // Something that takes a set of resources (the game objects and the animation controller): told
@@ -275,6 +210,7 @@ public:
     Struct_8006440C();
     virtual ~Struct_8006440C();
     virtual void fn_vt0C();
+    // 0x8001E370
     virtual void fn_vt10() {}
     // Starts them loading, and lets go of them
     void fn_80064490(Struct_8006477C* r);
@@ -290,16 +226,15 @@ public:
     void* fn_800646AC(int i);
     void* fn_800646D0(const char* name);
 
-    Struct_8006477C* unkC;
+    /* 0x0C */ Struct_8006477C* unkC;
     // Whether they've loaded
-    bool unk10;
-    bool unk11;
+    /* 0x10 */ bool unk10;
+    /* 0x11 */ bool unk11;
 };
 
 // A resource the scripts loaded
 class Struct_80068920 {
 public:
-    void* operator new(size_t size);
     void operator delete(void* p);
     Struct_80068920() {
         unk8 = 0;
@@ -309,8 +244,8 @@ public:
     // Frees it
     virtual void fn_vt08();
 
-    Struct_8009A2A8 unk4;
-    gmUserObject* unk8;
+    /* 0x04 */ Struct_8009A2A8 unk4;
+    /* 0x08 */ gmUserObject* unk8;
 };
 
 // An object's handle in the scripts : made into a user object when first needed
@@ -321,6 +256,7 @@ public:
         unkC = "unknown";
     }
     ~Struct_8006C9A0();
+    // 0x8001E374
     // Its name
     virtual const char* fn_8001E374() { return unkC.unk0; }
     // The user object (made the first time)
@@ -330,10 +266,10 @@ public:
     // Forgets the user object
     void fn_8006CB34();
 
-    gmUserObject* unk4;
-    int unk8;
+    /* 0x04 */ gmUserObject* unk4;
+    /* 0x08 */ int unk8;
     // Why it last signalled
-    Struct_8009A2A8 unkC;
+    /* 0x0C */ Struct_8009A2A8 unkC;
 };
 
 // The script machine: made (with every binding), freed, and the scripts' loader registered

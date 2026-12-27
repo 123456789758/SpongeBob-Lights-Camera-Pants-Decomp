@@ -5,7 +5,7 @@
 #include "engine/physics/unk_80007BC8.h"
 
 // The sound driver's interface: what the rest of the game sees of the sound system
-// (unk_80071310.cpp makes the one it has). Placeholder names throughout.
+// (unk_8007164C.cpp makes the one it has). Placeholder names throughout.
 
 // A sound playing (the driver's own; see unk_80071310.h)
 struct Struct_80071684_Playing;
@@ -15,6 +15,7 @@ typedef void (*Struct_80071684_Callback)(Struct_80071684_Playing* s, void* data,
 
 class Struct_8007490C {
 public:
+    // 0x80021498
     virtual void fn_vt08() { delete this; }
     // Loads the sounds with the given name, and lets go of them
     virtual bool fn_vt0C(const char* name) = 0;
@@ -77,10 +78,11 @@ public:
     // Whether it's in stereo, and sets it
     virtual bool fn_vtA8() = 0;
     virtual void fn_vtAC(bool stereo) = 0;
+    // 0x800214D0
     virtual ~Struct_8007490C() {}
 };
 
-// Makes the sound driver (unk_80071310.cpp), and the one the game uses (unk_80020014.cpp)
+// Makes the sound driver (unk_8007164C.cpp), and the one the game uses (unk_8002096C.cpp)
 Struct_8007490C* fn_8007490C();
 extern Struct_8007490C* lbl_804E6758;
 

@@ -1,9 +1,9 @@
 // Hook, Line & Cheddar: The fishing line's mode part: a state machine that lets a player get on,
 // reel up and down, charge and release, brings players back, and runs the cheese and gold lines.
 // With the scripts' functions for a line. The file name and the names in it are made up.
-// NON-MATCHING: 13 functions
 #include "game/minigames/bonus/hooklineandcheddar/unk_802840BC.h"
 #include "game/minigames/bonus/hooklineandcheddar/unk_80276FC0.h"
+#include "engine/camera/unk_8004EB88.h"
 #include "game/minigames/bonus/hooklineandcheddar/unk_802769A0.h"
 #include "game/minigames/bonus/hooklineandcheddar/unk_802765C8.h"
 #include "game/minigames/bonus/hooklineandcheddar/unk_8028010C.h"
@@ -23,8 +23,8 @@ inline Struct_80007C74 operator+(const RwV3d& a, const Struct_80007C74& b) {
 extern signed char lbl_804E6938;
 
 // A matrix that is aligned wherever it's made
-struct Struct_80279FFC_Matrix : public RwMatrix {
-    Struct_80279FFC_Matrix(const RwMatrix& m) : RwMatrix(m) {}
+struct Struct_80279FFC_Matrix : public RwMatrixTag {
+    Struct_80279FFC_Matrix(const RwMatrixTag& m) : RwMatrixTag(m) {}
 } __attribute__((aligned(16)));
 
 inline Struct_80007C74::Struct_80007C74() {}
@@ -52,7 +52,6 @@ float lbl_804E6150 = 1.0f;
 
 // The state a machine is in ("None" before it's in one)
 static inline Struct_80125D00_State* fn_currentState(Struct_80125D00& p) {
-    // NON-MATCHING: first draft
     Struct_80125D00_State* s = p.unk10;
     if (s == 0) {
         s = p.unk8->fn_801258F4("None");
@@ -62,7 +61,6 @@ static inline Struct_80125D00_State* fn_currentState(Struct_80125D00& p) {
 
 // The state a machine is going to ("None" if it isn't)
 static inline Struct_80125D00_State* fn_nextState(Struct_80125D00& p) {
-    // NON-MATCHING: first draft
     Struct_80125D00_State* s = p.unk14;
     if (s == 0) {
         s = p.unk8->fn_801258F4("None");
@@ -72,7 +70,6 @@ static inline Struct_80125D00_State* fn_nextState(Struct_80125D00& p) {
 
 // Makes v one long (zero stays zero)
 static inline void fn_normalize(Struct_80007C74& v) {
-    // NON-MATCHING: first draft
     float len = fn_length(v);
     if (len == 0.0f) {
         v.x = v.y = v.z = 0.0f;
@@ -91,7 +88,6 @@ static inline float fn_min(float a, float b) {
 
 // Where o's frame is in the world
 static inline Struct_80007C74 fn_worldPosition(const Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     Struct_80007BC8 m = *reinterpret_cast<const Struct_80007BC8*>(RwFrameGetLTM(o->unk6C));
     return Struct_80007C74(m.unk30.x, m.unk30.y, m.unk30.z);
 }
@@ -233,11 +229,11 @@ void Struct_80276FC0::fn_vt2C(float dt) {
 // 0x802786B8
 // Draws the line as lightning from its top to its bottom, in the line's tint
 void Struct_80276FC0::fn_802786B8(Struct_80042090* r) {
-    // NON-MATCHING: first draft
     Struct_802765C8* obj = static_cast<Struct_802765C8*>(r->Struct_80023F8C::unk4);
     Struct_80276FC0* part = static_cast<Struct_80276FC0*>(obj->unk34);
     Struct_800A76D8* lightning = obj->unk74;
     lbl_804E6938 = -1;
+    Struct_80042090* render = obj->unk38;
     RwRGBA white;
     white.red = 255;
     white.green = 255;
@@ -248,7 +244,7 @@ void Struct_80276FC0::fn_802786B8(Struct_80042090* r) {
     black.green = 0;
     black.blue = 0;
     black.alpha = 0;
-    if (obj->unk38 != 0 && obj->unk38->fn_vt50()) {
+    if (render != 0 && render->fn_vt50()) {
         white = *(RwRGBA*)obj->unk38->unk34;
     }
     lightning->fn_800A7730(&white, &white, &black);
@@ -267,20 +263,17 @@ bool Struct_80276FC0::fn_vt14() {
     Struct_802765C8* obj = fn_object();
     unk44 = obj->unk50->fn_8005E4E0(obj->unk70.fn_80069074());
     fn_80279138()->fn_802808D0(obj);
-    unk4C = fn_randRange(static_cast<Struct_802769A0*>(fn_80279100())->unkB4,
-                         static_cast<Struct_802769A0*>(fn_80279100())->unkB8);
+    unk4C = fn_randRange(fn_80279100()->unkB4, fn_80279100()->unkB8);
     unk50 = fn_80279138()->fn_80280A4C(unk4C, Struct_80007C74(0.5f, 0.5f, 0.0f)).z;
     unkA4 = fn_randRange(0.0f, 3.1415927f);
     if (obj->unk78 == 0) {
-        float x = fn_randRange(static_cast<Struct_802769A0*>(fn_80279100())->unkA4,
-                               static_cast<Struct_802769A0*>(fn_80279100())->unkA8);
-        float y = fn_randRange(static_cast<Struct_802769A0*>(fn_80279100())->unkAC, 0.5f);
+        float x = fn_randRange(fn_80279100()->unkA4, fn_80279100()->unkA8);
+        float y = fn_randRange(fn_80279100()->unkAC, 0.5f);
         fn_80279FFC(fn_80279138()->fn_80280A4C(unk4C, Struct_80007C74(x, y, 0.0f)));
         fn_changeState("CheeseEntryEffect");
     } else if (obj->unk78 == 1) {
     } else if (obj->unk78 == 2) {
-        float x = fn_randRange(static_cast<Struct_802769A0*>(fn_80279100())->unkA4,
-                               static_cast<Struct_802769A0*>(fn_80279100())->unkA8);
+        float x = fn_randRange(fn_80279100()->unkA4, fn_80279100()->unkA8);
         fn_80279FFC(fn_80279138()->fn_80280A4C(unk4C, Struct_80007C74(x, 1.1f, 0.0f)));
         fn_changeState("GoldFadeIn");
     }
@@ -295,13 +288,13 @@ void Struct_80276FC0::fn_vt18() {
 
 // 0x80278B5C
 void Struct_80276FC0::fn_80278B5C(const Struct_8009A2A8& name, Struct_80021F3C* a, Struct_80021F3C* b) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+    Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
     if (gmCallScript::BeginObject(name.fn_80069074(), &script->unk18, script->fn_8004724C(), false)) {
         if (a != 0) {
-            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(a->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(a->fn_80022D64()->fn_8004724C());
         }
         if (b != 0) {
-            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(b->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(b->fn_80022D64()->fn_8004724C());
         }
         gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
         gmCallScript::End();
@@ -310,10 +303,10 @@ void Struct_80276FC0::fn_80278B5C(const Struct_8009A2A8& name, Struct_80021F3C* 
 
 // 0x80278E40
 void Struct_80276FC0::fn_80278E40(const Struct_8009A2A8& name, Struct_80021F3C* a, int n) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+    Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
     if (gmCallScript::BeginObject(name.fn_80069074(), &script->unk18, script->fn_8004724C(), false)) {
         if (a != 0) {
-            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(a->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(a->fn_80022D64()->fn_8004724C());
         }
         gmCallScript::AddParamInt(n);
         gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
@@ -322,8 +315,8 @@ void Struct_80276FC0::fn_80278E40(const Struct_8009A2A8& name, Struct_80021F3C* 
 }
 
 // 0x80279100
-Struct_80021F3C* Struct_80276FC0::fn_80279100() {
-    return fn_getObject(unk44);
+Struct_802769A0* Struct_80276FC0::fn_80279100() {
+    return static_cast<Struct_802769A0*>(fn_getObject(unk44));
 }
 
 // 0x80279138
@@ -394,7 +387,6 @@ bool Struct_80276FC0::fn_802792B0() {
 
 // 0x80279480
 void Struct_80276FC0::fn_80279480(Struct_80021F3C* player, bool attached, bool respawn) {
-    // NON-MATCHING: first draft
     Struct_802765C8* obj = fn_object();
     unk6C = player;
     int n = 0;
@@ -483,18 +475,19 @@ void Struct_80276FC0::fn_80279C8C() {
 
 // 0x80279D4C
 void Struct_80276FC0::fn_80279D4C(float t) {
-    // NON-MATCHING: first draft
     Struct_802765C8* obj = fn_object();
     fn_80278B5C("OnPlayerDetach", fn_80279184(true), 0);
     unk70 = unk6C;
     unk6C.unk0 = 0;
     unk74 = 0.0f;
-    if (t <= obj->unk168.unk0[0]) {
+    float lo = obj->unk168.unk0[0];
+    float hi = obj->unk168.unk0[1];
+    if (t <= lo) {
         unkC4 = 0.0f;
-    } else if (t >= obj->unk168.unk0[1]) {
+    } else if (t >= hi) {
         unkC4 = 1.0f;
     } else {
-        unkC4 = (t - obj->unk168.unk0[0]) / (obj->unk168.unk0[1] - obj->unk168.unk0[0]);
+        unkC4 = (t - lo) / (hi - lo);
     }
     unkC8 = t >= obj->unk170;
     if (unkC8) {
@@ -515,26 +508,26 @@ float Struct_80276FC0::fn_80279F14() {
 // 0x80279FFC
 // Moves its frame to (v.x, v.y), at its depth
 void Struct_80276FC0::fn_80279FFC(const Struct_80007C74& v) {
-    Struct_80279FFC_Matrix m = Struct_80023F8C::unk4->fn_matrix();
-    Struct_80007C74 p(v);
-    p.z = unk50;
-    m.unk30.x = p.x;
-    m.unk30.y = p.y;
-    m.unk30.z = p.z;
-    m.unkC &= ~0x20000;
-    RwFrameTransform(Struct_80023F8C::unk4->unk6C, &m, 0);
+    Struct_802765C8* o = fn_object();
+    Struct_80279FFC_Matrix m = o->fn_matrix();
+    Struct_80007C74 p(v.x, v.y, unk50);
+    m.pos.x = p.x;
+    m.pos.y = p.y;
+    m.pos.z = p.z;
+    m.flags &= ~0x20000;
+    RwFrameTransform(o->unk6C, &m, 0);
 }
 
 // 0x8027A0E0
 Struct_80007C74 Struct_80276FC0::fn_8027A0E0() {
-    Struct_80007C74 p(RwFrameGetLTM(Struct_80023F8C::unk4->unk6C)->unk30);
+    Struct_80007C74 p(RwFrameGetLTM(Struct_80023F8C::unk4->unk6C)->pos);
     return p;
 }
 
 // 0x8027A12C
 // Where the player hangs
 Struct_80007C74 Struct_80276FC0::fn_8027A12C() {
-    return RwFrameGetLTM(Struct_80023F8C::unk4->unk6C)->unk30 + unk54;
+    return RwFrameGetLTM(Struct_80023F8C::unk4->unk6C)->pos + unk54;
 }
 
 // 0x8027A19C
@@ -587,13 +580,39 @@ Struct_80007C74 Struct_80276FC0::fn_8027A58C() {
     return fn_partOf<Struct_8027FFDC>(unk44)->fn_80280A4C(unk4C, s);
 }
 
+// Sets a vector
+static inline void fn_set(Struct_80007C74& out, float x, float y, float z) {
+    out.x = x;
+    out.y = y;
+    out.z = z;
+}
+
+// Puts a + b in out
+static inline void fn_add(Struct_80007C74& out, const RwV3d& a, const Struct_80007C74& b) {
+    fn_set(out, a.x + b.x, a.y + b.y, a.z + b.z);
+}
+
+// A speed after dt of slowing down
+static inline float fn_slow(float v, float drag, float dt) {
+    return v - dt * (v * drag);
+}
+
+// How loud the reeling is for an input (a small one is always 0.2)
+static inline float fn_volume(float v) {
+    if (v < 0.5f) {
+        return 0.2f;
+    }
+    return v;
+}
+
 // 0x8027A6AC
 // Moves it by the player's input: the input picks one of eight directions' speed and reel rate,
 // which the line accelerates towards, and it slows when there's no input
 Struct_80007C74 Struct_80276FC0::fn_8027A6AC(float dt, bool noY) {
-    // NON-MATCHING: first draft
     Struct_802765C8* obj = fn_object();
-    Struct_80007C74 input = fn_partOf<Struct_802840BC>(unk6C)->fn_80285EAC();
+    Struct_80021F3C* player = fn_getObject(unk6C);  // not used
+    const Struct_80007C74& pad = fn_partOf<Struct_802840BC>(unk6C)->fn_80285EAC();
+    Struct_80007C74 input = pad;
     Struct_80007C74 vel = unk8C;
     if (noY) {
         input.y = 0.0f;
@@ -614,15 +633,15 @@ Struct_80007C74 Struct_80276FC0::fn_8027A6AC(float dt, bool noY) {
             t = 1.0f - frac / step;
         } else {
             int half = (int)(3.1415927f / step);
-            j = half + (half - sector);
-            i = j - 1;
+            i = half + (half - sector);
+            j = i--;
             if (j > half * 2 - 1) {
                 j = 0;
             }
             t = frac / step;
         }
         unk88 = fn_lerp(obj->unkCC.unk0[j], obj->unkCC.unk0[i], t) * fn_length(input);
-        Struct_80007C74 dir = input;
+        Struct_80007C74 dir(input.x, input.y, input.z);
         fn_normalize(dir);
         dir *= unk88 * fn_length(input);
         vel += dir * obj->unkC4 * dt;
@@ -633,21 +652,15 @@ Struct_80007C74 Struct_80276FC0::fn_8027A6AC(float dt, bool noY) {
         float rate = fn_lerp(obj->unkEC.unk0[j], obj->unkEC.unk0[i], t);
         if (fabsf(rate) > 0.02f) {
             if (unkD8 == 0) {
-                unkD8 = static_cast<Struct_80047DF8*>(obj->fn_80022EF4())
+                unkD8 = obj->fn_80022EF4()
                             ->fn_80047F68(fn_partOf<Struct_802840BC>(unk6C)->unk40 + "reel", false, 0.0f);
             }
-            float ay = fabsf(input.y);
-            float ax = fabsf(input.x);
             float volume;
-            if (ax > ay) {
-                if (ax < 0.5f) {
-                    ax = 0.2f;
-                }
+            if (fabsf(input.x) > fabsf(input.y)) {
+                float ax = fn_volume(fabsf(input.x));
                 volume = ax < lbl_804E6110 ? lbl_804E6110 : (ax > lbl_804E6114 ? lbl_804E6114 : ax);
             } else {
-                if (ay < 0.5f) {
-                    ay = 0.2f;
-                }
+                float ay = fn_volume(fabsf(input.y));
                 volume = ay < lbl_804E6118 ? lbl_804E6118 : (ay > lbl_804E611C ? lbl_804E611C : ay);
             }
             if (unkD8 != 0) {
@@ -663,18 +676,19 @@ Struct_80007C74 Struct_80276FC0::fn_8027A6AC(float dt, bool noY) {
         unkD8 = 0;
     }
     if (0.0f != vel.x) {
-        float x = vel.x - dt * (vel.x * obj->unkC8);
+        float x = fn_slow(vel.x, obj->unkC8, dt);
         vel.x = x < -unk88 ? -unk88 : (x > unk88 ? unk88 : x);
     }
     if (vel.y < 0.0f) {
-        vel.y -= dt * (vel.y * obj->unkC8);
+        vel.y = fn_slow(vel.y, obj->unkC8, dt);
         vel.y = vel.y < lbl_804E6120 ? vel.y : lbl_804E6120;
     }
     if (vel.y > 0.0f) {
-        vel.y -= dt * (vel.y * obj->unkC8);
+        vel.y = fn_slow(vel.y, obj->unkC8, dt);
         vel.y = vel.y > lbl_804E6124 ? vel.y : lbl_804E6124;
     }
-    Struct_80007C74 pos = fn_worldPosition(Struct_80023F8C::unk4) + vel * dt;
+    Struct_80007C74 pos;
+    fn_add(pos, fn_worldPosition(Struct_80023F8C::unk4), vel * dt);
     if (noY) {
         unk8C.x = vel.x;
     } else {
@@ -689,16 +703,16 @@ void Struct_80276FC0::fn_8027B148() {
     Struct_80021F3C* obj = Struct_80023F8C::unk4;
     if (fn_partOf<Struct_802840BC>(unk6C) == 0) {
         if (unkD8 != 0) {
-            unkD8->fn_80047AB4(0.2f, false);
+            unkD8->fn_80047AB4(0.15f, false);
             unkD8 = 0;
         }
     } else if (fn_8012586C(fn_currentState(*this), "PlayerLoaded")) {
         if (unkDC == 0) {
-            unkDC = static_cast<Struct_80047DF8*>(obj->fn_80022EF4())
+            unkDC = obj->fn_80022EF4()
                         ->fn_80047F68(fn_partOf<Struct_802840BC>(unk6C)->unk40 + "charge", false, 0.0f);
         }
     } else if (unkDC != 0) {
-        unkDC->fn_80047AB4(0.2f, false);
+        unkDC->fn_80047AB4(0.15f, false);
         unkDC = 0;
     }
 }
@@ -706,7 +720,6 @@ void Struct_80276FC0::fn_8027B148() {
 // 0x8027B304
 // A player's getting on: it drops under their weight
 void Struct_80276FC0::fn_8027B304() {
-    // NON-MATCHING: first draft
     Struct_802765C8* obj = fn_object();
     unkB4 = fn_partOf<Struct_8027FFDC>(unk44)->fn_80280E8C(fn_8027A0E0(), unk54, true, 0, false, false);
     fn_80279FFC(unkB4);
@@ -715,8 +728,8 @@ void Struct_80276FC0::fn_8027B304() {
     Struct_80007C74 s = fn_partOf<Struct_8027FFDC>(unk44)->fn_80280BA8(fn_8027A12C());
     float v;
     if (s.y > 0.5f) {
-        float over = 2.0f * (s.y - 0.5f);
-        unkAC = 1.0f - over;
+        s.y = 2.0f * (s.y - 0.5f);
+        unkAC = 1.0f - s.y;
         v = fn_max(fall->unk0[0] * unkAC, fall->unk0[1]);
     } else {
         v = fall->unk0[0];
@@ -729,7 +742,6 @@ void Struct_80276FC0::fn_8027B304() {
 // 0x8027B61C
 // It drops, then swings back up; once it's back the player's on it
 void Struct_80276FC0::fn_8027B61C(float dt) {
-    // NON-MATCHING: first draft
     Struct_802765C8* obj = fn_object();
     const Struct_802765C8_Fall* fall = unkA8 ? &obj->unk10C : &obj->unk124;
     Struct_80007C74 q = fn_8027A6AC(dt, true);
@@ -748,8 +760,7 @@ void Struct_80276FC0::fn_8027B61C(float dt) {
         } else {
             unkB0 = q.y + 0.5f * fall->unk0[3];
         }
-        Struct_80007C74 s = fn_partOf<Struct_8027FFDC>(unk44)->fn_802812A4();
-        unkB0 = fn_min(unkB0, s.y);
+        unkB0 = fn_lesser(unkB0, fn_partOf<Struct_8027FFDC>(unk44)->fn_802812A4().y);
         unkC0 = true;
     }
     q.y += unk8C.y * dt;
@@ -787,7 +798,6 @@ void Struct_80276FC0::fn_8027BDC0() {
 // 0x8027BE18
 // Loading: up a unit, slowing at the top
 void Struct_80276FC0::fn_8027BE18(float dt) {
-    // NON-MATCHING: first draft
     Struct_802765C8* obj = fn_object();
     if (fn_partOf<Struct_802840BC>(unk6C)->fn_80286828()) {
         fn_changeState("PlayerLoadingMoveDown");
@@ -813,7 +823,6 @@ void Struct_80276FC0::fn_8027C1BC() {
 // 0x8027C1C8
 // Waiting to load: steered sideways
 void Struct_80276FC0::fn_8027C1C8(float dt) {
-    // NON-MATCHING: first draft
     Struct_802765C8* obj = fn_object();
     if (fn_partOf<Struct_802840BC>(unk6C)->fn_80286828()) {
         fn_changeState("PlayerLoadingMoveDown");
@@ -834,7 +843,6 @@ void Struct_80276FC0::fn_8027C504() {
 // 0x8027C55C
 // Loading: down a unit, until it stops
 void Struct_80276FC0::fn_8027C55C(float dt) {
-    // NON-MATCHING: first draft
     Struct_802765C8* obj = fn_object();
     Struct_80007C74 q = fn_8027A6AC(dt, true);
     if (q.y > unkB4.y - 1.0f) {
@@ -876,7 +884,6 @@ void Struct_80276FC0::fn_8027CBE0() {
 // 0x8027CC00
 // Released: it shoots up, faster the longer it was charged
 void Struct_80276FC0::fn_8027CC00(float dt) {
-    // NON-MATCHING: first draft
     Struct_802765C8* obj = fn_object();
     float accel = fn_lerp(obj->unk84.unk0[0], obj->unk8C.unk0[0], unkC4);
     float maxSpeed = fn_lerp(obj->unk84.unk0[1], obj->unk8C.unk0[1], unkC4);
@@ -891,6 +898,14 @@ void Struct_80276FC0::fn_8027CC00(float dt) {
 // 0x8027D084
 void Struct_80276FC0::fn_8027D084() {
     unk8C = lbl_804C0F60;
+}
+
+// Has the world free o, if it is not to be already
+static inline void fn_free(Struct_8005DF84* world, Struct_80021F3C* o) {
+    Struct_80026CAC h(o);
+    if (world->unk100.fn_find(h) == -1) {
+        world->unk100.fn_80009A94(h);
+    }
 }
 
 // 0x8027D0A4
@@ -909,11 +924,7 @@ void Struct_80276FC0::fn_8027D0A4(float dt) {
     p = fn_partOf<Struct_8027FFDC>(unk44)->fn_80280E8C(p, unk54, true, 0, true, true);
     fn_80279FFC(p);
     if (fn_80279230()) {
-        Struct_8005DF84* world = obj->unk50;
-        Struct_80026CAC h(obj);
-        if (world->unk100.fn_find(h) == -1) {
-            world->unk100.fn_80009A94(h);
-        }
+        fn_free(obj->unk50, obj);
     }
 }
 
@@ -924,7 +935,6 @@ void Struct_80276FC0::fn_8027D73C() {
 // 0x8027D740
 // Bringing a player back: up to the top of the screen, then the player's on it
 void Struct_80276FC0::fn_8027D740(float dt) {
-    // NON-MATCHING: first draft
     Struct_802765C8* obj = fn_object();
     float accel = obj->unk9C.unk0[0];
     float maxSpeed = obj->unk9C.unk0[1];
@@ -961,20 +971,15 @@ void Struct_80276FC0::fn_8027DFC0() {
 // 0x8027DFE8
 // Fades out, then it's freed
 void Struct_80276FC0::fn_8027DFE8(float dt) {
-    // NON-MATCHING: first draft
     Struct_802765C8* obj = fn_object();
     unkCC = fn_clamp(unkCC + dt, lbl_804E6138, lbl_804E613C);
     RwRGBA c;
     c.red = c.green = c.blue = 255;
     c.alpha = (unsigned char)(255.0f * (1.0f - unkCC));
-    obj->unk38->fn_vt4C(true, (const unsigned char*)&c);
+    obj->unk38->fn_vt4C(true, (unsigned char*)&c);
     if (unkCC == 1.0f) {
         fn_changeState("None");
-        Struct_8005DF84* world = obj->unk50;
-        Struct_80026CAC h(obj);
-        if (world->unk100.fn_find(h) == -1) {
-            world->unk100.fn_80009A94(h);
-        }
+        fn_free(obj->unk50, obj);
     }
 }
 
@@ -991,9 +996,9 @@ void Struct_80276FC0::fn_8027E198(float dt) {
     RwRGBA c;
     c.red = c.green = c.blue = 255;
     c.alpha = (unsigned char)(255.0f * unkCC);
-    obj->unk38->fn_vt4C(true, (const unsigned char*)&c);
+    obj->unk38->fn_vt4C(true, (unsigned char*)&c);
     if (unkCC == 1.0f) {
-        obj->unk38->fn_vt4C(false, (const unsigned char*)&c);
+        obj->unk38->fn_vt4C(false, (unsigned char*)&c);
         fn_changeState("SafetyPosition");
     }
 }
@@ -1066,11 +1071,7 @@ void Struct_80276FC0::fn_8027EB6C(float dt) {
     p = fn_partOf<Struct_8027FFDC>(unk44)->fn_80280E8C(p, unk54, true, 0, true, true);
     fn_80279FFC(p);
     if (fn_80279230()) {
-        Struct_8005DF84* world = obj->unk50;
-        Struct_80026CAC h(obj);
-        if (world->unk100.fn_find(h) == -1) {
-            world->unk100.fn_80009A94(h);
-        }
+        fn_free(obj->unk50, obj);
     }
 }
 
@@ -1108,9 +1109,9 @@ void Struct_80276FC0::fn_8027F420(float dt) {
     RwRGBA c;
     c.red = c.green = c.blue = 255;
     c.alpha = (unsigned char)(255.0f * unkCC);
-    obj->unk38->fn_vt4C(true, (const unsigned char*)&c);
+    obj->unk38->fn_vt4C(true, (unsigned char*)&c);
     if (unkCC == 1.0f) {
-        obj->unk38->fn_vt4C(false, (const unsigned char*)&c);
+        obj->unk38->fn_vt4C(false, (unsigned char*)&c);
         fn_changeState("GoldMoveUp");
     }
 }
@@ -1135,18 +1136,13 @@ void Struct_80276FC0::fn_8027F53C(float dt) {
     p = fn_partOf<Struct_8027FFDC>(unk44)->fn_80280E8C(p, unk54, true, 0, true, true);
     fn_80279FFC(p);
     if (fn_partOf<Struct_8027FFDC>(unk44)->fn_80280BA8(p).y < 0.5f && fn_80279230()) {
-        Struct_8005DF84* world = obj->unk50;
-        Struct_80026CAC h(obj);
-        if (world->unk100.fn_find(h) == -1) {
-            world->unk100.fn_80009A94(h);
-        }
+        fn_free(obj->unk50, obj);
     }
 }
 
 // 0x8027FC38
 // HLC_Line_SetPositionXY(position): moves a line
 int fn_8027FC38(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_USER_PARAM(Struct_80007C74*, GM_VECTOR3, v, 0);
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();

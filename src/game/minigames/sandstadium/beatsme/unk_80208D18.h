@@ -5,6 +5,7 @@
 #include "engine/memory/unk_8009597C.h"
 #include "engine/util/unk_8009A140.h"
 #include "engine/unk_types.h"
+#include "engine/util/unk_8020D7B0.h"
 
 // Beats Me: The beat match's tracks (unk_80208D18.cpp): the events a song's track holds, who
 // listens to them, and the object the beat match runs on. The names are made up.
@@ -13,7 +14,6 @@ class Struct_80209CBC;
 
 // An event on a track: what it is, when, and who has hit it
 struct Struct_80209784 {
-    // 0x80209784
     Struct_80209784() {}
     Struct_80209784(int type, float time);
     // Clears who has hit it
@@ -67,6 +67,8 @@ class Struct_80209014 {
 public:
     Struct_80209014();
 
+    // How long a beat is
+    float fn_beatLength() const { return unk38; }
     // Whether it's over
     bool fn_80208EC0();
     // The time left to its end
@@ -84,7 +86,7 @@ public:
     // Moves on by dt
     void fn_80209338(float dt);
     // Moves a cursor on by dt, telling the listeners about the events passed
-    void fn_80209364(float dt, float* time, unsigned int* index, int mode);
+    void fn_80209364(float dt, float* time, unsigned int* index, int mode) const;
 
     // Puts the events of the given type near the time (ahead of now) into out
     void fn_80209484(int type, Struct_80009A94<Struct_80209784*>* out, float ahead, float window);
@@ -92,6 +94,8 @@ public:
     void fn_802096E0(float length);
     void fn_802096E8(unsigned int mask, bool on);
     void fn_80209710(unsigned int n);
+    // Its events
+    const Struct_80009A94<Struct_80209784>& fn_events() const { return unk24; }
 
     /* 0x00 */ Struct_80209014_Cursor unk0;
     /* 0x08 */ Struct_80209014_Cursor unk8;
@@ -102,6 +106,12 @@ public:
     /* 0x38 */ float unk38;
     /* 0x3C */ float unk3C;
     /* 0x40 */ Struct_8009A2A8 unk40;
+};
+
+// A table of sixteen buckets: a track's index by its name
+struct Struct_8020D6B0 : public Struct_8020D7B0<int> {
+    // 0x8020D6B0
+    Struct_8020D6B0() : Struct_8020D7B0<int>(16) {}
 };
 
 // Compares two events' times (for qsort)

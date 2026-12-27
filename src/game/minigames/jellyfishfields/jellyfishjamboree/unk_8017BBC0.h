@@ -26,11 +26,13 @@ public:
 
     // Finds how far the pole can go before the net hits something
     void fn_8017C4BC(float step);
-    bool fn_8017C6F0(const Struct_80007C74* start, Struct_80007C74* move, float* dist) const;
+    bool fn_8017C6F0(const Struct_80007C74* start, const Struct_80007C74* move, float* dist);
     // Moves the bones at the end of the pole out
     void fn_8017C80C();
     // How far out the bones are
     float fn_8017C9A0();
+    // The net's radius
+    float fn_netRadius() const;
 
     /* 0x80 */ float unk80;  // how far out the pole should be
     /* 0x84 */ bool unk84;   // whether it's extended

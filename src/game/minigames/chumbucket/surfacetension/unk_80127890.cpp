@@ -4,8 +4,8 @@
 // the tornado that stuns the players. It also has the scripts' functions that add bubbles, start
 // the tornado, freeze the players and clear the bubbles. The file name and the names in it are made
 // up.
-// NON-MATCHING: 9 functions
 #include "game/minigames/chumbucket/surfacetension/unk_80127890.h"
+#include "game/minigames/chumbucket/surfacetension/unk_8012F4B8.h"
 #include "game/minigames/chumbucket/surfacetension/unk_8012F5DC.h"
 #include "engine/objects/parts/unk_800402B0.h"
 #include "engine/objects/parts/unk_8003CA18.h"
@@ -15,6 +15,7 @@
 #include "engine/math/unk_80093884.h"
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/memory/unk_8009597C.h"
+#include "engine/camera/unk_8004FA34.h"
 #include "engine/physics/unk_80009DAC.h"
 #include "engine/physics/unk_8001EBCC.h"
 #include "gmCallScript.h"
@@ -25,9 +26,9 @@
 #include <math.h>
 
 extern "C" {
-RwMatrix* RwFrameGetLTM(RwFrame* frame);
-RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrix* m, int combine);
-RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+RwMatrixTag* RwFrameGetLTM(RwFrame* frame);
+RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrixTag* m, int combine);
+RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 }
 
 // unk_80007BC8.cpp (its header doesn't declare it)
@@ -35,97 +36,42 @@ bool fn_800083E4(float radius, const Struct_800059D4* p, const Struct_80007C78* 
 
 inline Struct_80007C74::Struct_80007C74() {}
 
-// A vector's length, and making its length 1 (gives the length it had). They're the ones of
-// unk_8004FA34.h (local copies until its fn_80051B94 gives the length back)
-inline float fn_80051E04(const Struct_80007C74& v) {
-    // NON-MATCHING: first draft
-    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
-}
-inline float fn_80051B94(Struct_80007C74* v) {
-    // NON-MATCHING: first draft
-    float len = fn_80051E04(*v);
-    if (len == 0.0f) {
-        v->x = v->y = v->z = 0.0f;
-    } else {
-        float s = 1.0f / len;
-        v->x *= s;
-        v->y *= s;
-        v->z *= s;
-    }
-    return len;
-}
-
 // The manager's part of an object of type 0x2F
 static inline Struct_80127890* fn_managerPart(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x2Fu) {
+    if (o->fn_vt44() != 0x2F) {
         return 0;
     }
     return static_cast<Struct_80127890*>(o->unk34);
 }
 
+// The script an object has
+static inline Struct_8004729C* fn_scriptOf(const Struct_80021F3C* o) {
+    return o->unk24;
+}
+
 // The scripts' handle to the script an object has
 static inline gmUserObject* fn_scriptUser(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->fn_80022D64());
+    Struct_8004729C* script = o->fn_80022D64();
     return script->fn_8004724C();
 }
 
 // v made a length of 1 (0 if it has none)
 static inline Struct_80007C74 fn_normalized(const Struct_80007C74& v) {
-    // NON-MATCHING: first draft
     float len = fn_80051E04(v);
+    Struct_80007C74 r(v);
     if (len == 0.0f) {
-        return Struct_80007C74(0.0f, 0.0f, 0.0f);
+        r.x = r.y = r.z = 0.0f;
+    } else {
+        r *= 1.0f / len;
     }
-    float s = 1.0f / len;
-    return Struct_80007C74(v.x * s, v.y * s, v.z * s);
-}
-
-// 0x8012F4B8
-// Turns v by the rows of m
-inline void fn_8012F4B8(const RwMatrix* m, Struct_80007C74* v) {
-    float x = v->x * m->unk0.x + v->y * m->unk10.x + v->z * m->unk20.x;
-    float y = v->x * m->unk0.y + v->y * m->unk10.y + v->z * m->unk20.y;
-    float z = v->x * m->unk0.z + v->y * m->unk10.z + v->z * m->unk20.z;
-    v->x = x;
-    v->y = y;
-    v->z = z;
-}
-
-// 0x8012F51C
-// Makes m a turn by angle about the y axis
-inline void fn_8012F51C(RwMatrix* m, float angle) {
-    m->unk0.x = 1.0f;
-    m->unk10.x = 0.0f;
-    m->unk20.x = 0.0f;
-    m->unk30.x = 0.0f;
-    m->unk0.y = 0.0f;
-    m->unk10.y = 1.0f;
-    m->unk20.y = 0.0f;
-    m->unk30.y = 0.0f;
-    m->unk0.z = 0.0f;
-    m->unk10.z = 0.0f;
-    m->unk20.z = 1.0f;
-    m->unk30.z = 0.0f;
-    m->unkC = 0;
-    m->unk1C = 0;
-    m->unk2C = 0;
-    m->unk3C = 0;
-    float s = (float)sin(angle);
-    float c = (float)cos(angle);
-    m->unk0.x = c;
-    m->unk20.z = c;
-    m->unk20.x = s;
-    m->unk0.z = -s;
+    return r;
 }
 
 // The object h is a handle to (0 if that's been freed)
 static inline Struct_80021F3C* fn_handleObject(const Struct_80026CAC& h) {
-    // NON-MATCHING: first draft
     Struct_80026ADC& slot = lbl_803ABC94.unk0[h.unk0s.unk2];
     if (slot.unk4 == h.unk0s.unk0) {
         return slot.unk0;
@@ -136,53 +82,46 @@ static inline Struct_80021F3C* fn_handleObject(const Struct_80026CAC& h) {
 // The i'th bubble of a list
 static inline Struct_80127890_Bubble*
 fn_bubble(const Struct_80009A94<Struct_80127890_Bubble*>& list, unsigned int i) {
-    // NON-MATCHING: first draft
     return list.unk0[i];
 }
 
 // Puts a matrix at a place
-static inline void fn_setPosition(RwMatrix* m, const Struct_80007C74& p) {
-    // NON-MATCHING: first draft
-    m->unk30.x = p.x;
-    m->unk30.y = p.y;
-    m->unk30.z = p.z;
+static inline void fn_setPosition(RwMatrixTag* m, const Struct_80007C74& p) {
+    m->pos.x = p.x;
+    m->pos.y = p.y;
+    m->pos.z = p.z;
 }
 
 // Makes a matrix's rows longer, each by its own amount
-static inline void fn_scaleRows(RwMatrix* m, float x, float y, float z) {
-    // NON-MATCHING: first draft
-    m->unk0.x *= x;
-    m->unk0.y *= x;
-    m->unk0.z *= x;
-    m->unk10.x *= y;
-    m->unk10.y *= y;
-    m->unk10.z *= y;
-    m->unk20.x *= z;
-    m->unk20.y *= z;
-    m->unk20.z *= z;
+static inline void fn_scaleRows(RwMatrixTag* m, float x, float y, float z) {
+    m->right.x *= x;
+    m->right.y *= x;
+    m->right.z *= x;
+    m->up.x *= y;
+    m->up.y *= y;
+    m->up.z *= y;
+    m->at.x *= z;
+    m->at.y *= z;
+    m->at.z *= z;
 }
 
 // Gives a bubble's movement part a velocity (at once)
 static inline void fn_setVelocity(Struct_8003D0B4* mover, const Struct_80007C74& v) {
-    // NON-MATCHING: first draft
     mover->fn_vt90(0.0f, &v);
 }
 
 // Gives it a push (an acceleration)
 static inline void fn_setPush(Struct_8003D0B4* mover, const Struct_80007C74& v) {
-    // NON-MATCHING: first draft
     mover->fn_vt98(&v);
 }
 
 // The player's part of an object
 static inline Struct_8012F5DC* fn_playerPart(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     return static_cast<Struct_8012F5DC*>(o->unk34);
 }
 
 // The manager's part: no players, no bubbles and no tornado
 inline Struct_80127890::Struct_80127890() : Struct_8002CE84(0, 4, 0) {
-    // NON-MATCHING: first draft
     unk28 = 0;
     unk124 = 0;
     unk128 = Struct_80026CAC();
@@ -256,10 +195,10 @@ bool Struct_80127890::fn_vt14() {
     unk130 = false;
     Struct_80021F3C* o = Struct_80023F8C::unk4->unk50->fn_8005E4E0(unk16C);
     if (o != 0) {
-        RwMatrix* m = RwFrameGetLTM(o->unk6C);
-        unk170.x = m->unk30.x;
-        unk170.y = m->unk30.y;
-        unk170.z = m->unk30.z;
+        RwMatrixTag* m = RwFrameGetLTM(o->unk6C);
+        unk170.x = m->pos.x;
+        unk170.y = m->pos.y;
+        unk170.z = m->pos.z;
     } else {
         unk170.z = 0.0f;
         unk170.y = 0.0f;
@@ -287,8 +226,8 @@ Struct_80021F3C* Struct_80127890::fn_80127D70(const Struct_80007C74& pos,
         if (!(unk2C[i] == exclude)) {
             Struct_80021F3C* o = fn_handleObject(unk2C[i]);
             if (o != 0 && o->unk34 != 0 && fn_playerPart(o)->fn_80135E44()) {
-                RwMatrix& m = o->unk6C->unk10;
-                float dist = fn_distance(m.unk30, pos);
+                RwMatrixTag& m = o->unk6C->unk10;
+                float dist = fn_distance(m.pos, pos);
                 if (dist < best) {
                     best = dist;
                     found = o;
@@ -310,12 +249,51 @@ void Struct_80127890::fn_vt2C(float dt) {
     }
 }
 
+// Freezes the bubbles and holds the players still for a long time (on == 1), or lets them go (it's
+// only in the game as part of fn_8012F16C; its name is ours)
+void Struct_80127890::fn_freeze(int on) {
+    unk17C = (float)(on == 1);
+    for (int i = 0; i < 4; i++) {
+        Struct_80021F3C* o = fn_getObject(unk2C[i]);
+        if (o != 0 && o->unk34 != 0) {
+            if (on == 1) {
+                fn_playerPart(o)->fn_80137890(10000.0f);
+            } else {
+                fn_playerPart(o)->fn_80137890(0.01f);
+            }
+        }
+    }
+}
+
+// Each component of v, squared
+static inline Struct_80007C74 fn_squares(const Struct_80007C74& v) {
+    return Struct_80007C74(v.x * v.x, v.y * v.y, v.z * v.z);
+}
+
+// v divided by s
+static inline Struct_80007C74 fn_over(const Struct_80007C74& v, float s) {
+    float inv = 1.0f / s;
+    return Struct_80007C74(v.x * inv, v.y * inv, v.z * inv);
+}
+
+// The tornado's pull on a bubble going round at v (reach: how far the tornado reaches)
+static inline float fn_pullForce(const Struct_80007C74& v, float reach) {
+    return sqrtf(fn_over(fn_squares(v), reach).fn_lengthSq());
+}
+
+// Turns v a quarter of the way round the y axis, flattening it
+static inline void fn_turn(Struct_80007C74& v) {
+    float z = v.z;
+    v.z = -v.x;
+    v.x = z;
+    v.y = 0.0f;
+}
+
 // 0x80127FCC
 // Moves the bubbles worth points: they rise and sway, drift across at the top, and expire (telling
 // the scripts) when they've left the box or lived long enough. While the tornado blows they're
 // swirled round its target
 void Struct_80127890::fn_80127FCC(float dt) {
-    // NON-MATCHING: first draft
     if (unk130) {
         unk140 += dt;
         if (unk140 >= unk13C) {
@@ -323,19 +301,19 @@ void Struct_80127890::fn_80127FCC(float dt) {
         }
     }
     for (int i = 0; i < (int)unk104.unk4; i++) {
-        Struct_80127890_Bubble* b = fn_bubble(unk104, i);
+        Struct_80127890_Bubble* b = unk104[i];
         fn_8012ADA4(b);
         Struct_80021F3C* o = fn_handleObject(b->unk0);
         if (o == 0 || (unk17C && b->unk4 != 4)) {
             continue;
         }
-        Struct_80007C74 pos(o->fn_matrix().unk30);
+        Struct_80007C74 pos(o->fn_matrix().pos);
         Struct_8003D0B4* mover = static_cast<Struct_8003D0B4*>(o->unk28);
         switch (b->unk8) {
         case 0: {
             // Rising: it sways about, and its push dies away
             b->unk24 += unk15C * dt;
-            float sway = unk158 * (float)cos(b->unk24);
+            float sway = unk158 * cosf(b->unk24);
             b->unkC += b->unk18 * dt;
             float speed = fn_80051E04(b->unkC);
             if (speed < 0.1f) {
@@ -348,9 +326,9 @@ void Struct_80127890::fn_80127FCC(float dt) {
                 // little towards it
                 b->unk8 = 2;
                 fn_setVelocity(mover, Struct_80007C74(0.0f, 0.0f, 0.0f));
-                Struct_80007C74 swirl(unk144.x - pos.x, 0.0f, unk144.z - pos.z);
-                Struct_80007C74 way(swirl);
-                swirl = Struct_80007C74(way.z, 0.0f, -way.x);
+                Struct_80007C74 way(unk144.x - pos.x, 0.0f, unk144.z - pos.z);
+                Struct_80007C74 swirl(way);
+                fn_turn(swirl);
                 fn_80051B94(&swirl);
                 swirl *= 0.9f * unk134;
                 swirl += way;
@@ -371,15 +349,16 @@ void Struct_80127890::fn_80127FCC(float dt) {
                     fn_80051B94(&b->unkC);
                     b->unkC *= unk160;
                     float spread = 0.7853982f;
-                    RwMatrix turn;
-                    turn.unkC = 0;
+                    RwMatrixTag turn;
+                    turn.flags = 0;
                     fn_8012F51C(&turn, fn_randRange(-spread, spread));
                     fn_8012F4B8(&turn, &b->unkC);
                 }
                 pos.y = unk154;
                 Struct_80031DC8_Matrix m = o->fn_matrix();
-                pos = m.unk30;
-                m.unkC &= 0xFFFDFFFF;
+                //! @bug: copied the wrong way round (m.unk30 = pos), so it isn't moved up
+                pos = m.pos;
+                m.flags &= 0xFFFDFFFF;
                 RwFrameTransform(o->unk6C, &m, 0);
                 b->unk8 = 1;
             }
@@ -390,7 +369,7 @@ void Struct_80127890::fn_80127FCC(float dt) {
             bool done = false;
             if (b->unk4 == 3) {
                 b->unk24 += dt;
-                float sway = unk158 * (float)cos(unk15C * b->unk24);
+                float sway = unk158 * cosf(unk15C * b->unk24);
                 fn_setVelocity(mover, Struct_80007C74(sway, 0.0f, 0.0f));
                 if (b->unk24 > unk164) {
                     done = true;
@@ -400,7 +379,7 @@ void Struct_80127890::fn_80127FCC(float dt) {
                 if (fn_8012DCE8(pos)) {
                     done = true;
                 }
-                float bob = unk180 * (float)cos(b->unk24);
+                float bob = unk180 * cosf(b->unk24);
                 if (pos.y > unk154 + unk180) {
                     b->unkC.y = 2.0f * (unk154 - pos.y);
                 } else if (pos.y < unk154 - unk180) {
@@ -413,7 +392,7 @@ void Struct_80127890::fn_80127FCC(float dt) {
             if (done) {
                 unk104.fn_removeAt(i);
                 Struct_8004729C* script =
-                    static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+                    fn_scriptOf(Struct_80023F8C::unk4);
                 if (script != 0) {
                     if (gmCallScript::BeginObject("OnPointBubbleExpire", &script->unk18,
                                                   script->fn_8004724C(), true)) {
@@ -428,9 +407,9 @@ void Struct_80127890::fn_80127FCC(float dt) {
             } else if (unk130) {
                 b->unk8 = 2;
                 fn_setVelocity(mover, Struct_80007C74(0.0f, 0.0f, 0.0f));
-                Struct_80007C74 swirl(unk144.x - pos.x, 0.0f, unk144.z - pos.z);
-                Struct_80007C74 way(swirl);
-                swirl = Struct_80007C74(way.z, 0.0f, -way.x);
+                Struct_80007C74 way(unk144.x - pos.x, 0.0f, unk144.z - pos.z);
+                Struct_80007C74 swirl(way);
+                fn_turn(swirl);
                 fn_80051B94(&swirl);
                 swirl *= 0.9f * unk134;
                 swirl += way;
@@ -447,8 +426,7 @@ void Struct_80127890::fn_80127FCC(float dt) {
                 b->unk8 = 0;
                 b->unkC.x = b->unkC.y = b->unkC.z = 0.0f;
             } else {
-                Struct_80007C74 d = unk144 - pos;
-                d.y = 0.0f;
+                Struct_80007C74 d(unk144.x - pos.x, 0.0f, unk144.z - pos.z);
                 float dist = fn_80051E04(d);
                 if (dist <= unk134) {
                     b->unkC = *mover->fn_vt8C();
@@ -465,11 +443,7 @@ void Struct_80127890::fn_80127FCC(float dt) {
             } else {
                 Struct_80007C74 d = unk144 - pos;
                 d.y = 0.0f;
-                float inv = 1.0f / unk134;
-                float force = sqrtf(Struct_80007C74(b->unkC.x * b->unkC.x * inv,
-                                                    b->unkC.y * b->unkC.y * inv,
-                                                    b->unkC.z * b->unkC.z * inv)
-                                        .fn_lengthSq());
+                float force = fn_pullForce(b->unkC, unk134);
                 fn_80051B94(&d);
                 d *= force;
                 mover->fn_vt98(&d);
@@ -479,34 +453,30 @@ void Struct_80127890::fn_80127FCC(float dt) {
     }
 }
 
-// The compiler gave up on inlining the bigger helpers here (the script calls, the vector lengths):
-// that's what its limit does once a function gets too big, but ours isn't big enough yet
 // 0x801296A4
 // Moves the bad bubbles: each is grown up to its height, then drifts across until it leaves the
 // box, and traps or zaps a player that gets near it. A mine chases the nearest player instead, and
 // explodes when it reaches one or its time's up
 void Struct_80127890::fn_801296A4(float dt) {
-    // NON-MATCHING: first draft
     for (int i = 0; i < (int)unk114.unk4; i++) {
-        Struct_80127890_Bubble* b = fn_bubble(unk114, i);
+        Struct_80127890_Bubble* b = unk114[i];
         fn_8012ADA4(b);
-        Struct_80021F3C* const o = fn_handleObject(b->unk0);
+        Struct_80021F3C* o = fn_handleObject(b->unk0);
         if (o == 0) {
             continue;
         }
-        Struct_80007C74 pos(o->fn_matrix().unk30);
+        Struct_80007C74 pos(o->fn_matrix().pos);
         Struct_8003D0B4* mover = static_cast<Struct_8003D0B4*>(o->unk28);
         switch (b->unk8) {
         case 4: {
             // Coming in: it moves to its height, then sets off for the middle, turned a little to
             // either side
             b->unk24 += dt;
-            float ease = (float)cos(1.5707964f * (b->unk24 / unk18C));
-            float rise = (unk154 - unk188) * ease;
+            float rise = (unk154 - unk188) * cosf(1.5707964f * (b->unk24 / unk18C));
             pos.y = unk188 + rise;
             Struct_80031DC8_Matrix m = o->fn_matrix();
             fn_setPosition(&m, pos);
-            m.unkC &= 0xFFFDFFFF;
+            m.flags &= 0xFFFDFFFF;
             RwFrameTransform(o->unk6C, &m, 0);
             if (b->unk24 >= unk18C) {
                 b->unk24 = 0.0f;
@@ -516,7 +486,7 @@ void Struct_80127890::fn_801296A4(float dt) {
                 fn_80051B94(&b->unkC);
                 b->unkC *= unk8C[b->unk4].unk4;
                 Struct_80031DC8_Matrix turn;
-                turn.unkC = 0;
+                turn.flags = 0;
                 float spread = 1.0471976f;
                 fn_8012F51C(&turn, fn_randRange(-spread, spread));
                 fn_8012F4B8(&turn, &b->unkC);
@@ -529,7 +499,7 @@ void Struct_80127890::fn_801296A4(float dt) {
             if (fn_8012DCE8(pos)) {
                 unk114.fn_removeAt(i);
                 Struct_8004729C* script =
-                    static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+                    fn_scriptOf(Struct_80023F8C::unk4);
                 if (script != 0) {
                     if (gmCallScript::BeginObject("OnBadBubbleExpire", &script->unk18,
                                                   script->fn_8004724C(), true)) {
@@ -542,7 +512,7 @@ void Struct_80127890::fn_801296A4(float dt) {
                 i--;
                 break;
             }
-            float bob = unk180 * (float)cos(b->unk24);
+            float bob = unk180 * cosf(b->unk24);
             fn_setVelocity(mover, b->unkC + Struct_80007C74(0.0f, bob, 0.0f));
             // The nearest player that's near enough to set it off
             int nearest = -1;
@@ -555,7 +525,7 @@ void Struct_80127890::fn_801296A4(float dt) {
             for (int j = 0; j < 4; j++) {
                 Struct_80021F3C* player = fn_handleObject(unk2C[j]);
                 if (player != 0) {
-                    Struct_80007C74 d(player->fn_matrix().unk30);
+                    Struct_80007C74 d(player->fn_matrix().pos);
                     d -= pos;
                     d.y = 0.0f;
                     float dist = fn_80051E04(d);
@@ -581,7 +551,7 @@ void Struct_80127890::fn_801296A4(float dt) {
                     part->fn_8013773C(unk8C[b->unk4].unk10, unk8C[0].unkC);
                     unk114.fn_removeAt(i);
                     Struct_8004729C* script =
-                        static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+                        fn_scriptOf(Struct_80023F8C::unk4);
                     if (script != 0) {
                         if (gmCallScript::BeginObject("OnTrapPlayer", &script->unk18,
                                                       script->fn_8004724C(), true)) {
@@ -608,7 +578,7 @@ void Struct_80127890::fn_801296A4(float dt) {
                 }
                 unk114.fn_removeAt(i);
                 Struct_8004729C* script =
-                    static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+                    fn_scriptOf(Struct_80023F8C::unk4);
                 if (script != 0) {
                     if (gmCallScript::BeginObject("OnZapPlayer", &script->unk18,
                                                   script->fn_8004724C(), true)) {
@@ -642,7 +612,7 @@ void Struct_80127890::fn_801296A4(float dt) {
                 dist[j] = -1.0f;
                 Struct_80021F3C* player = fn_handleObject(unk2C[j]);
                 if (player != 0) {
-                    Struct_80007C74 at(player->fn_matrix().unk30);
+                    Struct_80007C74 at(player->fn_matrix().pos);
                     Struct_80007C74 d = at - pos;
                     d.y = 0.0f;
                     float len = fn_80051E04(d);
@@ -673,12 +643,14 @@ void Struct_80127890::fn_801296A4(float dt) {
                             if (player != 0) {
                                 Struct_8012F5DC* part = fn_playerPart(player);
                                 if (part != 0) {
-                                    Struct_80007C74 push(player->fn_matrix().unk30);
+                                    Struct_80007C74 push(player->fn_matrix().pos);
                                     push -= pos;
                                     push.y = 0.0f;
                                     float len = fn_80051B94(&push);
-                                    push *= (1.0f - len / unk8C[b->unk4].unk14) *
-                                            unk8C[b->unk4].unk10;
+                                    float closeness = len / unk8C[b->unk4].unk14;
+                                    closeness = 1.0f - closeness;
+                                    closeness *= unk8C[b->unk4].unk10;
+                                    push *= closeness;
                                     part->fn_80135E0C(push, true);
                                 }
                             }
@@ -686,7 +658,7 @@ void Struct_80127890::fn_801296A4(float dt) {
                     }
                     unk114.fn_removeAt(i);
                     Struct_8004729C* script =
-                        static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+                        fn_scriptOf(Struct_80023F8C::unk4);
                     if (script != 0) {
                         if (gmCallScript::BeginObject("OnMineExplode", &script->unk18,
                                                       script->fn_8004724C(), true)) {
@@ -712,7 +684,6 @@ void Struct_80127890::fn_801296A4(float dt) {
 // the end of its path tells them it's finished and lets go of it. The second object turns to face
 // the camera from where the tornado is
 void Struct_80127890::fn_8012A4B0(float dt) {
-    // NON-MATCHING: first draft
     if (unk124 == 0) {
         return;
     }
@@ -720,12 +691,15 @@ void Struct_80127890::fn_8012A4B0(float dt) {
     unk124->unk24 += dt;
     Struct_80021F3C* tornado = fn_handleObject(unk124->unk0);
     Struct_80021F3C* face = fn_handleObject(unk128);
-    if (tornado == 0 || face == 0) {
+    if (tornado == 0) {
+        return;
+    }
+    if (face == 0) {
         return;
     }
     tornado->unk38->unk2C_80 = false;
     Struct_80031DC8_Matrix m = tornado->fn_matrix();
-    Struct_80007C74 pos(m.unk30);
+    Struct_80007C74 pos(m.pos);
     Struct_80040560* path = static_cast<Struct_80040560*>(tornado->unk28);
     switch (unk124->unk8) {
     case 0:
@@ -740,8 +714,7 @@ void Struct_80127890::fn_8012A4B0(float dt) {
                 if (player->unk2C->unk14->fn_8000A5A4(&pos.x, 0, unk8C[3].unk8) &&
                     player->unk34 != 0) {
                     fn_playerPart(player)->fn_801351C4(pos, unk8C[3].unk10);
-                    Struct_8004729C* script =
-                        static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+                    Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
                     if (script != 0) {
                         if (gmCallScript::BeginObject("OnDirtyStun", &script->unk18,
                                                       script->fn_8004724C(), true)) {
@@ -757,10 +730,12 @@ void Struct_80127890::fn_8012A4B0(float dt) {
         float end = 0.0f;
         Struct_80027BDC* line = path->fn_800406E8();
         if (line != 0) {
-            end = (float)(line->unk74 - 1) - 0.25;
+            unsigned int last = line->unk74 - 1;
+            end = last;
+            end -= 0.25;
         }
         if (path->fn_vt98() >= end) {
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+            Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
             if (script != 0) {
                 if (gmCallScript::BeginObject("OnDirtyFinish", &script->unk18,
                                               script->fn_8004724C(), true)) {
@@ -778,11 +753,11 @@ void Struct_80127890::fn_8012A4B0(float dt) {
     Struct_80007C74 target;
     Struct_80021F3C* camera = Struct_80023F8C::unk4->unk50->fn_8005E4E0("CAM_01");
     if (camera != 0) {
-        target = camera->fn_matrix().unk30;
+        target = camera->fn_matrix().pos;
     }
     Struct_80007C74 up(0.0f, 1.0f, 0.0f);
     fn_800941A4(reinterpret_cast<Struct_80007BC8*>(&m), &pos, &target, &up);
-    m.unkC &= 0xFFFDFFFF;
+    m.flags &= 0xFFFDFFFF;
     RwFrameTransform(face->unk6C, &m, 0);
 }
 
@@ -794,7 +769,7 @@ void Struct_80127890::fn_8012ADA4(Struct_80127890_Bubble* b) {
         Struct_80021F3C* extra = fn_handleObject(b->unk2C->unk0);
         if (extra != 0) {
             Struct_80031DC8_Matrix m = o->fn_matrix();
-            Struct_80007C74 pos(m.unk30);
+            Struct_80007C74 pos(m.pos);
             b->unk2C->unk4++;
             if (b->unk2C->unk4 >= 10) {
                 // Every tenth step it looks for the ground again, and takes the bubble's size
@@ -814,21 +789,23 @@ void Struct_80127890::fn_8012ADA4(Struct_80127890_Bubble* b) {
                 fn_setPosition(&m, pos);
                 fn_scaleRows(&m, 2.0f * b->unk2C->unk8, 1.0f, 2.0f * b->unk2C->unk8);
                 RwMatrixOptimize(&m, 0);
-                m.unkC &= 0xFFFDFFFF;
+                m.flags &= 0xFFFDFFFF;
                 RwFrameTransform(extra->unk6C, &m, 0);
             } else {
                 Struct_80031DC8_Matrix e = extra->fn_matrix();
-                Struct_80007C74 at(e.unk30);
+                Struct_80007C74 at(e.pos);
                 at.x = pos.x;
                 at.z = pos.z;
-                fn_setPosition(&e, at);
-                e.unkC &= 0xFFFDFFFF;
+                e.pos.x = at.x;
+                e.pos.y = at.y;
+                e.pos.z = at.z;
+                e.flags &= 0xFFFDFFFF;
                 RwFrameTransform(extra->unk6C, &e, 0);
             }
         } else {
             // It has no extra object yet: one's made if the bubble is above the ground
             Struct_80031DC8_Matrix m = o->fn_matrix();
-            Struct_80007C74 pos(m.unk30);
+            Struct_80007C74 pos(m.pos);
             float ground = 0.0f;
             Struct_8001ED98* collision = Struct_80023F8C::unk4->unk50->unk58;
             if (collision != 0) {
@@ -848,7 +825,7 @@ void Struct_80127890::fn_8012ADA4(Struct_80127890_Bubble* b) {
                     fn_setPosition(&m, pos);
                     fn_scaleRows(&m, 2.0f * b->unk2C->unk8, 1.0f, 2.0f * b->unk2C->unk8);
                     RwMatrixOptimize(&m, 0);
-                    m.unkC &= 0xFFFDFFFF;
+                    m.flags &= 0xFFFDFFFF;
                     RwFrameTransform(made->unk6C, &m, 0);
                     b->unk2C->unk0 = made->unk58;
                 }
@@ -861,7 +838,6 @@ void Struct_80127890::fn_8012ADA4(Struct_80127890_Bubble* b) {
 // Makes a bubble worth points where the object called name is: the data's kind is made from the
 // world, put there and counted; gives the name of its object ("" if it couldn't be made)
 Struct_8009A2A8 Struct_80127890::fn_8012B318(const char* name, int kind, int tag) {
-    // NON-MATCHING: first draft
     Struct_8009A2A8 none("");
     if (kind < 0 || kind >= 5) {
         return none;
@@ -873,8 +849,8 @@ Struct_8009A2A8 Struct_80127890::fn_8012B318(const char* name, int kind, int tag
                 unk3C[kind].unk0, 0, Struct_80023F8C::unk4->unk60[0]->unk2C->unk8, false);
         if (o != 0) {
             Struct_80031DC8_Matrix m = where->fn_matrix();
-            fn_setPosition(&m, Struct_80007C74(m.unk30.x, -unk150, m.unk30.z));
-            m.unkC &= 0xFFFDFFFF;
+            fn_setPosition(&m, Struct_80007C74(m.pos.x, -unk150, m.pos.z));
+            m.flags &= 0xFFFDFFFF;
             RwFrameTransform(o->unk6C, &m, 0);
             Struct_80127890_Bubble* b = new Struct_80127890_Bubble;
             b->unk0 = o->unk58;
@@ -900,10 +876,10 @@ Struct_8009A2A8 Struct_80127890::fn_8012B5D4(Struct_80007C74& pos, int kind) {
         unk8C[kind].unk0, 0, Struct_80023F8C::unk4->unk60[0]->unk2C->unk8, true);
     if (o != 0) {
         Struct_80031DC8_Matrix m = o->fn_matrix();
-        m.unk30.x = pos.x;
-        m.unk30.y = pos.y;
-        m.unk30.z = pos.z;
-        m.unkC &= 0xFFFDFFFF;
+        m.pos.x = pos.x;
+        m.pos.y = pos.y;
+        m.pos.z = pos.z;
+        m.flags &= 0xFFFDFFFF;
         RwFrameTransform(o->unk6C, &m, 0);
         Struct_80127890_Bubble* b = new Struct_80127890_Bubble;
         b->unk0 = o->unk58;
@@ -935,10 +911,10 @@ void Struct_80127890::fn_8012B888(int count, Struct_80007C74& pos, int kind, int
                 unk3C[kind].unk0, 0, Struct_80023F8C::unk4->unk60[0]->unk2C->unk8, false);
         if (o != 0) {
             Struct_80031DC8_Matrix m = o->fn_matrix();
-            m.unk30.x = pos.x;
-            m.unk30.y = pos.y;
-            m.unk30.z = pos.z;
-            m.unkC &= 0xFFFDFFFF;
+            m.pos.x = pos.x;
+            m.pos.y = pos.y;
+            m.pos.z = pos.z;
+            m.flags &= 0xFFFDFFFF;
             RwFrameTransform(o->unk6C, &m, 0);
             Struct_80127890_Bubble* b = new Struct_80127890_Bubble;
             b->unk0 = o->unk58;
@@ -971,19 +947,18 @@ void Struct_80127890::fn_8012B888(int count, Struct_80007C74& pos, int kind, int
 // scripts which each was (and which trapper or dirty bubble it was); gives what they were
 // worth added up, or -1 if none were popped
 int Struct_80127890::fn_8012BDB8(Struct_80021F3C* player, float range, float angle, float height) {
-    // NON-MATCHING: first draft
     int total = -1;
     Struct_80031DC8_Matrix m = player->fn_matrix();
-    Struct_80007C74 way(m.unk20);
-    Struct_80007C74 from(m.unk30);
+    Struct_80007C74 way(m.at);
+    Struct_80007C74 from(m.pos);
     from.y += height;
     for (int i = 0; i < (int)unk104.unk4; i++) {
-        Struct_80127890_Bubble* b = fn_bubble(unk104, i);
+        Struct_80127890_Bubble* const b = fn_bubble(unk104, i);
         Struct_80021F3C* o = fn_handleObject(b->unk0);
         if (o != 0) {
             // How far it is, and how far off the way the player faces (in degrees). One that's
             // partly in the cone counts
-            Struct_80007C74 d(o->fn_matrix().unk30);
+            Struct_80007C74 d(o->fn_matrix().pos);
             d -= from;
             float dist = fn_80051E04(d);
             if (dist < range + unk3C[b->unk4].unkC) {
@@ -999,15 +974,13 @@ int Struct_80127890::fn_8012BDB8(Struct_80021F3C* player, float range, float ang
                             total += unk3C[b->unk4].unk4;
                         }
                         unk104.fn_removeAt(i);
-                        Struct_8004729C* script =
-                            static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+                        Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
                         if (script != 0) {
                             if (gmCallScript::BeginObject("OnBubblePlayerPop", &script->unk18,
                                                           script->fn_8004724C(), true)) {
                                 gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
                                 gmCallScript::AddParamUser(fn_scriptUser(o));
-                                gmCallScript::AddParamUser(
-                                    static_cast<Struct_8004729C*>(player->unk24)->fn_8004724C());
+                                gmCallScript::AddParamUser(player->unk24->fn_8004724C());
                                 gmCallScript::AddParamInt(b->unk28);
                                 gmCallScript::AddParamInt(b->unk4);
                                 gmCallScript::End();
@@ -1025,7 +998,7 @@ int Struct_80127890::fn_8012BDB8(Struct_80021F3C* player, float range, float ang
     if (unk124 != 0) {
         Struct_80021F3C* o = fn_handleObject(unk124->unk0);
         if (o != 0) {
-            Struct_80007C74 d(o->fn_matrix().unk30);
+            Struct_80007C74 d(o->fn_matrix().pos);
             d -= from;
             float dist = fn_80051E04(d);
             if (dist < range + unk8C[3].unk8) {
@@ -1041,7 +1014,7 @@ int Struct_80127890::fn_8012BDB8(Struct_80021F3C* player, float range, float ang
         }
     }
     if (hit) {
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+        Struct_8004729C* script = fn_scriptOf(Struct_80023F8C::unk4);
         Struct_80021F3C* face = fn_handleObject(unk128);
         unk12C++;
         if (unk12C >= (int)unk8C[3].unkC) {
@@ -1075,9 +1048,9 @@ int Struct_80127890::fn_8012BDB8(Struct_80021F3C* player, float range, float ang
     for (int i = 0; i < 4; i++) {
         Struct_80021F3C* o = fn_handleObject(unk2C[i]);
         if (o != 0) {
-            Struct_8012F5DC* part = fn_playerPart(o);
+            Struct_8012F5DC* const part = fn_playerPart(o);
             if (part != 0 && part->fn_80137854()) {
-                Struct_80007C74 d(o->fn_matrix().unk30);
+                Struct_80007C74 d(o->fn_matrix().pos);
                 d -= from;
                 float dist = fn_80051E04(d);
                 if (dist < range + unk8C[0].unk8) {
@@ -1092,16 +1065,13 @@ int Struct_80127890::fn_8012BDB8(Struct_80021F3C* player, float range, float ang
                             } else {
                                 total += (int)unk8C[0].unk14;
                             }
-                            Struct_8004729C* script =
-                                static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+                            Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
                             if (script != 0) {
                                 if (gmCallScript::BeginObject("OnTrapperPlayerPop", &script->unk18,
                                                               script->fn_8004724C(), true)) {
                                     gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
                                     gmCallScript::AddParamUser(fn_scriptUser(o));
-                                    gmCallScript::AddParamUser(
-                                        static_cast<Struct_8004729C*>(player->unk24)
-                                            ->fn_8004724C());
+                                    gmCallScript::AddParamUser(player->unk24->fn_8004724C());
                                     gmCallScript::End();
                                 }
                             }
@@ -1123,7 +1093,7 @@ Struct_80021F3C* Struct_80127890::fn_8012D4A4(const Struct_80007C74& pos, float 
     for (int i = 0; i < (int)unk104.unk4; i++) {
         Struct_80021F3C* o = fn_handleObject(fn_bubble(unk104, i)->unk0);
         if (o != 0) {
-            const Struct_80007C74 at(o->unk6C->unk10.unk30);
+            const Struct_80007C74 at(o->unk6C->unk10.pos);
             if (at.y > 0.0f && at.y < height) {
                 float dist = fn_distance(at, pos);
                 if (dist < best) {
@@ -1136,7 +1106,7 @@ Struct_80021F3C* Struct_80127890::fn_8012D4A4(const Struct_80007C74& pos, float 
     if (unk124 != 0) {
         Struct_80021F3C* o = fn_handleObject(unk124->unk0);
         if (o != 0) {
-            const Struct_80007C74 at(o->unk6C->unk10.unk30);
+            const Struct_80007C74 at(o->unk6C->unk10.pos);
             if (at.y > 0.0f && at.y < height) {
                 float dist = fn_distance(at, pos);
                 if (dist < best) {
@@ -1149,7 +1119,7 @@ Struct_80021F3C* Struct_80127890::fn_8012D4A4(const Struct_80007C74& pos, float 
     for (int i = 0; i < 4; i++) {
         Struct_80021F3C* o = fn_handleObject(unk2C[i]);
         if (o != 0 && o->unk34 != 0 && fn_playerPart(o)->fn_80137854()) {
-            const Struct_80007C74 at(o->unk6C->unk10.unk30);
+            const Struct_80007C74 at(o->unk6C->unk10.pos);
             if (at.y > 0.0f && at.y < height) {
                 float dist = fn_distance(at, pos);
                 if (dist < best) {
@@ -1170,8 +1140,8 @@ Struct_80021F3C* Struct_80127890::fn_8012D9D0(const Struct_80007C74& pos, float 
     for (int i = 0; i < (int)unk114.unk4; i++) {
         Struct_80021F3C* o = fn_handleObject(fn_bubble(unk114, i)->unk0);
         if (o != 0) {
-            RwMatrix& m = o->unk6C->unk10;
-            float len = fn_distance(m.unk30, pos);
+            RwMatrixTag& m = o->unk6C->unk10;
+            float len = fn_distance(m.pos, pos);
             if (len < best) {
                 best = len;
                 found = o;
@@ -1181,8 +1151,8 @@ Struct_80021F3C* Struct_80127890::fn_8012D9D0(const Struct_80007C74& pos, float 
     if (unk124 != 0) {
         Struct_80021F3C* o = fn_handleObject(unk124->unk0);
         if (o != 0) {
-            RwMatrix& m = o->unk6C->unk10;
-            if (fn_distance(m.unk30, pos) < best) {
+            RwMatrixTag& m = o->unk6C->unk10;
+            if (fn_distance(m.pos, pos) < best) {
                 found = o;
             }
         }
@@ -1195,7 +1165,7 @@ Struct_80021F3C* Struct_80127890::fn_8012D9D0(const Struct_80007C74& pos, float 
 bool Struct_80127890::fn_8012DCE8(const Struct_80007C74& pos) {
     Struct_80021F3C* box = Struct_80023F8C::unk4->unk50->fn_8005E4E0("WorldBox");
     if (box != 0) {
-        const Struct_80007C74 at(box->unk6C->unk10.unk30);
+        const Struct_80007C74 at(box->unk6C->unk10.pos);
         Struct_80007C78 b;
         b.unk30.x = at.x;
         b.unk30.y = at.y;
@@ -1230,29 +1200,38 @@ int Struct_80127890::fn_8012DE10(Struct_80026CAC hole, Struct_80026CAC exclude) 
     return count;
 }
 
+// Linker-stripped, so what it did is a guess: only its strings are left, in the pool
+void fn_miniDirtySpawn(Struct_80021F3C* o, Struct_8009A2A8& name) {
+    name += "1";
+    Struct_8004729C* script = o->unk24;
+    if (script != 0 &&
+        gmCallScript::BeginObject("OnMiniDirtySpawn", &script->unk18, script->fn_8004724C())) {
+        gmCallScript::End();
+    }
+}
+
 // 0x8012DEF8
 // Lets go of every bubble (and the tornado), telling the scripts about the ones worth points and
 // the bad ones if tell
 void Struct_80127890::fn_8012DEF8(bool tell) {
-    // NON-MATCHING: first draft
     unsigned int i;
     for (i = 0; i < unk104.unk4; i++) {
         if (tell) {
             Struct_8004729C* script =
-                static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
-            Struct_80021F3C* o = fn_handleObject(fn_bubble(unk104, i)->unk0);
+                fn_scriptOf(Struct_80023F8C::unk4);
+            Struct_80021F3C* o = fn_handleObject(unk104.unk0[i]->unk0);
             if (script != 0 && o != 0) {
                 if (gmCallScript::BeginObject("OnPointBubbleForceDestroy", &script->unk18,
                                               script->fn_8004724C(), true)) {
                     gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
                     gmCallScript::AddParamUser(fn_scriptUser(o));
-                    gmCallScript::AddParamInt(fn_bubble(unk104, i)->unk4);
+                    gmCallScript::AddParamInt(unk104.unk0[i]->unk4);
                     gmCallScript::End();
                 }
             }
-            fn_80127B8C(fn_bubble(unk104, i), false);
+            fn_80127B8C(unk104.unk0[i], false);
         } else {
-            fn_80127B8C(fn_bubble(unk104, i), true);
+            fn_80127B8C(unk104.unk0[i], true);
         }
     }
     if (unk104.unk0 != 0) {
@@ -1264,20 +1243,20 @@ void Struct_80127890::fn_8012DEF8(bool tell) {
     for (i = 0; i < unk114.unk4; i++) {
         if (tell) {
             Struct_8004729C* script =
-                static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
-            Struct_80021F3C* o = fn_handleObject(fn_bubble(unk114, i)->unk0);
+                fn_scriptOf(Struct_80023F8C::unk4);
+            Struct_80021F3C* o = fn_handleObject(unk114.unk0[i]->unk0);
             if (script != 0 && o != 0) {
                 if (gmCallScript::BeginObject("OnBadBubbleForceDestroy", &script->unk18,
                                               script->fn_8004724C(), true)) {
                     gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
                     gmCallScript::AddParamUser(fn_scriptUser(o));
-                    gmCallScript::AddParamInt(fn_bubble(unk114, i)->unk4);
+                    gmCallScript::AddParamInt(unk114.unk0[i]->unk4);
                     gmCallScript::End();
                 }
             }
-            fn_80127B8C(fn_bubble(unk114, i), false);
+            fn_80127B8C(unk114.unk0[i], false);
         } else {
-            fn_80127B8C(fn_bubble(unk114, i), true);
+            fn_80127B8C(unk114.unk0[i], true);
         }
     }
     if (unk114.unk0 != 0) {
@@ -1329,7 +1308,6 @@ int fn_8012EA68(gmThread* a_thread) {
 // 0x8012EBB0
 // AddBubbleExplosion(count, position, kind, speed, spin, direction): bubbles burst from a point
 int fn_8012EBB0(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(6);
     Struct_80127890* m = fn_managerPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
     if (m == 0) {
@@ -1344,7 +1322,8 @@ int fn_8012EBB0(gmThread* a_thread) {
     if (dir != 0) {
         m->fn_8012B888(count, *pos, kind, -1, dir, speed, spin);
     } else {
-        Struct_80007C74 none(0.0f, 0.0f, 0.0f);
+        Struct_80007C74 none;
+        none.x = none.y = none.z = 0.0f;
         m->fn_8012B888(count, *pos, kind, -1, &none, speed, spin);
     }
     return GM_OK;
@@ -1354,7 +1333,6 @@ int fn_8012EBB0(gmThread* a_thread) {
 // SpawnDirtyBubble(path): makes the tornado, which follows the path of the given name, and the
 // object that turns to face the camera with it
 int fn_8012EDB0(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     Struct_80021F3C* owner = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     Struct_80127890* m = fn_managerPart(owner);
@@ -1406,28 +1384,21 @@ int fn_8012F010(gmThread* a_thread) {
     return GM_OK;
 }
 
+// The manager's part of the object a script function is called on
+static inline Struct_80127890* fn_managerPartOf(gmThread* a_thread) {
+    return fn_managerPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
+}
+
 // 0x8012F16C
 // BM_Freeze(on): freezes (or unfreezes) the bubbles and the players
 int fn_8012F16C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
-    Struct_80127890* m = fn_managerPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
+    Struct_80127890* m = fn_managerPartOf(a_thread);
     if (m == 0) {
         return GM_EXCEPTION;
     }
-    int i;
     GM_CHECK_INT_PARAM(on, 0);
-    m->unk17C = (float)(on == 1);
-    for (i = 0; i < 4; i++) {
-        Struct_80021F3C* o = fn_handleObject(m->unk2C[i]);
-        if (o != 0 && o->unk34 != 0) {
-            if (on == 1) {
-                fn_playerPart(o)->fn_80137890(10000.0f);
-            } else {
-                fn_playerPart(o)->fn_80137890(0.01f);
-            }
-        }
-    }
+    m->fn_freeze(on);
     return GM_OK;
 }
 

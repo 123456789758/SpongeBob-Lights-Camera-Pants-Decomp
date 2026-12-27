@@ -4,62 +4,52 @@
 // animation is moved so that it starts where its first key frame is. Then freeing an animation,
 // registering the loader for them, and the growable array the events are kept in. The names are
 // made up.
-// NON-MATCHING: fn_800636CC is 99.5% (only float register numbers differ in the compressed key
-// frame's offset); the rest matches.
 #include "engine/files/unk_80063AFC.h"
 #include "engine/animation/unk_8001BDBC.h"
 #include "engine/util/unk_8009A140.h"
+#include "engine/files/unk_80307E44.h"
 #include <new>
 #include <string.h>
 
 // RenderWare (only the parts used)
 struct RwStream;
-struct RwStreamCustom;
-
-struct RwChunkHeaderInfo {
-    unsigned int type;
-    unsigned int length;
-    unsigned int version;
-    unsigned int buildNum;
-    bool isComplex;
-};
 
 // A standard key frame and a compressed one (only the translations are read)
 struct Struct_800636CC_Key {
-    void* unk0;
-    float unk4;
-    float unk8[4];
-    float unk18;
-    float unk1C;
-    float unk20;
+    /* 0x00 */ void* unk0;
+    /* 0x04 */ float unk4;
+    /* 0x08 */ float unk8[4];
+    /* 0x18 */ float unk18;
+    /* 0x1C */ float unk1C;
+    /* 0x20 */ float unk20;
 };
 
 struct Struct_800636CC_CompressedKey {
-    void* unk0;
-    float unk4;
-    unsigned short unk8[4];
-    unsigned short unk10;
-    unsigned short unk12;
-    unsigned short unk14;
+    /* 0x00 */ void* unk0;
+    /* 0x04 */ float unk4;
+    /* 0x08 */ unsigned short unk8[4];
+    /* 0x10 */ unsigned short unk10;
+    /* 0x12 */ unsigned short unk12;
+    /* 0x14 */ unsigned short unk14;
 };
 
 // A compressed animation's custom data: the translations' offset and scale
 struct Struct_800636CC_Custom {
-    Struct_80007C74 offset;
-    Struct_80007C74 scale;
+    /* 0x00 */ Struct_80007C74 offset;
+    /* 0x0C */ Struct_80007C74 scale;
 };
 
 // The game's chunk in an animation file
 struct Struct_800636CC_Header {
-    int unk0;
-    int unk4;
-    int unk8;
-    float unkC;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ int unk4;
+    /* 0x08 */ int unk8;
+    /* 0x0C */ float unkC;
     // How many events follow it
-    int unk10;
-    int unk14[6];
-    RwV3d unk2C;
-    float unk38;
+    /* 0x10 */ int unk10;
+    /* 0x14 */ int unk14[6];
+    /* 0x2C */ RwV3d unk2C;
+    /* 0x38 */ float unk38;
 };
 
 extern "C" {
@@ -68,20 +58,20 @@ bool RwStreamClose(RwStream* stream, void* data);
 RwStream* RwStreamReadChunkHeaderInfo(RwStream* stream, RwChunkHeaderInfo* info);
 RwStream* RwStreamReadInt32(RwStream* stream, void* ints, unsigned int size);
 RwStream* RwStreamReadReal(RwStream* stream, float* reals, unsigned int size);
-RwStream* fn_80307F24(RwStream* stream, void* bytes, unsigned int size);
-RwStream* fn_803082F8(RwStream* stream, unsigned int size);
+RwStream* RwStreamRead(RwStream* stream, void* bytes, unsigned int size);
+RwStream* RwStreamSkip(RwStream* stream, unsigned int size);
 RtAnimAnimation* fn_8037CA78(RwStream* stream);
-void* fn_803278A0(RwStream* stream);
+void* RpDMorphAnimationStreamRead(RwStream* stream);
 }
 
-// The stream the resources are read through (unk_80063DE8.cpp)
+// The stream the resources are read through (unk_80065254.cpp)
 extern RwStreamCustom lbl_804AFD20;
 
 // A compressed key frame's number
 static inline float fn_uncompress(unsigned short c) {
     union {
-        unsigned int i;
-        float f;
+        /* 0x00 */ unsigned int i;
+        /* 0x00 */ float f;
     } u;
     u.i = (c & 0x8000) << 16;
     if (c & 0x7FFF) {
@@ -91,8 +81,8 @@ static inline float fn_uncompress(unsigned short c) {
     return u.f;
 }
 
+// 0x800636CC
 void* fn_800636CC(void* x, void* y, int fileSize, const char* name, int* size) {
-    // NON-MATCHING: float register allocation
     *size = 0;
     RtAnimAnimation* anim = 0;
     void* uv = 0;
@@ -111,7 +101,7 @@ void* fn_800636CC(void* x, void* y, int fileSize, const char* name, int* size) {
                 break;
             case 0x1E:
                 *size += info.length;
-                uv = fn_803278A0(stream);
+                uv = RpDMorphAnimationStreamRead(stream);
                 break;
             case 0xCAFE50:
                 *size += info.length;
@@ -125,13 +115,13 @@ void* fn_800636CC(void* x, void* y, int fileSize, const char* name, int* size) {
                     int length;
                     RwStreamReadInt32(stream, &length, sizeof(int));
                     char* buf = e->unk4.fn_8009BB1C(length);
-                    fn_80307F24(stream, buf, length);
+                    RwStreamRead(stream, buf, length);
                     e->unk4.fn_8009BC10(-1);
                 }
                 *size = info.length;
                 break;
             default:
-                fn_803082F8(stream, info.length);
+                RwStreamSkip(stream, info.length);
                 break;
             }
         }
@@ -141,8 +131,8 @@ void* fn_800636CC(void* x, void* y, int fileSize, const char* name, int* size) {
             float ox;
             float oy;
             float oz;
-            const void* frames = anim->unk10;
-            int type = anim->unk0->unk0;
+            const void* frames = anim->pFrames;
+            int type = anim->interpInfo->typeID;
             if (type == 1 || type == 0x101) {
                 const Struct_800636CC_Key* key = (const Struct_800636CC_Key*)frames;
                 ox = key->unk18;
@@ -153,8 +143,9 @@ void* fn_800636CC(void* x, void* y, int fileSize, const char* name, int* size) {
                 float cx = fn_uncompress(key->unk10);
                 float cy = fn_uncompress(key->unk12);
                 float cz = fn_uncompress(key->unk14);
-                const Struct_800636CC_Custom* custom = (const Struct_800636CC_Custom*)anim->unk14;
-                Struct_80007C74 offset = Struct_80007C74(cx * custom->scale.x, cy * custom->scale.y, cz * custom->scale.z) + custom->offset;
+                const Struct_800636CC_Custom* custom = (const Struct_800636CC_Custom*)anim->customData;
+                Struct_80007C74 base = custom->offset;
+                Struct_80007C74 offset = Struct_80007C74(cx * custom->scale.x, cy * custom->scale.y, cz * custom->scale.z) + base;
                 ox = offset.x;
                 oy = offset.y;
                 oz = offset.z;
@@ -166,7 +157,7 @@ void* fn_800636CC(void* x, void* y, int fileSize, const char* name, int* size) {
             result->unk0 = header.unk0;
             result->unk10 = header.unkC;
             result->unk4 = header.unk8;
-            result->unk8 = anim->unkC;
+            result->unk8 = anim->duration;
             result->unkC = 1.0f / result->unk8;
             result->unk18.x = header.unk2C.x;
             result->unk18.y = header.unk2C.y;
@@ -189,6 +180,7 @@ void* fn_800636CC(void* x, void* y, int fileSize, const char* name, int* size) {
 
 // The animations
 
+// 0x80063AFC
 // Frees an animation
 static bool fn_80063AFC(void* data) {
     if (data != 0) {
@@ -198,6 +190,7 @@ static bool fn_80063AFC(void* data) {
     return false;
 }
 
+// 0x80063B30
 // Registers the animations' loader
 void fn_80063B30() {
     fn_80067424("animation", "anm", 1, 7, fn_800636CC, fn_80063AFC, 0);
@@ -205,6 +198,7 @@ void fn_80063B30() {
 
 unsigned int Struct_8001BECC::lbl_804E55F0 = 2;
 
+// 0x80063B78
 void Struct_8001BECC::fn_80063B78(unsigned int n, bool) {
     if (unk8 < n) {
         unsigned int cap;
@@ -236,6 +230,7 @@ void Struct_8001BECC::fn_80063B78(unsigned int n, bool) {
     }
 }
 
+// 0x80063C98
 Struct_8001BECC& Struct_8001BECC::operator=(const Struct_8001BECC& a) {
     for (unsigned int i = 0; i < unk4; i++) {
         unk0[i].~Struct_8001BECC_Entry();

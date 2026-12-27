@@ -31,7 +31,6 @@ public:
     // The handle of the object it points at
     // (an inline accessor; it has no address of its own)
     Struct_80026CAC fn_target() const {
-        // NON-MATCHING: first draft
         return unk74;
     }
 

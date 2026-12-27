@@ -2,14 +2,12 @@
 // a character by the pad, or moves it towards the conveyer's rocks when it's the computer's, plays
 // the animation for how it's going (idle, walk, run, turn, swing the pick, choke, pull the lever)
 // and tells the script when it starts and stops moving. With it are its script function
-// RR_Player_SetScriptedState and a function that splits a string at a separator. The file name and
-// the names in it are made up.
-// NON-MATCHING: 4 functions
-#include "game/minigames/jail/rubblerabble/unk_80117940.h"
+// RR_Player_SetScriptedState. The file name and the names in it are made up.
+#include "game/minigames/jail/rubblerabble/unk_80117AE0.h"
 #include "game/minigames/jail/rubblerabble/unk_8011BED4.h"
 #include "game/util/unk_80104D88_Matrix.h"
 #include "engine/math/unk_80007C74.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
 #include "engine/objects/parts/unk_800446B4.h"
@@ -17,6 +15,7 @@
 #include "engine/objects/parts/unk_80032EE0.h"
 #include "engine/memory/unk_8009597C.h"
 #include "engine/camera/unk_80023FF8.h"
+#include "engine/world/unk_8005C3B0.h"
 #include "gmCallScript.h"
 #include "gmMachine.h"
 #include "gmThread.h"
@@ -36,7 +35,6 @@ inline Struct_80007C74::Struct_80007C74() {}
 
 // How far through its animation a (0 if it isn't playing)
 static inline float fn_progress(const Struct_8001C9D4* a) {
-    // NON-MATCHING: first draft
     if (a->unk4 != 0) {
         return a->unk4->fn_phase();
     }
@@ -45,7 +43,6 @@ static inline float fn_progress(const Struct_8001C9D4* a) {
 
 // Makes a play at speed (if it's playing)
 static inline void fn_setSpeed(const Struct_8001C9D4* a, float speed) {
-    // NON-MATCHING: first draft
     if (a->unk4 != 0) {
         a->unk4->unk2C = speed;
     }
@@ -53,7 +50,6 @@ static inline void fn_setSpeed(const Struct_8001C9D4* a, float speed) {
 
 // Whether the pad's button was pressed this frame (through its button map, if it has one)
 static inline bool fn_pressed(const Struct_80029550* pad, int button) {
-    // NON-MATCHING: first draft
     unsigned char bit = pad->unkC != 0 ? pad->unkC[button] : button;
     bool pressed = false;
     if ((pad->unk18 & (1 << bit)) != 0 && (pad->unk14 & (1 << bit)) == 0) {
@@ -63,51 +59,39 @@ static inline bool fn_pressed(const Struct_80029550* pad, int button) {
 }
 
 static inline void fn_getPosition(Struct_80021F3C* o, Struct_80007C74& out) {
-    // NON-MATCHING: first draft
-    const RwV3d& pos = o->unk6C->unk10.unk30;
+    const RwV3d& pos = o->unk6C->unk10.pos;
     out.x = pos.x;
     out.y = pos.y;
     out.z = pos.z;
 }
 
 static inline void fn_getPos(const Struct_80104D88_Matrix& m, Struct_80007C74& pos) {
-    // NON-MATCHING: first draft
-    pos.x = m.unk0.unk30.x;
-    pos.y = m.unk0.unk30.y;
-    pos.z = m.unk0.unk30.z;
+    pos.x = m.unk0.pos.x;
+    pos.y = m.unk0.pos.y;
+    pos.z = m.unk0.pos.z;
 }
 
 // The characters' part of the object (0 if it isn't one)
 static inline Struct_80117AE0* fn_player(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
-    if (o != 0 && (unsigned int)o->fn_vt44() == 0x3D) {
+    if (o != 0 && o->fn_vt44() == 0x3D) {
         return (Struct_80117AE0*)o->unk34;
     }
     return 0;
 }
 
-// 0x80117940
-// Splits text at each sep and adds the pieces to out
-void fn_80117940(Struct_8009A2A8 text, Struct_8004C728* out, const char* sep) {
-    Struct_8009A2A8 piece;
-    Struct_8009A2A8 rest = text;
-    while (true) {
-        int at = rest.fn_8009B408(sep);
-        if (at > -1) {
-            piece = rest.fn_8009AC64(at);
-            out->fn_add(piece);
-            if (rest.fn_length() < at + 1) {
-                break;
-            }
-            rest = rest.fn_8009AD08(rest.fn_length() - (at + 1));
-        } else {
-            if (rest.fn_length() > 0) {
-                piece = rest;
-                out->fn_add(piece);
-            }
-            break;
-        }
-    }
+// o's script (0 if it has none)
+static inline Struct_8004729C* fn_scriptOf(Struct_80021F3C* o) {
+    return o->unk24;
+}
+
+// p's object
+static inline Struct_80021F3C* fn_objectOf(Struct_80117AE0* p) {
+    return p->fn_object();
+}
+
+// The effects part of o's
+static inline Struct_8001DA18* fn_effectsOf(Struct_80021F3C* o) {
+    return o->unk30;
 }
 
 // The characters' behaviour part
@@ -161,7 +145,7 @@ bool Struct_80117AE0::fn_vt14() {
         unk5C0.unk1C = unk5C0.unk10.x - pa.x;
     }
     Struct_80021F3C* c = Struct_80023F8C::unk4->unk50->fn_8005E4E0(unk5C0.unk8);
-    if (c != 0 && (unsigned int)c->fn_vt44() == 0x3E) {
+    if (c != 0 && c->fn_vt44() == 0x3E) {
         unk5C0.unkC = c;
         Struct_8011BED4* belt = (Struct_8011BED4*)c->unk34;
         if (belt != 0) {
@@ -202,7 +186,7 @@ void Struct_80117AE0::fn_80117F58(int state) {
         if (unk5E0.unk11) {
             unk5E0.unk11 = false;
             {
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+                Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
                 if (gmCallScript::BeginObject("OnStopMoving", &script->unk18, script->fn_8004724C(), false)) {
                     gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
                     gmCallScript::End();
@@ -250,13 +234,12 @@ void Struct_80117AE0::fn_vt2C(float dt) {
 // 0x8011832C
 // Moves it from the pad (the camera's view gives which way is forward), and sets the animations
 void Struct_80117AE0::fn_8011832C(float dt) {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = Struct_80023F8C::unk4;
+    Struct_80021F3C* o = fn_objectOf(this);
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
-    Struct_8001DA18* effects = (Struct_8001DA18*)o->unk30;
+    Struct_8001DA18* effects = fn_effectsOf(o);
     fn_800BF8D8(&unk410[2]);
     if (unk148 >= 0) {
-        Struct_8010BFDC* view = lbl_804E6A20->fn_get(unk14C);
+        Struct_8010BFDC* view = fn_view(unk14C);
         Struct_80023FF8* camera = view != 0 ? view->fn_8010C1A0() : 0;
         Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
         if (pad != 0) {
@@ -264,14 +247,21 @@ void Struct_80117AE0::fn_8011832C(float dt) {
             float y = pad->fn_80029FFC(1) / 127.0f;
             if (camera != 0) {
                 // The stick's step, along the camera's forward and right (kept flat)
-                RwMatrix* ltm = RwFrameGetLTM(camera->unk6C);
-                Struct_80007C74 forward(ltm->unk20.x, 0.0f, ltm->unk20.z);
-                Struct_80007C74 right(ltm->unk0.x, 0.0f, ltm->unk0.z);
+                RwMatrixTag* ltm = RwFrameGetLTM(camera->unk6C);
+                Struct_80007C74 forward(ltm->at);
+                Struct_80007C74 right(ltm->right);
                 Struct_80007C74 step(0.0f, 0.0f, 0.0f);
-                fn_normalize(forward);
-                step += forward * -y;
-                fn_normalize(right);
-                step += right * -x;
+                Struct_80007C74 flat;
+                flat = forward;
+                flat.y = 0.0f;
+                fn_normalize(flat);
+                flat *= -y;
+                step += flat;
+                flat = right;
+                flat.y = 0.0f;
+                fn_normalize(flat);
+                flat *= -x;
+                step += flat;
                 step *= unk144;
                 float scale = unk68.unkD4;
                 step.z = 0.0f;
@@ -284,13 +274,13 @@ void Struct_80117AE0::fn_8011832C(float dt) {
                     speed = 0.0f;
                 }
                 fn_normalize(step);
-                float px = o->unk6C->unk10.unk30.x;
+                float px = o->unk6C->unk10.pos.x;
                 mover->fn_vt98(speed);
                 if (speed > 0.000001f) {
                     if (!unk5E0.unk11) {
                         unk5E0.unk11 = true;
                         {
-                            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                            Struct_8004729C* script = o->unk24;
                             if (gmCallScript::BeginObject("OnStartMoving", &script->unk18, script->fn_8004724C(), false)) {
                                 gmCallScript::Thread()->m_user = (int)o;
                                 gmCallScript::End();
@@ -321,7 +311,7 @@ void Struct_80117AE0::fn_8011832C(float dt) {
                 } else if (unk5E0.unk11) {
                     unk5E0.unk11 = false;
                     {
-                        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                        Struct_8004729C* script = o->unk24;
                         if (gmCallScript::BeginObject("OnStopMoving", &script->unk18, script->fn_8004724C(), false)) {
                             gmCallScript::Thread()->m_user = (int)o;
                             gmCallScript::End();
@@ -356,7 +346,7 @@ void Struct_80117AE0::fn_8011832C(float dt) {
 // Plays the animations (the scripted state has no animation of its own)
 void Struct_80117AE0::fn_80119244() {
     Struct_80021F3C* o = Struct_80023F8C::unk4;
-    Struct_8001DA18* effects = (Struct_8001DA18*)o->unk30;
+    Struct_8001DA18* effects = o->unk30;
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
     unk68.fn_8001CE00(effects);
     fn_8011A1A4(mover, effects);
@@ -367,13 +357,12 @@ void Struct_80117AE0::fn_80119244() {
 // The swing state: it plays the swing animation and, near the end of the swing, the conveyer's rock
 // gets hit
 void Struct_80117AE0::fn_801192AC() {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = Struct_80023F8C::unk4;
-    Struct_8001DA18* effects = (Struct_8001DA18*)o->unk30;
+    Struct_8001DA18* effects = o->unk30;
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
     Struct_80021F3C* conveyer = fn_getObject(unk5C0.unkC);
     Struct_8011BED4* belt = 0;
-    if (conveyer != 0 && (unsigned int)conveyer->fn_vt44() == 0x3E) {
+    if (conveyer != 0 && conveyer->fn_vt44() == 0x3E) {
         belt = (Struct_8011BED4*)conveyer->unk34;
     }
     switch (unk3A0.unk0) {
@@ -395,7 +384,7 @@ void Struct_80117AE0::fn_801192AC() {
         unk68.fn_8001CE54();
         unk3A0.unk0 = 1;
         {
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = fn_scriptOf(o);
             if (gmCallScript::BeginObject("OnSwingPick", &script->unk18, script->fn_8004724C(), false)) {
                 gmCallScript::Thread()->m_user = (int)o;
                 gmCallScript::End();
@@ -414,6 +403,7 @@ void Struct_80117AE0::fn_801192AC() {
         fn_setSpeed(unk3A0.unk18, unk3A0.unk1C);
         unk68.fn_8001CE54();
         break;
+    case 2:
     default:
         fn_80117F58(0);
         break;
@@ -425,11 +415,11 @@ void Struct_80117AE0::fn_801192AC() {
 // tells the script, and lets the jammed rock go
 void Struct_80117AE0::fn_801196F4() {
     Struct_80021F3C* o = Struct_80023F8C::unk4;
-    Struct_8001DA18* effects = (Struct_8001DA18*)o->unk30;
+    Struct_8001DA18* effects = o->unk30;
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
     Struct_80021F3C* conveyer = fn_getObject(unk5C0.unkC);
     Struct_8011BED4* belt = 0;
-    if (conveyer != 0 && (unsigned int)conveyer->fn_vt44() == 0x3E) {
+    if (conveyer != 0 && conveyer->fn_vt44() == 0x3E) {
         belt = (Struct_8011BED4*)conveyer->unk34;
         Struct_80007C74 step;
         belt->fn_8011F658(o, &step);
@@ -448,7 +438,7 @@ void Struct_80117AE0::fn_801196F4() {
         unk68.fn_8001CE54();
         unk3A0.unk60 = 1;
         {
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (gmCallScript::BeginObject("OnPullLever", &script->unk18, script->fn_8004724C(), false)) {
                 gmCallScript::Thread()->m_user = (int)o;
                 gmCallScript::End();
@@ -470,7 +460,7 @@ void Struct_80117AE0::fn_801196F4() {
         if (fn_progress(&unk410[8]) > 0.975f) {
             fn_80117F58(0);
             {
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                Struct_8004729C* script = o->unk24;
                 if (gmCallScript::BeginObject("OnReleaseLever", &script->unk18, script->fn_8004724C(), false)) {
                     gmCallScript::Thread()->m_user = (int)o;
                     gmCallScript::End();
@@ -491,9 +481,8 @@ void Struct_80117AE0::fn_801196F4() {
 // The choke state: it plays the choke animations (start, choke, end) in turn, the middle one as many
 // times as the part says
 void Struct_80117AE0::fn_80119D24() {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = Struct_80023F8C::unk4;
-    Struct_8001DA18* effects = (Struct_8001DA18*)o->unk30;
+    Struct_8001DA18* effects = fn_effectsOf(o);
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
     switch (unk3A0.unk64) {
     case 0:
@@ -572,7 +561,7 @@ void Struct_80117AE0::fn_80119D24() {
 // 0x8011A060
 // Sets the animations up: how each loops (2 loops, 8 plays once), its name, and how far through the
 // ones that are played once the part's script is told
-void Struct_80117AE0::fn_8011A060() {
+void Struct_80117AE0::fn_vt58() {
     unk410[0].unk14 = 2;
     unk410[0].unk28 = "Idle";
     unk410[1].unk14 = 2;
@@ -635,7 +624,7 @@ void Struct_80117AE0::fn_8011A3C4() {
     bool yielded = unk5E0.unk10;
     unk5E0.unk10 = false;
     Struct_80021F3C* conveyer = fn_getObject(unk5C0.unkC);
-    if (conveyer != 0 && (unsigned int)conveyer->fn_vt44() == 0x3E) {
+    if (conveyer != 0 && conveyer->fn_vt44() == 0x3E) {
         Struct_80021F3C* other = ((Struct_8011BED4*)conveyer->unk34)->fn_8011C490(o);
         if (other != 0 && fabsf(fn_position(other).x - x) < 0.75f) {
             Struct_80117AE0* part = (Struct_80117AE0*)other->unk34;
@@ -684,7 +673,6 @@ void Struct_80117AE0::fn_8011A3C4() {
 // Moves it towards a rock, when it's the computer's: picks a rock now and then, walks to it and swings
 // the pick when it's there
 void Struct_80117AE0::fn_8011A704(float dt) {
-    // NON-MATCHING: first draft
     bool tick = false;
     unk5F4.unk0 += dt * fn_800BF968(3, false, unk150);
     if (unk5F4.unk0 > 1.0f) {
@@ -698,7 +686,7 @@ void Struct_80117AE0::fn_8011A704(float dt) {
     Struct_8011BED4* belt = 0;
     mover->fn_vt64(0x400);
     mover->fn_vt98(unk144);
-    if (conveyer != 0 && (unsigned int)conveyer->fn_vt44() == 0x3E) {
+    if (conveyer != 0 && conveyer->fn_vt44() == 0x3E) {
         belt = (Struct_8011BED4*)conveyer->unk34;
     }
     Struct_80021F3C* rock = 0;
@@ -720,9 +708,12 @@ void Struct_80117AE0::fn_8011A704(float dt) {
         target.z = here.z;
         float reach = fn_800BF968(1, false, unk150);
         float swing = unk410[4].unk0 != 0 ? unk410[4].unk0->unk8 : 0.0f;
-        Struct_80007C74 facing = o->unk6C->unk10.unk20;
-        float lead = reach * (unk3A0.unk8[0] * swing) * dir;
-        target.x += lead - facing.x * mover->fn_vtAC() * dt;
+        Struct_80007C74 facing = o->unk6C->unk10.at;
+        float lead = reach * (unk3A0.unk8[0] * swing);
+        lead *= dir;
+        facing *= mover->fn_vtAC();
+        lead -= facing.x * dt;
+        target.x += lead;
         mover->fn_vt8C(&target);
         still = false;
         target -= here;
@@ -763,7 +754,7 @@ void Struct_80117AE0::fn_8011A704(float dt) {
         if (!unk5E0.unk11) {
             unk5E0.unk11 = true;
             {
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                Struct_8004729C* script = fn_scriptOf(o);
                 if (gmCallScript::BeginObject("OnStartMoving", &script->unk18, script->fn_8004724C(), false)) {
                     gmCallScript::Thread()->m_user = (int)o;
                     gmCallScript::End();
@@ -789,7 +780,7 @@ void Struct_80117AE0::fn_8011A704(float dt) {
     } else if (unk5E0.unk11) {
         unk5E0.unk11 = false;
         {
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = fn_scriptOf(o);
             if (gmCallScript::BeginObject("OnStopMoving", &script->unk18, script->fn_8004724C(), false)) {
                 gmCallScript::Thread()->m_user = (int)o;
                 gmCallScript::End();
@@ -829,11 +820,4 @@ gmFunctionEntry lbl_804E58D0[] = {
 // Makes the scripts' function for the characters known to the machine
 void fn_8011B534(gmMachine* a_machine) {
     a_machine->RegisterTypeLibrary(lbl_804E6800, lbl_804E58D0, 1);
-}
-
-// 0x8011B578
-// The animations the part hands out to its controller
-Struct_8001C9D4* Struct_80117AE0::fn_vt54(int* count) {
-    *count = 9;
-    return unk410;
 }

@@ -17,7 +17,7 @@ bool fn_8001231C(const Struct_800059D4* a0, const Struct_800059D4* a1, const Str
 bool fn_800126A8(const Struct_800059D4* a0, const Struct_800059D4* a1, const Struct_800059D4* b0,
                  const Struct_800059D4* b1, float ra, float rb);
 // Whether a sphere (center, radius) touches a polygon (its normal and vertices)
-bool fn_800127BC(const Struct_80007C74* center, const Struct_80007C74* normal,
+bool fn_800127BC(const Struct_80007C74* center, Struct_80007C74* normal,
                  const Struct_80007C74* verts, int count, float radius);
 // Where a sphere (radius) moving from start to end first touches a polygon (its normal and
 // vertices): t (0-1) and the normal there

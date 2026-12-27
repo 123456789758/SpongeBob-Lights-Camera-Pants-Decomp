@@ -32,7 +32,10 @@ public:
     Struct_800B854C(const Struct_80026CAC& h);
     virtual ~Struct_800B854C();
     virtual bool fn_vt24(Struct_8005DF84* world, Struct_80022270* data);
-    virtual unsigned int fn_vt44();
+    // 0x800B9624
+    virtual unsigned int fn_vt44() {
+        return 0x24;
+    }
 
     // Keeps a copy of a line of the text
     void fn_800B8EBC(const unsigned short* line);

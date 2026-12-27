@@ -3,6 +3,9 @@
 
 #include "engine/unk_types.h"
 #include "game/rendering/unk_801771DC.h"  // RwEngineInstance
+#include "engine/rendering/unk_80304924.h"
+#include "engine/rendering/unk_80342E30.h"
+#include "engine/rendering/unk_80342FBC.h"
 
 // The trail particles (unk_800A900C.cpp and unk_800A9E04.cpp): RenderWare
 // particle emitters whose particles each keep a trail of their last positions, drawn as a ribbon
@@ -12,15 +15,7 @@
 // particle is is found through its class's property table
 struct RpAtomic;
 
-struct RpPrtStdEmitterClass {
-    /* 0x00 */ int unk0[2];
-    // How many hold it
-    /* 0x08 */ int unk8;
-    /* 0x0C */ int unkC;
-    /* 0x10 */ void* unk10;
-};
-
-struct RpPrtStdParticleClass {
+struct Struct_8033D994 {
     /* 0x00 */ int unk0[2];
     // How many hold it
     /* 0x08 */ int unk8;
@@ -30,53 +25,19 @@ struct RpPrtStdParticleClass {
 };
 
 // The particles an emitter has made in one go: they follow it, starting at unk14
-struct RpPrtStdParticleBatch {
-    /* 0x00 */ RpPrtStdParticleBatch* unk0;
-    /* 0x04 */ RpPrtStdParticleClass* unk4;
+struct Struct_800A91FC {
+    /* 0x00 */ Struct_800A91FC* unk0;
+    /* 0x04 */ Struct_8033D994* unk4;
     /* 0x08 */ unsigned int unk8;
     /* 0x0C */ int unkC;
     /* 0x10 */ int unk10;
     /* 0x14 */ int unk14;
 };
 
-struct RpPrtStdEmitter {
-    /* 0x00 */ int unk0;
-    /* 0x04 */ unsigned int unk4;
-    /* 0x08 */ int unk8;
-    /* 0x0C */ RpPrtStdEmitterClass* unkC;
-    // How many batches it has
-    /* 0x10 */ int unk10;
-    /* 0x14 */ int unk14;
-    /* 0x18 */ RpPrtStdParticleClass* unk18;
-    /* 0x1C */ int unk1C;
-    /* 0x20 */ RpPrtStdParticleBatch* unk20;
-};
-
-// An emitter's particle tank
-struct RpPrtStdEmitterPTank {
-    /* 0x00 */ int unk0[2];
-    /* 0x08 */ unsigned int unk8;
-    /* 0x0C */ int unkC[3];
-    /* 0x18 */ RpAtomic* unk18;
-};
-
-struct RpPTankLockStruct {
-    /* 0x00 */ unsigned char* data;
-    /* 0x04 */ int stride;
-};
-
-// A particle's colour (the same as RenderWare's RwRGBA, which not every file that uses this has)
-struct Struct_800A8608_Colour {
-    /* 0x00 */ unsigned char red;
-    /* 0x01 */ unsigned char green;
-    /* 0x02 */ unsigned char blue;
-    /* 0x03 */ unsigned char alpha;
-};
-
 // One position a particle was at: where, its colour and how far it fades
 struct Struct_800A8608_Trail {
     /* 0x00 */ RwV3d unk0;
-    /* 0x0C */ Struct_800A8608_Colour unkC;
+    /* 0x0C */ RwRGBA unkC;
     /* 0x10 */ float unk10;
 };
 
@@ -90,47 +51,47 @@ enum {
 
 // What an emitter class calls back, one entry for each stage of an emitter and for each of its
 // particles
-struct RpPrtStdEmitterCallBacks {
+struct Struct_8033BB8C {
     /* 0x00 */ void* unk0[11];
 };
-struct RpPrtStdParticleCallBacks {
+struct Struct_8033DC20 {
     /* 0x00 */ void* unk0[7];
 };
 
 // RenderWare's particle classes and their property tables: only the calls the trails make
 extern "C" {
-RpPrtStdEmitterClass* fn_8033B89C();
-RpPrtStdParticleClass* fn_8033D994();
-void fn_8033B940(RpPrtStdEmitterClass* c);
-void fn_8033DA28(RpPrtStdParticleClass* c);
+Struct_8033B89C* RpPrtStdEClassCreate();
+Struct_8033D994* RpPrtStdPClassCreate();
+void RpPrtStdEClassDestroy(Struct_8033B89C* c);
+void RpPrtStdPClassDestroy(Struct_8033D994* c);
 // An emitter class's callbacks and property table: where they are, and setting them
-void fn_8033BB8C(RpPrtStdEmitterClass* c, int* count, RpPrtStdEmitterCallBacks** callbacks);
-void fn_8033BA54(RpPrtStdEmitterClass* c, int count, RpPrtStdEmitterCallBacks* callbacks);
-void fn_8033BCB8(RpPrtStdEmitterClass* c, void** props);
-void fn_8033BBA0(RpPrtStdEmitterClass* c, void* props);
+void RpPrtStdEClassGetCallBack(Struct_8033B89C* c, int* count, Struct_8033BB8C** callbacks);
+void RpPrtStdEClassSetCallBack(Struct_8033B89C* c, int count, Struct_8033BB8C* callbacks);
+void RpPrtStdEClassGetPropTab(Struct_8033B89C* c, void** props);
+void RpPrtStdEClassSetPropTab(Struct_8033B89C* c, void* props);
 // The same for a particle class
-void fn_8033DC20(RpPrtStdParticleClass* c, int* count, RpPrtStdParticleCallBacks** callbacks);
-void fn_8033DB3C(RpPrtStdParticleClass* c, int count, RpPrtStdParticleCallBacks* callbacks);
-void fn_8033DD4C(RpPrtStdParticleClass* c, void** props);
-void fn_8033DC34(RpPrtStdParticleClass* c, void* props);
+void RpPrtStdPClassGetCallBack(Struct_8033D994* c, int* count, Struct_8033DC20** callbacks);
+void RpPrtStdPClassSetCallBack(Struct_8033D994* c, int count, Struct_8033DC20* callbacks);
+void RpPrtStdPClassGetPropTab(Struct_8033D994* c, void** props);
+void RpPrtStdPClassSetPropTab(Struct_8033D994* c, void* props);
 // A property table's number of properties, ids, offsets and sizes; one made from ids and sizes;
 // one with more properties added
-void fn_8033E854(void* props, int* count, int** ids, int** offsets, int** sizes);
-void* fn_8033E0AC(int count, int* ids, int* sizes);
-void* fn_8033E65C(void* props, int count, int* ids, int* sizes);
+void RpPrtStdPropTabGetProperties(void* props, int* count, int** ids, int** offsets, int** sizes);
+void* RpPrtStdPropTabCreate(int count, int* ids, int* sizes);
+void* RpPrtStdPropTabAppend(void* props, int count, int* ids, int* sizes);
 // Where a property is in an emitter or a particle
-int fn_8033E8E8(void* props, int id);
+int RpPrtStdPropTabGetPropOffset(void* props, int id);
 // Clears an emitter's particles
-void fn_800AF070(RpPrtStdEmitter* emitter);
+void fn_800AF070(Struct_80342E30* emitter);
 // Takes the trail off an emitter, and puts it on (keeping length positions)
-RpPrtStdEmitter* fn_800A9960(RpPrtStdEmitter* emitter);
+Struct_80342E30* fn_800A9960(Struct_80342E30* emitter);
 }
 
 // The emitter's callbacks: they start a particle's trail, add to it, and draw the trails
 extern "C" {
-RpPrtStdEmitter* fn_800A900C(RpAtomic* atomic, RpPrtStdEmitter* emitter);
-RpPrtStdParticleBatch* fn_800A91FC(RpPrtStdEmitter* emitter, RpPrtStdParticleBatch* batch);
-RpPrtStdEmitter* fn_800A93F4(RpAtomic* atomic, RpPrtStdEmitter* emitter);
+Struct_80342E30* fn_800A900C(RpAtomic* atomic, Struct_80342E30* emitter);
+Struct_800A91FC* fn_800A91FC(Struct_80342E30* emitter, Struct_800A91FC* batch);
+Struct_80342E30* fn_800A93F4(RpAtomic* atomic, Struct_80342E30* emitter);
 }
 
 #endif

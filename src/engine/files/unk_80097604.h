@@ -13,18 +13,16 @@ void fn_80095A24(void* p);
 // A symbol a module exports: the next in its hash chain, its name, its address, the next the same
 // section exports, and the module
 struct Struct_8009845C {
-    static void* operator new(size_t size) { return fn_800959F4(size, 0); }
-    static void operator delete(void* p) { fn_80095A24(p); }
     Struct_8009845C() {
         unkC = 0;
         unk10 = 0;
     }
 
-    Struct_8009845C* unk0;
-    Struct_8009A2A8 unk4;
-    void* unk8;
-    Struct_8009845C* unkC;
-    Struct_80097A70* unk10;
+    /* 0x00 */ Struct_8009845C* unk0;
+    /* 0x04 */ Struct_8009A2A8 unk4;
+    /* 0x08 */ void* unk8;
+    /* 0x0C */ Struct_8009845C* unkC;
+    /* 0x10 */ Struct_80097A70* unk10;
 };
 
 // A hash table of the symbols, by name
@@ -52,9 +50,9 @@ public:
             }
         }
 
-        Struct_80098398* unk0;
-        Struct_8009845C* unk4;
-        unsigned int unk8;
+        /* 0x00 */ Struct_80098398* unk0;
+        /* 0x04 */ Struct_8009845C* unk4;
+        /* 0x08 */ unsigned int unk8;
     };
 
     Struct_80098398(int size);
@@ -68,24 +66,23 @@ public:
     // Takes out the iterator's symbol and moves it on
     Struct_8009845C* fn_80098654(Iterator* it);
 
-    Struct_8009845C** unk0;
-    unsigned int unk4;
-    unsigned int unk8;
+    /* 0x00 */ Struct_8009845C** unk0;
+    /* 0x04 */ unsigned int unk4;
+    /* 0x08 */ unsigned int unk8;
 };
 
 // A module: code and data loaded from a "rad0" file, in up to 8 sections, linked against the other
 // modules' symbols
 class Struct_80097A70 {
 public:
+    // 0x80097B3C, 0x80097B94: its destructor and constructor, made by the compiler
     // A section: its memory, the symbols it exports, whether it can be freed on its own, and its
     // name
     struct Section {
-        Section() {}
-
-        void* unk0;
-        Struct_8009845C* unk4;
-        bool unk8;
-        Struct_8009A2A8 unkC;
+        /* 0x00 */ char* unk0;
+        /* 0x04 */ Struct_8009845C* unk4;
+        /* 0x08 */ bool unk8;
+        /* 0x0C */ Struct_8009A2A8 unkC;
     };
 
     Struct_80097A70();
@@ -96,11 +93,11 @@ public:
     bool fn_8009817C();
     bool fn_80098288();
 
-    Struct_80008A8C unk0;
-    Section unk8[8];
-    bool unk88;
-    Struct_8009A2A8 unk8C;
-    int unk90[2];
+    /* 0x00 */ Struct_80008A8C unk0;
+    /* 0x08 */ Section unk8[8];
+    /* 0x88 */ bool unk88;
+    /* 0x8C */ Struct_8009A2A8 unk8C;
+    /* 0x90 */ int unk90[2];
 };
 
 // The modules and their symbols
@@ -117,12 +114,13 @@ public:
         Struct_8009845C* s = unk0.fn_800985A8(name);
         if (s != 0 && s->unk10 == owner) {
             unk0.fn_80098528(s);
-            delete s;
+            s->~Struct_8009845C();
+            fn_80095A24(s);
         }
     }
 
-    Struct_80098398 unk0;
-    Struct_80008A8C unkC;
+    /* 0x00 */ Struct_80098398 unk0;
+    /* 0x0C */ Struct_80008A8C unkC;
 };
 
 // The memory the sections get (by name, size and alignment) and give back

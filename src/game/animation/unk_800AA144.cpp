@@ -1,11 +1,12 @@
 // The file name is made up (the original's isn't known).
 // The skeletal animations' key frames (a rotation as a quaternion, a position and a scale): working
 // out a key frame's matrix, interpolating between two of them (a spherical interpolation of the
-// rotations) or blending them by an amount, taking one off another, and reading and writing them.
-// Also setting the trail of a model's particles. The names are made up.
-// NON-MATCHING: 4 functions
+// rotations) or blending them by an amount, taking one off another or adding two, reading and
+// writing them, and registering them with RenderWare. Also setting the trail of a model's particles.
+// The names are made up.
 #include "game/animation/unk_800AA144.h"
 #include "engine/animation/unk_8001BDBC.h"
+#include "engine/animation/unk_8037C768.h"
 #include "game/effects/unk_800A9E04.h"
 #include <math.h>
 #include "game/rendering/unk_800AAD20.h"
@@ -20,80 +21,55 @@ RwStream* RwStreamWriteInt32(RwStream* stream, const int* ints, unsigned int siz
 RwStream* RwStreamWriteReal(RwStream* stream, const float* reals, unsigned int size);
 }
 
-// What the animations call for a kind of key frame
-struct RtAnimInterpolatorInfo {
-    /* 0x00 */ int typeID;
-    /* 0x04 */ int interpKeyFrameSize;
-    /* 0x08 */ int animKeyFrameSize;
-    /* 0x0C */ void (*keyFrameApplyCB)(RwMatrix*, Struct_800AA174_Key*);
-    /* 0x10 */ void (*keyFrameBlendCB)(Struct_800AA174_Key*, Struct_800AA174_Key*, Struct_800AA174_Key*,
-                                       float);
-    /* 0x14 */ void (*keyFrameInterpolateCB)(Struct_800AA174_Key*, Struct_800AA174_Key*,
-                                             Struct_800AA174_Key*, float);
-    /* 0x18 */ void (*keyFrameAddCB)(Struct_800AA174_Key*, Struct_800AA174_Key*,
-                                     Struct_800AA174_Key*);
-    /* 0x1C */ void (*keyFrameMulRecipCB)(Struct_800AA174_Key*, Struct_800AA174_Key*);
-    /* 0x20 */ RtAnimAnimation* (*keyFrameStreamReadCB)(RwStream*, RtAnimAnimation*);
-    /* 0x24 */ int (*keyFrameStreamWriteCB)(RtAnimAnimation*, RwStream*);
-    /* 0x28 */ int (*keyFrameStreamGetSizeCB)(RtAnimAnimation*);
-    /* 0x2C */ int customDataSize;
-};
-
-extern "C" int RtAnimRegisterInterpolationScheme(RtAnimInterpolatorInfo* info);
-
 // 0x800AA144
 void fn_800AA144(RpClump* clump, int length) {
     RpClumpForAllAtomics(clump, fn_800A9E04, &length);
 }
 
-// 0x800AA174
-void fn_800AA174(RwMatrix* m, Struct_800AA174_Key* key) {
-    // NON-MATCHING: first draft
-    float x = key->unk8.imag.x;
-    float y = key->unk8.imag.y;
-    float z = key->unk8.imag.z;
-    float w = key->unk8.real;
-    float xx = x * x;
-    float yy = y * y;
-    float zz = z * z;
-    float yz = y * z;
-    float zx = z * x;
-    float xy = x * y;
-    float wx = w * x;
-    float wy = w * y;
-    float wz = w * z;
-    m->unk0.x = 1.0f - 2.0f * (yy + zz);
-    m->unk0.y = 2.0f * (xy + wz);
-    m->unk0.z = 2.0f * (zx - wy);
-    m->unk10.x = 2.0f * (xy - wz);
-    m->unk10.y = 1.0f - 2.0f * (xx + zz);
-    m->unk10.z = 2.0f * (yz + wx);
-    m->unk20.x = 2.0f * (zx + wy);
-    m->unk20.y = 2.0f * (yz - wx);
-    m->unk20.z = 1.0f - 2.0f * (xx + yy);
-    m->unk30.x = 0.0f;
-    m->unk30.y = 0.0f;
-    m->unk30.z = 0.0f;
-    m->unkC = 3;
-    m->unk30 = key->unk18;
-    m->unk0.x *= key->unk24.x;
-    m->unk0.y *= key->unk24.x;
-    m->unk0.z *= key->unk24.x;
-    m->unk10.x *= key->unk24.y;
-    m->unk10.y *= key->unk24.y;
-    m->unk10.z *= key->unk24.y;
-    m->unk20.x *= key->unk24.z;
-    m->unk20.y *= key->unk24.z;
-    m->unk20.z *= key->unk24.z;
-    m->unkC &= 0xFFFDFFFE;
+// The matrix of a unit quaternion
+static inline void fn_toMatrix(RwMatrixTag* m, const RtQuat* q)
+{
+    RwV3d square;
+    square.x = q->imag.x * q->imag.x;
+    square.y = q->imag.y * q->imag.y;
+    square.z = q->imag.z * q->imag.z;
+    RwV3d cross;
+    cross.x = q->imag.y * q->imag.z;
+    cross.y = q->imag.z * q->imag.x;
+    cross.z = q->imag.x * q->imag.y;
+    RwV3d w;
+    w.x = q->real * q->imag.x;
+    w.y = q->real * q->imag.y;
+    w.z = q->real * q->imag.z;
+    m->right.x = 1.0f - 2.0f * (square.y + square.z);
+    m->right.y = 2.0f * (cross.z + w.z);
+    m->right.z = 2.0f * (cross.y - w.y);
+    m->up.x = 2.0f * (cross.z - w.z);
+    m->up.y = 1.0f - 2.0f * (square.x + square.z);
+    m->up.z = 2.0f * (cross.x + w.x);
+    m->at.x = 2.0f * (cross.y + w.y);
+    m->at.y = 2.0f * (cross.x - w.x);
+    m->at.z = 1.0f - 2.0f * (square.x + square.y);
+    m->pos.x = 0.0f;
+    m->pos.y = 0.0f;
+    m->pos.z = 0.0f;
+    m->flags = 3;
 }
 
-// The sine of x, from its series
-static inline float fn_sine(float x) {
-    float x2 = x * x;
-    return x * x2 *
-               (x2 * (x2 * (x2 * (x2 * (1.589691e-10f * x2 + -2.505076e-8f) + 2.7557314e-6f) + -0.0001984127f) +
-                      0.008333334f) + -0.16666667f) + x;
+// 0x800AA174
+void fn_800AA174(RwMatrixTag* m, Struct_800AA174_Key* key) {
+    fn_toMatrix(m, &key->unk8);
+    m->pos = key->unk18;
+    m->right.x *= key->unk24.x;
+    m->right.y *= key->unk24.x;
+    m->right.z *= key->unk24.x;
+    m->up.x *= key->unk24.y;
+    m->up.y *= key->unk24.y;
+    m->up.z *= key->unk24.y;
+    m->at.x *= key->unk24.z;
+    m->at.y *= key->unk24.z;
+    m->at.z *= key->unk24.z;
+    m->flags &= 0xFFFDFFFE;
 }
 
 // The point t of the way from a to b
@@ -103,65 +79,94 @@ static inline void fn_lerp(RwV3d& out, RwV3d& a, RwV3d& b, float t) {
     out.z = t * (b.z - a.z) + a.z;
 }
 
-// Turns the weights a and b of two rotations (dot is their dot product) into those of the spherical
-// interpolation, when the rotations aren't nearly the same
-static inline void fn_slerpWeights(float dot, float& a, float& b) {
-    if (!(dot >= 0.999f)) {
-        float angle = acos(dot);
-        float inv = 1.0f / fn_sine(angle);
-        a = fn_sine(a * angle) * inv;
-        b = fn_sine(b * angle) * inv;
+// x = the sine of x (between -pi and pi), as a polynomial
+static inline void fn_sin(float& x)
+{
+    float z = x * x;
+    float v = z * x;
+    float r = 8.3333337680e-03f
+              + z * (-1.9841270114e-04f
+                     + z * (2.7557314297e-06f + z * (-2.5050759689e-08f + z * 1.5896910177e-10f)));
+    x += v * (-1.6666667163e-01f + z * r);
+}
+
+// The weights of two quaternions whose dot product is d: t is the part of the way from the first on
+// entry, and the second's weight afterwards; s is the first's weight
+static inline void fn_slerpWeights(float d, float& s, float& t)
+{
+    s = 1.0f - t;
+    if (!(d >= 0.999f)) {
+        float omega = acos(d);
+        float sine = omega;
+        fn_sin(sine);
+        float inv = 1.0f / sine;
+        s *= omega;
+        t *= omega;
+        fn_sin(s);
+        fn_sin(t);
+        s *= inv;
+        t *= inv;
     }
 }
 
-// The rotation t of the way from a to b (dot is their dot product). b is negated when that makes
-// the way shorter.
-static inline void fn_slerp(RtQuat& out, RtQuat& a, RtQuat& b, float& dot, float& t) {
-    if (dot < 0.0f) {
-        dot = -dot;
-        b.imag.x = -b.imag.x;
-        b.imag.y = -b.imag.y;
-        b.imag.z = -b.imag.z;
-        b.real = -b.real;
-    }
-    float s = 1.0f - t;
-    fn_slerpWeights(dot, s, t);
-    out.imag.x = s * a.imag.x + t * b.imag.x;
-    out.imag.y = s * a.imag.y + t * b.imag.y;
-    out.imag.z = s * a.imag.z + t * b.imag.z;
-    out.real = s * a.real + t * b.real;
+// q = -q (the same rotation)
+static inline void fn_negate(RtQuat* q)
+{
+    q->imag.x = -q->imag.x;
+    q->imag.y = -q->imag.y;
+    q->imag.z = -q->imag.z;
+    q->real = -q->real;
+}
+
+// o = a * s + b * t
+static inline void fn_blend(RtQuat* o, const RtQuat* a, const RtQuat* b, float s, float t)
+{
+    o->imag.x = s * a->imag.x + t * b->imag.x;
+    o->imag.y = s * a->imag.y + t * b->imag.y;
+    o->imag.z = s * a->imag.z + t * b->imag.z;
+    o->real = s * a->real + t * b->real;
 }
 
 // 0x800AA32C
 void fn_800AA32C(Struct_800AA174_Key* out, Struct_800AA174_Key* a, Struct_800AA174_Key* b,
                  float time) {
-    // NON-MATCHING: first draft
     float t = (time - a->unk4) / (b->unk4 - a->unk4);
     RtQuat& qa = a->unk8;
     RtQuat& qb = b->unk8;
     float dot = qa.imag.x * qb.imag.x + qa.imag.y * qb.imag.y + qa.imag.z * qb.imag.z + qa.real * qb.real;
     fn_lerp(out->unk18, a->unk18, b->unk18, t);
     fn_lerp(out->unk24, a->unk24, b->unk24, t);
-    fn_slerp(out->unk8, qa, qb, dot, t);
+    if (dot < 0.0f) {
+        dot = -dot;
+        fn_negate(&qb);
+    }
+    float s;
+    fn_slerpWeights(dot, s, t);
+    fn_blend(&out->unk8, &qa, &qb, s, t);
 }
 
 // 0x800AA588
 void fn_800AA588(Struct_800AA174_Key* out, Struct_800AA174_Key* a, Struct_800AA174_Key* b,
                  float t) {
-    // NON-MATCHING: first draft
     RtQuat& qa = a->unk8;
     RtQuat& qb = b->unk8;
     float dot = qa.imag.x * qb.imag.x + qa.imag.y * qb.imag.y + qa.imag.z * qb.imag.z + qa.real * qb.real;
     fn_lerp(out->unk18, a->unk18, b->unk18, t);
     fn_lerp(out->unk24, a->unk24, b->unk24, t);
-    fn_slerp(out->unk8, qa, qb, dot, t);
+    if (dot < 0.0f) {
+        dot = -dot;
+        fn_negate(&qb);
+    }
+    float s;
+    fn_slerpWeights(dot, s, t);
+    fn_blend(&out->unk8, &qa, &qb, s, t);
 }
 
 // 0x800AA7D4
 RtAnimAnimation* fn_800AA7D4(RwStream* stream, RtAnimAnimation* anim) {
-    Struct_800AA174_Key* keys = (Struct_800AA174_Key*)anim->unk10;
+    Struct_800AA174_Key* keys = (Struct_800AA174_Key*)anim->pFrames;
     int i;
-    for (i = 0; i < anim->unk4; i++) {
+    for (i = 0; i < anim->numFrames; i++) {
         if (RwStreamReadReal(stream, &keys[i].unk4, sizeof(Struct_800AA174_Key) - sizeof(void*)) == 0) {
             return 0;
         }
@@ -175,8 +180,8 @@ RtAnimAnimation* fn_800AA7D4(RwStream* stream, RtAnimAnimation* anim) {
             keys[i].unk0 = &keys[offset / sizeof(Struct_800AA174_Key)];
         }
     }
-    if (anim->unk4 > 0 && keys[0].unk0 != 0) {
-        for (i = 0; i < anim->unk4; i++) {
+    if (anim->numFrames > 0 && keys[0].unk0 != 0) {
+        for (i = 0; i < anim->numFrames; i++) {
             if (keys[i].unk0 == keys) {
                 break;
             }
@@ -187,19 +192,20 @@ RtAnimAnimation* fn_800AA7D4(RwStream* stream, RtAnimAnimation* anim) {
 }
 
 // 0x800AA8E4
-int fn_800AA8E4(RtAnimAnimation* anim, RwStream* stream) {
-    // NON-MATCHING: first draft
-    Struct_800AA174_Key* keys = (Struct_800AA174_Key*)anim->unk10;
-    int count = anim->unk4;
-    for (int i = 0; i < count; i++) {
-        if (RwStreamWriteReal(stream, &keys[i].unk4, sizeof(Struct_800AA174_Key) - sizeof(void*)) == 0) {
+int fn_800AA8E4(const RtAnimAnimation* anim, RwStream* stream) {
+    int n = anim->numFrames;
+    Struct_800AA174_Key* key;
+    int i;
+    Struct_800AA174_Key* keys = (Struct_800AA174_Key*)anim->pFrames;
+    for (key = keys, i = 0; i < n; key++, i++) {
+        if (RwStreamWriteReal(stream, &key->unk4, sizeof(Struct_800AA174_Key) - sizeof(void*)) == 0) {
             return 0;
         }
         int offset;
-        if (keys[i].unk0 == 0) {
+        if (key->unk0 == 0) {
             offset = -1;
         } else {
-            offset = (char*)keys[i].unk0 - (char*)keys;
+            offset = (char*)key->unk0 - (char*)keys;
         }
         if (RwStreamWriteInt32(stream, &offset, sizeof(int)) == 0) {
             return 0;
@@ -209,9 +215,9 @@ int fn_800AA8E4(RtAnimAnimation* anim, RwStream* stream) {
 }
 
 // 0x800AA990
-int fn_800AA990(RtAnimAnimation* anim) {
+int fn_800AA990(const RtAnimAnimation* anim) {
     int size = sizeof(Struct_800AA174_Key);
-    size *= anim->unk4;
+    size *= anim->numFrames;
     return size;
 }
 
@@ -278,14 +284,14 @@ bool fn_800AAC74() {
     info.typeID = 0x101;
     info.animKeyFrameSize = sizeof(Struct_800AA174_Key);
     info.interpKeyFrameSize = sizeof(Struct_800AA174_Key);
-    info.keyFrameApplyCB = fn_800AA174;
-    info.keyFrameBlendCB = fn_800AA588;
-    info.keyFrameInterpolateCB = fn_800AA32C;
-    info.keyFrameAddCB = fn_800AAB10;
-    info.keyFrameMulRecipCB = fn_800AA9A0;
+    info.keyFrameApplyCB = (void (*)(void*, void*))fn_800AA174;
+    info.keyFrameBlendCB = (void (*)(void*, void*, void*, float))fn_800AA588;
+    info.keyFrameInterpolateCB = (void (*)(void*, void*, void*, float, void*))fn_800AA32C;
+    info.keyFrameAddCB = (void (*)(void*, void*, void*))fn_800AAB10;
+    info.keyFrameMulRecipCB = (void (*)(void*, void*))fn_800AA9A0;
     info.keyFrameStreamReadCB = fn_800AA7D4;
-    info.keyFrameStreamWriteCB = fn_800AA8E4;
-    info.keyFrameStreamGetSizeCB = fn_800AA990;
+    info.keyFrameStreamWriteCB = (int (*)(RtAnimAnimation*, RwStream*))fn_800AA8E4;
+    info.keyFrameStreamGetSizeCB = (int (*)(RtAnimAnimation*))fn_800AA990;
     info.customDataSize = 0;
     return RtAnimRegisterInterpolationScheme(&info) != 0;
 }

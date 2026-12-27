@@ -20,7 +20,7 @@ public:
     virtual bool fn_vt0C(Struct_801E890C_Element* e);
     virtual bool fn_vt10();
     virtual bool fn_vt14(float dt);
-    virtual bool fn_vt18(RwMatrix* m, unsigned int depth);
+    virtual bool fn_vt18(RwMatrixTag* m, unsigned int depth);
     virtual bool fn_vt1C();
     virtual bool fn_vt20(Struct_801E8300* dst);
     // Sets its size (and it's no longer sized from the dimensions)
@@ -29,7 +29,10 @@ public:
         unk98 = false;
         unk40 = *size;
     }
-    virtual int fn_vt2C();
+    // 0x801F659C
+    virtual int fn_vt2C() {
+        return 1;
+    }
     // Whether its texture has loaded
     virtual bool fn_vt34();
 

@@ -6,7 +6,8 @@
 #include <new>
 
 #include "game/menus/unk_802A6B50.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/text/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/memory/unk_8009597C.h"
 #include "gmMachine.h"
 #include "engine/input/unk_80029550.h"
@@ -23,7 +24,6 @@ Struct_802A6B50::~Struct_802A6B50() {
 
 // The constructor loads the credits' font
 inline Struct_802A6B50::Struct_802A6B50() : Struct_8002CE84(0, 4, 0) {
-    // NON-MATCHING: first draft
     fn_80020510("sbcredits.fon");
 }
 
@@ -62,7 +62,6 @@ void Struct_802A6B50::fn_vt2C(float dt) {
 
 // The credits' mode part of a script thread's object (0 if it isn't one)
 static inline Struct_8002CE84* fn_thisCredits(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o == 0) {
         return 0;

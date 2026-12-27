@@ -5,6 +5,7 @@
 #include "engine/memory/unk_8009597C.h"
 #include <string.h>
 
+// 0x800630F4
 Struct_800630F4::Struct_800630F4(unsigned int size) {
     unk8 = size;
     unk0 = new Entry*[size];
@@ -14,11 +15,13 @@ Struct_800630F4::Struct_800630F4(unsigned int size) {
     unk4 = 0;
 }
 
+// 0x80063164
 Struct_800630F4::~Struct_800630F4() {
     fn_8006336C();
     delete[] unk0;
 }
 
+// 0x800631BC
 int* Struct_800630F4::fn_800631BC(const char* const& key) {
     Entry** p = fn_bucket(key);
     while (*p != 0) {
@@ -34,6 +37,7 @@ int* Struct_800630F4::fn_800631BC(const char* const& key) {
     return 0;
 }
 
+// 0x80063274
 bool Struct_800630F4::fn_80063274(const char* const& key, const int& value) {
     Entry** p = fn_bucket(key);
     for (; *p != 0; p = &(*p)->next) {
@@ -54,6 +58,7 @@ bool Struct_800630F4::fn_80063274(const char* const& key, const int& value) {
     return true;
 }
 
+// 0x8006336C
 void Struct_800630F4::fn_8006336C() {
     for (int i = unk8; i-- != 0;) {
         Entry* e = unk0[i];

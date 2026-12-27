@@ -1,7 +1,7 @@
 // Flingin' & Swingin': The object of type 0x45: it picks one of a list of names at random and finds
 // the object that has it. The file name and the names in it are made up.
 #include "game/minigames/downtown/flinginandswingin/unk_8013A2E0.h"
-#include "game/minigames/jail/rubblerabble/unk_80117940.h"
+#include "game/util/unk_80117940.h"
 #include "game/minigames/downtown/flinginandswingin/unk_80143C28.h"
 #include <stdlib.h>
 

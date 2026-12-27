@@ -2,8 +2,8 @@
 // presses against the beat match's phrase, plays the instrument animations in time with the hits,
 // keeps the notes near the time it's on and poses towards the other players. The file name and the
 // names in it are made up.
-// NON-MATCHING: 6 functions
 #include "game/minigames/sandstadium/beatsme/unk_8020DAE8.h"
+#include "game/minigames/sandstadium/beatsme/unk_8020FA24.h"
 #include "game/system/unk_800DA790.h"
 #include "game/minigames/boatingschool/floorit/unk_802101E0.h"
 #include "game/minigames/sandstadium/beatsme/unk_80209A88.h"
@@ -11,7 +11,7 @@
 #include "game/system/unk_800CACC4.h"
 #include "game/system/unk_800DA9D0.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/sound/unk_80047788.h"
@@ -25,24 +25,11 @@
 #include <string.h>
 #include "gmCallScript.h"
 
-// unk_800BE874.cpp: "m_startPos"
-extern const char* const lbl_804E8258;
-
 // The event that says when an animation touches the instrument
 static const char lbl_8038D810[] = "OnInstrumentContact";
 
-#pragma explicit_zero_data on
-// Which instrument a contact is with
-bool lbl_804E5ED1 = false;
-bool lbl_804E5ED0 = true;
-// The default time to a contact, and the player number to assume
-float lbl_804E5ECC = 0.0f;
-int lbl_804E5EC8 = -1;
-#pragma explicit_zero_data reset
-
 // Whether a button's been pressed this frame (through the pad's button map)
 static inline bool fn_pressed(Struct_80029550* pad, int button) {
-    // NON-MATCHING: first draft
     unsigned char b = pad->unkC != 0 ? pad->unkC[button] : button;
     return (pad->unk18 & (1 << b)) != 0 && (pad->unk14 & (1 << b)) == 0;
 }
@@ -50,7 +37,6 @@ static inline bool fn_pressed(Struct_80029550* pad, int button) {
 // 0x8020DAE8
 // Makes a band member
 Struct_8020DAE8::Struct_8020DAE8() : unk7AC(false) {
-    // NON-MATCHING: first draft
     unk81C = -1;
     unk7F8 = 0;
     unk7B0 = 0;
@@ -154,7 +140,7 @@ void Struct_8020DAE8::fn_8020E03C(Struct_80209014* phrase, bool playing) {
         unk7F8 = 0;
         unk7FC = playing;
         if (!unk7F4) {
-            fn_8020FA24(fn_object(), "OnPhraseRepeat", playing ? phrase->unk24.unk4 : 0);
+            fn_8020FA24(fn_object(), "OnPhraseRepeat", playing ? (int)phrase->unk24.unk4 : 0);
         }
         if (!playing) {
             if (unk7E4 != 0) {
@@ -333,7 +319,7 @@ void Struct_8020DAE8::fn_8020E67C() {
     }
     float time = phrase->unk0.unk0 - fn_8020E62C();
     while (unk830.unk0 != 0) {
-        Struct_80209784* n = unk830.unk0->unk0;
+        Struct_80209784* n = unk830.unk0->value;
         if (n != 0 && n->unk4 >= time) {
             break;
         }
@@ -418,37 +404,38 @@ bool Struct_8020DAE8::fn_8020EA40(int hit, int* anim) {
     }
 }
 
+// How far into hit's press the instrument is touched, as kept
+static inline float fn_timeOf(const Struct_8020DAE8* d, int hit) {
+    return d->unk804[hit].unk0;
+}
+
 // 0x8020EA80
 // How long into the press's animation the instrument is touched (worked out the first time)
 float Struct_8020DAE8::fn_8020EA80(int hit) {
-    // NON-MATCHING: first draft
     if (unk804[hit].unk4) {
-        return unk804[hit].unk0;
+        return fn_timeOf(this, hit);
     }
     int index;
     Struct_8001C9D4* a = fn_8020EA40(hit, &index) ? &unk3A0[index] : 0;
     float time = 0.0f;
     if (fn_8020EB78(a, &time)) {
-        unk804[hit].unk0 = time;
-        unk804[hit].unk4 = true;
+        unk804[hit].fn_set(time);
         return time;
     }
-    unk804[hit].unk0 = lbl_804E5ECC;
-    unk804[hit].unk4 = true;
+    unk804[hit].fn_set(0.0f);
     return 0.0f;
 }
 
 // 0x8020EB78
 // Finds the animation's "OnInstrumentContact" event
 bool Struct_8020DAE8::fn_8020EB78(Struct_8001C9D4* a, float* out) {
-    // NON-MATCHING: first draft
     if (unk7F4) {
         Struct_8001BDBC* anim = a->unk0;
         if (anim == 0) {
             return false;
         }
         for (unsigned int i = 0; i < anim->unk2C.unk4; i++) {
-            Struct_8001BECC_Entry& e = anim->unk2C.unk0[i];
+            Struct_8001BECC_Entry& e = anim->unk2C[i];
             if (e.unk4.fn_8009B408(lbl_8038D810) == 0) {
                 *out = e.unk0;
                 return true;
@@ -460,37 +447,48 @@ bool Struct_8020DAE8::fn_8020EB78(Struct_8001C9D4* a, float* out) {
     return true;
 }
 
+// Its animations: turning to each set of players (their bits), then the others
+enum Struct_8020DAE8_Anim {
+    kAnimTurnFirst = 0,
+    kAnimTurnLast = 15,
+    kAnimIdle,
+    kAnimPrimary,
+    kAnimPrimary2,
+    kAnimSecondary,
+    kAnimSecondary2
+};
+
 // 0x8020EC28
 // Sets up its animations: idle, the instrument ones and turning to each set of players
 void Struct_8020DAE8::fn_vt58() {
-    // NON-MATCHING: first draft
-    unk3A0[16].unk14 = 2;
-    unk3A0[16].unk18 = 0.15f;
-    unk3A0[16].unk20 = 0.05f;
-    unk3A0[16].unk28 = "Idle";
-    unk3A0[17].unk14 = 8;
-    unk3A0[17].unk18 = 0.0f;
-    unk3A0[17].unk20 = 0.06f;
-    unk3A0[17].unk1C = 0.06f;
-    unk3A0[17].unk28 = "PrimaryInstrument";
-    unk3A0[18].unk14 = 8;
-    unk3A0[18].unk18 = 0.0f;
-    unk3A0[18].unk20 = 0.06f;
-    unk3A0[18].unk1C = 0.06f;
-    unk3A0[18].unk28 = "PrimaryInstrument2";
-    unk3A0[19].unk14 = 8;
-    unk3A0[19].unk18 = 0.0f;
-    unk3A0[19].unk20 = 0.06f;
-    unk3A0[19].unk1C = 0.06f;
-    unk3A0[19].unk28 = "SecondaryInstrument";
-    unk3A0[20].unk14 = 8;
-    unk3A0[20].unk18 = 0.0f;
-    unk3A0[20].unk20 = 0.06f;
-    unk3A0[20].unk1C = 0.06f;
-    unk3A0[20].unk28 = "SecondaryInstrument2";
-    for (int i = 0; i <= 15; i++) {
-        unk3A0[i].unk18 = 0.01f;
+    unk3A0[kAnimIdle].unk14 = 2;
+    unk3A0[kAnimIdle].unk18 = 0.15f;
+    unk3A0[kAnimIdle].unk20 = 0.05f;
+    unk3A0[kAnimIdle].unk28 = "Idle";
+    unk3A0[kAnimPrimary].unk14 = 8;
+    unk3A0[kAnimPrimary].unk18 = 0.0f;
+    unk3A0[kAnimPrimary].unk20 = 0.06f;
+    unk3A0[kAnimPrimary].unk1C = 0.06f;
+    unk3A0[kAnimPrimary].unk28 = "PrimaryInstrument";
+    unk3A0[kAnimPrimary2].unk14 = 8;
+    unk3A0[kAnimPrimary2].unk18 = 0.0f;
+    unk3A0[kAnimPrimary2].unk20 = 0.06f;
+    unk3A0[kAnimPrimary2].unk1C = 0.06f;
+    unk3A0[kAnimPrimary2].unk28 = "PrimaryInstrument2";
+    unk3A0[kAnimSecondary].unk14 = 8;
+    unk3A0[kAnimSecondary].unk18 = 0.0f;
+    unk3A0[kAnimSecondary].unk20 = 0.06f;
+    unk3A0[kAnimSecondary].unk1C = 0.06f;
+    unk3A0[kAnimSecondary].unk28 = "SecondaryInstrument";
+    unk3A0[kAnimSecondary2].unk14 = 8;
+    unk3A0[kAnimSecondary2].unk18 = 0.0f;
+    unk3A0[kAnimSecondary2].unk20 = 0.06f;
+    unk3A0[kAnimSecondary2].unk1C = 0.06f;
+    unk3A0[kAnimSecondary2].unk28 = "SecondaryInstrument2";
+    for (Struct_8020DAE8_Anim i = kAnimTurnFirst; i <= kAnimTurnLast;
+         i = (Struct_8020DAE8_Anim)(i + 1)) {
         unk3A0[i].unk14 = 8;
+        unk3A0[i].unk18 = 0.01f;
         unk3A0[i].unk1C = 0.1f;
         unk3A0[i].unk28 = "";
     }
@@ -595,9 +593,9 @@ void Struct_8020DAE8::fn_vt5C(Struct_8001C9D4* s, const char* event) {
     Struct_800BE874::fn_vt5C(s, event);
     if (event != 0 && strstr(event, lbl_8038D810) == event) {
         if (s == &unk3A0[17] || s == &unk3A0[18]) {
-            fn_8020FF58(fn_object(), "OnInstrumentContact", lbl_804E5ED0);
+            fn_8020FA24(fn_object(), "OnInstrumentContact", true);
         } else if (s == &unk3A0[19] || s == &unk3A0[20]) {
-            fn_8020FF58(fn_object(), "OnInstrumentContact", lbl_804E5ED1);
+            fn_8020FA24(fn_object(), "OnInstrumentContact", false);
         }
         unk7F8++;
     }
@@ -610,10 +608,18 @@ static inline void fn_setRate(Struct_8001C9D4* s, float rate) {
     }
 }
 
+// The number of entries in the list
+static inline unsigned int fn_length(Struct_80008A8C& list) {
+    unsigned int count = 0;
+    for (Struct_80008A8C* p = list.unk0; p != &list; p = p->unk0) {
+        count++;
+    }
+    return count;
+}
+
 // 0x8020F260
 // Plays the animation it's doing: turning to the others, playing or idling in time
 void Struct_8020DAE8::fn_8020F260(float dt) {
-    // NON-MATCHING: first draft
     Struct_8001DA18* anim = fn_object() != 0 ? fn_object()->unk30 : 0;
     unk68.fn_8001CE00(anim);
     bool idle = true;
@@ -624,11 +630,7 @@ void Struct_8020DAE8::fn_8020F260(float dt) {
             unk7CC.unk4 = false;
             unk798 = 0.0f;
         } else {
-            unsigned int count = 0;
-            for (Struct_80008A8C* p = anim->unkC.unk0; p != &anim->unkC; p = p->unk0) {
-                count++;
-            }
-            if (count > 1) {
+            if (fn_length(anim->unkC) > 1) {
                 fn_setRate(s, 0.0f);
             } else {
                 fn_setRate(s, 1.0f);
@@ -653,9 +655,10 @@ void Struct_8020DAE8::fn_8020F260(float dt) {
             fn_setRate(s, 0.0f);
             float time = match->unkB8;
             float beat = match->unk78;
-            float length = beat * match->fn_8020C0E0();
+            float length = match->fn_8020C0E0();
+            length *= beat;
             if (length > 0.0f) {
-                float phase = 0.5f * static_cast<float>(fmod(0.25f + time / length, 2.0));
+                float phase = 0.5f * fmodf(0.25f + time / length, 2.0f);
                 if (s->unk4 != 0) {
                     s->unk4->unk20 = phase * s->unk4->unk8->unk8;
                 }
@@ -682,16 +685,7 @@ void Struct_8020DAE8::fn_8020F260(float dt) {
 
 // The player h is a handle to
 static inline Struct_8020DAE8* fn_bandMember(const Struct_80026CAC& h) {
-    return static_cast<Struct_8020DAE8*>(fn_getPlayer(h)->fn_80209C90());
-}
-
-// p's player's number (asked of the scripts the first time)
-static inline int fn_playerNumber(Struct_8020DAE8* p) {
-    if (p->unk81C < 0) {
-        p->unk81C = static_cast<Struct_8004729C*>(p->fn_object()->unk24)
-                        ->fn_80047610(lbl_804E8258, lbl_804E5EC8);
-    }
-    return p->unk81C;
+    return fn_getPlayer(h)->fn_80209C90();
 }
 
 // 0x8020F524
@@ -703,7 +697,7 @@ void Struct_8020DAE8::fn_8020F524(const Struct_80009A94<Struct_80026CAC>* player
     }
     unsigned int bits = 0;
     for (unsigned int i = 0; i < count; i++) {
-        int index = fn_playerNumber(fn_bandMember(players->unk0[i]));
+        int index = fn_bandMember(players->unk0[i])->fn_playerNumber();
         if (index >= 0 && index < 4) {
             bits |= 1 << index;
         }
@@ -727,8 +721,13 @@ bool Struct_8020DAE8::fn_8020F690() {
 void Struct_8020DAE8::fn_8020F6A4(bool on) {
     if (unk7D5 != on) {
         unk7D5 = on;
-        fn_8020FF58(fn_object(), "OnHighlightPlayerArea", on);
+        fn_8020FA24(fn_object(), "OnHighlightPlayerArea", on);
     }
+}
+
+// Dummy, not in the game: the linker stripped whatever used this string. What it did is unknown.
+static const char* dummy() {
+    return "GetScore";
 }
 
 // 0x8020F6F0
@@ -745,17 +744,21 @@ float Struct_8020DAE8::fn_8020F72C() {
     return fn_800BF968(0, true, unk150);
 }
 
+// The object a script's function was called on
+static inline Struct_80021F3C* fn_thisObject(gmThread* a_thread) {
+    return (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+}
+
 // The band member of the script's object (0 if it isn't one)
 static inline Struct_8020DAE8* fn_bandMember(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+    Struct_80021F3C* o = fn_thisObject(a_thread);
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x6AU) {
+    if (o->fn_vt44() != 0x6A) {
         return 0;
     }
-    return static_cast<Struct_8020DAE8*>(static_cast<Struct_800BE874*>(o->unk34));
+    return static_cast<Struct_8020DAE8*>(o->unk34);
 }
 
 // 0x8020F758
@@ -767,7 +770,6 @@ float Struct_8020DAE8::fn_8020F758() {
 // 0x8020F784
 // BM_SetScriptedState(on)
 static int fn_8020F784(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(on, 0);
     Struct_8020DAE8* p = fn_bandMember(a_thread);
@@ -799,45 +801,4 @@ static gmFunctionEntry lbl_8039F788[] = {
 // Registers the band member's script functions
 void fn_8020F93C(gmMachine* m) {
     m->RegisterTypeLibrary(lbl_804E6800, lbl_8039F788, sizeof(lbl_8039F788) / sizeof(lbl_8039F788[0]));
-}
-
-// 0x8020FA18
-// Makes it unset
-Struct_8020FA18::Struct_8020FA18() {
-    unk4 = false;
-}
-
-// 0x8020FA24
-// Calls o's script function name(a)
-void fn_8020FA24(const Struct_80021F3C* o, const char* name, const int& a) {
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamInt(a);
-        gmCallScript::End();
-    }
-}
-
-// 0x8020FC90
-// Calls o's script function name(a, b)
-void fn_8020FC90(const Struct_80021F3C* o, const char* name, const bool& a, const bool& b) {
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamInt(a ? 1 : 0);
-        gmCallScript::AddParamInt(b ? 1 : 0);
-        gmCallScript::End();
-    }
-}
-
-// 0x8020FF58
-// Calls o's script function name(a)
-void fn_8020FF58(const Struct_80021F3C* o, const char* name, const bool& a) {
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamInt(a ? 1 : 0);
-        gmCallScript::End();
-    }
-}
-
-// 0x802101D0
-// The band member's animations
-Struct_8001C9D4* Struct_8020DAE8::fn_vt54(int* count) {
-    *count = 0x15;
-    return unk3A0;
 }

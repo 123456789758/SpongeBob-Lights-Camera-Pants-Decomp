@@ -2,10 +2,17 @@
 #define GAME_UNK_802B7A3C_H
 
 #include "engine/objects/unk_80021BB0.h"
+#include "game/minigames/chumbucket/charge/unk_802B6AFC.h"
 
 // Charge!: The part of the object of type 0x91 (unk_802B7A3C.cpp). The names are made up.
 
 class gmMachine;
+
+// The data the object is made from
+struct Struct_802B7AA4_Data : public Struct_80022270 {
+    /* 0x60 */ char unk60[0x18];
+    /* 0x78 */ const char* unk78[3];  // the three flattening objects' names
+};
 
 // Watches three flattening objects, and calls OnActivate and OnDeactivate as they come to share a
 // checkpoint and stop
@@ -14,9 +21,8 @@ public:
     // inlined into the maker; it has no address of its own
     Struct_802B7AA4() : Struct_8002CE84(0, 4, 0)
     {
-        // NON-MATCHING: first draft
         for (int i = 0; i < 3; i++) {
-            unk34[i] = (Struct_80021F3C*)0;
+            fn_setSlot(unk34, i, 0);
         }
         unk40[0] = 0;
     }

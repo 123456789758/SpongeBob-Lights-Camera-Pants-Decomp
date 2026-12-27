@@ -2,7 +2,6 @@
 // What makes the level: the first of the game's systems. The names are made up.
 #include "game/system/unk_800D1A88.h"
 #include "game/system/unk_800CB2A0.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/scripts/unk_8006D004.h"
 #include "engine/input/unk_8006FB30.h"
 #include "engine/sound/unk_80047788.h"

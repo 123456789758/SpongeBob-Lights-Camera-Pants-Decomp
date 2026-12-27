@@ -21,7 +21,7 @@ void fn_800DFB28();
 // their names), how many chargers (and theirs), how near a checkpoint it has to be to use it, the
 // name of the object that's after it, and how long it leaves a checkpoint it's used alone
 struct Struct_800DF6D0_Data : public Struct_800BEBE8_Data {
-    /* 0xC4 */ int unkC4;
+    /* 0xC4 */ const char* unkC4;
     /* 0xC8 */ int unkC8;
     /* 0xCC */ const char* unkCC;
     /* 0xD0 */ int unkD0;
@@ -32,7 +32,7 @@ struct Struct_800DF6D0_Data : public Struct_800BEBE8_Data {
 
 // Something the charger's part goes to (a charger or a checkpoint), and which step of it it's at
 struct Struct_800DF6D0_Target {
-    Struct_800DF6D0_Target() : unk4(0) { unk0 = (Struct_80021F3C*)0; }
+    Struct_800DF6D0_Target() : unk4(0) { unk0 = 0; }
 
     /* 0x00 */ Struct_80026CAC unk0;
     /* 0x04 */ int unk4;
@@ -54,7 +54,7 @@ public:
         unk520 = 0;
         unk51C = 0.0f;
         unk590 = false;
-        unk570 = (Struct_80021F3C*)0;
+        unk570 = 0;
     }
     virtual ~Struct_800DF6D0();
     // Steps it on by dt
@@ -65,7 +65,12 @@ public:
     virtual void fn_vt0C();
     // Switches it off
     virtual void fn_vt18();
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x800E3830
+    // Its animations
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 8;
+        return unk39C;
+    }
     // Names its animations: idle, walk, run, turn, attack, generate, zapped and big zapped
     virtual void fn_vt58();
 

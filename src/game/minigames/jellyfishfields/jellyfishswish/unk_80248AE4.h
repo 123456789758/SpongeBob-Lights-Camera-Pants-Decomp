@@ -7,13 +7,14 @@
 // jellyfish and throws the caught ones into the bins, and its scripts' functions. The names are
 // made up.
 
+struct Struct_80024768;
 class Struct_80248828;
 class gmMachine;
 class gmThread;
 
 // What the manager is made from: only what's read is named
 struct Struct_80248B68_Data : public Struct_80022270 {
-    /* 0x60 */ void* unk60;
+    /* 0x60 */ Struct_80024768* unk60;
     /* 0x64 */ float unk64;
     /* 0x68 */ float unk68;
     /* 0x6C */ float unk6C;
@@ -23,8 +24,8 @@ struct Struct_80248B68_Data : public Struct_80022270 {
 // A jellyfish: its object, who caught it, the score it's worth, and its flight to a bin
 struct Struct_80249CA4 {
     Struct_80249CA4() {
-        unk0 = static_cast<Struct_80021F3C*>(0);
-        unk4 = static_cast<Struct_80021F3C*>(0);
+        unk0 = 0;
+        unk4 = 0;
         unk8 = 0;
         unkC = 0;
         unk10 = 0.0f;
@@ -49,7 +50,10 @@ struct Struct_80249CA4 {
 
 // A bin: the player object it belongs to
 struct Struct_8024A360 {
-    Struct_8024A360();
+    // 0x8024A360
+    Struct_8024A360() {
+        unk0 = 0;
+    }
     /* 0x00 */ Struct_80026CAC unk0;
 };
 

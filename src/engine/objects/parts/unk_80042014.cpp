@@ -2,7 +2,6 @@
 // An object's render part: drawn while it's shown (calling a function first), tinted, and lit by
 // the (at most 4) lights in its room and near it; then the scripts' functions for it (IRenderType,
 // IRenderEnable, IRenderObjectTint). The names are made up.
-// NON-MATCHING: the factory's ctor-result register, fn_vt4C's load/store scheduling, and a stack bool in fn_80042540 (about 98.6% overall).
 #include "engine/objects/parts/unk_80042014.h"
 #include "engine/objects/unk_80027490.h"
 #include "engine/memory/unk_8009597C.h"
@@ -21,14 +20,16 @@ static inline Struct_80007C74* fn_vector(RwV3d* v) {
 
 // The render part
 
+// 0x80042014
 Struct_80042090* fn_80042014(Struct_80021F3C* o, void (*draw)()) {
-    // NON-MATCHING: register moves (1 more instruction than the original)
-    Struct_80042090* p = new (fn_800959F4(sizeof(Struct_80042090), 0)) Struct_80042090(0, 0x10);
+    Struct_80042090* p = (Struct_80042090*)fn_800959F4(sizeof(Struct_80042090), 0);
+    new (p) Struct_80042090(0, 0x10);
     p->fn_vt10(o);
     p->unk28 = draw;
     return p;
 }
 
+// 0x80042090
 Struct_80042090::Struct_80042090(Struct_80021F3C* o, unsigned int rooms) : Struct_8002CE84(o, rooms, 0) {
     unk38.unk0 = -1;
     unk28 = 0;
@@ -40,11 +41,13 @@ Struct_80042090::Struct_80042090(Struct_80021F3C* o, unsigned int rooms) : Struc
     unk2C_08 = false;
 }
 
+// 0x8004212C
 void Struct_80042090::fn_vt0C() {
     this->~Struct_80042090();
     fn_80095A24(this);
 }
 
+// 0x80042170
 bool Struct_80042090::fn_vt44() {
     if (unk2C_80) {
         if (unk28 != 0) {
@@ -59,8 +62,8 @@ bool Struct_80042090::fn_vt44() {
     return false;
 }
 
-void Struct_80042090::fn_vt4C(bool on, const unsigned char* rgba) {
-    // NON-MATCHING: instruction order; register allocation, offsets or constants
+// 0x80042200
+void Struct_80042090::fn_vt4C(bool on, unsigned char* rgba) {
     unk2C_08 = on;
     if (unk2C_08) {
         unsigned char* dst = unk34;
@@ -76,8 +79,12 @@ static inline Struct_8006E550* fn_room(Struct_80021F3C* o, int i) {
     return o->unk60[i];
 }
 
+static inline unsigned int fn_min(unsigned int a, unsigned int b) {
+    return a < b ? a : b;
+}
+
+// 0x80042248
 void Struct_80042090::fn_vt5C() {
-    // NON-MATCHING: register allocation
     if (!unk2C_20) {
         return;
     }
@@ -90,9 +97,10 @@ void Struct_80042090::fn_vt5C() {
     }
     // The room's lights first
     Struct_8006E550* room = fn_room(o, 0);
-    unsigned int count = lbl_804E54D8 < room->unk6C.unk4 ? lbl_804E54D8 : room->unk6C.unk4;
-    for (unsigned int i = 0; i < count; i++) {
-        Struct_80027490* light = static_cast<Struct_80027490*>(fn_getObject(room->unk6C.unk0[i]));
+    unsigned int count = fn_min(lbl_804E54D8, room->unk6C.unk4);
+    unsigned int i;
+    for (i = 0; i < count; i++) {
+        Struct_80027490* light = static_cast<Struct_80027490*>(fn_getObject(room->unk6C[i]));
         if (light != 0) {
             unk38.unk0b[n++] = light->unk78;
         }
@@ -103,7 +111,7 @@ void Struct_80042090::fn_vt5C() {
     fn_vt48(&s);
     for (int r = 0; r < o->unk5C; r++) {
         unsigned int found = fn_room(o, r)->fn_8006F4C0(s.unkC, near, 4 - n, fn_vector(&s.unk0));
-        for (unsigned int i = 0; i < found; i++) {
+        for (i = 0; i < found; i++) {
             if (unk38.fn_800AAD20(static_cast<Struct_80027490*>(near[i])->unk78) == -1) {
                 unk38.unk0b[n++] = static_cast<Struct_80027490*>(near[i])->unk78;
                 if (n == 4) {
@@ -120,9 +128,10 @@ void Struct_80042090::fn_vt5C() {
 // The scripts' functions (on objects with a render part)
 
 static inline Struct_80042090* fn_renderPart(Struct_80021F3C* o) {
-    return reinterpret_cast<Struct_80042090*>(o->unk38);
+    return o->unk38;
 }
 
+// 0x800423D0
 // IRenderType(): its render part's type (0 if it has none)
 int fn_800423D0(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -138,6 +147,7 @@ int fn_800423D0(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x800424A8
 // IRenderEnable(on = 1): shows or hides it
 int fn_800424A8(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -153,9 +163,9 @@ int fn_800424A8(gmThread* a_thread) {
     }
 }
 
+// 0x80042540
 // IRenderObjectTint(on, r, g, b, a): tints it (or stops tinting it)
 int fn_80042540(gmThread* a_thread) {
-    // NON-MATCHING: loads and stores; register allocation, stack layout (2 fewer instructions than the original)
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0) {
         if (fn_renderPart(o) != 0) {
@@ -171,7 +181,9 @@ int fn_80042540(gmThread* a_thread) {
                 rgba[2] = b;
                 rgba[3] = a;
             }
-            fn_renderPart(o)->fn_vt4C(on != 0, rgba);
+            // volatile: the bool is written to the stack and read back for the call
+            volatile bool tint = on != 0;
+            fn_renderPart(o)->fn_vt4C(tint, rgba);
             return GM_OK;
         } else {
             return GM_EXCEPTION;
@@ -187,6 +199,7 @@ gmFunctionEntry lbl_80393D48[] = {
     {"IRenderObjectTint", fn_80042540},
 };
 
+// 0x80042664
 void fn_80042664(gmMachine* a_machine, int a_type) {
     a_machine->RegisterTypeLibrary(a_type, lbl_80393D48, 3);
 }

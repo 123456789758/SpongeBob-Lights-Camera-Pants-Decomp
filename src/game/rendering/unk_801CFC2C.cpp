@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // Keeps and draws the blob shadows: each caster's model is rendered into a texture, and the shadow
 // is drawn on the triangles below it that the collision world has. The names are made up.
-// NON-MATCHING: 3 functions
 
 #include "game/rendering/unk_801CFC2C.h"
 #include "game/camera/unk_801CDD44.h"
@@ -15,19 +14,9 @@
 #include "engine/math/unk_80093884.h"
 #include "game/rendering/unk_80175B84.h"
 #include "game/rendering/unk_801786C8.h"
+#include "engine/math/unk_80309484.h"
+#include "engine/rendering/unk_803128D8.h"
 #include <new>
-
-struct RwBBox {
-    /* 0x00 */ RwV3d sup;
-    /* 0x0C */ RwV3d inf;
-};
-
-// RenderWare's texture (only the parts used)
-struct RwTexture {
-    /* 0x00 */ RwRaster* unk0;
-    /* 0x04 */ int unk4[0x13];
-    /* 0x50 */ unsigned int unk50;  // how it's filtered (the low byte) and addressed
-};
 
 extern "C" {
 RwCamera* RwCameraCreate();
@@ -42,16 +31,13 @@ RpWorld* RpWorldRemoveCamera(RpWorld* world, RwCamera* camera);
 inline Struct_80007C74::Struct_80007C74() {}
 
 static inline float fn_min(const float& a, const float& b) {
-    // NON-MATCHING: first draft
     return a < b ? a : b;
 }
 static inline float fn_max(const float& a, const float& b) {
-    // NON-MATCHING: first draft
     return a > b ? a : b;
 }
 
 static inline void fn_normalize(Struct_80007C74* v) {
-    // NON-MATCHING: first draft
     float len = fn_length(*v);
     if (len == 0.0f) {
         v->x = v->y = v->z = 0.0f;
@@ -62,87 +48,36 @@ static inline void fn_normalize(Struct_80007C74* v) {
 
 // The collision world of the level being played (0 if there's none)
 static inline Struct_8001ED98* fn_collisionWorld() {
-    // NON-MATCHING: first draft
     return lbl_804E67C8 != 0 ? lbl_804E67C8->unk58 : 0;
 }
 
 // The renderer's pass for the shadows
 static inline Struct_801788E0* fn_shadowPass() {
-    // NON-MATCHING: first draft
     return static_cast<Struct_801788E0*>(fn_80176014()->unk0.unk0[9]);
 }
 
-// Starts a walk over the hash table
-static inline void fn_begin(Struct_801D18C8* table, Struct_801D1A50* it) {
-    // NON-MATCHING: first draft
-    it->unk0 = 0;
-    it->unk4 = 0;
-    it->unk8 = 0;
-    Struct_801CFCCC* first = 0;
-    unsigned int bucket = 0;
-    while (first == 0 && bucket < table->unk8) {
-        first = table->unk0[bucket++];
-    }
-    it->unk0 = table;
-    it->unk4 = first;
-    it->unk8 = bucket;
-}
-// Moves the walk on to the next shadow
-static inline void fn_next(Struct_801D1A50* it) {
-    // NON-MATCHING: first draft
-    if (it->unk4 != 0) {
-        it->unk4 = it->unk4->unk0;
-    }
-    while (it->unk4 == 0 && it->unk8 < it->unk0->unk8) {
-        it->unk4 = it->unk0->unk0[it->unk8++];
-    }
-}
-
-// Makes m the transform that takes the box min..max to 0..1 on each axis
-static inline void fn_boxTransform(Struct_80007BC8* m, const Struct_80007C74& min,
-                                   const Struct_80007C74& max) {
-    // NON-MATCHING: first draft
-    m->unkC = 0;
-    m->unk0.x = 1.0f / (max.x - min.x);
-    m->unk10.x = 0.0f;
-    m->unk20.x = 0.0f;
-    m->unk30.x = 0.5f - (max.x + min.x) / (2.0f * (max.x - min.x));
-    m->unk0.y = 0.0f;
-    m->unk10.y = 1.0f / (max.y - min.y);
-    m->unk20.y = 0.0f;
-    m->unk30.y = 0.5f - (max.y + min.y) / (2.0f * (max.y - min.y));
-    m->unk0.z = 0.0f;
-    m->unk10.z = 0.0f;
-    m->unk20.z = 1.0f / (max.z - min.z);
-    m->unk30.z = 0.5f - (max.z + min.z) / (2.0f * (max.z - min.z));
-}
-
 static inline void fn_set(RwV3d* v, float x, float y, float z) {
-    // NON-MATCHING: first draft
     v->x = x;
     v->y = y;
     v->z = z;
 }
 
-// Adds a corner of a shadow's polygon: m gives where it is in the shadow's box, across and along for
-// the texture, and down from the caster for how dark it is (darkest half way down)
+// Adds a corner of a shadow's polygon: uv is where it is in the shadow's box, across and along for
+// the texture, and level is how high in the box it is (0 at the bottom, 1 at the caster's height), for
+// how dark it is (darkest at the caster's height, fading to nothing at the bottom)
 static inline void fn_addVertex(Struct_80009A94<Struct_800A14C0_Vertex3D>* verts,
-                                const Struct_80007C74* polygon, int i, const Struct_80007BC8* m,
+                                const Struct_80007C74* p, const Struct_80007C74& uv, float level,
                                 float alpha) {
-    // NON-MATCHING: first draft
-    const Struct_80007C74& p = polygon[i];
-    Struct_80007C74 uv;
-    fn_transform(&uv, &p, m);
-    float down = fn_clamp(uv.y, 0.0f, 1.0f);
     Struct_800A14C0_Vertex3D& v = verts->fn_add();
-    fn_set(&v.unk0, p.x, p.y, p.z);
+    Struct_80007C74 pos = *p;
+    fn_set(&v.unk0, pos.x, pos.y, pos.z);
     v.unk1C = uv.x;
     v.unk20 = uv.z;
-    float dark = sin(0.5f * (3.1415927f * down));
+    float dark = sin(0.5f * (3.1415927f * level));
     v.unk18.red = 255;
     v.unk18.green = 255;
     v.unk18.blue = 255;
-    v.unk18.alpha = alpha * dark;
+    v.unk18.alpha = (int)(alpha * dark);
 }
 
 // 0x801CFC2C
@@ -171,7 +106,6 @@ void Struct_801CFCCC::fn_801CFCCC(Struct_801CFC2C* caster) {
 }
 
 inline Struct_801CFCCC::~Struct_801CFCCC() {
-    // NON-MATCHING: first draft
     if (unk8 != 0) {
         fn_80095A24(unk8);
     }
@@ -198,15 +132,59 @@ Struct_801CFCE0::~Struct_801CFCE0() {
             RpWorldRemoveCamera(unk54, unk50);
             RpWorldDestroy(unk54);
         }
-        RwFrame* frame = unk50->unk4;
+        RwFrame* frame = static_cast<RwFrame*>(unk50->object.object.parent);
         if (frame != 0) {
             _rwObjectHasFrameSetFrame(unk50, 0);
             RwFrameDestroy(frame);
         }
-        unk50->unk60 = 0;
+        unk50->frameBuffer = 0;
         RwCameraDestroy(unk50);
     }
     fn_801D1710();
+}
+
+// This function isn't in the game: nothing calls it, so the linker left it out. It's guessed from
+// unk50, the camera, which is only made for this, and from the order of the two empty virtual
+// functions: a call of fn_vt24_Shadow puts that one first. Its name and body are a guess
+void Struct_801CFCE0::fn_renderTextures() {
+    Struct_801CFCE0_Table::Iterator it;
+    for (it = unk4.First(); it.IsValid(); it.Inc()) {
+        Struct_801CFC2C* caster = it->fn_caster();
+        if (caster != 0) {
+            caster->fn_vt24_Shadow(unk50);
+        }
+    }
+}
+
+// The scale that takes lo..hi to a length of 1. Only inlined copies are in the game: the name is
+// ours, and the helper's form is a guess
+static float fn_scale(float lo, float hi) {
+    return 1.0f / (hi - lo);
+}
+
+// Makes m the transform that takes the box x0..x1, y0..y1, z0..z1 to 0..1 on each axis
+static inline void fn_boxTransform(Struct_80007BC8* m, float x0, float y0, float z0, float x1,
+                                   float y1, float z1) {
+    m->unkC = 0;
+    m->unk0.x = fn_scale(x0, x1);
+    m->unk10.x = 0.0f;
+    m->unk20.x = 0.0f;
+    m->unk30.x = 0.5f - (x1 + x0) / (2.0f * (x1 - x0));
+    m->unk0.y = 0.0f;
+    m->unk10.y = fn_scale(y0, y1);
+    m->unk20.y = 0.0f;
+    m->unk30.y = 0.5f - (y1 + y0) / (2.0f * (y1 - y0));
+    m->unk0.z = 0.0f;
+    m->unk10.z = 0.0f;
+    m->unk20.z = fn_scale(z0, z1);
+    m->unk30.z = 0.5f - (z1 + z0) / (2.0f * (z1 - z0));
+}
+
+// How far a box's middle is from its sides. Only inlined copies are in the game: the name is ours,
+// and the helper's form is a guess
+static float fn_halfSize(float size) {
+    float half = 0.5f * size;
+    return half;
 }
 
 // 0x801CFEFC
@@ -214,28 +192,29 @@ Struct_801CFCE0::~Struct_801CFCE0() {
 // triangles of the collision world in it are kept (and collected again when the caster has moved
 // too far), clipped to it and drawn with the caster's texture, fading as the camera gets further.
 void Struct_801CFCE0::fn_801CFEFC() {
-    // NON-MATCHING: first draft
     Struct_80023FF8* camera = lbl_804E6A18 != 0 ? lbl_804E6A18->fn_8010C1A0() : 0;
     if (camera == 0) {
         return;
     }
-    Struct_80007C74 eye = RwFrameGetLTM(camera->unk6C)->unk30;
+    // The camera's position (zeroed first)
+    Struct_80007C74 eye;
+    eye.x = eye.y = eye.z = 0.0f;
+    eye = RwFrameGetLTM(camera->unk6C)->pos;
 
-    Struct_801D1A50 it;
-    Struct_801D18C8* list = &unk4;
-    fn_begin(list, &it);
-    Struct_801CFCCC* s;
-    while ((s = it.unk4) != 0) {
+    Struct_801CFCE0_Table::Iterator it;
+    it = unk4.First();
+    while (it.IsValid()) {
+        Struct_801CFCCC* s = it.Resolve();
         // Set when the shadow is to be taken away: its caster has gone, or isn't casting it now
         bool remove = false;
-        Struct_801CFC2C* caster = s->unk20;
+        Struct_801CFC2C* caster = s->fn_caster();
         if (caster != 0) {
-            float width = caster->unk4 * (1.0f / 255.0f);
-            float depth = caster->unk5 * (1.0f / 255.0f);
+            float width = caster->fn_width();
+            float depth = caster->fn_depth();
             caster->fn_vt20_Shadow(&width, &depth);
             float radius = fn_max(width, depth);
-            float height = caster->unk6 * (1.0f / 255.0f);
-            float halfHeight = 0.5f * height;
+            float height = caster->fn_height();
+            float halfHeight = fn_halfSize(height);
             RwTexture* texture = static_cast<RwTexture*>(caster->fn_vt0C_Shadow());
             Struct_80007C74 pos;
             caster->fn_vt14_Shadow(&pos);
@@ -244,18 +223,20 @@ void Struct_801CFCE0::fn_801CFEFC() {
                 float distSq = (eye - pos).fn_lengthSq();
                 if (distSq < caster->unk8 * caster->unk8) {
                     // Whether it has moved out of the box the triangles were collected in
-                    Struct_80007C74 old = s->unk10;
-                    Struct_80007C74 moved = old - pos;
+                    Struct_80007C74 old(s->unk10.x, s->unk10.y, s->unk10.z);
+                    Struct_80007C74 now(pos.x, pos.y, pos.z);
+                    Struct_80007C74 moved = old - now;
                     moved.y = 0.0f;
                     bool stale = radius + fn_length(moved) > s->unk1C;
-                    if (fabsf(old.y + height - pos.y) >= 0.9f * halfHeight) {
+                    if (fabsf(old.y + height - now.y) >= 0.9f * halfHeight) {
                         stale = true;
                     }
                     if (s->unk1C == 0.0f || stale) {
                         // Collect the triangles again, from a box four times as wide
-                        Struct_80007C74 center = pos;
+                        Struct_80007C74 center;
                         float size = 4.0f * radius;
                         Struct_80007C74 extent(size, height, size);
+                        center = pos;
                         center.y -= height;
                         s->unk10 = center;
                         s->unk1C = size;
@@ -305,15 +286,19 @@ void Struct_801CFCE0::fn_801CFEFC() {
 
                     // The box: turned the way the caster faces, but level
                     Struct_80093398 box;
-                    Struct_80007C74 at = caster->fn_vt1C_Shadow()->unk20;
+                    Struct_80007C74 fwd = caster->fn_vt1C_Shadow()->at;
                     Struct_80007C74 down(0.0f, -1.0f, 0.0f);
+                    Struct_80007C74 at = fwd;
+                    Struct_80007C74 right;
                     at.y = 0.0f;
                     if (fn_isZero(at)) {
                         at = Struct_80007C74(0.0f, 0.0f, 1.0f);
                     } else {
                         fn_normalize(&at);
                     }
-                    Struct_80007C74 right(at.z, 0.0f, -at.x);
+                    right.x = at.z;
+                    right.y = 0.0f;
+                    right.z = -at.x;
                     width *= fn_length(at);
                     depth *= fn_length(right);
                     fn_normalize(&at);
@@ -322,16 +307,32 @@ void Struct_801CFCE0::fn_801CFEFC() {
                     // From the world to the box
                     Struct_80007BC8 view;
                     view.fn_identity();
-                    view.unk0 = Struct_800059D4(right.x, right.y, right.z);
-                    view.unk10 = Struct_800059D4(-down.x, -down.y, -down.z);
-                    view.unk20 = Struct_800059D4(at.x, at.y, at.z);
-                    view.unk30 = Struct_800059D4(pos.x, pos.y, pos.z);
+                    view.unk0.x = right.x;
+                    view.unk0.y = right.y;
+                    view.unk0.z = right.z;
+                    Struct_80007C74 up = -down;
+                    view.unk10.x = up.x;
+                    view.unk10.y = up.y;
+                    view.unk10.z = up.z;
+                    view.unk20.x = at.x;
+                    view.unk20.y = at.y;
+                    view.unk20.z = at.z;
+                    view.unk30.x = pos.x;
+                    view.unk30.y = pos.y;
+                    view.unk30.z = pos.z;
+
                     Struct_80007BC8 toBox;
-                    fn_boxTransform(&toBox, Struct_80007C74(-depth, -height, -width),
-                                    Struct_80007C74(depth, 0.0f, width));
+                    // The box itself, on its own axes: the caster is in the middle of its top
+                    float x0 = -depth;
+                    float x1 = depth;
+                    float y0 = -height;
+                    float y1 = 0.0f;
+                    float z0 = -width;
+                    float z1 = width;
+                    fn_boxTransform(&toBox, x0, y0, z0, x1, y1, z1);
                     fn_80094788(&view);
-                    fn_800953D0(reinterpret_cast<RwMatrix*>(&toBox),
-                                reinterpret_cast<RwMatrix*>(&view));
+                    fn_800953D0(reinterpret_cast<RwMatrixTag*>(&toBox),
+                                reinterpret_cast<RwMatrixTag*>(&view));
                     box.fn_80092254(depth, width, 0.0f, height, &pos, &down, &right, &at);
 
                     // Clip the triangles to it, as fans
@@ -344,9 +345,16 @@ void Struct_801CFCE0::fn_801CFEFC() {
                         int count = box.fn_80093398(s->unk8[i].unk0, 3, clipped, ~0);
                         if (count != 0) {
                             for (int j = 0; j < count - 2; j++) {
-                                fn_addVertex(&unk30, clipped, 0, &toBox, alpha);
-                                fn_addVertex(&unk30, clipped, j + 1, &toBox, alpha);
-                                fn_addVertex(&unk30, clipped, j + 2, &toBox, alpha);
+                                Struct_80007C74 uv;
+                                const Struct_80007C74* p = &clipped[0];
+                                fn_transform(&uv, p, &toBox);
+                                fn_addVertex(&unk30, p, uv, fn_clamp(uv.y, 0.0f, 1.0f), alpha);
+                                p = &clipped[j + 1];
+                                fn_transform(&uv, p, &toBox);
+                                fn_addVertex(&unk30, p, uv, fn_clamp(uv.y, 0.0f, 1.0f), alpha);
+                                p = &clipped[j + 2];
+                                fn_transform(&uv, p, &toBox);
+                                fn_addVertex(&unk30, p, uv, fn_clamp(uv.y, 0.0f, 1.0f), alpha);
                             }
                         }
                     }
@@ -355,10 +363,10 @@ void Struct_801CFCE0::fn_801CFEFC() {
                         Struct_801788E0* pass = fn_shadowPass();
                         // The texture, blended (source alpha, inverse source alpha) without depth
                         // writes, its own filter, clamped
-                        pass->fn_80178CFC(1, reinterpret_cast<int>(texture->unk0));
+                        pass->fn_80178CFC(1, reinterpret_cast<int>(texture->raster));
                         pass->fn_80178CFC(0xC, 1);
                         pass->fn_80178CFC(8, 0);
-                        pass->fn_80178CFC(9, texture->unk50 & 0xFF);
+                        pass->fn_80178CFC(9, texture->filterAddressing & 0xFF);
                         pass->fn_80178CFC(2, 3);
                         pass->fn_80178CFC(0xA, 5);
                         pass->fn_80178CFC(0xB, 6);
@@ -373,11 +381,11 @@ void Struct_801CFCE0::fn_801CFEFC() {
             remove = true;
         }
         if (remove) {
-            Struct_801CFCCC* s = unk4.fn_801D1A50(&it);
+            Struct_801CFCCC* s = unk4.Remove(it);
             s->~Struct_801CFCCC();
             fn_80095A24(s);
         } else {
-            fn_next(&it);
+            it.Inc();
         }
     }
 }
@@ -389,7 +397,7 @@ void fn_801D154C(Struct_80042090* part) {
         Struct_8005DF84* world = o->unk50;
         Struct_80042090* model = o->fn_801CF754();
         if (model != 0 && world != 0 &&
-            ((unsigned int)(world->unk8 - model->unk30) < 2 || o->unkAC)) {
+            (world->unk8 - model->unk30 < 2 || o->unkAC)) {
             reinterpret_cast<Struct_801CFCE0*>(reinterpret_cast<char*>(world) + 0x1C4)
                 ->fn_801D15DC(o);
         }
@@ -400,7 +408,7 @@ void fn_801D154C(Struct_80042090* part) {
 // Adds a shadow for caster (if it hasn't one)
 void Struct_801CFCE0::fn_801D15DC(Struct_801CFC2C* caster) {
     unsigned int key = (unsigned int)caster;
-    if (unk4.fn_801D1B0C(key) == 0) {
+    if (unk4.Find(key) == 0) {
         Struct_801CFCCC* s = (Struct_801CFCCC*)fn_800959F4(sizeof(Struct_801CFCCC), 0);
         new (s) Struct_801CFCCC;
         s->fn_801CFCCC(caster);
@@ -408,16 +416,16 @@ void Struct_801CFCE0::fn_801D15DC(Struct_801CFC2C* caster) {
         s->unk8 = 0;
         s->unkC = 0;
         s->unk1C = 0.0f;
-        unk4.fn_801D198C(s);
+        unk4.Insert(s);
     }
 }
 
 // 0x801D1688
 void Struct_801CFCE0::fn_801D1688(Struct_801CFC2C* caster) {
     unsigned int key = (unsigned int)caster;
-    Struct_801CFCCC* s = unk4.fn_801D1B0C(key);
+    Struct_801CFCCC* s = unk4.Find(key);
     if (s != 0) {
-        unk4.fn_801D19F4(s);
+        unk4.Remove(s);
         s->~Struct_801CFCCC();
         fn_80095A24(s);
     }
@@ -425,102 +433,11 @@ void Struct_801CFCE0::fn_801D1688(Struct_801CFC2C* caster) {
 
 // 0x801D1710
 void Struct_801CFCE0::fn_801D1710() {
-    // NON-MATCHING: first draft
-    Struct_801D1A50 it;
-    Struct_801D18C8* list = &unk4;
-    fn_begin(list, &it);
-    while (it.unk4 != 0) {
-        Struct_801CFCCC* s = unk4.fn_801D1A50(&it);
+    Struct_801CFCE0_Table::Iterator it;
+    it = unk4.First();
+    while (it.IsValid()) {
+        Struct_801CFCCC* s = unk4.Remove(it);
         s->~Struct_801CFCCC();
         fn_80095A24(s);
     }
-}
-
-// 0x801D18C0
-void Struct_801CFC2C::fn_vt24_Shadow(RwCamera* camera) {
-}
-
-// 0x801D18C4
-void Struct_801CFC2C::fn_vt20_Shadow(float* x, float* y) {
-}
-
-// 0x801D18C8
-Struct_801D18C8::Struct_801D18C8(unsigned int size) {
-    unk8 = size;
-    unk0 = new Struct_801CFCCC*[size];
-    for (int i = unk8; i-- != 0;) {
-        unk0[i] = 0;
-    }
-    unk4 = 0;
-}
-
-// 0x801D1938
-Struct_801D18C8::~Struct_801D18C8() {
-    delete[] unk0;
-}
-
-// 0x801D198C
-Struct_801CFCCC* Struct_801D18C8::fn_801D198C(Struct_801CFCCC* n) {
-    // NON-MATCHING: first draft
-    unsigned int key = n->unk24;
-    Struct_801CFCCC** slot = &unk0[(unk8 - 1) & key];
-    Struct_801CFCCC* p;
-    while ((p = *slot) != 0) {
-        int diff = key - p->unk24;
-        if (diff == 0) {
-            return p;
-        }
-        if (diff < 0) {
-            break;
-        }
-        slot = &p->unk0;
-    }
-    n->unk0 = p;
-    *slot = n;
-    unk4++;
-    return 0;
-}
-
-// 0x801D19F4
-Struct_801CFCCC* Struct_801D18C8::fn_801D19F4(Struct_801CFCCC* n) {
-    Struct_801CFCCC** slot = &unk0[(unk8 - 1) & n->unk24];
-    Struct_801CFCCC* p;
-    while ((p = *slot) != 0) {
-        if (n == p) {
-            *slot = n->unk0;
-            unk4--;
-            return n;
-        }
-        slot = &p->unk0;
-    }
-    return 0;
-}
-
-// 0x801D1A50
-Struct_801CFCCC* Struct_801D18C8::fn_801D1A50(Struct_801D1A50* it) {
-    if (it->unk4 != 0) {
-        Struct_801CFCCC* n = it->unk4;
-        if (it->unk4 != 0) {
-            it->unk4 = it->unk4->unk0;
-        }
-        while (it->unk4 == 0 && it->unk8 < it->unk0->unk8) {
-            it->unk4 = it->unk0->unk0[it->unk8++];
-        }
-        return fn_801D19F4(n);
-    }
-    return 0;
-}
-
-// 0x801D1B0C
-Struct_801CFCCC* Struct_801D18C8::fn_801D1B0C(const unsigned int& key) {
-    for (Struct_801CFCCC* n = unk0[(unk8 - 1) & key]; n != 0; n = n->unk0) {
-        int d = n->unk24 - key;
-        if (d == 0) {
-            return n;
-        }
-        if (d > 0) {
-            return 0;
-        }
-    }
-    return 0;
 }

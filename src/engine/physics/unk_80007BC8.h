@@ -6,33 +6,33 @@
 // A 4x4 transform, 16-byte aligned: rows right, up, at and position, each followed by a word (the
 // first one flags). Named after the first function using it (as float rows).
 struct Struct_80007BC8 {
-    // Makes this the identity
+    // Makes this the identity, a column at a time
     void fn_identity() {
         unk0.x = 1.0f;
         unk10.x = 0.0f;
         unk20.x = 0.0f;
+        unk30.x = 0.0f;
         unk0.y = 0.0f;
         unk10.y = 1.0f;
         unk20.y = 0.0f;
+        unk30.y = 0.0f;
         unk0.z = 0.0f;
         unk10.z = 0.0f;
         unk20.z = 1.0f;
-        unk30.x = 0.0f;
-        unk30.y = 0.0f;
         unk30.z = 0.0f;
         unkC = 0;
         unk1C = 0;
         unk2C = 0;
         unk3C = 0;
     }
-    Struct_800059D4 unk0;
-    int unkC;
-    Struct_800059D4 unk10;
-    int unk1C;
-    Struct_800059D4 unk20;
-    int unk2C;
-    Struct_800059D4 unk30;
-    int unk3C;
+    /* 0x00 */ Struct_800059D4 unk0;
+    /* 0x0C */ int unkC;
+    /* 0x10 */ Struct_800059D4 unk10;
+    /* 0x1C */ int unk1C;
+    /* 0x20 */ Struct_800059D4 unk20;
+    /* 0x2C */ int unk2C;
+    /* 0x30 */ Struct_800059D4 unk30;
+    /* 0x3C */ int unk3C;
 } __attribute__((aligned(16)));
 
 // Inverts a transform (unk_80093884.cpp)

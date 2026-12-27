@@ -3,10 +3,8 @@
 // boxes, segments and sweeps) against what's in them, and moving objects through the world (sliding
 // along what they hit), with the contacts and triggers that come of it (unk_80013D40.h). The names
 // are made up.
-// NON-MATCHING: 22 of 64 functions still differ (each has a note, the hash table's insert in
-// unk_80013D40.h); 4 more differ only in their literal pools' names. This file also emits weak
-// copies the original's linker dropped (the plane's destructor, and the growable arrays' grow and
-// destructor for ints and object pointers).
+// This file also emits weak copies the original's linker dropped (the plane's destructor, and the
+// growable arrays' grow and destructor for ints and object pointers).
 #include <cstdlib>
 #include "engine/physics/unk_80013D40.h"
 #include "engine/physics/unk_80007BC8.h"
@@ -24,18 +22,15 @@ void fn_80094AF4(Struct_80007BC8* out, const Struct_80007BC8* a, const Struct_80
 // In this file the vector's default constructor is known (and inlined)
 inline Struct_80007C74::Struct_80007C74() {}
 
-// Takes o and the objects in its six-slot list out of list
-inline void fn_removeOwn(Struct_80009A94<Struct_80009DAC*>* list, Struct_80009DAC* o) {
-    for (unsigned int i = 0; i < list->unk4;) {
-        Struct_80009DAC* c = list->unk0[i];
-        if (o->fn_isPart(c)) {
-            list->fn_removeAt(i);
-        } else {
-            i++;
-        }
-    }
+// The i'th index object o is in
+static inline Struct_80008514* fn_index(const Struct_80009DAC* o, int i) {
+    return o->unk68[i];
 }
 
+// The i'th trigger o is in
+static inline Struct_8000BE94* fn_trigger(const Struct_80009DAC* o, int i) { return o->unk64[i]; }
+
+// 0x80013D40
 Struct_800146B8::Struct_800146B8() : unkE8(0x20), unkFC(sizeof(Struct_8000A0B4), 0x20) {
     unk110 = false;
     unk114 = 1;
@@ -44,8 +39,10 @@ Struct_800146B8::Struct_800146B8() : unkE8(0x20), unkFC(sizeof(Struct_8000A0B4),
     unk44 = 0;
 }
 
+// 0x80013EA0
 Struct_800146B8::~Struct_800146B8() {}
 
+// 0x80014060
 bool Struct_800146B8::fn_80014060() {
     if (unk110) {
         unk110 = false;
@@ -54,6 +51,7 @@ bool Struct_800146B8::fn_80014060() {
     return false;
 }
 
+// 0x80014084
 bool Struct_800146B8::fn_80014084() {
     if (unk110) {
         return false;
@@ -62,6 +60,7 @@ bool Struct_800146B8::fn_80014084() {
     return true;
 }
 
+// 0x800140A8
 bool Struct_800146B8::fn_800140A8(unsigned int key, const Struct_80007C74& min,
                                   const Struct_80007C74& max) {
     if (unk110) {
@@ -79,6 +78,7 @@ bool Struct_800146B8::fn_800140A8(unsigned int key, const Struct_80007C74& min,
     return true;
 }
 
+// 0x80014184
 bool Struct_800146B8::fn_80014184(unsigned int key) {
     if (unk110) {
         return false;
@@ -95,6 +95,7 @@ bool Struct_800146B8::fn_80014184(unsigned int key) {
     return false;
 }
 
+// 0x80014234
 bool Struct_800146B8::fn_80014234(Struct_80009DAC* o, unsigned int key, bool direct) {
     if (unk110) {
         return false;
@@ -127,6 +128,7 @@ bool Struct_800146B8::fn_80014234(Struct_80009DAC* o, unsigned int key, bool dir
     return true;
 }
 
+// 0x80014390
 bool Struct_800146B8::fn_80014390(Struct_80009DAC* o, const Struct_80007C74* pad, unsigned int key) {
     if (unk110) {
         return false;
@@ -154,6 +156,17 @@ bool Struct_800146B8::fn_80014390(Struct_80009DAC* o, const Struct_80007C74* pad
     return true;
 }
 
+// Forgets what an object stands on (this name is made up too: the function was inlined everywhere,
+// so the original has no copy of its own)
+void Struct_800146B8::fn_clearGround() {
+    unk120 = 0;
+    unk124 = -1;
+    unk128.x = 0.0f;
+    unk128.y = 1.0f;
+    unk128.z = 0.0f;
+}
+
+// 0x800145E8
 bool Struct_800146B8::fn_800145E8(Struct_80009DAC* o) {
     if (unk110) {
         return false;
@@ -170,6 +183,7 @@ bool Struct_800146B8::fn_800145E8(Struct_80009DAC* o) {
     return true;
 }
 
+// 0x800146B8
 void Struct_800146B8::fn_800146B8(Struct_80009DAC* o) {
     if (o->unk50 != unk118) {
         switch (o->unk48) {
@@ -187,6 +201,7 @@ void Struct_800146B8::fn_800146B8(Struct_80009DAC* o) {
     }
 }
 
+// 0x800147D0
 void Struct_800146B8::fn_800147D0(Struct_80009DAC* o) {
     switch (o->unk48) {
     case 5:
@@ -201,10 +216,12 @@ void Struct_800146B8::fn_800147D0(Struct_80009DAC* o) {
     }
 }
 
+// 0x80014990
 void Struct_800146B8::fn_80014990() {
     unk48.fn_resize(0);
 }
 
+// 0x800149DC
 Struct_80008514* Struct_800146B8::fn_800149DC(unsigned int key) {
     Struct_80008514** p = unkE8.fn_8001B14C(key);
     if (p != 0) {
@@ -214,18 +231,19 @@ Struct_80008514* Struct_800146B8::fn_800149DC(unsigned int key) {
     return 0;
 }
 
+// 0x80014A6C
 bool Struct_800146B8::fn_80014A6C(const Struct_80007C74* center, const Struct_80007C74* extent,
                                   Struct_80009A94<Struct_80009DAC*>* out, int mask,
                                   unsigned int key, bool b9, bool b8) {
     if (key != 0) {
         fn_8001F248(key, center, extent);
     }
-    bool found = false;
     Struct_80009BF8 f;
     f.unk4 = mask;
     f.unk0 = ++unk114;
     f.unk9 = b9;
     f.unk8 = b8;
+    bool found = false;
     for (unsigned int i = 0; i < unk48.unk4; i++) {
         Struct_80008514* index = unk48.unk0[i];
         if (index != 0 && index->fn_80008780(center, extent, &f, out)) {
@@ -235,6 +253,7 @@ bool Struct_800146B8::fn_80014A6C(const Struct_80007C74* center, const Struct_80
     return found;
 }
 
+// 0x80014B50
 bool Struct_800146B8::fn_80014B50(float radius, const Struct_80007C74* p, int mask,
                                   unsigned int key) {
     unk88.fn_resize(0);
@@ -246,9 +265,9 @@ bool Struct_800146B8::fn_80014B50(float radius, const Struct_80007C74* p, int ma
     return false;
 }
 
+// 0x80014C88
 bool Struct_800146B8::fn_80014C88(float radius, const Struct_80007C74* p, int mask,
                                   unsigned int key, Struct_80009DAC** hit) {
-    // NON-MATCHING: the parameters are kept in different saved registers.
     unk88.fn_resize(0);
     Struct_80007C74 extent;
     extent.x = extent.y = extent.z = radius;
@@ -258,9 +277,9 @@ bool Struct_800146B8::fn_80014C88(float radius, const Struct_80007C74* p, int ma
     return false;
 }
 
+// 0x80014DC8
 bool Struct_800146B8::fn_80014DC8(const Struct_80007C74* center, const Struct_80007C74* extent,
                                   int mask, unsigned int key) {
-    // NON-MATCHING: the parameters are kept in different saved registers.
     unk88.fn_resize(0);
     if (fn_80014A6C(center, extent, &unk88, mask, key, false, false)) {
         return fn_8001576C(center, extent, &unk88);
@@ -268,6 +287,7 @@ bool Struct_800146B8::fn_80014DC8(const Struct_80007C74* center, const Struct_80
     return false;
 }
 
+// 0x80014EEC
 bool Struct_800146B8::fn_80014EEC(const Struct_80007C74* center, const Struct_80007C74* extent,
                                   int mask, unsigned int key, Struct_80009DAC** hit) {
     unk88.fn_resize(0);
@@ -277,6 +297,18 @@ bool Struct_800146B8::fn_80014EEC(const Struct_80007C74* center, const Struct_80
     return false;
 }
 
+// The center and half extents of the box from min to max
+static inline void fn_boxFromCorners(const Struct_80007C74& min, const Struct_80007C74& max,
+                                     Struct_80007C74* center, Struct_80007C74* extent) {
+    extent->x = max.x - min.x;
+    extent->y = max.y - min.y;
+    extent->z = max.z - min.z;
+    *extent *= 0.5f;
+    center->x = min.x + extent->x;
+    center->y = min.y + extent->y;
+    center->z = min.z + extent->z;
+}
+
 // The objects passing mask touching the segment p0-p1, added to out (like fn_80014A6C)
 inline bool Struct_800146B8::fn_segmentQuery(const Struct_80007C74* p0, const Struct_80007C74* p1,
                                              Struct_80009A94<Struct_80009DAC*>* out, int mask,
@@ -284,12 +316,12 @@ inline bool Struct_800146B8::fn_segmentQuery(const Struct_80007C74* p0, const St
     if (key != 0) {
         fn_8001F04C(key, p0, p1);
     }
-    bool found = false;
     Struct_80009BF8 f;
     f.unk4 = mask;
     f.unk0 = ++unk114;
     f.unk9 = b9;
     f.unk8 = b8;
+    bool found = false;
     for (unsigned int i = 0; i < unk48.unk4; i++) {
         Struct_80008514* index = unk48.unk0[i];
         if (index != 0 && index->fn_800087A4(p0, p1, &f, out)) {
@@ -299,6 +331,7 @@ inline bool Struct_800146B8::fn_segmentQuery(const Struct_80007C74* p0, const St
     return found;
 }
 
+// 0x80015018
 bool Struct_800146B8::fn_80015018(const Struct_80007C74* p0, const Struct_80007C74* p1,
                                   Struct_8000A870* hit, int mask, unsigned int key) {
     unk88.fn_resize(0);
@@ -308,14 +341,16 @@ bool Struct_800146B8::fn_80015018(const Struct_80007C74* p0, const Struct_80007C
     return false;
 }
 
+// 0x80015144
 bool Struct_800146B8::fn_80015144(float radius, const Struct_80007C74* p0,
                                   const Struct_80007C74* p1, Struct_8000A870* hit, int mask,
                                   unsigned int key) {
-    // NON-MATCHING: the target lays out the box's corners and the radius's copies differently on the stack.
-    Struct_80007C74 r;
-    r.x = r.y = r.z = radius;
     Struct_80007C74 min;
     Struct_80007C74 max;
+    Struct_80007C74 center;
+    Struct_80007C74 extent;
+    Struct_80007C74 r;
+    r.x = r.y = r.z = radius;
     for (int i = 0; i < 3; i++) {
         if ((*p0)[i] < (*p1)[i]) {
             min[i] = (*p0)[i] - r[i];
@@ -325,9 +360,7 @@ bool Struct_800146B8::fn_80015144(float radius, const Struct_80007C74* p0,
             max[i] = (*p0)[i] + r[i];
         }
     }
-    Struct_80007C74 extent = max - min;
-    extent = extent * 0.5f;
-    Struct_80007C74 center = min + extent;
+    fn_boxFromCorners(min, max, &center, &extent);
     unk88.fn_resize(0);
     if (fn_80014A6C(&center, &extent, &unk88, mask, key, false, false)) {
         return fn_800159A8(radius, p0, p1, hit, &unk88);
@@ -335,10 +368,10 @@ bool Struct_800146B8::fn_80015144(float radius, const Struct_80007C74* p0,
     return false;
 }
 
+// 0x800153B4
 bool Struct_800146B8::fn_800153B4(const Struct_80007C74* p0, const Struct_80007C74* p1,
                                   const Struct_80007C74* extent, Struct_8000A870* hit, int mask,
                                   unsigned int key) {
-    // NON-MATCHING: the target lays out the box's corners differently on the stack.
     Struct_80007C74 min;
     Struct_80007C74 max;
     for (int i = 0; i < 3; i++) {
@@ -350,9 +383,9 @@ bool Struct_800146B8::fn_800153B4(const Struct_80007C74* p0, const Struct_80007C
             max[i] = (*p0)[i] + (*extent)[i];
         }
     }
-    Struct_80007C74 e = max - min;
-    e = e * 0.5f;
-    Struct_80007C74 center = min + e;
+    Struct_80007C74 center;
+    Struct_80007C74 e;
+    fn_boxFromCorners(min, max, &center, &e);
     unk88.fn_resize(0);
     if (fn_80014A6C(&center, &e, &unk88, mask, key, false, false)) {
         return fn_80015AE0(p0, p1, extent, hit, &unk88);
@@ -360,6 +393,7 @@ bool Struct_800146B8::fn_800153B4(const Struct_80007C74* p0, const Struct_80007C
     return false;
 }
 
+// 0x80015610
 bool Struct_800146B8::fn_80015610(float radius, const Struct_80007C74* p,
                                   Struct_80009A94<Struct_80009DAC*>* in) {
     for (unsigned int i = 0; i < in->unk4; i++) {
@@ -371,6 +405,7 @@ bool Struct_800146B8::fn_80015610(float radius, const Struct_80007C74* p,
     return false;
 }
 
+// 0x800156C0
 bool Struct_800146B8::fn_800156C0(float radius, const Struct_80007C74* p,
                                   Struct_80009A94<Struct_80009DAC*>* in, Struct_80009DAC** hit) {
     for (unsigned int i = 0; i < in->unk4; i++) {
@@ -385,6 +420,7 @@ bool Struct_800146B8::fn_800156C0(float radius, const Struct_80007C74* p,
     return false;
 }
 
+// 0x8001576C
 bool Struct_800146B8::fn_8001576C(const Struct_80007C74* center, const Struct_80007C74* extent,
                                   Struct_80009A94<Struct_80009DAC*>* in) {
     for (unsigned int i = 0; i < in->unk4; i++) {
@@ -396,6 +432,7 @@ bool Struct_800146B8::fn_8001576C(const Struct_80007C74* center, const Struct_80
     return false;
 }
 
+// 0x800157FC
 bool Struct_800146B8::fn_800157FC(const Struct_80007C74* center, const Struct_80007C74* extent,
                                   Struct_80009A94<Struct_80009DAC*>* in, Struct_80009DAC** hit) {
     for (unsigned int i = 0; i < in->unk4; i++) {
@@ -410,6 +447,7 @@ bool Struct_800146B8::fn_800157FC(const Struct_80007C74* center, const Struct_80
     return false;
 }
 
+// 0x800158A0
 bool Struct_800146B8::fn_800158A0(const Struct_80007C74* p0, const Struct_80007C74* p1,
                                   Struct_8000A870* hit, Struct_80009A94<Struct_80009DAC*>* in) {
     float best = 3.4028235e38f;
@@ -423,6 +461,7 @@ bool Struct_800146B8::fn_800158A0(const Struct_80007C74* p0, const Struct_80007C
     return best != 3.4028235e38f;
 }
 
+// 0x800159A8
 bool Struct_800146B8::fn_800159A8(float radius, const Struct_80007C74* p0,
                                   const Struct_80007C74* p1, Struct_8000A870* hit,
                                   Struct_80009A94<Struct_80009DAC*>* in) {
@@ -438,6 +477,7 @@ bool Struct_800146B8::fn_800159A8(float radius, const Struct_80007C74* p0,
     return best != 3.4028235e38f;
 }
 
+// 0x80015AE0
 bool Struct_800146B8::fn_80015AE0(const Struct_80007C74* p0, const Struct_80007C74* p1,
                                   const Struct_80007C74* extent, Struct_8000A870* hit,
                                   Struct_80009A94<Struct_80009DAC*>* in) {
@@ -452,10 +492,10 @@ bool Struct_800146B8::fn_80015AE0(const Struct_80007C74* p0, const Struct_80007C
     return best != 3.4028235e38f;
 }
 
+// 0x80015C08
 bool Struct_800146B8::fn_80015C08(Struct_80007C74* p, const Struct_80007C74* extent,
                                   const Struct_80007C74* pad, int mask, unsigned int key,
                                   Struct_80009DAC* o) {
-    // NON-MATCHING: the loop taking out o and its parts keeps its index and offset in other registers.
     if (unk110) {
         return false;
     }
@@ -464,7 +504,14 @@ bool Struct_800146B8::fn_80015C08(Struct_80007C74* p, const Struct_80007C74* ext
     unkA8.fn_resize(0);
     if (fn_80014A6C(p, &e, &unkA8, mask, key, false, false)) {
         if (o != 0) {
-            fn_removeOwn(&unkA8, o);
+            // Take o and the objects in its six-slot list out of the found ones
+            for (unsigned int i = 0; i < unkA8.unk4;) {
+                if (o->fn_isPart(unkA8[i])) {
+                    unkA8.fn_removeAt(i);
+                } else {
+                    i++;
+                }
+            }
         }
         if (!fn_80015EA8(p, extent, pad, &unkA8)) {
             return false;
@@ -473,12 +520,13 @@ bool Struct_800146B8::fn_80015C08(Struct_80007C74* p, const Struct_80007C74* ext
     return true;
 }
 
+// 0x80015EA8
 bool Struct_800146B8::fn_80015EA8(Struct_80007C74* p, const Struct_80007C74* extent,
                                   const Struct_80007C74* pad,
                                   Struct_80009A94<Struct_80009DAC*>* in) {
-    // NON-MATCHING: the grown box's and the distance's floats are in other registers.
-    Struct_80007C74 dist(0.0f, 0.0f, 0.0f);
-    Struct_80007C74 e(extent->x + 0.02f, extent->y + 0.02f, extent->z + 0.02f);
+    Struct_80007C74 dist;
+    dist.x = dist.y = dist.z = 0.0f;
+    Struct_80007C74 e = *extent + Struct_80007C74(0.02f, 0.02f, 0.02f);
     Struct_80007C74 start = *p;
     Struct_80007C74 step = *pad * 0.028571429f;
     for (int tries = 0; tries < 35; tries++) {
@@ -523,6 +571,7 @@ bool Struct_800146B8::fn_80015EA8(Struct_80007C74* p, const Struct_80007C74* ext
     return false;
 }
 
+// 0x80016304
 bool Struct_800146B8::fn_80016304() {
     if (!unk110) {
         return false;
@@ -547,6 +596,7 @@ bool Struct_800146B8::fn_80016304() {
     return true;
 }
 
+// 0x80016474
 bool Struct_800146B8::fn_80016474(Struct_80009DAC* o, int mode) {
     bool hit = true;
     Struct_80007C74 p = o->unk24;
@@ -601,72 +651,193 @@ bool Struct_800146B8::fn_80016474(Struct_80009DAC* o, int mode) {
     return hit;
 }
 
+// What's left of a move to end, from pos on a surface with normal n, mirrored off it
+static inline Struct_80007C74 fn_bounce(const Struct_80007C74& end, const Struct_80007C74& n,
+                                        const Struct_80007C74& pos) {
+    Struct_8000DCDC plane(n, pos);
+    float k = -2.0f * plane.fn_distance(end);
+    Struct_80007C74 r;
+    r.x = end.x + n.x * k - pos.x;
+    r.y = end.y + n.y * k - pos.y;
+    r.z = end.z + n.z * k - pos.z;
+    return r;
+}
+
+// The point f of the way from a to b, in out
+static inline void fn_lerp(Struct_80007C74& out, const Struct_80007C74& a, const Struct_80007C74& b,
+                           float f) {
+    out.x = a.x + f * (b.x - a.x);
+    out.y = a.y + f * (b.y - a.y);
+    out.z = a.z + f * (b.z - a.z);
+}
+
+// Makes v a direction (zero if it has none); returns the length it had
+static inline float fn_directionInPlace(Struct_80007C74& v) {
+    float len = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    if (len == 0.0f) {
+        v.x = v.y = v.z = 0.0f;
+        return len;
+    }
+    v *= 1.0f / len;
+    return len;
+}
+
+// The same for a sphere's slide
+static inline float fn_directionSphereSlide(Struct_80007C74& v) {
+    float len = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    if (len == 0.0f) {
+        v.x = v.y = v.z = 0.0f;
+        return len;
+    }
+    float inv = 1.0f / len;
+    float x = v.x * inv;
+    v.x = x;
+    v.y *= inv;
+    v.z *= inv;
+    return len;
+}
+
+// v scaled by s
+static inline Struct_80007C74 fn_scaled(Struct_80007C74 v, float s) {
+    v *= s;
+    return v;
+}
+
+// Gives v's direction in dir (zero if it has none), for a sphere's move; returns v's length
+static inline float fn_directionSphere(const Struct_80007C74& v, Struct_80007C74& dir) {
+    float len = sqrtf(fn_dot(v, v));
+    if (len == 0.0f) {
+        dir.x = dir.y = dir.z = 0.0f;
+        return len;
+    }
+    dir = fn_scaled(v, 1.0f / len);
+    return len;
+}
+
+// The same for a box's move
+static inline float fn_directionBox(Struct_80007C74 v, Struct_80007C74& dir) {
+    dir = v;
+    float len = sqrtf(fn_dot(v, v));
+    if (len == 0.0f) {
+        dir.x = dir.y = dir.z = 0.0f;
+        return len;
+    }
+    v *= 1.0f / len;
+    dir = v;
+    return len;
+}
+
+// v's direction (zero if it has none) in dir; returns its length
+static inline float fn_direction(const Struct_80007C74& v, Struct_80007C74& dir) {
+    float x = v.x;
+    float y = v.y;
+    float z = v.z;
+    float len = sqrtf(x * x + y * y + z * z);
+    if (len == 0.0f) {
+        x = y = z = 0.0f;
+    } else {
+        float inv = 1.0f / len;
+        x *= inv;
+        y *= inv;
+        z *= inv;
+    }
+    dir.x = x;
+    dir.y = y;
+    dir.z = z;
+    return len;
+}
+
+inline bool Struct_800146B8::fn_findBoxTime(Struct_80009A94<Struct_80009DAC*>* in,
+                                            const Struct_80007C74* from, Struct_80007C74* to,
+                                            const Struct_80007C74* extent, float* t) {
+    float best = 3.4028235e38f;
+    for (unsigned int i = 0; i < in->unk4; i++) {
+        Struct_8000A870 h;
+        if (in->unk0[i]->fn_8000A5CC(from, to, extent, &h) && h.unk18 < best && fn_8001AB74(&h)) {
+            *t = h.unk18;
+            best = *t;
+        }
+    }
+    return best != 3.4028235e38f;
+}
+
+// 0x800166D0
 bool Struct_800146B8::fn_800166D0(Struct_80009A94<Struct_80009DAC*>* in,
                                   const Struct_80007C74* from, Struct_80007C74* to,
                                   const Struct_80007C74* extent) {
-    // NON-MATCHING: the way and its length are in other float registers.
-    Struct_80007C74 d = *to - *from;
+    Struct_80007C74 d(to->x - from->x, to->y - from->y, to->z - from->z);
     unk134 = d;
     float len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-    Struct_80007C74 dir;
+    Struct_80007C74 dir = d;
     if (len == 0.0f) {
         dir.x = dir.y = dir.z = 0.0f;
     } else {
-        float inv = 1.0f / len;
-        dir.x = d.x * inv;
-        dir.y = d.y * inv;
-        dir.z = d.z * inv;
+        dir *= 1.0f / len;
     }
+    float t;
     float reach = len + 0.01f;
     Struct_80007C74 end;
     end.x = from->x + dir.x * reach;
     end.y = from->y + dir.y * reach;
     end.z = from->z + dir.z * reach;
-    float best = 3.4028235e38f;
-    float t;
-    for (unsigned int i = 0; i < in->unk4; i++) {
-        Struct_8000A870 h;
-        if (in->unk0[i]->fn_8000A5CC(from, &end, extent, &h) && h.unk18 < best &&
-            fn_8001AB74(&h)) {
-            t = h.unk18;
-            best = t;
+    if (fn_findBoxTime(in, from, &end, extent, &t)) {
+        if (unk44 != 0 && t == 0.0f) {
+            unk44->unk9C |= 0x10;
         }
+        unk134.x = unk134.y = unk134.z = 0.0f;
+        // Stop just short of what was hit
+        float f = t - 0.01f / reach;
+        if (f > 0.0f) {
+            to->x = from->x + f * (end.x - from->x);
+            to->y = from->y + f * (end.y - from->y);
+            to->z = from->z + f * (end.z - from->z);
+        } else {
+            *to = *from;
+        }
+        return true;
     }
-    if (best == 3.4028235e38f) {
-        return false;
-    }
-    if (unk44 != 0 && t == 0.0f) {
-        unk44->unk9C |= 0x10;
-    }
-    unk134.x = unk134.y = unk134.z = 0.0f;
-    // Stop just short of what was hit
-    float f = t - 0.01f / reach;
-    if (f > 0.0f) {
-        to->x = from->x + f * (end.x - from->x);
-        to->y = from->y + f * (end.y - from->y);
-        to->z = from->z + f * (end.z - from->z);
-    } else {
-        *to = *from;
-    }
-    return true;
+    return false;
 }
 
+inline bool Struct_800146B8::fn_findBoxNormal(Struct_80009A94<Struct_80009DAC*>* in,
+                                              const Struct_80007C74* from, Struct_80007C74* to,
+                                              const Struct_80007C74* extent, float* t,
+                                              Struct_80007C74* n) {
+    float best = 3.4028235e38f;
+    for (unsigned int i = 0; i < in->unk4; i++) {
+        Struct_8000A870 h;
+        if (in->unk0[i]->fn_8000A5CC(from, to, extent, &h) && h.unk18 < best && fn_8001AB74(&h)) {
+            *t = h.unk18;
+            *n = h.unk0;
+            best = *t;
+        }
+    }
+    return best != 3.4028235e38f;
+}
+
+inline bool Struct_800146B8::fn_findSphereNormal(Struct_80009A94<Struct_80009DAC*>* in,
+                                                 const Struct_80007C74* from, Struct_80007C74* to,
+                                                 float radius, float* t, Struct_80007C74* n) {
+    float best = 3.4028235e38f;
+    for (unsigned int i = 0; i < in->unk4; i++) {
+        Struct_8000A870 h;
+        if (in->unk0[i]->fn_8000A5C4(from, to, &h, radius) && h.unk18 < best && fn_8001AB74(&h)) {
+            *t = h.unk18;
+            *n = h.unk0;
+            best = *t;
+        }
+    }
+    return best != 3.4028235e38f;
+}
+
+// 0x800169D8
 bool Struct_800146B8::fn_800169D8(Struct_80009A94<Struct_80009DAC*>* in,
                                   const Struct_80007C74* from, Struct_80007C74* to,
                                   const Struct_80007C74* extent) {
-    // NON-MATCHING: the way, its length and the direction are in other float registers.
-    Struct_80007C74 d = *to - *from;
+    Struct_80007C74 d(to->x - from->x, to->y - from->y, to->z - from->z);
     unk134 = d;
-    float len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-    Struct_80007C74 dir;
-    if (len == 0.0f) {
-        dir.x = dir.y = dir.z = 0.0f;
-    } else {
-        float inv = 1.0f / len;
-        dir.x = d.x * inv;
-        dir.y = d.y * inv;
-        dir.z = d.z * inv;
-    }
+    float len = fn_directionInPlace(d);
+    Struct_80007C74 dir = d;
     int bounces;
     Struct_80007C74 end;
     Struct_80007C74 pos = *from;
@@ -678,27 +849,15 @@ bool Struct_800146B8::fn_800169D8(Struct_80009A94<Struct_80009DAC*>* in,
         end.x = pos.x + dir.x * reach;
         end.y = pos.y + dir.y * reach;
         end.z = pos.z + dir.z * reach;
-        float best = 3.4028235e38f;
         float t;
         Struct_80007C74 n;
-        for (unsigned int i = 0; i < in->unk4; i++) {
-            Struct_8000A870 h;
-            if (in->unk0[i]->fn_8000A5CC(&pos, &end, extent, &h) && h.unk18 < best &&
-                fn_8001AB74(&h)) {
-                t = h.unk18;
-                n = h.unk0;
-                best = t;
-            }
-        }
-        if (best != 3.4028235e38f) {
+        if (fn_findBoxNormal(in, &pos, &end, extent, &t, &n)) {
             if (unk44 != 0 && t == 0.0f) {
                 unk44->unk9C |= 0x10;
             }
             float f = t - 0.01f / reach;
             if (f > 0.0f) {
-                pos.x += f * (end.x - pos.x);
-                pos.y += f * (end.y - pos.y);
-                pos.z += f * (end.z - pos.z);
+                fn_lerp(pos, pos, end, f);
             }
         } else {
             pos.x += dir.x * len;
@@ -708,46 +867,27 @@ bool Struct_800146B8::fn_800169D8(Struct_80009A94<Struct_80009DAC*>* in,
             return bounces != 0;
         }
         // Bounce what's left off the surface hit
-        Struct_8000DCDC plane(n, pos);
-        float k = -2.0f * plane.fn_distance(end);
-        Struct_80007C74 r;
-        r.x = end.x + n.x * k - pos.x;
-        r.y = end.y + n.y * k - pos.y;
-        r.z = end.z + n.z * k - pos.z;
+        Struct_80007C74 r = fn_bounce(end, n, pos);
         unk134 = r;
-        len = sqrtf(r.x * r.x + r.y * r.y + r.z * r.z);
-        if (len == 0.0f) {
-            dir.x = dir.y = dir.z = 0.0f;
-        } else {
-            float inv = 1.0f / len;
-            dir.x = r.x * inv;
-            dir.y = r.y * inv;
-            dir.z = r.z * inv;
-        }
+        len = fn_direction(r, dir);
     }
     *to = pos;
     return bounces != 0;
 }
 
+// 0x80016F9C
 bool Struct_800146B8::fn_80016F9C(Struct_80009A94<Struct_80009DAC*>* in,
                                   const Struct_80007C74* from, Struct_80007C74* to,
                                   const Struct_80007C74* extent) {
-    // NON-MATCHING: the way, its length and the direction are in other float registers, and the target's stack frame is 16 bytes bigger.
-    Struct_80007C74 normals[4];
-    int count = 0;
-    Struct_80007C74 d = *to - *from;
-    unk134 = d;
-    float len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-    Struct_80007C74 dir;
-    if (len == 0.0f) {
-        dir.x = dir.y = dir.z = 0.0f;
-    } else {
-        float inv = 1.0f / len;
-        dir.x = d.x * inv;
-        dir.y = d.y * inv;
-        dir.z = d.z * inv;
-    }
+    // The surfaces hit so far (four slides fill four; there's room for a fifth)
+    Struct_80007C74 normals[5];
     int slides;
+    int count = 0;
+    float dy = to->y - from->y;
+    Struct_80007C74 d(to->x - from->x, dy, to->z - from->z);
+    unk134 = d;
+    Struct_80007C74 dir;
+    float len = fn_directionBox(d, dir);
     Struct_80007C74 vel;
     Struct_80007C74 end;
     Struct_80007C74 pos = *from;
@@ -759,27 +899,15 @@ bool Struct_800146B8::fn_80016F9C(Struct_80009A94<Struct_80009DAC*>* in,
         end.x = pos.x + dir.x * reach;
         end.y = pos.y + dir.y * reach;
         end.z = pos.z + dir.z * reach;
-        float best = 3.4028235e38f;
         float t;
         Struct_80007C74 n;
-        for (unsigned int i = 0; i < in->unk4; i++) {
-            Struct_8000A870 h;
-            if (in->unk0[i]->fn_8000A5CC(&pos, &end, extent, &h) && h.unk18 < best &&
-                fn_8001AB74(&h)) {
-                t = h.unk18;
-                n = h.unk0;
-                best = t;
-            }
-        }
-        if (best != 3.4028235e38f) {
+        if (fn_findBoxNormal(in, &pos, &end, extent, &t, &n)) {
             if (unk44 != 0 && t == 0.0f) {
                 unk44->unk9C |= 0x10;
             }
             float f = t - 0.01f / reach;
             if (f > 0.0f) {
-                pos.x += f * (end.x - pos.x);
-                pos.y += f * (end.y - pos.y);
-                pos.z += f * (end.z - pos.z);
+                fn_lerp(pos, pos, end, f);
             }
             len -= len * t;
         } else {
@@ -790,55 +918,71 @@ bool Struct_800146B8::fn_80016F9C(Struct_80009A94<Struct_80009DAC*>* in,
             return slides != 0;
         }
         // Slide what's left along every surface hit so far
-        vel.x = dir.x * len;
-        vel.y = dir.y * len;
-        vel.z = dir.z * len;
+        vel = dir * len;
         int i;
         for (i = 0; i < count; i++) {
             if (fn_dot(n, normals[i]) > 0.99f) {
                 // The same surface again: push off it a little
-                vel.x += n.x * 0.1f;
-                vel.y += n.y * 0.1f;
-                vel.z += n.z * 0.1f;
+                vel += n * 0.1f;
                 break;
             }
         }
         if (i < count) {
-            float l = sqrtf(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z);
-            if (l == 0.0f) {
-                dir.x = dir.y = dir.z = 0.0f;
-            } else {
-                float inv = 1.0f / l;
-                dir.x = vel.x * inv;
-                dir.y = vel.y * inv;
-                dir.z = vel.z * inv;
-            }
+            dir.x = vel.x;
+            dir.y = vel.y;
+            dir.z = vel.z;
+            fn_directionInPlace(dir);
         } else {
             normals[count++] = n;
             if (!fn_8001B788(normals, count, &vel)) {
                 *to = *from;
                 return true;
             }
-            unk134 = vel;
-            len = sqrtf(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z);
-            if (len == 0.0f) {
-                dir.x = dir.y = dir.z = 0.0f;
-            } else {
-                float inv = 1.0f / len;
-                dir.x = vel.x * inv;
-                dir.y = vel.y * inv;
-                dir.z = vel.z * inv;
-            }
+            dir.x = vel.x;
+            dir.y = vel.y;
+            dir.z = vel.z;
+            unk134 = dir;
+            len = fn_directionInPlace(dir);
         }
     }
     *to = pos;
     return slides != 0;
 }
 
+// Whether the box at p is in any of the objects in in
+static inline bool fn_anyHit(Struct_80009A94<Struct_80009DAC*>* in, const Struct_80007C74* p,
+                             const Struct_80007C74* extent) {
+    for (unsigned int i = 0; i < in->unk4; i++) {
+        Struct_80009DAC* o = in->unk0[i];
+        if (o != 0 && o->fn_8000A5AC(p, extent, 0)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+inline bool Struct_800146B8::fn_findGround(Struct_80009A94<Struct_80009DAC*>* in,
+                                           Struct_80007C74* top, Struct_80007C74* p,
+                                           const Struct_80007C74* e, float* t, Struct_80007C74* n,
+                                           int* tri, Struct_80009DAC** ground) {
+    float best = 3.4028235e38f;
+    for (unsigned int i = 0; i < in->unk4; i++) {
+        Struct_8000A870 h;
+        if (in->unk0[i]->fn_8000A5CC(top, p, e, &h) && h.unk18 < best && fn_8001AB74(&h)) {
+            *t = h.unk18;
+            *n = h.unk0;
+            best = *t;
+            *tri = h.unk1C;
+            *ground = h.unk24;
+        }
+    }
+    return best != 3.4028235e38f;
+}
+
+// 0x8001772C
 bool Struct_800146B8::fn_8001772C(Struct_80009A94<Struct_80009DAC*>* in,
                                   const Struct_80007C74* from, Struct_80007C74* to,
                                   const Struct_80007C74* extent) {
-    // NON-MATCHING: registers and stack layout differ; the target keeps the hit's normal and the step's offset in other registers.
     Struct_80007C74 start = *from;
     Struct_80007C74 want = *to;
     if (unk44 != 0) {
@@ -858,14 +1002,12 @@ bool Struct_800146B8::fn_8001772C(Struct_80009A94<Struct_80009DAC*>* in,
     if (side < 0.0001f) {
         return true;
     }
-    Struct_80007C74 min;
-    min.x = from->x - extent->x;
-    min.y = from->y - extent->y + 0.32f;
-    min.z = from->z - extent->z;
+    Struct_80007C74 min = *from - *extent;
+    min.y += 0.32f;
     Struct_80007C74 max = *from + *extent;
-    Struct_80007C74 e = max - min;
-    e = e * 0.5f;
-    Struct_80007C74 c = min + e;
+    Struct_80007C74 c;
+    Struct_80007C74 e;
+    fn_boxFromCorners(min, max, &c, &e);
     Struct_80007C74 up = c - *from;
     Struct_80007C74 target = want + up;
     if (fn_80016F9C(in, &c, &target, &e)) {
@@ -874,27 +1016,12 @@ bool Struct_800146B8::fn_8001772C(Struct_80009A94<Struct_80009DAC*>* in,
     // Got past: drop back down onto what's there
     Struct_80007C74 top = target;
     Struct_80007C74 p = target;
-    p.y -= 0.33f;
-    float best = 3.4028235e38f;
+    p.y -= 0.32f + 0.01f;
     float t;
     Struct_80007C74 n;
     int tri;
     Struct_80009DAC* ground;
-    unsigned int i;
-    for (i = 0; i < in->unk4; i++) {
-        Struct_8000A870 h;
-        if (in->unk0[i]->fn_8000A5CC(&top, &p, &e, &h) && h.unk18 < best && fn_8001AB74(&h)) {
-            t = h.unk18;
-            n = h.unk0;
-            best = t;
-            tri = h.unk1C;
-            ground = h.unk24;
-        }
-    }
-    if (best == 3.4028235e38f) {
-        p = target;
-        p.y -= 0.32f;
-    } else {
+    if (fn_findGround(in, &top, &p, &e, &t, &n, &tri, &ground)) {
         float f = t - 0.030303031f;
         if (f > 0.0f) {
             p.x = top.x + f * (p.x - top.x);
@@ -905,8 +1032,7 @@ bool Struct_800146B8::fn_8001772C(Struct_80009A94<Struct_80009DAC*>* in,
         }
         if (n.y < 0.5f) {
             // A steep surface: only a step if it's low and the way is mostly up
-            Struct_80007C74 q = p + up;
-            Struct_80007C74 v = q - *to;
+            Struct_80007C74 v = (p + up) - *to;
             float l = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
             Struct_80007C74 vdir;
             if (l == 0.0f) {
@@ -943,72 +1069,50 @@ bool Struct_800146B8::fn_8001772C(Struct_80009A94<Struct_80009DAC*>* in,
         unk120 = ground;
         unk124 = tri;
         unk128 = n;
+    } else {
+        p = target;
+        p.y -= 0.32f;
     }
     p += up;
-    bool blocked = false;
-    for (i = 0; i < in->unk4; i++) {
-        Struct_80009DAC* o = in->unk0[i];
-        if (o != 0 && o->fn_8000A5AC(&p, extent, 0)) {
-            blocked = true;
-            break;
-        }
+    if (fn_anyHit(in, &p, extent)) {
+        return true;
     }
-    if (!blocked) {
-        *to = p;
-    }
+    *to = p;
     return true;
 }
 
+// 0x80017DA0
 bool Struct_800146B8::fn_80017DA0(Struct_80009A94<Struct_80009DAC*>* in,
                                   const Struct_80007C74* from, Struct_80007C74* to,
                                   float radius) {
-    // NON-MATCHING: the way, its length and the direction are in other float registers, and the target's stack frame is 16 bytes bigger.
-    Struct_80007C74 normals[4];
-    int count = 0;
-    Struct_80007C74 d = *to - *from;
-    unk134 = d;
-    float len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-    Struct_80007C74 dir;
-    if (len == 0.0f) {
-        dir.x = dir.y = dir.z = 0.0f;
-    } else {
-        float inv = 1.0f / len;
-        dir.x = d.x * inv;
-        dir.y = d.y * inv;
-        dir.z = d.z * inv;
-    }
+    // The surfaces hit so far (four slides fill four; there's room for a fifth)
+    Struct_80007C74 normals[5];
     int slides;
+    int count = 0;
+    Struct_80007C74 d(to->x - from->x, to->y - from->y, to->z - from->z);
+    unk134 = d;
+    Struct_80007C74 dir;
+    float len = fn_directionSphere(d, dir);
+    Struct_80007C74 vel;
+    Struct_80007C74 end;
     Struct_80007C74 pos = *from;
     for (slides = 0; slides < 4; slides++) {
         if (len < 0.0002f) {
             break;
         }
         float reach = len + 0.01f;
-        Struct_80007C74 end;
         end.x = pos.x + dir.x * reach;
         end.y = pos.y + dir.y * reach;
         end.z = pos.z + dir.z * reach;
-        float best = 3.4028235e38f;
         float t;
         Struct_80007C74 n;
-        for (unsigned int i = 0; i < in->unk4; i++) {
-            Struct_8000A870 h;
-            if (in->unk0[i]->fn_8000A5C4(&pos, &end, &h, radius) && h.unk18 < best &&
-                fn_8001AB74(&h)) {
-                t = h.unk18;
-                n = h.unk0;
-                best = t;
-            }
-        }
-        if (best != 3.4028235e38f) {
+        if (fn_findSphereNormal(in, &pos, &end, radius, &t, &n)) {
             if (unk44 != 0 && t == 0.0f) {
                 unk44->unk9C |= 0x10;
             }
             float f = t - 0.01f / reach;
             if (f > 0.0f) {
-                pos.x += f * (end.x - pos.x);
-                pos.y += f * (end.y - pos.y);
-                pos.z += f * (end.z - pos.z);
+                fn_lerp(pos, pos, end, f);
             }
             len -= len * t;
         } else {
@@ -1019,118 +1123,89 @@ bool Struct_800146B8::fn_80017DA0(Struct_80009A94<Struct_80009DAC*>* in,
             return slides != 0;
         }
         // Slide what's left along every surface hit so far
-        Struct_80007C74 vel;
-        vel.x = dir.x * len;
-        vel.y = dir.y * len;
-        vel.z = dir.z * len;
+        vel = dir * len;
         int i;
         for (i = 0; i < count; i++) {
             if (fn_dot(n, normals[i]) > 0.99f) {
                 // The same surface again: push off it a little
-                vel.x += n.x * 0.1f;
-                vel.y += n.y * 0.1f;
-                vel.z += n.z * 0.1f;
+                vel += n * 0.1f;
                 break;
             }
         }
         if (i < count) {
-            float l = sqrtf(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z);
-            if (l == 0.0f) {
-                dir.x = dir.y = dir.z = 0.0f;
-            } else {
-                float inv = 1.0f / l;
-                dir.x = vel.x * inv;
-                dir.y = vel.y * inv;
-                dir.z = vel.z * inv;
-            }
+            dir = vel;
+            fn_directionSphereSlide(dir);
         } else {
             normals[count++] = n;
             if (!fn_8001B788(normals, count, &vel)) {
                 *to = *from;
                 return true;
             }
-            unk134 = vel;
-            len = sqrtf(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z);
-            if (len == 0.0f) {
-                dir.x = dir.y = dir.z = 0.0f;
-            } else {
-                float inv = 1.0f / len;
-                dir.x = vel.x * inv;
-                dir.y = vel.y * inv;
-                dir.z = vel.z * inv;
-            }
+            dir = vel;
+            unk134 = dir;
+            len = fn_directionSphereSlide(dir);
         }
     }
     *to = pos;
     return slides != 0;
 }
 
+inline bool Struct_800146B8::fn_findSphereTime(Struct_80009A94<Struct_80009DAC*>* in,
+                                               const Struct_80007C74* from, Struct_80007C74* to,
+                                               float radius, float* t) {
+    float best = 3.4028235e38f;
+    for (unsigned int i = 0; i < in->unk4; i++) {
+        Struct_8000A870 h;
+        if (in->unk0[i]->fn_8000A5C4(from, to, &h, radius) && h.unk18 < best && fn_8001AB74(&h)) {
+            *t = h.unk18;
+            best = *t;
+        }
+    }
+    return best != 3.4028235e38f;
+}
+
+// 0x80018540
 bool Struct_800146B8::fn_80018540(Struct_80009A94<Struct_80009DAC*>* in,
                                   const Struct_80007C74* from, Struct_80007C74* to,
                                   float radius) {
-    // NON-MATCHING: the way and its length are in other float registers.
-    Struct_80007C74 d = *to - *from;
+    Struct_80007C74 d(to->x - from->x, to->y - from->y, to->z - from->z);
     unk134 = d;
-    float len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
     Struct_80007C74 dir;
-    if (len == 0.0f) {
-        dir.x = dir.y = dir.z = 0.0f;
-    } else {
-        float inv = 1.0f / len;
-        dir.x = d.x * inv;
-        dir.y = d.y * inv;
-        dir.z = d.z * inv;
-    }
+    float len = fn_directionSphere(d, dir);
+    float t;
     float reach = len + 0.01f;
     Struct_80007C74 end;
     end.x = from->x + dir.x * reach;
     end.y = from->y + dir.y * reach;
     end.z = from->z + dir.z * reach;
-    float best = 3.4028235e38f;
-    float t;
-    for (unsigned int i = 0; i < in->unk4; i++) {
-        Struct_8000A870 h;
-        if (in->unk0[i]->fn_8000A5C4(from, &end, &h, radius) && h.unk18 < best &&
-            fn_8001AB74(&h)) {
-            t = h.unk18;
-            best = t;
+    if (fn_findSphereTime(in, from, &end, radius, &t)) {
+        if (unk44 != 0 && t == 0.0f) {
+            unk44->unk9C |= 0x10;
         }
+        unk134.x = unk134.y = unk134.z = 0.0f;
+        // Stop just short of what was hit
+        float f = t - 0.01f / reach;
+        if (f > 0.0f) {
+            to->x = from->x + f * (end.x - from->x);
+            to->y = from->y + f * (end.y - from->y);
+            to->z = from->z + f * (end.z - from->z);
+        } else {
+            *to = *from;
+        }
+        return true;
     }
-    if (best == 3.4028235e38f) {
-        return false;
-    }
-    if (unk44 != 0 && t == 0.0f) {
-        unk44->unk9C |= 0x10;
-    }
-    unk134.x = unk134.y = unk134.z = 0.0f;
-    // Stop just short of what was hit
-    float f = t - 0.01f / reach;
-    if (f > 0.0f) {
-        to->x = from->x + f * (end.x - from->x);
-        to->y = from->y + f * (end.y - from->y);
-        to->z = from->z + f * (end.z - from->z);
-    } else {
-        *to = *from;
-    }
-    return true;
+    return false;
 }
 
+// 0x80018858
 bool Struct_800146B8::fn_80018858(Struct_80009A94<Struct_80009DAC*>* in,
                                   const Struct_80007C74* from, Struct_80007C74* to,
                                   float radius) {
-    // NON-MATCHING: the way, its length and the direction are in other float registers.
-    Struct_80007C74 d = *to - *from;
+    float dy = to->y - from->y;
+    Struct_80007C74 d(to->x - from->x, dy, to->z - from->z);
     unk134 = d;
-    float len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-    Struct_80007C74 dir;
-    if (len == 0.0f) {
-        dir.x = dir.y = dir.z = 0.0f;
-    } else {
-        float inv = 1.0f / len;
-        dir.x = d.x * inv;
-        dir.y = d.y * inv;
-        dir.z = d.z * inv;
-    }
+    Struct_80007C74 dir = d;
+    float len = fn_directionInPlace(dir);
     int bounces;
     Struct_80007C74 end;
     Struct_80007C74 pos = *from;
@@ -1142,27 +1217,15 @@ bool Struct_800146B8::fn_80018858(Struct_80009A94<Struct_80009DAC*>* in,
         end.x = pos.x + dir.x * reach;
         end.y = pos.y + dir.y * reach;
         end.z = pos.z + dir.z * reach;
-        float best = 3.4028235e38f;
         float t;
         Struct_80007C74 n;
-        for (unsigned int i = 0; i < in->unk4; i++) {
-            Struct_8000A870 h;
-            if (in->unk0[i]->fn_8000A5C4(&pos, &end, &h, radius) && h.unk18 < best &&
-                fn_8001AB74(&h)) {
-                t = h.unk18;
-                n = h.unk0;
-                best = t;
-            }
-        }
-        if (best != 3.4028235e38f) {
+        if (fn_findSphereNormal(in, &pos, &end, radius, &t, &n)) {
             if (unk44 != 0 && t == 0.0f) {
                 unk44->unk9C |= 0x10;
             }
             float f = t - 0.01f / reach;
             if (f > 0.0f) {
-                pos.x += f * (end.x - pos.x);
-                pos.y += f * (end.y - pos.y);
-                pos.z += f * (end.z - pos.z);
+                fn_lerp(pos, pos, end, f);
             }
         } else {
             pos.x += dir.x * len;
@@ -1172,29 +1235,44 @@ bool Struct_800146B8::fn_80018858(Struct_80009A94<Struct_80009DAC*>* in,
             return bounces != 0;
         }
         // Bounce what's left off the surface hit
-        Struct_8000DCDC plane(n, pos);
-        float k = -2.0f * plane.fn_distance(end);
-        Struct_80007C74 r;
-        r.x = end.x + n.x * k - pos.x;
-        r.y = end.y + n.y * k - pos.y;
-        r.z = end.z + n.z * k - pos.z;
+        Struct_80007C74 r = fn_bounce(end, n, pos);
         unk134 = r;
-        len = sqrtf(r.x * r.x + r.y * r.y + r.z * r.z);
-        if (len == 0.0f) {
-            dir.x = dir.y = dir.z = 0.0f;
-        } else {
-            float inv = 1.0f / len;
-            dir.x = r.x * inv;
-            dir.y = r.y * inv;
-            dir.z = r.z * inv;
-        }
+        len = fn_direction(r, dir);
     }
     *to = pos;
     return bounces != 0;
 }
 
+inline bool Struct_800146B8::fn_findBox(Struct_80009A94<Struct_80009DAC*>* in,
+                                        const Struct_80007C74* from, const Struct_80007C74* to,
+                                        const Struct_80007C74* extent, Struct_8000A870* hit) {
+    float best = 3.4028235e38f;
+    for (unsigned int i = 0; i < in->unk4; i++) {
+        Struct_8000A870 h;
+        if (in->unk0[i]->fn_8000A5CC(from, to, extent, &h) && h.unk18 < best && fn_8001AB74(&h)) {
+            *hit = h;
+            best = h.unk18;
+        }
+    }
+    return best != 3.4028235e38f;
+}
+
+inline bool Struct_800146B8::fn_findSphere(Struct_80009A94<Struct_80009DAC*>* in,
+                                           Struct_80007C74* from, Struct_80007C74* to, float radius,
+                                           Struct_8000A870* hit) {
+    float best = 3.4028235e38f;
+    for (unsigned int i = 0; i < in->unk4; i++) {
+        Struct_8000A870 h;
+        if (in->unk0[i]->fn_8000A5C4(from, to, &h, radius) && h.unk18 < best && fn_8001AB74(&h)) {
+            *hit = h;
+            best = h.unk18;
+        }
+    }
+    return best != 3.4028235e38f;
+}
+
+// 0x80018E2C
 void Struct_800146B8::fn_80018E2C(Struct_80009A94<Struct_80009DAC*>* in, Struct_80009DAC* o) {
-    // NON-MATCHING: the target keeps the box's extent pointer and the sphere's radius in saved registers, and its stack frame is 16 bytes bigger (it probably calls an inline helper per kind).
     o->fn_8000A0E0(0, -1, 0);
     if (unk120 != 0) {
         o->fn_8000A0E0(unk120, unk124, &unk128);
@@ -1204,38 +1282,20 @@ void Struct_800146B8::fn_80018E2C(Struct_80009A94<Struct_80009DAC*>* in, Struct_
     switch (o->unk48) {
     case 1: {
         Struct_80007C74 from = o->unk30;
-        Struct_80007C74 to = o->unk30;
+        Struct_80007C74 to = from;
         to.y -= 0.05f;
-        float best = 3.4028235e38f;
         Struct_8000A870 hit;
-        for (unsigned int i = 0; i < in->unk4; i++) {
-            Struct_8000A870 h;
-            if (in->unk0[i]->fn_8000A5CC(&from, &to, &o->unk3C, &h) && h.unk18 < best &&
-                fn_8001AB74(&h)) {
-                hit = h;
-                best = h.unk18;
-            }
-        }
-        if (best != 3.4028235e38f) {
+        if (fn_findBox(in, &from, &to, o->fn_extent(), &hit)) {
             o->fn_8000A0E0(hit.unk24, hit.unk1C, &hit.unk0);
         }
         break;
     }
     case 0: {
         Struct_80007C74 from = o->unk30;
-        Struct_80007C74 to = o->unk30;
+        Struct_80007C74 to = from;
         to.y -= 0.05f;
-        float best = 3.4028235e38f;
         Struct_8000A870 hit;
-        for (unsigned int i = 0; i < in->unk4; i++) {
-            Struct_8000A870 h;
-            if (in->unk0[i]->fn_8000A5C4(&from, &to, &h, o->unk3C.x) && h.unk18 < best &&
-                fn_8001AB74(&h)) {
-                hit = h;
-                best = h.unk18;
-            }
-        }
-        if (best != 3.4028235e38f) {
+        if (fn_findSphere(in, &from, &to, o->unk3C.x, &hit)) {
             o->fn_8000A0E0(hit.unk24, hit.unk1C, &hit.unk0);
         }
         break;
@@ -1243,13 +1303,9 @@ void Struct_800146B8::fn_80018E2C(Struct_80009A94<Struct_80009DAC*>* in, Struct_
     }
 }
 
+// 0x80019118
 bool Struct_800146B8::fn_80019118(Struct_80009DAC* o) {
-    // NON-MATCHING: the grown box's floats and the removal loop's index are in other registers.
-    unk120 = 0;
-    unk124 = -1;
-    unk128.x = 0.0f;
-    unk128.y = 1.0f;
-    unk128.z = 0.0f;
+    fn_clearGround();
     Struct_80007C74 center;
     Struct_80007C74 extent;
     o->fn_80009F64(&center, &extent);
@@ -1258,15 +1314,22 @@ bool Struct_800146B8::fn_80019118(Struct_80009DAC* o) {
     extent.y += 0.01f;
     extent.z += 0.01f;
     if (o->unk10 == 4) {
-        extent.y += 0.16f;
         center.y += 0.16f;
+        extent.y += 0.16f;
     }
     fn_8001F248(o->unk68[0]->unk30, &center, &extent);
     unkA8.fn_resize(0);
     if (fn_80014A6C(&center, &extent, &unkA8, o->unk58, 0, false, true)) {
         unk44 = o;
         unk34.fn_resize(0);
-        fn_removeOwn(&unkA8, o);
+        // Take o and the objects in its six-slot list out of the found ones
+        for (unsigned int i = 0; i < unkA8.unk4;) {
+            if (o->fn_isPart(unkA8[i])) {
+                unkA8.fn_removeAt(i);
+            } else {
+                i++;
+            }
+        }
         fn_80016474(o, o->unk10);
         fn_80018E2C(&unkA8, o);
         fn_8001ACE0();
@@ -1276,8 +1339,9 @@ bool Struct_800146B8::fn_80019118(Struct_80009DAC* o) {
     } else {
         // Nothing near: it goes straight there
         o->fn_8000A0E0(0, -1, 0);
-        o->unk18 = o->unk24 - o->unk30;
-        o->fn_8000A2BC(&o->unk24);
+        Struct_80007C74* to = &o->unk24;
+        o->unk18 = *to - o->unk30;
+        o->fn_8000A2BC(to);
     }
     fn_8001A6B0(o);
     fn_8001A4B0(&old, o);
@@ -1285,6 +1349,7 @@ bool Struct_800146B8::fn_80019118(Struct_80009DAC* o) {
     return true;
 }
 
+// 0x800194E4
 bool Struct_800146B8::fn_800194E4(Struct_8000B398* o) {
     Struct_80007C74 center;
     Struct_80007C74 extent;
@@ -1337,16 +1402,15 @@ bool Struct_800146B8::fn_800194E4(Struct_8000B398* o) {
     return false;
 }
 
+// 0x80019868
 bool Struct_800146B8::fn_80019868(Struct_8000BE94* t) {
-    // NON-MATCHING: the index pushed is kept in another register.
     Struct_80007C74 old = t->unk30;
     t->fn_8000A2BC(&t->unk24);
     fn_8001A4B0(&old, t);
     fn_8001F720(t, false);
     unk48.fn_resize(0);
     for (int i = 0; i < t->unk90; i++) {
-        Struct_80008514* index = t->unk68[i];
-        unk48.fn_80009A94(index);
+        unk48.fn_80009A94(fn_index(t, i));
     }
     unkA8.fn_resize(0);
     fn_80014A6C(t->fn_center(), t->fn_extent(), &unkA8, t->unk5C, 0, true, false);
@@ -1355,17 +1419,40 @@ bool Struct_800146B8::fn_80019868(Struct_8000BE94* t) {
     return true;
 }
 
+// Sets plane to the one through point v with normal n
+static inline void fn_plane(Struct_8000DCDC* plane, Struct_80007C74* n, const Struct_80007C74& v) {
+    plane->unkC = n->x * v.x + n->y * v.y + n->z * v.z;
+    plane->unk0 = *n;
+}
+
+// Moves a box (half extents ext) from start to end against the objects around it: whether it hits
+// one, and when (t, 0-1)
+static inline bool fn_firstHit(Struct_800146B8* self, const Struct_80007C74* start,
+                               const Struct_80007C74* end, const Struct_80007C74* ext, float* t) {
+    float best = 3.4028235e38f;
+    for (unsigned int i = 0; i < self->unkA8.unk4; i++) {
+        Struct_8000A870 h;
+        if (self->unkA8.unk0[i]->fn_8000A5CC(start, end, ext, &h) && h.unk18 < best &&
+            self->fn_8001AB74(&h)) {
+            *t = h.unk18;
+            best = *t;
+        }
+    }
+    return best != 3.4028235e38f;
+}
+
+// 0x80019A2C
 bool Struct_800146B8::fn_80019A2C(Struct_80009DAC* o, const Struct_80007BC8* m, bool riding) {
-    // NON-MATCHING: registers and stack layout differ.
     if (o->unk48 != 1) {
         return false;
     }
     Struct_80007C74 c = o->unk30;
     Struct_80007C74 e = o->unk3C;
-    e = e * 2.0f;
+    e *= 2.0f;
     fn_8001F248(o->unk68[0]->unk30, &c, &e);
     unkA8.fn_resize(0);
     fn_80014A6C(&c, &e, &unkA8, o->unk58, 0, false, false);
+    float t;
     bool moved = false;
     bool inside = false;
     Struct_80007C74 pos = o->unk30;
@@ -1401,10 +1488,11 @@ bool Struct_800146B8::fn_80019A2C(Struct_80009DAC* o, const Struct_80007BC8* m, 
                 for (unsigned int j = 0; j < unkD8.unk4; j++) {
                     Struct_8000DBA0 poly;
                     if (c->fn_8000A5D4(unkD8.unk0[j], &poly)) {
-                        Struct_8000DCDC plane(poly.unk0, poly.unkC[0]);
-                        float r = ext.x * fabsf(plane.unk0.x) + ext.y * fabsf(plane.unk0.y) +
-                                  ext.z * fabsf(plane.unk0.z);
+                        Struct_8000DCDC plane;
+                        fn_plane(&plane, &poly.unk0, poly.unkC[0]);
+                        const Struct_80007C74& n = poly.unk0;
                         float d = plane.fn_distance(pos);
+                        float r = ext.x * fabsf(n.x) + ext.y * fabsf(n.y) + ext.z * fabsf(n.z);
                         int side;
                         if (d - r > 0.0f) {
                             side = 1;
@@ -1416,10 +1504,10 @@ bool Struct_800146B8::fn_80019A2C(Struct_80009DAC* o, const Struct_80007BC8* m, 
                         if (side == 0 && d > 0.0f) {
                             float pen = r - d;
                             if (first) {
-                                out = plane.unk0;
+                                out = n;
                                 first = false;
                             } else {
-                                out += plane.unk0;
+                                out += n;
                                 float len = sqrtf(out.x * out.x + out.y * out.y + out.z * out.z);
                                 if (len == 0.0f) {
                                     out.x = out.y = out.z = 0.0f;
@@ -1440,8 +1528,7 @@ bool Struct_800146B8::fn_80019A2C(Struct_80009DAC* o, const Struct_80007BC8* m, 
         }
         if (clear) {
             if (moved) {
-                Struct_80007C74 d = pos - o->unk30;
-                fn_8001A288(&unkA8, o, &d);
+                fn_8001A288(&unkA8, o, &(pos - o->unk30));
                 if (!riding) {
                     o->unk9C |= 1;
                 }
@@ -1449,25 +1536,12 @@ bool Struct_800146B8::fn_80019A2C(Struct_80009DAC* o, const Struct_80007BC8* m, 
             return true;
         }
         // Back out along that way
-        float dist = depth * 2.0f;
-        if (dist < 0.01f) {
-            dist = 0.01f;
+        depth *= 2.0f;
+        if (depth < 0.01f) {
+            depth = 0.01f;
         }
-        Struct_80007C74 start;
-        start.x = pos.x + out.x * dist;
-        start.y = pos.y + out.y * dist;
-        start.z = pos.z + out.z * dist;
-        float best = 3.4028235e38f;
-        float t;
-        for (unsigned int i = 0; i < unkA8.unk4; i++) {
-            Struct_8000A870 h;
-            if (unkA8.unk0[i]->fn_8000A5CC(&start, &pos, &ext, &h) && h.unk18 < best &&
-                fn_8001AB74(&h)) {
-                t = h.unk18;
-                best = t;
-            }
-        }
-        if (best != 3.4028235e38f) {
+        Struct_80007C74 start = pos + out * depth;
+        if (fn_firstHit(this, &start, &pos, &ext, &t)) {
             float f = t - 0.01f;
             if (f <= 0.0f) {
                 pos = start;
@@ -1482,35 +1556,36 @@ bool Struct_800146B8::fn_80019A2C(Struct_80009DAC* o, const Struct_80007BC8* m, 
     return false;
 }
 
-void Struct_800146B8::fn_8001A288(Struct_80009A94<Struct_80009DAC*>* in, Struct_80009DAC* o,
+// 0x8001A288
+bool Struct_800146B8::fn_8001A288(Struct_80009A94<Struct_80009DAC*>* in, Struct_80009DAC* o,
                                   const Struct_80007C74* d) {
-    // NON-MATCHING: the target reloads the position after copying it, and lays out the copies differently on the stack.
     if (o->unk50 != unk118) {
-        Struct_80007C74 old = o->unk30;
-        Struct_80007C74 p = o->unk30 + *d;
-        o->fn_8000A2BC(&p);
+        Struct_80007C74 old;
+        old.x = o->unk30.x;
+        old.y = o->unk30.y;
+        old.z = o->unk30.z;
+        o->fn_8000A2BC(&(o->unk30 + *d));
         fn_8001A4B0(&old, o);
         fn_8001A5CC(in, o);
         fn_8001A6B0(o);
-        unk120 = 0;
-        unk124 = -1;
-        unk128.x = 0.0f;
-        unk128.y = 1.0f;
-        unk128.z = 0.0f;
+        fn_clearGround();
         fn_80018E2C(in, o);
         fn_8001F720(o, false);
     } else {
         // It moves this frame too: keep where it's going the same way off
-        Struct_80007C74 left = o->unk24 - o->unk30;
-        Struct_80007C74 old = o->unk30;
-        Struct_80007C74 p = o->unk30 + *d;
-        o->fn_8000A2BC(&p);
+        Struct_80007C74 left = o->unk24 - *o->fn_center();
+        Struct_80007C74 old;
+        old.x = o->unk30.x;
+        old.y = o->unk30.y;
+        old.z = o->unk30.z;
+        o->fn_8000A2BC(&(o->unk30 + *d));
         fn_8001A4B0(&old, o);
-        Struct_80007C74 target = o->unk30 + left;
-        o->fn_80009F0C(&target);
+        o->fn_80009F0C(&(o->unk30 + left));
     }
+    return true;
 }
 
+// 0x8001A4B0
 bool Struct_800146B8::fn_8001A4B0(const Struct_80007C74* old, Struct_80009DAC* o) {
     unsigned int keys[2];
     int count;
@@ -1534,6 +1609,7 @@ bool Struct_800146B8::fn_8001A4B0(const Struct_80007C74* old, Struct_80009DAC* o
     return false;
 }
 
+// 0x8001A5CC
 void Struct_800146B8::fn_8001A5CC(Struct_80009A94<Struct_80009DAC*>* in, Struct_80009DAC* o) {
     for (unsigned int i = 0; i < in->unk4; i++) {
         Struct_80009DAC* c = in->unk0[i];
@@ -1547,10 +1623,10 @@ void Struct_800146B8::fn_8001A5CC(Struct_80009A94<Struct_80009DAC*>* in, Struct_
     }
 }
 
+// 0x8001A6B0
 void Struct_800146B8::fn_8001A6B0(Struct_80009DAC* o) {
-    // NON-MATCHING: the trigger, the index and the offset are in other registers.
     for (int i = 0; i < o->unk8C; i++) {
-        Struct_8000BE94* t = o->unk64[i];
+        Struct_8000BE94* t = fn_trigger(o, i);
         if (!t->fn_8000C158(o)) {
             t->fn_8000C29C(o);
             o->fn_8000A500(t);
@@ -1558,6 +1634,7 @@ void Struct_800146B8::fn_8001A6B0(Struct_80009DAC* o) {
     }
 }
 
+// 0x8001A744
 void Struct_800146B8::fn_8001A744(Struct_80009A94<Struct_80009DAC*>* in, Struct_8000BE94* t) {
     for (unsigned int i = 0; i < in->unk4; i++) {
         Struct_80009DAC* o = in->unk0[i];
@@ -1568,10 +1645,12 @@ void Struct_800146B8::fn_8001A744(Struct_80009A94<Struct_80009DAC*>* in, Struct_
     }
 }
 
+// 0x8001A820
 void Struct_800146B8::fn_8001A820(Struct_8000BE94* t) {
-    // NON-MATCHING: the object, the index and the offset are in other registers.
-    for (unsigned int i = 0; i < t->unkA4.unk4; i++) {
-        Struct_80009DAC* o = t->unkA4.unk0[i];
+    Struct_80009DAC* o;
+    int i;
+    for (i = 0; i < (int)t->unkA4.unk4; i++) {
+        o = t->unkA4[i];
         // Gone if the last query didn't find it, or it no longer touches
         if (o->unk54 != unk114 || !t->fn_8000C158(o)) {
             t->fn_8000C29C(o);
@@ -1580,6 +1659,7 @@ void Struct_800146B8::fn_8001A820(Struct_8000BE94* t) {
     }
 }
 
+// 0x8001A8B0
 void Struct_800146B8::fn_8001A8B0(Struct_8000BE94* t) {
     unkA8.fn_resize(0);
     if (fn_80014A6C(t->fn_center(), t->fn_extent(), &unkA8, t->unk5C, 0, true, false)) {
@@ -1593,6 +1673,7 @@ void Struct_800146B8::fn_8001A8B0(Struct_8000BE94* t) {
     }
 }
 
+// 0x8001A9EC
 void Struct_800146B8::fn_8001A9EC(Struct_80009DAC* o) {
     unkA8.fn_resize(0);
     if (fn_80014A6C(o->fn_center(), o->fn_extent(), &unkA8, o->unk58, 0, false, false)) {
@@ -1609,16 +1690,15 @@ void Struct_800146B8::fn_8001A9EC(Struct_80009DAC* o) {
     }
 }
 
-bool Struct_800146B8::fn_8001AB74(const Struct_8000A870* hit) {
-    // NON-MATCHING: the target works out both mask tests before branching (ours branches on the first).
+// 0x8001AB74
+bool Struct_800146B8::fn_8001AB74(Struct_8000A870* hit) {
     if (unk44 != 0) {
-        Struct_80009DAC* other = hit->unk24;
-        bool touches = unk44->fn_touches(other);
-        bool touched = other->fn_touches(unk44);
+        bool touches = hit->unk24->fn_touchedBy(unk44->fn_group());
+        bool touched = unk44->fn_touchedBy(hit->unk24->fn_group());
         if (touches || touched) {
             unsigned int i;
             for (i = 0; i < unk34.unk4; i++) {
-                if (unk34.unk0[i].unk24 == other) {
+                if (unk34.unk0[i].unk24 == hit->unk24) {
                     break;
                 }
             }
@@ -1626,11 +1706,12 @@ bool Struct_800146B8::fn_8001AB74(const Struct_8000A870* hit) {
                 unk34.fn_80009A94(*hit);
             }
         }
-        return unk44->fn_blockedBy(hit->unk24);
+        return hit->unk24->fn_blocks(unk44->fn_group());
     }
     return true;
 }
 
+// 0x8001ACE0
 bool Struct_800146B8::fn_8001ACE0() {
     for (unsigned int i = 0; i < unk34.unk4; i++) {
         Struct_8000A0B4* c = (Struct_8000A0B4*)unkFC.fn_80095BC8();

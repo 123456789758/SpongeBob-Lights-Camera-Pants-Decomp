@@ -1,11 +1,11 @@
 // Loot Scootin': The mode part of the claw: it chases a player, grabs them, carries them along a
 // path and drops them. The file name and the names in it are made up.
-// NON-MATCHING: 17 functions
 #include "game/system/unk_800CB2A0.h"
 #include "game/objects/unk_800DC2D4.h"
 #include "game/movies/unk_8028AE88.h"
 #include "game/minigames/bonus/lootscootin/unk_8028B908.h"
 #include "game/minigames/bonus/lootscootin/unk_8028BA9C.h"
+#include "game/minigames/bonus/lootscootin/unk_802938FC.h"
 #include "game/minigames/bonus/lootscootin/unk_8028FAF4.h"
 #include "game/minigames/bonus/lootscootin/unk_802695B0.h"
 #include "game/minigames/bonus/lootscootin/unk_80263950.h"
@@ -34,7 +34,7 @@
 
 extern "C" int stricmp(const char* a, const char* b);
 // (declared as unk_800BE874.cpp declares them)
-extern "C" RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+extern "C" RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 
 inline Struct_80007C74::Struct_80007C74() {}
 
@@ -48,6 +48,12 @@ static inline T* fn_cast(const Struct_80026CAC& handle)
         return static_cast<T*>(o);
     }
     return 0;
+}
+
+// The larger of the two
+static inline float fn_max(float a, float b)
+{
+    return b > a ? b : a;
 }
 
 // Makes v's length one (zero stays zero)
@@ -71,10 +77,27 @@ static inline Struct_80007C74 fn_normalized(Struct_80007C74 v) {
 template <class A, class B>
 static inline float fn_flatDistance(const A& a, const B& b)
 {
-    float dz = a.z - b.z;
     float dx = a.x - b.x;
+    float dz = a.z - b.z;
     return sqrtf(dx * dx + dz * dz);
 }
+
+// How far a is from o on the level
+static inline float fn_flatDistanceTo(const Struct_80007C74& a, const Struct_80021F3C* o)
+{
+    const Struct_80007C74& b = fn_posOf(o);
+    float dx = a.x - b.x;
+    float dz = a.z - b.z;
+    return sqrtf(dx * dx + dz * dz);
+}
+
+// The player h is a handle to (0 if it's gone or isn't one)
+static inline Struct_802695B0* fn_objectOfPlayer(const Struct_80026CAC& h) {
+    return fn_cast<Struct_802695B0>(h);
+}
+
+// Whether h is a handle to a player
+static inline bool fn_isPlayer(const Struct_80026CAC& h) { return fn_objectOfPlayer(h) != 0; }
 
 // The player part of the player h is a handle to (0 if they're gone)
 static inline Struct_80263950* fn_playerOf(const Struct_80026CAC& h)
@@ -84,17 +107,28 @@ static inline Struct_80263950* fn_playerOf(const Struct_80026CAC& h)
 }
 
 // Puts o's frame at m
+static inline void fn_transformFrame(Struct_80021F3C* o, Struct_80031DC8_Matrix* m)
+{
+    m->flags &= ~0x20000;
+    RwFrameTransform(o->unk6C, m, 0);
+}
+
+// The same, straightening m out first
 static inline void fn_setFrame(Struct_80021F3C* o, Struct_80031DC8_Matrix* m)
 {
     RwMatrixOptimize(m, 0);
-    m->unkC &= ~0x20000;
+    m->flags &= ~0x20000;
     RwFrameTransform(o->unk6C, m, 0);
+}
+
+static inline Struct_800331EC* fn_moverOf(const Struct_80026CAC& h) {
+    Struct_802695B0* o = fn_cast<Struct_802695B0>(h);
+    return o != 0 ? static_cast<Struct_800331EC*>(o->unk28) : 0;
 }
 
 // 0x8028BA9C
 Struct_8028BA9C::Struct_8028BA9C() : Struct_8002CE84(0, 4, 0)
 {
-    // NON-MATCHING: first draft
     unk23C.fn_8001CC78(0.25f, 0.25f);
     unk23C.unk24 = reinterpret_cast<Struct_8001D32C*>(this);
     unk23C.unk1C = fn_8028C630;
@@ -103,12 +137,20 @@ Struct_8028BA9C::Struct_8028BA9C() : Struct_8002CE84(0, 4, 0)
         unk23C.fn_8001CCD4(&unkB8[i]);
     }
     unk23C.fn_8001CC84();
-    unk4C.x = unk4C.y = unk4C.z = 0.0f;
+    unk4C.x = 0.0f;
+    unk4C.y = 0.0f;
+    unk4C.z = 0.0f;
     unk58 = 0;
     unk48 = 0.0f;
-    unk5C.x = unk5C.y = unk5C.z = 0.0f;
-    unk68.x = unk68.y = unk68.z = 0.0f;
-    unk74.x = unk74.y = unk74.z = 0.0f;
+    unk5C.x = 0.0f;
+    unk5C.y = 0.0f;
+    unk5C.z = 0.0f;
+    unk68.x = 0.0f;
+    unk68.y = 0.0f;
+    unk68.z = 0.0f;
+    unk74.x = 0.0f;
+    unk74.y = 0.0f;
+    unk74.z = 0.0f;
     unk80 = 0.0f;
     unk34 = 3.4028235e38f;
     unk38 = 6.2831855f;
@@ -124,7 +166,9 @@ Struct_8028BA9C::Struct_8028BA9C() : Struct_8002CE84(0, 4, 0)
     unkA0 = 1.0f;
     unk2C = 0;
     unk238 = 0;
-    unk3C.x = unk3C.y = unk3C.z = 0.0f;
+    unk3C.x = 0.0f;
+    unk3C.y = 0.0f;
+    unk3C.z = 0.0f;
     unk99 = false;
     unk9A = false;
 }
@@ -229,7 +273,6 @@ void Struct_8028BA9C::fn_vt2C(float dt)
 // Finds its hook, its manager and the drop points
 bool Struct_8028BA9C::fn_vt14()
 {
-    // NON-MATCHING: first draft
     Struct_8001DA18* anim = fn_owner()->unk30;
     if (anim != 0) {
         anim->unkB0 = &unk23C;
@@ -246,7 +289,8 @@ bool Struct_8028BA9C::fn_vt14()
     unkAC = fn_posOf(fn_owner());
     fn_8028CAA8(0, true);
     Struct_8028B908* manager = static_cast<Struct_8028B908*>(fn_8028F470());
-    manager->fn_8028BA7C()->unkAC = fn_owner()->unk58;
+    Struct_80026CAC owner = fn_owner()->unk58;
+    manager->fn_8028BA7C()->unkAC = owner;
     fn_8028C3C4();
     Struct_80009A94<Struct_80021F3C*> points;
     fn_80238130(&points, unk314.unk20, 1, 2, true);
@@ -299,18 +343,30 @@ void Struct_8028BA9C::fn_8028C49C()
     }
 }
 
+// Which side of plane p is on (1 in front, 2 behind, 0 on it)
+static inline int fn_sideOf(const Struct_8000DCDC& plane, const Struct_80007C74& p)
+{
+    float d = plane.unk0.x * p.x + plane.unk0.y * p.y + plane.unk0.z * p.z - plane.unkC;
+    if (d > 1e-6f) {
+        return 1;
+    }
+    if (d < -1e-6f) {
+        return 2;
+    }
+    return 0;
+}
+
 // 0x8028C4F8
 // Whether it's in front of the camera's near plane while it's shown
 bool Struct_8028BA9C::fn_8028C4F8()
 {
-    // NON-MATCHING: first draft
-    Struct_80007C74 p = fn_posOf(fn_owner()) + Struct_80007C74(0.0f, 3.2f, 0.0f);
+    const Struct_80007C74& at = fn_posOf(fn_owner());
+    Struct_80007C74 up(0.0f, 3.2f, 0.0f);
+    Struct_80007C74 p(at.x + up.x, at.y + up.y, at.z + up.z);
     Struct_8000DCDC plane = fn_8010CF2C(lbl_804E6A20->fn_first());
-    bool front = fn_owner()->unk50->unk8 == fn_owner()->unk38->unk30;
+    bool front = fn_owner()->unk38->unk30 == fn_owner()->unk50->unk8;
     if (front) {
-        float d = plane.unk0.x * p.x + plane.unk0.y * p.y + plane.unk0.z * p.z - plane.unkC;
-        int side = d > 1e-6f ? 1 : d < -1e-6f ? 2 : 0;
-        front = side != 2;
+        front = fn_sideOf(plane, p) != 2;
     }
     return front;
 }
@@ -399,21 +455,26 @@ void Struct_8028BA9C::fn_8028C8C4()
     }
 }
 
+// The same, squared
+static inline float fn_flatDistanceSq(const Struct_80007C74& a, const Struct_80007C74& b) {
+    float dx = a.x - b.x;
+    float dz = a.z - b.z;
+    return dx * dx + dz * dz;
+}
+
 // 0x8028C998
 // Knocks down the players near where it hits the deck
 void Struct_8028BA9C::fn_8028C998()
 {
-    // NON-MATCHING: first draft
     fn_800DA790(fn_owner(), "OnProdDeck");
     Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
     float range = unk314.unk1C * unk314.unk1C;
-    for (unsigned int i = 0; i < world->unk18C.unk4; i++) {
-        Struct_802695B0* o = fn_cast<Struct_802695B0>(world->unk18C.unk0[i]);
+    Struct_80009A94<Struct_80026CAC>& list = world->unk18C;
+    for (int i = 0; i < list.unk4; i++) {
+        Struct_802695B0* o = fn_cast<Struct_802695B0>(list[i]);
         if (o != 0) {
             Struct_80021F3C* self = fn_owner();
-            float dx = fn_posOf(self).x - fn_posOf(o).x;
-            float dz = fn_posOf(self).z - fn_posOf(o).z;
-            if (dx * dx + dz * dz < range) {
+            if (fn_flatDistanceSq(fn_posOf(self), fn_posOf(o)) < range) {
                 o->fn_80269728()->fn_80268334(self);
             }
         }
@@ -479,17 +540,16 @@ void Struct_8028BA9C::fn_8028CAA8(int state, bool force)
 // Moves the player by delta (putting them in the room again if they aren't a player any more)
 void Struct_8028BA9C::fn_8028CC98(const Struct_80007C74* delta)
 {
-    // NON-MATCHING: first draft
     if (fn_cast<Struct_802695B0>(unk28) != 0) {
-        static_cast<Struct_800331EC*>(fn_cast<Struct_802695B0>(unk28)->unk28)
-            ->fn_vt118(delta, false);
+        fn_moverOf(unk28)->fn_vt118(delta, false);
     } else {
         Struct_80021F3C* o = fn_getObject(unk28);
         if (o != 0 && o->unk50 != 0 && o->unk60[0] != 0) {
             Struct_80031DC8_Matrix m = o->unk6C->unk10;
-            m.unk30.x += delta->x;
-            m.unk30.y += delta->y;
-            m.unk30.z += delta->z;
+            Struct_80007C74 pos(m.pos.x + delta->x, m.pos.y + delta->y, m.pos.z + delta->z);
+            m.pos.x = pos.x;
+            m.pos.y = pos.y;
+            m.pos.z = pos.z;
             o->unk50->fn_8005F8B8(o, o->unk60[0], &m);
         }
     }
@@ -505,10 +565,10 @@ void Struct_8028BA9C::fn_8028CE88(float dt)
         unkAC.y += 0.2f;
         unkAC.y += 5.0f;
         Struct_80031DC8_Matrix m = fn_owner()->fn_matrix();
-        m.unk30.x = unkAC.x;
-        m.unk30.y = unkAC.y;
-        m.unk30.z = unkAC.z;
-        m.unkC &= ~0x20000;
+        m.pos.x = unkAC.x;
+        m.pos.y = unkAC.y;
+        m.pos.z = unkAC.z;
+        m.flags &= ~0x20000;
         RwFrameTransform(fn_owner()->unk6C, &m, 0);
         if (fn_owner()->unk38 != 0) {
             fn_owner()->fn_80023934(true);
@@ -521,8 +581,7 @@ void Struct_8028BA9C::fn_8028CE88(float dt)
 // Where the player's hands are from the hook (or the top of whatever else it holds)
 Struct_80007C74 Struct_8028BA9C::fn_8028D008()
 {
-    // NON-MATCHING: first draft
-    if (fn_cast<Struct_802695B0>(unk28) != 0) {
+    if (fn_isPlayer(unk28)) {
         Struct_80007C74 hands = fn_cast<Struct_802695B0>(unk28)->fn_80269728()->fn_80267DF4();
         hands -= fn_posOf(fn_getObject(unk9C));
         return hands;
@@ -541,29 +600,54 @@ Struct_80007C74 Struct_8028BA9C::fn_8028D008()
     return top;
 }
 
+// Its speed now
+static inline float fn_speedOf(const Struct_8028BA9C* o) {
+    return o->unk314.unk0 * o->unkA0;
+}
+
+// Where the hands of the player hooked are from the hook
+static inline Struct_80007C74 fn_hands(Struct_8028BA9C* claw)
+{
+    Struct_80007C74 hands = fn_deref<Struct_802695B0>(claw->unk28)->fn_80269728()->fn_80267DF4();
+    hands -= fn_posOf(fn_getObject(claw->unk9C));
+    return hands;
+}
+
+// The best player ahead of the claw to grab, and how good (best)
+static inline Struct_80026CAC fn_ahead(Struct_8028BA9C* claw, float* best)
+{
+    Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
+    return fn_80238028(world->unk18C, claw, fn_8028F630, fn_801B2214, fn_8028F5B8, claw, best);
+}
+
+// The player nearest to the claw (0 if there's none)
+static inline Struct_802695B0* fn_nearest(Struct_8028BA9C* claw)
+{
+    Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
+    const Struct_80026CAC& nearest =
+        fn_80238028(world->unk18C, &fn_posOf(claw->fn_owner()), fn_8019B578,
+                    fn_801B2214, fn_8028F5B8, claw, 0);
+    return fn_deref<Struct_802695B0>(nearest);
+}
+
 // 0x8028D1BC
 // Chases a player: heads for them, picks the best one to grab and closes on them
 void Struct_8028BA9C::fn_8028D1BC(float dt)
 {
-    // NON-MATCHING: first draft
-    Struct_802695B0* o = fn_cast<Struct_802695B0>(unk28);
+    Struct_802695B0* o = fn_deref<Struct_802695B0>(unk28);
     Struct_80007C74 pos(fn_posOf(fn_owner()));
-    float speed = unk314.unk0 * unkA0;
-    Struct_80007C74 target = fn_cast<Struct_802695B0>(unk28)->fn_80269728()->fn_80267DF4();
-    target -= fn_posOf(fn_getObject(unk9C));
+    float speed = fn_speedOf(this);
+    Struct_80007C74 target = fn_hands(this);
     float reach = unk314.unk18;
     Struct_80007C74 ahead = o->fn_80269728()->fn_80267F6C();
-    ahead *= reach;
-    ahead.y = 0.2f;
-    target += ahead;
+    ahead = ahead * reach;
+    Struct_80007C74 goal(target.x + ahead.x, 0.0f, target.z + ahead.z);
+    goal.y = target.y + 0.2f;
     if (o->fn_80269728()->fn_80268154()) {
         if (unk84.unk0 != 0) {
             fn_8028CAA8(7, false);
         } else {
-            Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
-            Struct_802695B0* p = fn_cast<Struct_802695B0>(
-                fn_8028F8E4(world->unk18C, static_cast<const Struct_80007C74*>(&fn_posOf(fn_owner())),
-                            fn_8019B578, fn_801B2214, fn_8028F5B8, this, (float*)0));
+            Struct_802695B0* p = fn_nearest(this);
             float range = unk314.unk4;
             float left = unkA8 - unk88;
             if (left > 0.0f) {
@@ -571,14 +655,17 @@ void Struct_8028BA9C::fn_8028D1BC(float dt)
             }
             if (p == 0 || fn_flatDistance(fn_posOf(p), pos) > 1.0f + range) {
                 fn_8028CAA8(7, false);
-            } else if (unk84.unk0 == 0) {
-                unk34 = 3.4028235e38f;
-                unk38 = 6.2831855f;
-                fn_8028DBFC(p->unk58);
-                if (!fn_owner()->unk38->unk2C_80) {
-                    fn_8028CAA8(1, false);
-                } else {
-                    fn_8028CAA8(2, false);
+            } else {
+                const Struct_80026CAC& h = p->unk58;
+                if (unk84.unk0 == 0) {  // (the original tests it again)
+                    unk34 = 3.4028235e38f;
+                    unk38 = 6.2831855f;
+                    fn_8028DBFC(h);
+                    if (!fn_owner()->unk38->unk2C_80) {
+                        fn_8028CAA8(1, false);
+                    } else {
+                        fn_8028CAA8(2, false);
+                    }
                 }
             }
         }
@@ -593,9 +680,7 @@ void Struct_8028BA9C::fn_8028D1BC(float dt)
         fn_8028CAA8(7, false);
     } else if (unk88 > unkA8) {
         float best = 3.4028235e38f;
-        Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
-        Struct_80026CAC found =
-            fn_8028F8E4(world->unk18C, this, fn_8028F630, fn_801B2214, fn_8028F5B8, this, &best);
+        Struct_80026CAC found = fn_ahead(this, &best);
         if (found.unk0 != 0 && best < 1.0f) {
             unk84 = found;
             fn_8028DBFC(found);
@@ -607,10 +692,8 @@ void Struct_8028BA9C::fn_8028D1BC(float dt)
             fn_8028E320(d);
         }
     } else {
-        Struct_80007C74 d = target - pos;
-        float need = fn_length(d) / reach;
-        float s = unk314.unk10 * unkA0;
-        unk80 = need > s ? need : s;
+        Struct_80007C74 d = goal - pos;
+        unk80 = fn_max(unk314.unk10 * unkA0, sqrtf(d.fn_lengthSq()) / reach);
         fn_normalize(d);
         fn_8019BE64(&unk5C, &d, 5.0f * dt);
         d *= dt * (unk314.unk4 * unkA0);
@@ -632,13 +715,13 @@ void Struct_8028BA9C::fn_8028D1BC(float dt)
 // Takes hold of the player h
 void Struct_8028BA9C::fn_8028DBFC(const Struct_80026CAC& h)
 {
-    // NON-MATCHING: first draft
     fn_8028C8C4();
-    unk28 = h;
+    // The cast drops const, so h is read again for the object below
+    unk28.unk0 = const_cast<Struct_80026CAC&>(h).unk0;
     Struct_802695B0* o = fn_cast<Struct_802695B0>(h);
     if (o != 0) {
         o->fn_80269728()->fn_8026433C(fn_owner());
-        unkA0 = o->fn_80269728()->fn_80268114() * (1.1f - 0.9f) + 0.9f;
+        unkA0 = fn_lerp(0.9f, 1.1f, o->fn_80269728()->fn_80268114());
     } else {
         unkA0 = 1.0f;
     }
@@ -648,11 +731,9 @@ void Struct_8028BA9C::fn_8028DBFC(const Struct_80026CAC& h)
 // Turns to face the way the player does (true once it does)
 bool Struct_8028BA9C::fn_8028DD6C(float dt)
 {
-    // NON-MATCHING: first draft
-    Struct_80007C74 facing =
-        reinterpret_cast<Struct_80007C74&>(fn_cast<Struct_802695B0>(unk28)->unk6C->unk10.unk20);
+    Struct_80007C74 facing = fn_cast<Struct_802695B0>(unk28)->unk6C->unk10.at;
     float step = 12.566371f * dt;
-    const RwV3d& mine = fn_owner()->unk6C->unk10.unk20;
+    const RwV3d& mine = fn_owner()->unk6C->unk10.at;
     float angle = fn_8018D2C8(facing.x, facing.z, mine.x, mine.z);
     if (angle < fabsf(unk38)) {
         unk38 = angle;
@@ -662,8 +743,7 @@ bool Struct_8028BA9C::fn_8028DD6C(float dt)
     bool done = fn_801B8720(&m, &dir, step);
     fn_800FCFA0(&unk38, 0.0f, step);
     RwMatrixOptimize(&m, 0);
-    m.unkC &= ~0x20000;
-    RwFrameTransform(fn_owner()->unk6C, &m, 0);
+    fn_transformFrame(fn_owner(), &m);
     return done;
 }
 
@@ -671,12 +751,13 @@ bool Struct_8028BA9C::fn_8028DD6C(float dt)
 // Closes on the player's hands (true once it's there)
 bool Struct_8028BA9C::fn_8028DF68(float dt, float speed)
 {
-    // NON-MATCHING: first draft
+    Struct_80007C74 move;
+    Struct_80007C74 gap;
     Struct_80007C74 target = fn_cast<Struct_802695B0>(unk28)->fn_80269728()->fn_80267DF4();
     target -= fn_posOf(fn_getObject(unk9C));
     Struct_80007C74 pos(fn_posOf(fn_owner()));
     float step = speed * dt;
-    float len = sqrtf((target - pos).fn_lengthSq());
+    float len = sqrtf((gap = target - pos).fn_lengthSq());
     if (len < unk34) {
         unk34 = len;
     }
@@ -689,20 +770,29 @@ bool Struct_8028BA9C::fn_8028DF68(float dt, float speed)
     unk34 = left;
     Struct_80007C74 back = fn_normalized(pos - target);
     Struct_80007C74 to = target + back * left;
-    fn_8028E320(to - pos);
+    move = to - pos;
+    fn_8028E320(move);
     return there;
+}
+
+// Sets to to from, number by number
+static inline void fn_copy(Struct_80007C74& to, Struct_80007C74& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
 }
 
 // 0x8028E320
 // Moves the claw by delta
 void Struct_8028BA9C::fn_8028E320(const Struct_80007C74& delta)
 {
-    // NON-MATCHING: first draft
     if (!fn_isZero(delta)) {
         Struct_800DC534* mover = static_cast<Struct_800DC534*>(fn_owner()->unk28);
         mover->unk114 = true;
         mover->unk108 += delta;
-        unk68 = delta;
+        // The cast drops const, so delta is read again here
+        fn_copy(unk68, const_cast<Struct_80007C74&>(delta));
     }
 }
 
@@ -710,19 +800,17 @@ void Struct_8028BA9C::fn_8028E320(const Struct_80007C74& delta)
 // Picks the player up: puts their hands on the hook and picks their animation
 void Struct_8028BA9C::fn_8028E3B4()
 {
-    // NON-MATCHING: first draft
     Struct_80263950* player = fn_playerOf(unk28);
     Struct_802695B0* o = fn_cast<Struct_802695B0>(unk28);
     Struct_80007C74 pos(fn_posOf(fn_owner()));
     player->fn_802683EC(&fn_owner()->unk58, 0.0f);
     Struct_80031DC8_Matrix m = o->unk6C->unk10;
-    Struct_80007C74 hands = fn_cast<Struct_802695B0>(unk28)->fn_80269728()->fn_80267DF4();
-    Struct_80007C74 offset = hands - fn_posOf(fn_getObject(unk9C));
-    Struct_80007C74 move = pos;
-    move -= offset;
-    m.unk30.x += move.x;
-    m.unk30.y += move.y;
-    m.unk30.z += move.z;
+    Struct_80007C74 hands = fn_hands(this);
+    Struct_80007C74 move = pos - hands;
+    Struct_80007C74 at(m.pos.x + move.x, m.pos.y + move.y, m.pos.z + move.z);
+    m.pos.x = at.x;
+    m.pos.y = at.y;
+    m.pos.z = at.z;
     fn_setFrame(o, &m);
     Struct_80007C74 grip = fn_8028D008();
     Struct_80031DC8_Matrix mine = fn_owner()->unk6C->unk10;
@@ -751,9 +839,9 @@ void Struct_8028BA9C::fn_8028E7D4(float dt)
 // Picks where on the path it starts and how long it carries the player
 void Struct_8028BA9C::fn_8028E7D8()
 {
-    // NON-MATCHING: first draft
     Struct_80027BDC* path = fn_8028F514();
-    unk48 = fn_randRange(0.0f, path->unk7C);
+    float length = path->unk7C;
+    unk48 = fn_randRange(0.0f, length);
     unkA8 = fn_randRange(unk314.unk8, unk314.unkC);
 }
 
@@ -761,7 +849,6 @@ void Struct_8028BA9C::fn_8028E7D8()
 // Carries the player along the path
 void Struct_8028BA9C::fn_8028E89C(float dt)
 {
-    // NON-MATCHING: first draft
     Struct_80027BDC* path = fn_8028F514();
     float step = dt * unk314.unk0;
     unk48 += step;
@@ -770,7 +857,8 @@ void Struct_8028BA9C::fn_8028E89C(float dt)
     }
     Struct_80007C74 next;
     path->fn_80028298(path->fn_80028B70(unk48), &next);
-    Struct_80007C74 d = next - fn_posOf(fn_owner());
+    const Struct_80007C74& p = fn_posOf(fn_owner());
+    Struct_80007C74 d(next.x - p.x, next.y - p.y, next.z - p.z);
     bool level = fabsf(d.y) < 0.05f;
     if (step < fn_length(d)) {
         fn_normalize(d);
@@ -786,12 +874,11 @@ void Struct_8028BA9C::fn_8028E89C(float dt)
 // Picks the next drop point (not the one it's at)
 void Struct_8028BA9C::fn_8028EC0C()
 {
-    // NON-MATCHING: first draft
     unsigned int n = unk344.unk4;
-    unsigned int first = rand() % n;
-    unsigned int i = first;
+    unsigned int i = rand() % n;
+    unsigned int first = i;
     Struct_80021F3C* o = fn_getObject(unk344.unk0[i]);
-    while (fn_flatDistance(unk4C, fn_posOf(o)) < 0.5f) {
+    while (fn_flatDistanceTo(unk4C, o) < 0.5f) {
         if (++i >= unk344.unk4) {
             i = 0;
         }
@@ -808,9 +895,9 @@ void Struct_8028BA9C::fn_8028EC0C()
 // Moves to the drop point
 void Struct_8028BA9C::fn_8028EE18(float dt)
 {
-    // NON-MATCHING: first draft
     float step = dt * unk314.unk4;
-    Struct_80007C74 d = unk4C - fn_posOf(fn_owner());
+    const Struct_80007C74& p = fn_posOf(fn_owner());
+    Struct_80007C74 d(unk4C.x - p.x, unk4C.y - p.y, unk4C.z - p.z);
     if (step < fn_length(d)) {
         fn_normalize(d);
         d *= step;
@@ -931,15 +1018,35 @@ bool fn_8028F5B8(const Struct_80026CAC* h, Struct_8028BA9C* claw)
     return !fn_cast<Struct_802695B0>(*h)->fn_80269728()->fn_80268154();
 }
 
+// Sets v
+static inline void fn_set(Struct_80007C74& v, float x, float y, float z)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+
+// Sets out to a - b
+static inline void fn_sub(Struct_80007C74& out, const Struct_80007C74& a, const Struct_80007C74& b)
+{
+    fn_set(out, a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+// The way to one place from another
+static inline void fn_wayTo(Struct_80007C74& d, const Struct_80007C74& to, const Struct_80007C74& from)
+{
+    fn_sub(d, to, from);
+}
+
 // 0x8028F630
 float fn_8028F630(const Struct_80026CAC* h, Struct_8028BA9C* claw)
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_cast<Struct_80021F3C>(*h);
-    Struct_80007C74 d = fn_posOf(o) - fn_posOf(claw->fn_owner());
+    Struct_80007C74 d;
+    fn_wayTo(d, fn_posOf(o), fn_posOf(claw->fn_owner()));
     float flat = sqrtf(d.x * d.x + d.z * d.z);
     if (flat > 1e-6f) {
-        Struct_80007C74 at = claw->fn_owner()->unk6C->unk10.unk20;
+        Struct_80007C74 at = claw->fn_owner()->unk6C->unk10.at;
         float ahead = fn_dot(at, d) / fn_length(d);
         float k = 0.5f * (1.0f - ahead);
         return flat * (1.0f + k);

@@ -5,16 +5,17 @@
 #include "game/system/unk_800CACC4.h"
 #include "engine/animation/unk_8001C9D4.h"
 #include "engine/objects/parts/unk_800446B4.h"
+#include "engine/world/unk_8005C3B0.h"
 #include "gmCallScript.h"
 #include <new>
 
 // The player object's health and power are kept between these limits
 #pragma explicit_zero_data on
 float lbl_804E56F0 = 0.0f;
-#pragma explicit_zero_data off
 float lbl_804E56F4 = 1.0f;
 float lbl_804E56F8 = 0.0f;
 float lbl_804E56FC = 1.0f;
+#pragma explicit_zero_data off
 
 // 0x800B608C
 // The player object: made as an object of type 2 with the player's flag, it starts with all its
@@ -49,7 +50,7 @@ bool Struct_800B608C::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
 // It's died: its script's OnDeath is called, or if it has no script it's put on the list of objects
 // to free
 void Struct_800B608C::fn_vt4C() {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(unk24);
+    Struct_8004729C* script = unk24;
     if (script != 0) {
         if (gmCallScript::BeginObject("OnDeath", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)this;
@@ -67,7 +68,7 @@ void Struct_800B608C::fn_vt4C() {
 // 0x800B6494
 // It's come back to life: its script's OnRespawn is called
 void Struct_800B608C::fn_vt50() {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(unk24);
+    Struct_8004729C* script = unk24;
     if (script != 0) {
         if (gmCallScript::BeginObject("OnRespawn", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)this;

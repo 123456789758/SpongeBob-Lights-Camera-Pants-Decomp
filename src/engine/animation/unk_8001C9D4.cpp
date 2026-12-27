@@ -2,9 +2,8 @@
 // The animation controller: a game object's named animations, cross-faded by weight (a set of them
 // can be swapped in by name), and the scripts' functions for playing one of their own over them.
 // The names are made up.
-// NON-MATCHING: 6 of 33 functions still differ (each has a note); several others differ only in
-// their literal pools' names. The weak destructors of the custom animation and the slot array are
-// extra copies (the original's linker stripped them).
+// The weak destructors of the custom animation and the slot array are extra copies (the original's
+// linker stripped them).
 #include "engine/animation/unk_8001C9D4.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
 #include "gmThread.h"
@@ -17,6 +16,7 @@ float lbl_804E5438 = 0.0f;
 #pragma explicit_zero_data off
 float lbl_804E543C = 1.0f;
 
+// 0x8001C9D4
 Struct_8001C9D4::Struct_8001C9D4() {
     unk0 = 0;
     unk4 = 0;
@@ -31,8 +31,10 @@ Struct_8001C9D4::Struct_8001C9D4() {
     unk28 = "";
 }
 
+// 0x8001CA60
 Struct_8001C9D4::~Struct_8001C9D4() {}
 
+// 0x8001CAB8
 Struct_8001CAB8::Struct_8001CAB8() {
     unk14 = 0.0f;
     unk18 = 0.0f;
@@ -47,16 +49,19 @@ Struct_8001CAB8::Struct_8001CAB8() {
     unk8C = false;
 }
 
+// 0x8001CBA8
 Struct_8001CAB8::~Struct_8001CAB8() {
     fn_8001D404();
     unk2C.fn_clear();
 }
 
+// 0x8001CC78
 void Struct_8001CAB8::fn_8001CC78(float a, float b) {
     unk14 = a;
     unk18 = b;
 }
 
+// 0x8001CC84
 void Struct_8001CAB8::fn_8001CC84() {
     fn_8001D404();
     fn_8001D77C(true);
@@ -65,6 +70,7 @@ void Struct_8001CAB8::fn_8001CC84() {
     }
 }
 
+// 0x8001CCD4
 void Struct_8001CAB8::fn_8001CCD4(Struct_8001C9D4* s) {
     for (unsigned int i = 0; i < unk2C.unk4; i++) {
         if (unk2C.unk0[i] == s) {
@@ -74,6 +80,7 @@ void Struct_8001CAB8::fn_8001CCD4(Struct_8001C9D4* s) {
     unk2C.fn_80009A94(s);
 }
 
+// 0x8001CD68
 void Struct_8001CAB8::fn_8001CD68(Struct_8001C9D4* s) {
     unsigned int i;
     for (i = 0; i < unk2C.unk4; i++) {
@@ -86,12 +93,14 @@ void Struct_8001CAB8::fn_8001CD68(Struct_8001C9D4* s) {
     }
 }
 
+// 0x8001CE00
 void Struct_8001CAB8::fn_8001CE00(Struct_8001DA18* e) {
     unk28 = e;
     fn_8001D77C(false);
     fn_update();
 }
 
+// 0x8001CE54
 void Struct_8001CAB8::fn_8001CE54() {
     if (unk3C.unk0 != 0) {
         // The scripts' animation takes over until it's nearly done
@@ -113,6 +122,7 @@ void Struct_8001CAB8::fn_8001CE54() {
     unk28 = 0;
 }
 
+// 0x8001CF74
 bool Struct_8001CAB8::fn_8001CF74(float t, Struct_8001C9D4* a, Struct_8001C9D4* b) {
     if (b != 0) {
         if (b->unk0 != 0 && a->unk0 != 0) {
@@ -144,6 +154,7 @@ bool Struct_8001CAB8::fn_8001CF74(float t, Struct_8001C9D4* a, Struct_8001C9D4* 
     return false;
 }
 
+// 0x8001D09C
 void Struct_8001CAB8::fn_8001D09C(float t) {
     for (unsigned int i = 0; i < unk2C.unk4; i++) {
         fn_8001D14C(t, unk2C.unk0[i]);
@@ -153,6 +164,7 @@ void Struct_8001CAB8::fn_8001D09C(float t) {
     }
 }
 
+// 0x8001D14C
 void Struct_8001CAB8::fn_8001D14C(float t, Struct_8001C9D4* s) {
     if (s->unk4 == 0) {
         return;
@@ -168,6 +180,7 @@ void Struct_8001CAB8::fn_8001D14C(float t, Struct_8001C9D4* s) {
     s->unkC = -1.0f;
 }
 
+// 0x8001D1B0
 void Struct_8001CAB8::fn_8001D1B0(Struct_8001E37C* a) {
     for (unsigned int i = 0; i < unk2C.unk4; i++) {
         if (unk2C.unk0[i]->unk4 == a) {
@@ -185,6 +198,7 @@ void Struct_8001CAB8::fn_8001D1B0(Struct_8001E37C* a) {
     }
 }
 
+// 0x8001D288
 void Struct_8001CAB8::fn_8001D288(Struct_8001E37C* a, const char* event) {
     if (unk20 != 0) {
         for (unsigned int i = 0; i < unk2C.unk4; i++) {
@@ -196,6 +210,7 @@ void Struct_8001CAB8::fn_8001D288(Struct_8001E37C* a, const char* event) {
     }
 }
 
+// 0x8001D32C
 void Struct_8001CAB8::fn_8001D32C(const char* name) {
     if (name == 0 || *name == '\0') {
         return;
@@ -217,6 +232,7 @@ void Struct_8001CAB8::fn_8001D32C(const char* name) {
     }
 }
 
+// 0x8001D404
 void Struct_8001CAB8::fn_8001D404() {
     if (unkCC) {
         unkCC = false;
@@ -245,9 +261,8 @@ void Struct_8001CAB8::fn_8001D404() {
     }
 }
 
-void Struct_8001CAB8::fn_8001D548() {
-    // NON-MATCHING: the axis mask is loaded into a register and and-ed, where this code gets a
-    // rlwinm (MWCC always uses one for a constant mask, so the original had it in a variable)
+// 0x8001D548
+void Struct_8001CAB8::fn_vt0C() {
     if (unk24 != 0 && unk24->unkC != 0 && unk24->unkC->unk50 != 0) {
         // Swap in the set's animations
         unkD0.fn_8009AE88();
@@ -265,7 +280,8 @@ void Struct_8001CAB8::fn_8001D548() {
                         s->unk0 = static_cast<Struct_8001BDBC*>(r->fn_80067BF0());
                     }
                     if (*axes != '\0') {
-                        unsigned int flags = unk2C.unk0[j]->unk14 & ~0xE0;
+                        unsigned int flags = ~0xE0;
+                        flags &= unk2C.unk0[j]->unk14;
                         for (const char* c = axes; *c != '\0'; c++) {
                             if (*c == 'x') {
                                 flags |= 0x20;
@@ -285,6 +301,7 @@ void Struct_8001CAB8::fn_8001D548() {
     unkCD = true;
 }
 
+// 0x8001D6A8
 bool Struct_8001CAB8::fn_8001D6A8() {
     if (!unkCC) {
         return true;
@@ -293,6 +310,7 @@ bool Struct_8001CAB8::fn_8001D6A8() {
     return unkCC && unkCD;
 }
 
+// 0x8001D71C
 void Struct_8001CAB8::fn_8001D71C(float speed) {
     unkD4 = speed;
     for (unsigned int i = 0; i < unk2C.unk4; i++) {
@@ -305,11 +323,10 @@ void Struct_8001CAB8::fn_8001D71C(float speed) {
     }
 }
 
+// 0x8001D77C
 void Struct_8001CAB8::fn_8001D77C(bool reset) {
-    // NON-MATCHING: register allocation (the index and the playing blend swap registers; the copy
-    // inlined into fn_8001DA18 matches)
     for (unsigned int i = 0; i < unk2C.unk4; i++) {
-        Struct_8001C9D4* s = unk2C.unk0[i];
+        Struct_8001C9D4* s = fn_get(i);
         s->unk24 = 0;
         s->unk10 = s->unkC;
         if (reset) {
@@ -331,6 +348,17 @@ void Struct_8001CAB8::fn_8001D77C(bool reset) {
     }
 }
 
+// Makes the scripts' animation, playing r's (this name is made up too: the function was inlined
+// everywhere, so the original has no copy of its own)
+void Struct_8001CAB8::fn_makeCustom(Struct_8006784C* r) {
+    unk3C.unk0 = new Struct_8001C9D4;
+    unk3C.unk0->unk0 = static_cast<Struct_8001BDBC*>(r->fn_80067BF0());
+    unk3C.unk0->unkC = 1.0f;
+    unk3C.unk0->unk18 = 0.25f;
+    unk3C.unk0->unk1C = 0.25f;
+}
+
+// 0x8001D81C
 void Struct_8001CAB8::fn_8001D81C(Struct_8001C9D4* s, Struct_8001DA18* e) {
     if (s->unkC > -0.01f) {
         if (s->unk4 == 0) {
@@ -374,13 +402,18 @@ void Struct_8001CAB8::fn_8001D81C(Struct_8001C9D4* s, Struct_8001DA18* e) {
     }
 }
 
+static inline Struct_8001CAB8* fn_controller(Struct_8001DA18* e) {
+    return e->unkB0;
+}
+
+// 0x8001DA18
 int fn_8001DA18(gmThread* a_thread) {
-    // NON-MATCHING: register allocation (the object and the controller swap registers)
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+    Struct_8001CAB8* c;
     if (o != 0) {
         Struct_8001DA18* e = o->unk30;
         if (e != 0) {
-            Struct_8001CAB8* c = e->unkB0;
+            c = fn_controller(e);
             if (c != 0) {
                 GM_CHECK_STRING_PARAM(name, 0);
                 if (c->unk3C.unk0 != 0) {
@@ -388,11 +421,7 @@ int fn_8001DA18(gmThread* a_thread) {
                 }
                 Struct_8006784C* r = fn_8006784C(name);
                 if (r != 0) {
-                    c->unk3C.unk0 = new Struct_8001C9D4;
-                    c->unk3C.unk0->unk0 = static_cast<Struct_8001BDBC*>(r->fn_80067BF0());
-                    c->unk3C.unk0->unkC = 1.0f;
-                    c->unk3C.unk0->unk18 = 0.25f;
-                    c->unk3C.unk0->unk1C = 0.25f;
+                    c->fn_makeCustom(r);
                     if (c->unk3C.unk0->unk0 != 0) {
                         c->unk3C.unk0->unk0->unk0 = 0x20;
                         c->unk3C.unk0->unk14 = 8;
@@ -414,12 +443,13 @@ int fn_8001DA18(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x8001DE64
 int fn_8001DE64(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0) {
         Struct_8001DA18* e = o->unk30;
         if (e != 0) {
-            Struct_8001CAB8* c = e->unkB0;
+            Struct_8001CAB8* c = fn_controller(e);
             if (c != 0) {
                 if (c->unk3C.unk0 != 0 && c->unk3C.unk0->unk4 != 0) {
                     c->unk3C.unk0->unk4->fn_setPhase(1.0f);
@@ -433,12 +463,13 @@ int fn_8001DE64(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x8001DEF4
 int fn_8001DEF4(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0) {
         Struct_8001DA18* e = o->unk30;
         if (e != 0) {
-            Struct_8001CAB8* c = e->unkB0;
+            Struct_8001CAB8* c = fn_controller(e);
             if (c != 0 && c->unk3C.unk0 != 0 && c->unk3C.unk0->unk4 != 0) {
                 a_thread->PushInt(1);
             }
@@ -447,13 +478,13 @@ int fn_8001DEF4(gmThread* a_thread) {
     return GM_OK;
 }
 
+// 0x8001DF7C
 int fn_8001DF7C(gmThread* a_thread) {
-    // NON-MATCHING: register allocation (the controller and the slot array swap registers)
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0) {
         Struct_8001DA18* e = o->unk30;
         if (e != 0) {
-            Struct_8001CAB8* c = e->unkB0;
+            Struct_8001CAB8* c = fn_controller(e);
             if (c != 0) {
                 GM_CHECK_FLOAT_PARAM(speed, 0);
                 c->fn_8001D71C(speed);
@@ -466,13 +497,13 @@ int fn_8001DF7C(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x8001E094
 int fn_8001E094(gmThread* a_thread) {
-    // NON-MATCHING: register allocation (the argument count and the controller)
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0) {
         Struct_8001DA18* e = o->unk30;
         if (e != 0) {
-            Struct_8001CAB8* c = e->unkB0;
+            Struct_8001CAB8* c = fn_controller(e);
             if (c != 0) {
                 GM_CHECK_INT_PARAM(enable, 0);
                 if (enable != 0) {
@@ -489,13 +520,13 @@ int fn_8001E094(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x8001E12C
 int fn_8001E12C(gmThread* a_thread) {
-    // NON-MATCHING: register allocation (the controller, the index and the name)
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0) {
         Struct_8001DA18* e = o->unk30;
         if (e != 0) {
-            Struct_8001CAB8* c = e->unkB0;
+            Struct_8001CAB8* c = fn_controller(e);
             if (c != 0) {
                 GM_CHECK_STRING_PARAM(name, 0);
                 float speed = 0.0f;
@@ -527,6 +558,7 @@ gmFunctionEntry lbl_80393008[] = {
     {"AnimControllerGetMotionSpeed", fn_8001E12C},
 };
 
+// 0x8001E264
 void fn_8001E264(gmMachine* a_machine, gmType a_type) {
     a_machine->RegisterTypeLibrary(a_type, lbl_80393008, sizeof(lbl_80393008) / sizeof(lbl_80393008[0]));
 }

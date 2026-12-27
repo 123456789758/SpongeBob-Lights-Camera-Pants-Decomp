@@ -1,6 +1,7 @@
 #ifndef GAME_UNK_801BCAB8_H
 #define GAME_UNK_801BCAB8_H
 
+#include "engine/util/unk_8005CC4C.h"
 #include "engine/unk_types.h"
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/physics/unk_8000C478.h"
@@ -10,6 +11,8 @@
 #include "engine/text/unk_800A14C0.h"
 #include "gmThread.h"
 #include <math.h>
+#include "game/system/unk_800DA790.h"
+#include "gmCallScript.h"
 
 // Inflatable Pants: The manager's part (unk_801BCAB8.cpp): it scrolls the camera along the course,
 // keeps it over the ground, lays out the nets (columns of pieces), bounces and pauses the things in
@@ -21,7 +24,6 @@ class gmMachine;
 // Whether the line from p along dir crosses the plane, and how far along
 inline bool fn_planeCross(const Struct_8000DCDC& plane, const Struct_80007C74& p,
                           const Struct_80007C74& dir, float* t) {
-    // NON-MATCHING: first draft
     float d = fn_dot(plane.unk0, dir);
     if (fabsf(d) < 1.0e-6f) {
         return false;
@@ -61,6 +63,21 @@ struct Struct_801BCA70_Shake_List {
         }
         unk0 = unk4 = 0;
     }
+    // Adds a copy of s at the end
+    void fn_add(const Struct_801BCA70_Shake& s) {
+        Struct_801BCA70_Shake_Node* n =
+            new (fn_800959F4(sizeof(Struct_801BCA70_Shake_Node), 0)) Struct_801BCA70_Shake_Node;
+        *static_cast<Struct_801BCA70_Shake*>(n) = s;
+        if (unk4 == 0) {
+            unk0 = unk4 = n;
+            n->unkC = n->unk10 = 0;
+        } else {
+            unk4->unk10 = n;
+            n->unkC = unk4;
+            n->unk10 = 0;
+            unk4 = n;
+        }
+    }
     // Unlinks n and frees it
     void fn_remove(Struct_801BCA70_Shake_Node* n) {
         if (n->unkC != 0) {
@@ -92,7 +109,7 @@ struct Struct_801BCA70_Bounce {
 // How something was moving when the game stopped
 struct Struct_801BCA70_Saved {
     Struct_801BCA70_Saved()
-        : unk0(0.0f, 0.0f, 0.0f), unkC(0.0f, 0.0f, 0.0f), unk18(0.0f, 0.0f, 0.0f), unk2C(0) {}
+        : unk0(0.0f, 0.0f, 0.0f), unkC(0.0f, 0.0f, 0.0f), unk18(0.0f, 0.0f, 0.0f), unk24(0.0f), unk2C(0) {}
 
     /* 0x00 */ Struct_80007C74 unk0;  // its acceleration
     /* 0x0C */ Struct_80007C74 unkC;  // its velocity
@@ -101,88 +118,6 @@ struct Struct_801BCA70_Saved {
     /* 0x28 */ Struct_80026CAC unk28; // the thing
     /* 0x2C */ int unk2C;             // its movement flags
 };
-
-// A growable array whose entries are constructed and destroyed
-template <class T>
-struct Struct_801C0290 {
-    // The capacity a first grow starts from
-    static unsigned int lbl_804E5D20;
-
-    Struct_801C0290() {
-        unk0 = 0;
-        unk4 = 0;
-        unk8 = 0;
-        unkC = 0;
-    }
-    ~Struct_801C0290() { fn_801C0290(); }
-    void fn_add(const T& v) {
-        if (unk4 >= unk8) {
-            fn_801C0334(unk4 + 1, false);
-        }
-        new (&unk0[unk4]) T(v);
-        unk4++;
-    }
-    void fn_801C0290();
-    void fn_801C0334(unsigned int n, bool);
-
-    /* 0x00 */ T* unk0;
-    /* 0x04 */ unsigned int unk4;
-    /* 0x08 */ unsigned int unk8;
-    /* 0x0C */ unsigned int unkC;
-};
-
-template <class T>
-unsigned int Struct_801C0290<T>::lbl_804E5D20 = 2;
-
-// 0x801C0290
-// Destroys the entries and frees them
-template <class T>
-void Struct_801C0290<T>::fn_801C0290() {
-    if (unk0 != 0) {
-        for (unsigned int i = 0; i < unk4; i++) {
-            unk0[i].~T();
-        }
-        operator delete[](unk0);
-        unk0 = 0;
-    }
-    unk8 = 0;
-    unk4 = 0;
-}
-
-// 0x801C0334
-// Grows the capacity to at least n
-template <class T>
-void Struct_801C0290<T>::fn_801C0334(unsigned int n, bool) {
-    // NON-MATCHING: first draft
-    if (unk8 < n) {
-        unsigned int cap;
-        if (unkC != 0) {
-            cap = unkC * (n / unkC + 1);
-        } else {
-            unsigned int v = n + 1;
-            if (lbl_804E5D20 > v) {
-                v = lbl_804E5D20;
-            }
-            v--;
-            v |= v >> 16;
-            v |= v >> 8;
-            v |= v >> 4;
-            v |= v >> 2;
-            v |= v >> 1;
-            cap = v + 1;
-        }
-        T* p = (T*)operator new[](cap * sizeof(T));
-        if (unk0 != 0) {
-            for (unsigned int i = 0; i < unk4; i++) {
-                new (&p[i]) T(unk0[i]);
-                unk0[i].~T();
-            }
-            operator delete[](unk0);
-        }
-        unk0 = p;
-        unk8 = cap;
-    }
-}
 
 // The minigame's data
 struct Struct_801BCA70_Data : public Struct_80022270 {
@@ -253,6 +188,8 @@ public:
     float fn_801BF47C(float x, float z);
     // Forgets the kept planes
     void fn_801BF520();
+    // The first net still to come
+    unsigned int fn_firstNet() const { return unkE0; }
 
     /* 0x28 */ bool unk28;  // whether all the nets are shown
     /* 0x2C */ Struct_80009A94<Struct_801BCA70_Bounce> unk2C;
@@ -262,7 +199,7 @@ public:
     /* 0x58 */ bool unk58;   // whether the game's stopped
     /* 0x5C */ Struct_80009A94<Struct_801BCA70_Saved> unk5C;
     /* 0x6C */ Struct_80009A94<Struct_80026CAC> unk6C;  // the nets' pieces
-    /* 0x7C */ Struct_801C0290<Struct_801BC324_Gate> unk7C;  // the nets
+    /* 0x7C */ Struct_8005CC4C<Struct_801BC324_Gate> unk7C;  // the nets
     /* 0x8C */ const char* unk8C;  // the nets' piece
     /* 0x90 */ const char* unk90;  // what a net is made from
     /* 0x94 */ const char* unk94;  // what follows the camera
@@ -307,5 +244,14 @@ int fn_801BFD88(gmThread* a_thread);
 int fn_801BFEA8(gmThread* a_thread);
 int fn_801BFFB8(gmThread* a_thread);
 int fn_801C009C(gmThread* a_thread);
+
+// 0x801C080C
+// Calls o's script function name with a number
+inline void fn_801C080C(const Struct_80021F3C* o, const char* name, const int& value) {
+    if (fn_beginScript(o, name)) {
+        gmCallScript::AddParamInt(value);
+        gmCallScript::End();
+    }
+}
 
 #endif

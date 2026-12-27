@@ -2,15 +2,16 @@
 // from the others, carries, passes and tackles for the ball, and jumps into the goal. Also the
 // players' script functions (SeaHorseStampePlayer_*). The file name and the names in it are made
 // up.
-// NON-MATCHING: 7 functions
 
 #include "game/minigames/jail/seahorsestampede/unk_802A07D8.h"
 #include "game/rendering/unk_800AB6D8.h"
+#include "game/util/unk_802A69F4.h"
 
 #include <math.h>
 #include <string.h>
 
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
+#include "engine/util/unk_800A61E8.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_80032EE0.h"
 #include "engine/objects/parts/unk_80042014.h"
@@ -28,25 +29,17 @@
 #include <new>
 
 extern "C" {
-RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrix* m, int combine);
-RwMatrix* RwFrameGetLTM(RwFrame* frame);
+RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrixTag* m, int combine);
+RwMatrixTag* RwFrameGetLTM(RwFrame* frame);
 }
 
 inline Struct_80007C74::Struct_80007C74() {}
 
 // Whether a button of pad was just pressed
 inline bool fn_pressedButton(Struct_80029550* pad, int button) {
-    // NON-MATCHING: first draft
     unsigned char mapped = pad->unkC != 0 ? pad->unkC[button] : button;
     int bit = 1 << mapped;
     return (pad->unk18 & bit) != 0 && (pad->unk14 & bit) == 0;
-}
-
-// 0x802A69C4
-// Constructs a T in the memory given
-template <class T>
-T* fn_802A69C4(T* p) {
-    return new (p) T;
 }
 
 // How far through its animation a is (0 if it isn't playing)
@@ -87,7 +80,7 @@ Struct_802A07D8::~Struct_802A07D8() {
 // Makes a new player for o from data
 Struct_802A07D8* fn_802A0A0C(Struct_80021F3C* o, Struct_802A0A0C_Data* data) {
     Struct_802A07D8* p = static_cast<Struct_802A07D8*>(fn_800959F4(sizeof(Struct_802A07D8), 0));
-    fn_802A69C4(p);
+    fn_construct(p);
     p->fn_vt10(o);
     p->fn_800BEBE8(data, true);
     p->unk3A0.unk0 = data->unkC4;
@@ -183,10 +176,14 @@ void Struct_802A07D8::fn_802A0D80(float dt) {
     fn_vt70(dt);
 }
 
+// How fast the animation is played
+static inline float fn_playSpeed(const Struct_8001CAB8& anim) {
+    return anim.unkD4;
+}
+
 // 0x802A0E10
 // Steers it from its pad (or the computer) and moves it
 void Struct_802A07D8::fn_802A0E10(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
     Struct_8001DA18* e = o->unk30;
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
@@ -195,24 +192,33 @@ void Struct_802A07D8::fn_802A0E10(float dt) {
     fn_clear(&unk430);
     unk424 = 0.0f;
     if (unk148 >= 0) {
-        Struct_8010BFDC* view = lbl_804E6A20->fn_get(unk14C);
+        Struct_8010BFDC* view = fn_view(unk14C);
         Struct_80023FF8* camera = view != 0 ? view->fn_8010C1A0() : 0;
         Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
         if (pad != 0) {
             float stickX = pad->fn_80029FFC(0) / 127.0f;
             float stickY = pad->fn_80029FFC(1) / 127.0f;
             if (camera != 0) {
-                RwMatrix* m = RwFrameGetLTM(reinterpret_cast<Struct_80021F3C*>(camera)->unk6C);
+                RwMatrixTag* m = RwFrameGetLTM(camera->unk6C);
+                Struct_80007C74 forward(m->at);
+                Struct_80007C74 side(m->right);
                 Struct_80007C74 move(0.0f, 0.0f, 0.0f);
-                Struct_80007C74 forward(m->unk20.x, 0.0f, m->unk20.z);
-                Struct_80007C74 side(m->unk0.x, 0.0f, m->unk0.z);
-                fn_80051B94(&forward);
-                move += forward * -stickY;
-                fn_80051B94(&side);
-                move += side * -stickX;
+                Struct_80007C74 flat;
+                flat.x = forward.x;
+                flat.y = 0.0f;
+                flat.z = forward.z;
+                fn_80051B94(&flat);
+                flat *= -stickY;
+                move += flat;
+                flat.x = side.x;
+                flat.y = 0.0f;
+                flat.z = side.z;
+                fn_80051B94(&flat);
+                flat *= -stickX;
+                move += flat;
+                float scale = fn_playSpeed(unk68);
                 move *= unk144;
-                float speed = unk68.unkD4;
-                speed *= fn_80051E04(move);
+                float speed = scale * fn_80051E04(move);
                 if (speed < unk144 / 10.0f) {
                     speed = 0.0f;
                 }
@@ -232,7 +238,7 @@ void Struct_802A07D8::fn_802A0E10(float dt) {
         if (unk428 > 0.0f) {
             unk428 -= dt;
             Struct_80021F3C* ball = fn_ball();
-            if (ball != 0 && ball->fn_vt44() == 0x89u &&
+            if (ball != 0 && ball->fn_vt44() == 0x89 &&
                 static_cast<Struct_8029A7D0*>(ball->unk34)->fn_8029EE50(o)) {
                 unk428 = -1.0f;
                 fn_802A0C00(2);
@@ -251,20 +257,20 @@ void Struct_802A07D8::fn_802A0E10(float dt) {
         unk68.fn_8001CE54();
     }
     Struct_80021F3C* ball = fn_ball();
-    if (ball != 0 && ball->fn_vt44() == 0x89u) {
+    if (ball != 0 && ball->fn_vt44() == 0x89) {
         Struct_8029A7D0* game = static_cast<Struct_8029A7D0*>(ball->unk34);
-        if (game->unk196) {
+        if (game->unk30.unk166) {
             unk424 = 0.0f;
         }
-        if (game->unk197) {
+        if (game->unk30.unk167) {
             unk424 = unk144;
-            fn_copy(&unk430, unk3A0.unk40.unk0.unk30);
-            Struct_80007C74 pos = o->unk6C->unk10.unk30;
+            fn_copy(&unk430, unk3A0.unk40.unk0.pos);
+            Struct_80007C74 pos = o->unk6C->unk10.pos;
             Struct_80007C74 way = unk430 - pos;
             if (fn_80051E04(way) < 1.0f) {
                 unk424 = 0.0f;
                 unk420 *= 0.5f;
-                fn_copy(&unk430, unk3A0.unk40.unk0.unk20);
+                fn_copy(&unk430, unk3A0.unk40.unk0.at);
                 if (unk148 < 0) {
                     unk430 += pos;
                 }
@@ -291,7 +297,7 @@ static inline void fn_shoot(Struct_8029A7D0* game, Struct_80021F3C* o, Struct_80
 // Passes the ball, if it has it
 bool Struct_802A07D8::fn_802A19BC() {
     Struct_80021F3C* ball = fn_ball();
-    if (ball != 0 && ball->fn_vt44() == 0x89u) {
+    if (ball != 0 && ball->fn_vt44() == 0x89) {
         Struct_80021F3C* o;
         Struct_8029A7D0* game = static_cast<Struct_8029A7D0*>(ball->unk34);
         o = fn_object();
@@ -308,18 +314,18 @@ bool Struct_802A07D8::fn_802A19BC() {
 bool Struct_802A07D8::fn_802A1A90() {
     if (unk3A0.unk20 <= 0.0f) {
         Struct_80021F3C* ball = fn_ball();
-        if (ball != 0 && ball->fn_vt44() == 0x89u) {
+        if (ball != 0 && ball->fn_vt44() == 0x89) {
             Struct_80021F3C* o = fn_object();
             Struct_8029A7D0* game = static_cast<Struct_8029A7D0*>(ball->unk34);
-            Struct_80007C74 pos = o->unk6C->unk10.unk30;
+            Struct_80007C74 pos = o->unk6C->unk10.pos;
             if (!game->fn_8029EE50(o) && game->fn_8029EF84() && game->fn_8029E164(&pos, unk3A0.unk28)) {
-                Struct_80007C74 ballPos = ball->unk6C->unk10.unk30;
+                Struct_80007C74 ballPos = ball->unk6C->unk10.pos;
                 Struct_80031DC8_Matrix m = o->unk6C->unk10;
                 Struct_80007C74 d = ballPos - pos;
                 float len = fn_80051E04(d);
                 if (len > 0.000001f) {
                     d *= 1.0f / len;
-                    Struct_80007C74 at = m.unk20;
+                    Struct_80007C74 at = m.at;
                     fn_80051B94(&at);
                     if (fn_dot(d, at) > unk3A0.unk2C) {
                         d = at * unk3A0.unk10;
@@ -328,7 +334,7 @@ bool Struct_802A07D8::fn_802A1A90() {
                         d.y = 0.0f;
                         Struct_80021F3C* other = 0;
                         for (int i = 0; i < 4; i++) {
-                            Struct_80026CAC h = game->unk34[i];
+                            Struct_80026CAC h = game->unk30.unk4[i];
                             Struct_80021F3C* o2 = fn_getObject(h);
                             if (o2 != o && game->fn_8029EE50(o2)) {
                                 other = o2;
@@ -367,10 +373,10 @@ void Struct_802A07D8::fn_802A205C(float dt) {
     Struct_80021F3C* o = fn_object();
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
     Struct_8001DA18* e = o->unk30;
-    Struct_80007C74 pos = o->unk6C->unk10.unk30;
+    Struct_80007C74 pos = o->unk6C->unk10.pos;
     Struct_80021F3C* ball = fn_ball();
     Struct_8029A7D0* game = 0;
-    if (ball != 0 && ball->fn_vt44() == 0x89u) {
+    if (ball != 0 && ball->fn_vt44() == 0x89) {
         game = static_cast<Struct_8029A7D0*>(ball->unk34);
         if (unk448.unk0 == 0) {
             if (!game->fn_8029EE50(o)) {
@@ -394,12 +400,12 @@ void Struct_802A07D8::fn_802A205C(float dt) {
     fn_letGo();
     switch (unk448.unk0) {
     case 0: {
-        game->unk235 = false;
-        fn_clear(&game->unk204);
-        fn_clear(&game->unk210);
-        fn_clear(&game->unk21C);
+        game->unk204.unk31 = false;
+        fn_clear(&game->unk204.unk0);
+        fn_clear(&game->unk204.unkC);
+        fn_clear(&game->unk204.unk18);
         unk448.unk24 = 0.0f;
-        fn_copy(&unk448.unk4, ball->unk6C->unk10.unk30);
+        fn_copy(&unk448.unk4, ball->unk6C->unk10.pos);
         Struct_80007C74 d = unk448.unk4 - pos;
         float length = fn_80051E04(d);
         game->fn_8029F11C(unk3A0.unk8, (RwV3d*)&d);
@@ -414,7 +420,7 @@ void Struct_802A07D8::fn_802A205C(float dt) {
         game->fn_8029F11C(unk3A0.unk8, (RwV3d*)&d);
         d -= pos;
         fn_80051B94(&d);
-        Struct_80007C74 at = o->unk6C->unk10.unk20;
+        Struct_80007C74 at = o->unk6C->unk10.at;
         fn_80051B94(&at);
         if (fn_dot(at, d) > unk3A0.unk30) {
             float side;
@@ -431,7 +437,7 @@ void Struct_802A07D8::fn_802A205C(float dt) {
                 }
             }
             game->fn_8029EC74(o, false);
-            game->unk235 = true;
+            game->unk204.unk31 = true;
             game->fn_8029EA0C(side, o, unk3A0.unk8);
             fn_802A0C00(0);
             unk68.fn_8001CE00(e);
@@ -467,7 +473,7 @@ void Struct_802A07D8::fn_802A205C(float dt) {
                     side = 0.0f;
                 }
             }
-            game->unk235 = true;
+            game->unk204.unk31 = true;
             game->fn_8029EA0C(side, o, unk3A0.unk8);
             fn_802A0C00(0);
             unk68.fn_8001CE00(e);
@@ -492,7 +498,7 @@ void Struct_802A07D8::fn_802A205C(float dt) {
         break;
     }
     default:
-        game->unk235 = true;
+        game->unk204.unk31 = true;
         fn_802A0C00(0);
         break;
     }
@@ -529,40 +535,40 @@ void Struct_802A07D8::fn_vt58() {
 // 0x802A2F48
 // Keeps away from the other players
 void Struct_802A07D8::fn_802A2F48() {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
-    Struct_80007C74 pos = o->unk6C->unk10.unk30;
-    Struct_80007C74 way = unk430;
-    way -= pos;
+    Struct_80007C74 pos = o->unk6C->unk10.pos;
+    Struct_80007C74 way(unk430.x - pos.x, unk430.y - pos.y, unk430.z - pos.z);
     if (fn_80051E04(way) > 2.0f * unk3A0.unkC) {
         fn_80051B94(&way);
         way *= 2.0f * unk3A0.unkC;
     }
     Struct_80007C74 to = way + pos;
     Struct_80021F3C* ball = fn_ball();
-    Struct_80007C74 push(0.0f, 0.0f, 0.0f);
-    if (ball != 0 && ball->fn_vt44() == 0x89u) {
+    // From here on it's the way the others push it
+    way = Struct_80007C74(0.0f, 0.0f, 0.0f);
+    if (ball != 0 && ball->fn_vt44() == 0x89) {
         Struct_8029A7D0* game = static_cast<Struct_8029A7D0*>(ball->unk34);
         for (int i = 0; i < 4; i++) {
-            Struct_80026CAC h = game->unk34[i];
+            Struct_80026CAC h = game->unk30.unk4[i];
             Struct_80021F3C* o2 = fn_getObject(h);
             if (o2 != 0 && o2 != o) {
-                Struct_80007C74 pos2 = o2->unk6C->unk10.unk30;
-                Struct_80007C74 d = to - pos2;
-                d.y = 0.0f;
+                Struct_80007C74 pos2 = o2->unk6C->unk10.pos;
+                Struct_80007C74 d(to.x - pos2.x, 0.0f, to.z - pos2.z);
                 if (fn_80051E04(d) < 2.0f * unk3A0.unkC) {
                     Struct_80007C74 apart = pos - pos2;
                     float len = fn_80051E04(apart);
                     if (len > 0.000001f) {
-                        push += apart * (1.0f / len);
+                        Struct_80007C74 step = apart;
+                        step *= 1.0f / len;
+                        way += step;
                     }
                 }
             }
         }
     }
-    if (0.0f != fn_80051E04(push)) {
-        fn_80051B94(&push);
-        unk430 = pos + push;
+    if (fn_80051E04(way)) {
+        fn_80051B94(&way);
+        unk430 = pos + way;
     }
 }
 
@@ -586,7 +592,7 @@ void Struct_802A07D8::fn_802A3748(float dt) {
         return;
     }
     Struct_80021F3C* b = fn_ball();
-    if (b != 0 && b->fn_vt44() == 0x89u) {
+    if (b != 0 && b->fn_vt44() == 0x89) {
         Struct_80021F3C* carrier = static_cast<Struct_8029A7D0*>(b->unk34)->fn_8029B498(o, unk3A0.unk8);
         if (carrier != 0) {
             Struct_802A07D8* part = static_cast<Struct_802A07D8*>(carrier->unk34);
@@ -602,15 +608,14 @@ void Struct_802A07D8::fn_802A3748(float dt) {
 // 0x802A3978
 // The computer's steering, from where the carrier is
 void Struct_802A07D8::fn_802A3978(Struct_80021F3C* carrier, Struct_802A07D8* carrierPart, float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
-    Struct_80007C74 pos = o->unk6C->unk10.unk30;
-    Struct_80007C74 carrierPos = carrier->unk6C->unk10.unk30;
+    Struct_80007C74 pos = o->unk6C->unk10.pos;
+    Struct_80007C74 carrierPos = carrier->unk6C->unk10.pos;
     Struct_80021F3C* ball = fn_ball();
     if (ball == 0) {
         return;
     }
-    if (ball->fn_vt44() != 0x89u) {
+    if (ball->fn_vt44() != 0x89) {
         return;
     }
     Struct_8029A7D0* game = static_cast<Struct_8029A7D0*>(ball->unk34);
@@ -646,7 +651,7 @@ void Struct_802A07D8::fn_802A3978(Struct_80021F3C* carrier, Struct_802A07D8* car
                         unk424 = unk144;
                         unk430 = carrierPos;
                         fn_80051B94(&d);
-                        Struct_80007C74 at = o->unk6C->unk10.unk20;
+                        Struct_80007C74 at = o->unk6C->unk10.at;
                         if (fn_dot(at, d) > 0.707f) {
                             passed = true;
                             fn_802A19BC();
@@ -687,14 +692,15 @@ void Struct_802A07D8::fn_802A3978(Struct_80021F3C* carrier, Struct_802A07D8* car
                 }
             } else {
                 Struct_80007C74 spot(goal.x, goal.y, goal.z);
-                d = pos - spot;
+                d = pos - goal;
                 if (d.x > 0.0f) {
                     spot.x += 0.75f * unk628;
                 } else {
                     spot.x -= 0.75f * unk628;
                 }
                 float side = 1.0f;
-                if (side * unk62C > 0.0f) {
+                side *= unk62C;
+                if (side > 0.0f) {
                     spot.z += 0.5f * max;
                 } else {
                     spot.z += 0.5f * min;
@@ -705,14 +711,14 @@ void Struct_802A07D8::fn_802A3978(Struct_80021F3C* carrier, Struct_802A07D8* car
                 if (fn_80051E04(d) > unk620 * fn_800BF968(0, false, unk150)) {
                     unk430 = spot;
                 } else {
-                    fn_copy(&unk430, o->unk6C->unk10.unk20);
+                    fn_copy(&unk430, o->unk6C->unk10.at);
                     unk430 += pos;
                 }
                 fn_802A2F48();
                 bool done = false;
                 unk634 += dt;
                 if (unk634 > 2.0f * fn_800BF968(0, false, unk150)) {
-                    Struct_80007C74 at = o->unk6C->unk10.unk20;
+                    Struct_80007C74 at = o->unk6C->unk10.at;
                     d = goal - pos;
                     fn_80051B94(&d);
                     if (fn_dot(at, d) > unk3A0.unk30) {
@@ -730,7 +736,7 @@ void Struct_802A07D8::fn_802A3978(Struct_80021F3C* carrier, Struct_802A07D8* car
                 if (!done) {
                     Struct_80021F3C* keeper = game->fn_goal(unk3A0.unk8 ^ 1);
                     if (keeper != 0) {
-                        Struct_80007C74 keeperPos = keeper->unk6C->unk10.unk30;
+                        Struct_80007C74 keeperPos = keeper->unk6C->unk10.pos;
                         d = goal - keeperPos;
                         float keeperFar = fn_80051E04(d);
                         d = goal - pos;
@@ -744,7 +750,7 @@ void Struct_802A07D8::fn_802A3978(Struct_80021F3C* carrier, Struct_802A07D8* car
                         Struct_80007C74 up(0.0f, 1.0f, 0.0f);
                         Struct_80007C74 right = fn_cross(way, up);
                         if (fabsf(fn_dot(right, d)) > 0.6f) {
-                            fn_copy(&d, o->unk6C->unk10.unk20);
+                            fn_copy(&d, o->unk6C->unk10.at);
                             if (fn_dot(d, way) > 0.707f) {
                                 fn_802A0C00(2);
                             }
@@ -757,9 +763,13 @@ void Struct_802A07D8::fn_802A3978(Struct_80021F3C* carrier, Struct_802A07D8* car
             Struct_80007C74 d = carrierPos - goal;
             if (fabsf(d.x) > unk628) {
                 float side = 1.0f;
-                Struct_80007C74 spot(goal.x, goal.y, goal.z);
-                spot.x += d.x * 0.5f;
-                if (side * (-1.0f * carrierPart->unk62C) > 0.0f) {
+                Struct_80007C74 spot;
+                spot.x = goal.x;
+                spot.y = goal.y;
+                spot.z = goal.z;
+                spot.x += d.x / 2.0f;
+                side *= -1.0f * carrierPart->unk62C;
+                if (side > 0.0f) {
                     spot.z += 0.5f * max;
                 } else {
                     spot.z += 0.5f * min;
@@ -770,19 +780,23 @@ void Struct_802A07D8::fn_802A3978(Struct_80021F3C* carrier, Struct_802A07D8* car
                 if (fn_80051E04(d) > unk620 * fn_800BF968(0, false, unk150)) {
                     unk430 = spot;
                 } else {
-                    fn_copy(&unk430, o->unk6C->unk10.unk20);
+                    fn_copy(&unk430, o->unk6C->unk10.at);
                     unk430 += pos;
                 }
                 fn_802A2F48();
             } else {
-                Struct_80007C74 spot(goal.x, goal.y, goal.z);
+                Struct_80007C74 spot;
+                spot.x = goal.x;
+                spot.y = goal.y;
+                spot.z = goal.z;
                 if (d.x > 0.0f) {
                     spot.x += 0.75f * unk628;
                 } else {
                     spot.x -= 0.75f * unk628;
                 }
                 float side = 1.0f;
-                if (side * (-1.0f * carrierPart->unk62C) > 0.0f) {
+                side *= -1.0f * carrierPart->unk62C;
+                if (side > 0.0f) {
                     spot.z += 0.5f * max;
                 } else {
                     spot.z += 0.5f * min;
@@ -793,7 +807,7 @@ void Struct_802A07D8::fn_802A3978(Struct_80021F3C* carrier, Struct_802A07D8* car
                 if (fn_80051E04(d) > unk620 * fn_800BF968(0, false, unk150)) {
                     unk430 = spot;
                 } else {
-                    fn_copy(&unk430, o->unk6C->unk10.unk20);
+                    fn_copy(&unk430, o->unk6C->unk10.at);
                     unk430 += pos;
                 }
                 fn_802A2F48();
@@ -801,7 +815,7 @@ void Struct_802A07D8::fn_802A3978(Struct_80021F3C* carrier, Struct_802A07D8* car
         }
     } else {
         unk424 = unk144;
-        Struct_80007C74 ballPos = ball->unk6C->unk10.unk30;
+        Struct_80007C74 ballPos = ball->unk6C->unk10.pos;
         Struct_80007C74 d = carrierPos - ballPos;
         d.y = 0.0f;
         float carrierFar = fn_80051E04(d);
@@ -854,7 +868,7 @@ void Struct_802A07D8::fn_802A4820(Struct_80021F3C* carrier, Struct_802A07D8* car
 // Lets go of the ball
 void Struct_802A07D8::fn_802A4840() {
     Struct_80021F3C* ball = fn_ball();
-    if (ball != 0 && ball->fn_vt44() == 0x89u) {
+    if (ball != 0 && ball->fn_vt44() == 0x89) {
         static_cast<Struct_8029A7D0*>(ball->unk34)->fn_8029EC74(fn_object(), false);
         fn_letGo();
     }
@@ -907,27 +921,36 @@ void Struct_802A07D8::fn_802A48DC(Struct_800331EC* mover, Struct_8001DA18* e) {
     }
 }
 
+// The angle of v about the y axis
+static inline float fn_angleOf(const Struct_80007C74& v) {
+    return atan2(v.x, v.z);
+}
+
+// The object a player's part belongs to
+static inline Struct_80021F3C* fn_objectOf(Struct_802A07D8* part) {
+    return part->fn_object();
+}
+
 // 0x802A4BC8
 // Moves it and picks up, carries and catches the ball
 void Struct_802A07D8::fn_802A4BC8(float dt) {
-    // NON-MATCHING: first draft
     if (unk470[4].unk10 > 0.0f) {
         if (fn_phaseOf(unk470[4]) < 0.975) {
             unk420 = 0.0f;
             return;
         }
     }
-    Struct_80021F3C* o = fn_object();
-    bool hasBall = false;
+    Struct_80021F3C* o = fn_objectOf(this);
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
-    Struct_80007C74 pos = o->unk6C->unk10.unk30;
+    bool hasBall = false;
+    Struct_80007C74 pos = o->unk6C->unk10.pos;
     Struct_80007C74 head = pos;
     head.y += 0.05f + unk3A0.unkC;
     Struct_80021F3C* ball = fn_ball();
     if (ball == 0) {
         return;
     }
-    if (ball->fn_vt44() != 0x89u) {
+    if (ball->fn_vt44() != 0x89) {
         return;
     }
     Struct_8029A7D0* game = static_cast<Struct_8029A7D0*>(ball->unk34);
@@ -937,7 +960,7 @@ void Struct_802A07D8::fn_802A4BC8(float dt) {
     float speed = unk424;
     if (game->fn_8029F0D8(o)) {
         speed = 0.0f;
-        fn_copy(&unk430, ball->unk6C->unk10.unk30);
+        fn_copy(&unk430, ball->unk6C->unk10.pos);
         Struct_80007C74 d = unk430 - pos;
         d.y = 0.0f;
         float len = fn_80051E04(d);
@@ -946,16 +969,15 @@ void Struct_802A07D8::fn_802A4BC8(float dt) {
             if (len > 0.000001f) {
                 d *= 1.0f / len;
                 Struct_80007C74 up(0.0f, 1.0f, 0.0f);
-                Struct_80007C74 right;
-                fn_80051CE0(&right, up, d);
+                Struct_80007C74 right = fn_cross(up, d);
                 Struct_80104D88_Matrix m = fn_matrix(o);
                 fn_80051B94(&right);
-                fn_setRow(&m.unk0.unk0, right);
+                fn_setRow(&m.unk0.right, right);
                 fn_80051B94(&up);
-                fn_setRow(&m.unk0.unk10, up);
+                fn_setRow(&m.unk0.up, up);
                 fn_80051B94(&d);
-                fn_setRow(&m.unk0.unk20, d);
-                m.unk0.unkC &= ~0x20000;
+                fn_setRow(&m.unk0.at, d);
+                m.unk0.flags &= ~0x20000;
                 RwFrameTransform(o->unk6C, &m.unk0, 0);
             }
         } else {
@@ -967,22 +989,22 @@ void Struct_802A07D8::fn_802A4BC8(float dt) {
             unk420 *= 0.75f;
         }
     }
-    if (unk3A0.unk20 > 0.0f || game->unk197) {
+    if (unk3A0.unk20 > 0.0f || game->unk30.unk167) {
         game->fn_8029EC74(o, false);
         unk3A0.unk20 -= dt;
         if (game->fn_8029EF48() != 0) {
             unk3A0.unk20 = -1.0f;
         }
     } else if ((game->fn_8029EE50(o) || !game->fn_8029EF84()) && game->fn_8029E164(&pos, unk3A0.unk10)
-               && !game->unk196) {
-        Struct_80007C74 ballPos = ball->unk6C->unk10.unk30;
+               && !game->unk30.unk166) {
         Struct_80031DC8_Matrix m = o->unk6C->unk10;
+        Struct_80007C74 ballPos = ball->unk6C->unk10.pos;
         Struct_80007C74 d = ballPos - pos;
         d.y = 0.0f;
         float len = fn_80051E04(d);
         if (len > 0.000001f) {
             d *= 1.0f / len;
-            Struct_80007C74 at = m.unk20;
+            Struct_80007C74 at = m.at;
             fn_80051B94(&at);
             if (fn_dot(d, at) > unk3A0.unk14 || game->fn_8029EE50(o)) {
                 if (game->fn_8029EE50(o)) {
@@ -993,9 +1015,9 @@ void Struct_802A07D8::fn_802A4BC8(float dt) {
                         way.y = 0.0f;
                     }
                     Struct_80104D88_Matrix turned = fn_matrix(o);
-                    turned.unk0.unk30.x = 0.0f;
-                    turned.unk0.unk30.y = 0.0f;
-                    turned.unk0.unk30.z = 0.0f;
+                    turned.unk0.pos.x = 0.0f;
+                    turned.unk0.pos.y = 0.0f;
+                    turned.unk0.pos.z = 0.0f;
                     fn_80094840(&turned.unk0);
                     fn_802A6AC4(&turned.unk0, &way);
                     way.y = 0.0f;
@@ -1003,7 +1025,7 @@ void Struct_802A07D8::fn_802A4BC8(float dt) {
                         way.z = 0.000002f;
                     }
                     fn_80051B94(&way);
-                    float angle = atan2(way.x, way.z);
+                    float angle = fn_angleOf(way);
                     float most = dt * (0.017453292f * mover->fn_vtB4());
                     float turn = dt * (unk144 / unk3A0.unk10);
                     if (turn < most) {
@@ -1017,18 +1039,17 @@ void Struct_802A07D8::fn_802A4BC8(float dt) {
                     turned = fn_matrix(o);
                     fn_802A69F4(&turned.unk0, angle);
                     Struct_80007C74 up(0.0f, 1.0f, 0.0f);
-                    Struct_80007C74 face = turned.unk0.unk20;
+                    Struct_80007C74 face = turned.unk0.at;
                     face.y = 0.0f;
                     fn_80051B94(&face);
-                    Struct_80007C74 right;
-                    fn_80051CE0(&right, up, face);
+                    Struct_80007C74 right = fn_cross(up, face);
                     fn_80051B94(&right);
-                    fn_setRow(&turned.unk0.unk0, right);
+                    fn_setRow(&turned.unk0.right, right);
                     fn_80051B94(&up);
-                    fn_setRow(&turned.unk0.unk10, up);
+                    fn_setRow(&turned.unk0.up, up);
                     fn_80051B94(&face);
-                    fn_setRow(&turned.unk0.unk20, face);
-                    turned.unk0.unkC &= ~0x20000;
+                    fn_setRow(&turned.unk0.at, face);
+                    turned.unk0.flags &= ~0x20000;
                     RwFrameTransform(o->unk6C, &turned.unk0, 0);
                 }
                 d = at * unk3A0.unk10;
@@ -1036,11 +1057,11 @@ void Struct_802A07D8::fn_802A4BC8(float dt) {
                 d -= ballPos;
                 d.y = 0.0f;
                 if (!game->fn_8029EF84()) {
-                    fn_clear(&game->unk204);
-                    fn_clear(&game->unk210);
-                    fn_clear(&game->unk21C);
+                    fn_clear(&game->unk204.unk0);
+                    fn_clear(&game->unk204.unkC);
+                    fn_clear(&game->unk204.unk18);
                     if (unk148 < 0 && game->fn_8029F0D8(o)) {
-                        Struct_80007C74 here = o->unk6C->unk10.unk30;
+                        Struct_80007C74 here = o->unk6C->unk10.pos;
                         Struct_80007C74 goal;
                         game->fn_8029F11C(unk3A0.unk8, (RwV3d*)&goal);
                         Struct_80007C74 toGoal = goal - here;
@@ -1050,7 +1071,7 @@ void Struct_802A07D8::fn_802A4BC8(float dt) {
                     }
                 }
                 if (!hasBall) {
-                    Struct_80007C74 forward = o->unk6C->unk10.unk20;
+                    Struct_80007C74 forward = o->unk6C->unk10.at;
                     forward *= unk420 * dt;
                     d += forward;
                     game->fn_8029E108(&d);
@@ -1082,26 +1103,25 @@ void Struct_802A07D8::fn_802A4BC8(float dt) {
             unk420 = 0.0f;
         }
     }
-    Struct_80007C74 step = o->unk6C->unk10.unk20;
+    Struct_80007C74 step = o->unk6C->unk10.at;
     fn_80051B94(&step);
     step *= unk420 * dt;
     step.y = 0.0f;
     Struct_80007C74 to = head + step;
     if (hasBall) {
-        Struct_80007C74 reach = o->unk6C->unk10.unk20;
+        Struct_80007C74 reach = o->unk6C->unk10.at;
         fn_80051B94(&reach);
         reach *= unk3A0.unk10;
-        Struct_80007C74 ballPos = ball->unk6C->unk10.unk30;
+        Struct_80007C74 ballPos = ball->unk6C->unk10.pos;
         to = ballPos - reach;
         to.y = head.y;
         to += step;
     }
-    Struct_80007C74 here = o->unk6C->unk10.unk30;
+    Struct_80007C74 here = o->unk6C->unk10.pos;
     for (int i = 0; i < 2; i++) {
-        Struct_80026CAC h = game->unk16C[i];
-        Struct_80021F3C* keeper = fn_getObject(h);
+        Struct_80021F3C* keeper = game->fn_goal(i);
         if (keeper != 0) {
-            Struct_80007C74 d = here - Struct_80007C74(keeper->unk6C->unk10.unk30);
+            Struct_80007C74 d = here - Struct_80007C74(keeper->unk6C->unk10.pos);
             d.y = 0.0f;
             float len = fn_80051E04(d);
             if (len > 0.000001f) {
@@ -1119,16 +1139,15 @@ void Struct_802A07D8::fn_802A4BC8(float dt) {
     if (space != 0 && space->fn_80015144(unk3A0.unkC, &head, &to, &hit, 6,
                                           (unsigned int)fn_object()->unk60[0])) {
         hit.unk18 *= 0.9f;
-        float t = hit.unk18;
-        to = head * (1.0f - t) + to * t;
+        to = to * hit.unk18 + head * (1.0f - hit.unk18);
         to += hit.unk0 * 0.01f;
     }
     if (hasBall) {
-        fn_copy(&step, o->unk6C->unk10.unk20);
+        fn_copy(&step, o->unk6C->unk10.at);
         fn_80051B94(&step);
         step *= unk3A0.unk10;
         step += to;
-        Struct_80007C74 carry = step - Struct_80007C74(ball->unk6C->unk10.unk30);
+        Struct_80007C74 carry = step - Struct_80007C74(ball->unk6C->unk10.pos);
         game->fn_8029E108(&carry);
     }
     to -= head;
@@ -1136,12 +1155,17 @@ void Struct_802A07D8::fn_802A4BC8(float dt) {
 }
 
 // The player of a script thread's object (0 if it isn't one)
+// The object a script thread belongs to
+static inline Struct_80021F3C* fn_thisObject(gmThread* a_thread) {
+    return (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+}
+
 inline Struct_802A07D8* fn_thisPlayer(gmThread* a_thread) {
-    Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+    Struct_80021F3C* o = fn_thisObject(a_thread);
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x8Au) {
+    if (o->fn_vt44() != 0x8A) {
         return 0;
     }
     return static_cast<Struct_802A07D8*>(o->unk34);
@@ -1167,7 +1191,6 @@ static int fn_802A5C00(gmThread* a_thread) {
 // 0x802A5E74
 // SeaHorseStampePlayer_SetTeam(team)
 static int fn_802A5E74(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(team, 0);
     Struct_802A07D8* part = fn_thisPlayer(a_thread);
@@ -1175,7 +1198,7 @@ static int fn_802A5E74(gmThread* a_thread) {
         return GM_EXCEPTION;
     }
     Struct_80021F3C* ball = part->fn_ball();
-    if (ball != 0 && ball->fn_vt44() == 0x89u) {
+    if (ball != 0 && ball->fn_vt44() == 0x89) {
         static_cast<Struct_8029A7D0*>(ball->unk34)->fn_8029F000(part->fn_object(), team);
         part->unk3A0.unk8 = team;
     }
@@ -1185,14 +1208,13 @@ static int fn_802A5E74(gmThread* a_thread) {
 // 0x802A5FB0
 // SeaHorseStampePlayer_GetTeam()
 static int fn_802A5FB0(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_802A07D8* part = fn_thisPlayer(a_thread);
     if (part == 0) {
         return GM_EXCEPTION;
     }
     Struct_80021F3C* ball = part->fn_ball();
     if (ball != 0) {
-        if (ball->fn_vt44() == 0x89u) {
+        if (ball->fn_vt44() == 0x89) {
             a_thread->PushInt(static_cast<Struct_8029A7D0*>(ball->unk34)->fn_8029F064(part->fn_object()));
         } else {
             a_thread->PushInt(-1);
@@ -1250,7 +1272,7 @@ static int fn_802A6474(gmThread* a_thread) {
     Struct_80021F3C* ball = part->fn_object()->unk50->fn_8005E4E0(part->unk3A0.unk0);
     if (ball != 0) {
         part->unk3A0.unk4 = ball;
-        if (ball->fn_vt44() == 0x89u) {
+        if (ball->fn_vt44() == 0x89) {
             static_cast<Struct_8029A7D0*>(ball->unk34)->fn_8029B41C(part->fn_object(), part->unk3A0.unk8);
         }
     }
@@ -1335,41 +1357,6 @@ static int fn_802A6844(gmThread* a_thread) {
 // Registers the players' script functions
 void fn_802A697C(gmMachine* m) {
     m->RegisterTypeLibrary(lbl_804E6800, lbl_803A1AD8, 10);
-}
-
-// 0x802A69F4
-// Turns a matrix about its up axis
-void fn_802A69F4(RwMatrix* m, float angle) {
-    // NON-MATCHING: first draft
-    float s = sin(angle);
-    float c = cos(angle);
-    float right = m->unk0.x;
-    m->unk0.x = right * c + m->unk20.x * -s;
-    m->unk20.x = right * s + m->unk20.x * c;
-    right = m->unk0.y;
-    m->unk0.y = right * c + m->unk20.y * -s;
-    m->unk20.y = right * s + m->unk20.y * c;
-    right = m->unk0.z;
-    m->unk0.z = right * c + m->unk20.z * -s;
-    m->unk20.z = right * s + m->unk20.z * c;
-}
-
-// 0x802A6AC4
-// Takes a point from a matrix's space into the world's
-void fn_802A6AC4(const RwMatrix* m, Struct_80007C74* p) {
-    float x = m->unk30.x + (p->x * m->unk0.x + p->y * m->unk10.x + p->z * m->unk20.x);
-    float y = m->unk30.y + (p->x * m->unk0.y + p->y * m->unk10.y + p->z * m->unk20.y);
-    float z = m->unk30.z + (p->x * m->unk0.z + p->y * m->unk10.z + p->z * m->unk20.z);
-    p->x = x;
-    p->y = y;
-    p->z = z;
-}
-
-// 0x802A6B40
-// Its animations
-Struct_8001C9D4* Struct_802A07D8::fn_vt54(int* count) {
-    *count = 9;
-    return unk470;
 }
 
 // The players' script functions

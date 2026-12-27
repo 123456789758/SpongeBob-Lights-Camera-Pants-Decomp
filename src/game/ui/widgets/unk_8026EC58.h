@@ -8,12 +8,18 @@
 // Turns a widget to an angle over time
 class Struct_8026EC58 : public Struct_801EB0E0 {
 public:
-    // NON-MATCHING: first draft
     Struct_8026EC58(Struct_801E8300* w) : Struct_801EB0E0(w) {}
-    virtual int fn_vt08();
-    virtual int fn_vt0C();
+    // 0x8026F234
+    // Its kind
+    virtual int fn_vt08() {
+        return 3;
+    }
+    // 0x8026F23C
+    // And sub-kind
+    virtual int fn_vt0C() {
+        return 2;
+    }
     virtual void fn_vt14(float dt);
-    virtual ~Struct_8026EC58();
 
     // Starts the turn
     void fn_8026EC58(float angle, float time, int mode);
@@ -30,24 +36,33 @@ class Struct_8026ED78 : public Struct_801EB0E0 {
 public:
     Struct_8026ED78(Struct_801E8300* w) : Struct_801EB0E0(w)
     {
-        // NON-MATCHING: first draft
         unk10 = unkC->unk3C;
         unk18 = 0.0f;
         unk1C = 1.0f;
     }
-    virtual int fn_vt08();
-    virtual int fn_vt0C();
-    virtual bool fn_vt10();
+    // 0x8026F1C0
+    // Its kind
+    virtual int fn_vt08() {
+        return 3;
+    }
+    // 0x8026F1C8
+    // And sub-kind
+    virtual int fn_vt0C() {
+        return 3;
+    }
+    // 0x8026F1D0
+    // It's held
+    virtual bool fn_vt10() {
+        return true;
+    }
     virtual void fn_vt14(float dt);
-    virtual ~Struct_8026ED78();
 
     // Changes the speed over time, and stops over time
     void fn_8026ED78(float speed, float time);
     void fn_8026EDE4(float time);
 
-    // NON-MATCHING: first draft
     // The speed it's turning at
-    float fn_speed() const { return unk1C < 1.0f ? unk14 + unk1C * (unk18 - unk14) : unk18; }
+    float fn_speed() const { return unk1C < 1.0f ? fn_lerp(unk14, unk18, unk1C) : unk18; }
 
     /* 0x10 */ float unk10;  // the angle
     /* 0x14 */ float unk14;  // the speed it started from
@@ -61,18 +76,33 @@ class Struct_8026EF30 : public Struct_801EB0E0 {
 public:
     Struct_8026EF30(Struct_801E8300* w) : Struct_801EB0E0(w)
     {
-        // NON-MATCHING: first draft
         unk10 = unkC->unk3C;
         unk1C = 0.0f;
         unk24 = 0.0f;
         unk28 = 1.0f;
         unk14 = 0.0f;
     }
-    virtual int fn_vt08();
-    virtual int fn_vt0C();
-    virtual bool fn_vt10();
+    // 0x8026F140
+    // Its kind
+    virtual int fn_vt08() {
+        return 3;
+    }
+    // 0x8026F148
+    // And sub-kind
+    virtual int fn_vt0C() {
+        return 4;
+    }
+    // 0x8026F150
+    // It's held
+    virtual bool fn_vt10() {
+        return true;
+    }
     virtual void fn_vt14(float dt);
-    virtual ~Struct_8026EF30();
+    // 0x8026F158
+    // Puts the widget's angle back
+    virtual ~Struct_8026EF30() {
+        unkC->unk3C = unk10;
+    }
 
     // Changes the wobble over time, and stops over time
     void fn_8026EF30(float angle, float period, float time);
@@ -81,10 +111,9 @@ public:
     // Makes the values it has reached the ones it changes from
     void fn_settle()
     {
-        // NON-MATCHING: first draft
         if (unk28 < 1.0f) {
-            unk18 = unk18 + unk28 * (unk1C - unk18);
-            unk20 = unk20 + unk28 * (unk24 - unk20);
+            unk18 = fn_lerp(unk18, unk1C, unk28);
+            unk20 = fn_lerp(unk20, unk24, unk28);
         } else {
             unk18 = unk1C;
             unk20 = unk24;

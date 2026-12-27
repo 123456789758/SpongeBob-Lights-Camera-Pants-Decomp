@@ -2,7 +2,6 @@
 // The progress map: the part of its object flies the camera over the locations up to the player's
 // progress, puts a clapperboard and icons on their screens, and then shows the leaders' scores.
 // With its scripts' functions. The names are made up.
-// NON-MATCHING: 8 functions
 #include "game/menus/unk_802B0BE8.h"
 #include "game/system/unk_800C5BDC.h"
 #include "game/system/unk_800CB2A0.h"
@@ -19,7 +18,7 @@
 #include "gmMachine.h"
 
 extern "C" {
-RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrix* m, int combine);
+RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrixTag* m, int combine);
 }
 
 // A billboard object (type 0x51), only the parts used
@@ -29,6 +28,9 @@ public:
     /* 0x74 */ const char* unk74;
     /* 0x78 */ bool unk78;
     /* 0x7C */ Struct_801E47AC* unk7C;
+
+    // The screen its HUD shows
+    Struct_801E1A2C* fn_screen() const { return unk7C->unk54; }
 };
 
 static int fn_802B3DB0(gmThread* a_thread);
@@ -51,13 +53,10 @@ static const char* lbl_803A1EC0[9] = {
 static float lbl_803A1EE4[4] = {0.75f, 0.6f, 0.37f, 0.12f};
 static float lbl_803A1EF4[4] = {0.15f, 0.18f, 0.22f, 0.3f};
 
-// The limits of the camera moves' easing
-#pragma explicit_zero_data on
-static float lbl_804E62E8 = 0.0f;
-static float lbl_804E62EC = 1.0f;
-static float lbl_804E62F0 = 0.0f;
-static float lbl_804E62F4 = 1.0f;
-#pragma explicit_zero_data off
+// 0x802B0BE8
+Struct_802B0C74_Location::Struct_802B0C74_Location()
+{
+}
 
 // 0x802B0BF4
 Struct_802B0C74::~Struct_802B0C74()
@@ -67,7 +66,6 @@ Struct_802B0C74::~Struct_802B0C74()
 // 0x802B0C74
 Struct_802B0C74* fn_802B0C74(Struct_80021F3C* o, Struct_802B0C74_Data* data)
 {
-    // NON-MATCHING: first draft
     Struct_802B0C74* p =
         static_cast<Struct_802B0C74*>(fn_800959F4(sizeof(Struct_802B0C74), 0));
     new (p) Struct_802B0C74;
@@ -105,7 +103,6 @@ void Struct_802B0C74::fn_vt0C()
 // played)
 static inline void fn_findTarget(int override, int& target)
 {
-    // NON-MATCHING: first draft
     if (override >= 0 && override < 9) {
         target = override;
         return;
@@ -128,8 +125,7 @@ static inline void fn_findTarget(int override, int& target)
 // 0x802B0F24
 bool Struct_802B0C74::fn_vt14()
 {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* owner = Struct_80023F8C::unk4;
+    Struct_80021F3C* owner = fn_owner();
     Struct_80021F3C* camera = owner->unk50->fn_8005E4E0(unk5C);
     if (camera != 0 && (camera->unk54 & 8)) {
         unk60 = camera->unk58;
@@ -139,15 +135,15 @@ bool Struct_802B0C74::fn_vt14()
     fn_findTarget(unk214, unk48);
     for (int i = 0; i < 9; i++) {
         Struct_80021F3C* o = owner->unk50->fn_8005E4E0(unk64[i].unk0);
-        if (o != 0 && o->fn_vt44() == 0x51U) {
+        if (o != 0 && o->fn_vt44() == 0x51) {
             Struct_802B0F24_Billboard* b = static_cast<Struct_802B0F24_Billboard*>(o);
             unk64[i].unk8 = o->unk58;
             if (i == 0) {
-                RwMatrix* m = RwFrameGetLTM(o->unk6C);
-                m->unkC &= ~0x20000;
+                RwMatrixTag* m = RwFrameGetLTM(o->unk6C);
+                m->flags &= ~0x20000;
                 RwFrameTransform(owner->unk6C, m, 0);
             }
-            unk64[i].unkC = RwFrameGetLTM(o->unk6C)->unk30;
+            unk64[i].unkC = RwFrameGetLTM(o->unk6C)->pos;
             Struct_8009A2A8 name;
             name.fn_8009B4D8("Location%d", i);
             Struct_801F_Size size;
@@ -171,29 +167,12 @@ bool Struct_802B0C74::fn_vt14()
 // An item of a list of numbers
 static inline int fn_itemAt(const Struct_80009A94<int>& list, unsigned int i)
 {
-    // NON-MATCHING: first draft
     return list.unk0[i];
-}
-
-// Places a clapperboard's text, at an anchor point of the board
-static inline void fn_setupText(Struct_801F377C* w, float x, float y)
-{
-    w->unk68 = 5;
-    w->fn_801EAACC(true, true);
-    w->fn_801E8F3C(0.0f, 0.0f, 0.0f, 3);
-    w->unk34 = x;
-    w->unk38 = y;
-    w->fn_801E96B8(0.7f, 0.7f, 0.0f, 3);
-    w->fn_801F4774("sbprogressmap.fon");
-    w->unk94 = 4;
-    w->unk6E = false;
-    w->fn_vt14(0.0f);
 }
 
 // 0x802B11AC
 void Struct_802B0C74::fn_802B11AC(int i, Struct_801E1A2C* screen)
 {
-    // NON-MATCHING: first draft
     Struct_8009A2A8 screenName = screen->unk18;
     if (i == unk48 && i != 8) {
         Struct_801F4F98* base =
@@ -207,6 +186,7 @@ void Struct_802B0C74::fn_802B11AC(int i, Struct_801E1A2C* screen)
             } else {
                 base->fn_801E8F3C(0.25f, 0.7f, 0.0f, 3);
             }
+            Struct_801F_Size upperSize;
             Struct_801F_Size size;
             size.unk0 = 0.4f;
             size.unk4 = 0.4f;
@@ -224,7 +204,6 @@ void Struct_802B0C74::fn_802B11AC(int i, Struct_801E1A2C* screen)
                 upper->unk68 = 2;
                 upper->fn_801EAACC(true, false);
                 upper->fn_801E8F3C(0.0f, 0.0f, 0.0f, 3);
-                Struct_801F_Size upperSize;
                 upperSize.unk0 = 0.4f;
                 upperSize.unk4 = 0.4f;
                 upperSize.unk4 *= 0.25f;
@@ -244,7 +223,16 @@ void Struct_802B0C74::fn_802B11AC(int i, Struct_801E1A2C* screen)
             if (roleText != 0) {
                 base->fn_vt38(roleText);
                 roleText->fn_vt54("999-819");
-                fn_setupText(roleText, 0.3f, 0.665f);
+                roleText->unk68 = 5;
+                roleText->fn_801EAACC(true, true);
+                roleText->fn_801E8F3C(0.0f, 0.0f, 0.0f, 3);
+                roleText->unk34 = 0.3f;
+                roleText->unk38 = 0.665f;
+                roleText->fn_801E96B8(0.7f, 0.7f, 0.0f, 3);
+                roleText->fn_801F4774("sbprogressmap.fon");
+                roleText->unk94 = 4;
+                roleText->unk6E = false;
+                roleText->fn_vt14(0.0f);
                 unk1DC = roleText;
                 unk1DC->fn_vt28(false);
             }
@@ -253,7 +241,16 @@ void Struct_802B0C74::fn_802B11AC(int i, Struct_801E1A2C* screen)
             if (hostText != 0) {
                 base->fn_vt38(hostText);
                 hostText->fn_vt54("999-839");
-                fn_setupText(hostText, 0.3f, 0.35f);
+                hostText->unk68 = 5;
+                hostText->fn_801EAACC(true, true);
+                hostText->fn_801E8F3C(0.0f, 0.0f, 0.0f, 3);
+                hostText->unk34 = 0.3f;
+                hostText->unk38 = 0.35f;
+                hostText->fn_801E96B8(0.7f, 0.7f, 0.0f, 3);
+                hostText->fn_801F4774("sbprogressmap.fon");
+                hostText->unk94 = 4;
+                hostText->unk6E = false;
+                hostText->fn_vt14(0.0f);
                 unk1E0 = hostText;
                 unk1E0->fn_vt28(false);
             }
@@ -262,7 +259,16 @@ void Struct_802B0C74::fn_802B11AC(int i, Struct_801E1A2C* screen)
             if (roleName != 0) {
                 base->fn_vt38(roleName);
                 roleName->fn_vt54(fn_800C5CFC(i)->unk20);
-                fn_setupText(roleName, 0.5f, 0.832f);
+                roleName->unk68 = 5;
+                roleName->fn_801EAACC(true, true);
+                roleName->fn_801E8F3C(0.0f, 0.0f, 0.0f, 3);
+                roleName->unk34 = 0.5f;
+                roleName->unk38 = 0.832f;
+                roleName->fn_801E96B8(0.7f, 0.7f, 0.0f, 3);
+                roleName->fn_801F4774("sbprogressmap.fon");
+                roleName->unk94 = 4;
+                roleName->unk6E = false;
+                roleName->fn_vt14(0.0f);
                 unk1D4 = roleName;
                 unk1D4->fn_vt28(false);
             }
@@ -271,7 +277,16 @@ void Struct_802B0C74::fn_802B11AC(int i, Struct_801E1A2C* screen)
             if (hostName != 0) {
                 base->fn_vt38(hostName);
                 hostName->fn_vt54(fn_800C5CFC(i)->unk60);
-                fn_setupText(hostName, 0.5f, 0.515f);
+                hostName->unk68 = 5;
+                hostName->fn_801EAACC(true, true);
+                hostName->fn_801E8F3C(0.0f, 0.0f, 0.0f, 3);
+                hostName->unk34 = 0.5f;
+                hostName->unk38 = 0.515f;
+                hostName->fn_801E96B8(0.7f, 0.7f, 0.0f, 3);
+                hostName->fn_801F4774("sbprogressmap.fon");
+                hostName->unk94 = 4;
+                hostName->unk6E = false;
+                hostName->fn_vt14(0.0f);
                 unk1D8 = hostName;
                 unk1D8->fn_vt28(false);
             }
@@ -357,10 +372,19 @@ void Struct_802B0C74::fn_802B11AC(int i, Struct_801E1A2C* screen)
     }
 }
 
+// Sets a widget's colour
+static inline void fn_setColor(Struct_801E8300* w, int red, int green, int blue, int alpha) {
+    Struct_801F_Color color;
+    color.unk0 = red;
+    color.unk1 = green;
+    color.unk2 = blue;
+    color.unk3 = alpha;
+    w->fn_801E8E20(&color, 0.0f);
+}
+
 // 0x802B1EF0
 void Struct_802B0C74::fn_802B1EF0(Struct_801E1A2C* screen)
 {
-    // NON-MATCHING: first draft
     if (screen == 0) {
         return;
     }
@@ -376,12 +400,7 @@ void Struct_802B0C74::fn_802B1EF0(Struct_801E1A2C* screen)
         title->fn_801E8F3C(0.5f, 0.95f, 0.0f, 3);
         title->fn_801E96B8(0.7f, 0.7f, 0.0f, 3);
         title->fn_801F4774("sbspongeboy.fon");
-        Struct_801F_Color color;
-        color.unk0 = 0xFF;
-        color.unk1 = 0xFF;
-        color.unk2 = 0;
-        color.unk3 = 0;
-        title->fn_801E8E20(&color, 0.0f);
+        fn_setColor(title, 0xFF, 0xFF, 0, 0);
         title->unk6E = false;
         title->fn_vt14(0.0f);
         title->fn_vt28(true);
@@ -466,12 +485,7 @@ void Struct_802B0C74::fn_802B1EF0(Struct_801E1A2C* screen)
             text->fn_801E8F3C(0.68f, lbl_803A1EE4[i], 0.0f, 3);
             text->fn_801E96B8(0.6f, 0.6f, 0.0f, 3);
             text->fn_801F4774("sbspongeboy.fon");
-            Struct_801F_Color color;
-            color.unk0 = 0xFF;
-            color.unk1 = 0xFF;
-            color.unk2 = 0;
-            color.unk3 = 0;
-            text->fn_801E8E20(&color, 0.0f);
+            fn_setColor(text, 0xFF, 0xFF, 0, 0);
             text->unk6E = false;
             text->fn_vt14(0.0f);
             unk1E4[i][2] = text;
@@ -530,13 +544,12 @@ void Struct_802B0C74::fn_vt2C(float dt)
 // t eased from 0 to 1 (between lo and hi)
 static inline float fn_ease(float t, const float& lo, const float& hi)
 {
-    return -0.5f * (float)cos(3.1415927f * fn_clamp(t, lo, hi)) + 0.5f;
+    return -0.5f * cosf(3.1415927f * fn_clamp(t, lo, hi)) + 0.5f;
 }
 
 // 0x802B29E4
 void Struct_802B0C74::fn_802B29E4(float dt)
 {
-    // NON-MATCHING: first draft
     if (unk44 == unk48) {
         if (unk48 == 8) {
             fn_802B2830(5);
@@ -557,8 +570,8 @@ void Struct_802B0C74::fn_802B29E4(float dt)
         unk40 = 0;
         Struct_80021F3C* o = Struct_80023F8C::unk4;
         Struct_80031DC8_Matrix m = o->fn_matrix();
-        m.unk30 = unk64[unk44].unkC;
-        m.unkC &= ~0x20000;
+        m.pos = unk64[unk44].unkC;
+        m.flags &= ~0x20000;
         RwFrameTransform(o->unk6C, &m, 0);
     } else {
         if (unk40 == 1 && unk44 + 1 < unk48 && unk3C >= 0.95 * unk4C.unk0) {
@@ -570,13 +583,13 @@ void Struct_802B0C74::fn_802B29E4(float dt)
         float t = unk3C / unk4C.unk0;
         Struct_80007C74 from = unk64[unk44].unkC;
         Struct_80007C74 to = unk64[unk44 + 1].unkC;
-        float e = fn_ease(t, lbl_804E62E8, lbl_804E62EC);
-        float h = (from.y - to.y) * 0.5f;
+        float e = -0.5f * cosf(3.1415927f * fn_clamp(t, 0.0f, 1.0f)) + 0.5f;
+        float h = (from.y - to.y) / 2.0f;
         float c = (float)cos(3.1415927f * e);
-        m.unk30.x = e * (to.x - from.x) + from.x;
-        m.unk30.z = e * (to.z - from.z) + from.z;
-        m.unk30.y = (h * c + from.y) - h;
-        m.unkC &= ~0x20000;
+        m.pos.x = e * (to.x - from.x) + from.x;
+        m.pos.y = (h * c + from.y) - h;
+        m.pos.z = e * (to.z - from.z) + from.z;
+        m.flags &= ~0x20000;
         RwFrameTransform(o->unk6C, &m, 0);
     }
 }
@@ -641,13 +654,12 @@ void Struct_802B0C74::fn_802B2FB4(float dt)
 // 0x802B30A8
 void Struct_802B0C74::fn_802B30A8(float dt)
 {
-    // NON-MATCHING: first draft
     unk3C += dt;
     if (unk3C >= unk4C.unk0) {
         Struct_80021F3C* o = Struct_80023F8C::unk4;
         Struct_80031DC8_Matrix m = o->fn_matrix();
-        m.unk30 = unk64[8].unkC;
-        m.unkC &= ~0x20000;
+        m.pos = unk64[8].unkC;
+        m.flags &= ~0x20000;
         RwFrameTransform(o->unk6C, &m, 0);
         if (unk1CC != 0) {
             unk1CC->fn_vt28(false);
@@ -672,13 +684,13 @@ void Struct_802B0C74::fn_802B30A8(float dt)
         Struct_80021F3C* o = Struct_80023F8C::unk4;
         Struct_80031DC8_Matrix m = o->fn_matrix();
         float t = unk3C / unk4C.unk0;
-        Struct_80007C74 to = unk64[8].unkC;
         Struct_80007C74 from = unk64[unk44].unkC;
-        float e = fn_ease(t, lbl_804E62F0, lbl_804E62F4);
-        m.unk30.x = e * (to.x - from.x) + from.x;
-        m.unk30.y = e * (to.y - from.y) + from.y;
-        m.unk30.z = e * (to.z - from.z) + from.z;
-        m.unkC &= ~0x20000;
+        Struct_80007C74 to = unk64[8].unkC;
+        float e = fn_ease(t, 0.0f, 1.0f);
+        m.pos.x = e * (to.x - from.x) + from.x;
+        m.pos.y = e * (to.y - from.y) + from.y;
+        m.pos.z = e * (to.z - from.z) + from.z;
+        m.flags &= ~0x20000;
         RwFrameTransform(o->unk6C, &m, 0);
     }
 }
@@ -706,20 +718,19 @@ void Struct_802B0C74::fn_802B3430(float dt)
 // 0x802B3510
 void Struct_802B0C74::fn_802B3510(float dt)
 {
-    // NON-MATCHING: first draft
     unk3C += dt;
     if (unk40 == 0) {
         fn_802B3D78("progmap_winner_stap");
         if (unk64[unk48].unk1C != 0) {
             unk64[unk48].unk1C->fn_801E8F3C(0.35f, 0.7f, 0.0f, 3);
             unk64[unk48].unk1C->fn_vt28(true);
-            unk64[unk48].unk1C->fn_801E9B18(1.0f, 1.5f, 0.25f * unk4C.unkC, 0.0f);
+            unk64[unk48].unk1C->fn_801E9B18(1.0f, 1.5f, unk4C.unkC / 4.0f, 0.0f);
             unk64[unk48].unk1C->fn_801E9C80(unk4C.unkC);
         }
         if (unk64[unk48].unk20 != 0) {
             unk64[unk48].unk20->fn_801E8F3C(0.35f, 0.7f, 0.0f, 3);
             unk64[unk48].unk20->fn_vt28(true);
-            unk64[unk48].unk20->fn_801E9B18(1.0f, 1.5f, 0.25f * unk4C.unkC, 0.0f);
+            unk64[unk48].unk20->fn_801E9B18(1.0f, 1.5f, unk4C.unkC / 4.0f, 0.0f);
             unk64[unk48].unk20->fn_801E9C80(unk4C.unkC);
         }
         unk40++;
@@ -773,8 +784,8 @@ void Struct_802B0C74::fn_802B38C0()
     fn_findTarget(unk214, target);
     Struct_80021F3C* o = Struct_80023F8C::unk4;
     Struct_80031DC8_Matrix m = o->fn_matrix();
-    m.unk30 = unk64[0].unkC;
-    m.unkC &= ~0x20000;
+    m.pos = unk64[0].unkC;
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
     if (target != unk48) {
         unk48 = target;
@@ -821,7 +832,6 @@ void Struct_802B0C74::fn_802B38C0()
 // 0x802B3C78
 void Struct_802B0C74::fn_802B3C78()
 {
-    // NON-MATCHING: first draft
     fn_clearWidgets();
     for (int i = 0; i < 9; i++) {
         unk64[i].unk18 = 0;
@@ -831,7 +841,7 @@ void Struct_802B0C74::fn_802B3C78()
         if (o != 0) {
             Struct_802B0F24_Billboard* b = static_cast<Struct_802B0F24_Billboard*>(o);
             if (b->unk7C != 0) {
-                Struct_801E1A2C* screen = b->unk7C->unk54;
+                Struct_801E1A2C* screen = b->fn_screen();
                 if (screen != 0) {
                     screen->fn_801E1DAC();
                     fn_802B11AC(i, screen);
@@ -881,8 +891,8 @@ static Struct_802B0C74* fn_802B3FA0(gmThread* a_thread)
     if (self == 0) {
         return 0;
     }
-    if (self->fn_vt44() != 0x8DU) {
+    if (self->fn_vt44() != 0x8D) {
         return 0;
     }
-    return static_cast<Struct_802B0C74*>(static_cast<Struct_8002CE84*>(self->unk34));
+    return static_cast<Struct_802B0C74*>(self->unk34);
 }

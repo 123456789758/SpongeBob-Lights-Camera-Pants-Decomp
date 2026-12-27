@@ -27,7 +27,6 @@ public:
     Struct_80125D00& fn_machine() { return *this; }
     // The state it's in, the one it left and the one it's waiting to go to ("None" if there isn't)
     Struct_80125D00_State* fn_state() {
-        // NON-MATCHING: first draft
         Struct_80125D00_State* s = unk10;
         if (s == 0) {
             s = unk8->fn_801258F4("None");
@@ -35,7 +34,6 @@ public:
         return s;
     }
     Struct_80125D00_State* fn_lastState() {
-        // NON-MATCHING: first draft
         Struct_80125D00_State* s = unkC;
         if (s == 0) {
             s = unk8->fn_801258F4("None");
@@ -43,7 +41,6 @@ public:
         return s;
     }
     Struct_80125D00_State* fn_nextState() {
-        // NON-MATCHING: first draft
         Struct_80125D00_State* s = unk14;
         if (s == 0) {
             s = unk8->fn_801258F4("None");
@@ -52,7 +49,6 @@ public:
     }
     // The tray it's on the way to
     Struct_801D7978* fn_tray() const {
-        // NON-MATCHING: first draft
         return static_cast<Struct_801D7978*>(Struct_80023F8C::unk4);
     }
     // The spawner's part (0 if the spawner's gone)
@@ -73,7 +69,7 @@ public:
     // Starts it falling from pos toward tray i
     void fn_801D9248(Struct_80007C74 pos, int i);
     // Sets the spawner it came from
-    void fn_801D9390(Struct_80026CAC h);
+    void fn_801D9390(const Struct_80026CAC& h);
     // How far along the way to where it's going it is (0 if it isn't going to a player)
     float fn_801D939C();
     // Starts a leg of the flight

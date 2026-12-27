@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // The movie file's reader: opens a movie on the disc and reads it a half buffer at a time, the
 // next half while the first is used. The names are made up.
-// NON-MATCHING: 1 function
 #include "game/movies/unk_800B314C.h"
 #include <string.h>
 
@@ -65,7 +64,6 @@ void Struct_800B314C::fn_800B333C() {
 // Reads size bytes of the movie into dst, from the buffer being used and the other one (which is
 // read in ahead)
 int Struct_800B314C::fn_800B33B8(void* dst, unsigned int size) {
-    // NON-MATCHING: first draft
     if (!unk4) {
         return 0;
     }
@@ -114,7 +112,9 @@ int Struct_800B314C::fn_800B33B8(void* dst, unsigned int size) {
         }
         // The disc is read 32 bytes at a time
         if (n % 32 != 0) {
-            n = (n / 32 + 1) * 32;
+            n /= 32;
+            n++;
+            n *= 32;
         }
         if (n > 0) {
             unk4C = unk30.fn_vt20(unk14[unk2C ^ 1], unk8, n);

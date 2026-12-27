@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // The option widget: a list of other widgets' names of which one is shown at a time, with an arrow
 // on each side of it (a menu's left and right choice). The names are made up.
-// NON-MATCHING: 1 function
 
 #include "game/ui/widgets/unk_80262414.h"
 #include "game/ui/unk_801E1008.h"
@@ -131,30 +130,34 @@ int Struct_80262414::fn_802629BC(const Struct_8009A2A8& name)
     return unk74.unk4 - 1;
 }
 
+// Takes the i'th name off a list, keeping the rest in order (if there is one)
+static inline void fn_removeName(Struct_8004C728& a, unsigned int i)
+{
+    if (i < a.unk4) {
+        for (unsigned int j = i + 1; j < a.unk4; j++) {
+            a.unk0[j - 1] = a.unk0[j];
+        }
+        a.unk4--;
+        a.unk0[a.unk4].~Struct_8009A2A8();
+    }
+}
+
 // 0x80262A48
 // Takes a name off the list, keeping the choice where it was
 void Struct_80262414::fn_80262A48(const Struct_8009A2A8& name)
 {
-    // NON-MATCHING: first draft
     int i = fn_80262B0C(name);
     if (i == unk8C) {
         unk8C = 0;
     } else if (i < unk8C) {
         unk8C--;
     }
-    if (i < unk74.unk4) {
-        for (unsigned int j = i + 1; j < unk74.unk4; j++) {
-            unk74.unk0[j - 1] = unk74.unk0[j];
-        }
-        unk74.unk4--;
-        unk74.unk0[unk74.unk4].~Struct_8009A2A8();
-    }
+    fn_removeName(unk74, i);
 }
 
 // The last entry with a name (only inlined in the caller)
 static inline unsigned int fn_findName(const Struct_8004C728& a, const Struct_8009A2A8& name)
 {
-    // NON-MATCHING: first draft
     if (a.unk4 == 0) {
         return -1;
     }

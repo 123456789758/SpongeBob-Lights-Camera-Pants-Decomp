@@ -22,7 +22,16 @@ inline void fn_normalize(Struct_80007C74* v) {
     if (len == 0.0f) {
         v->x = v->y = v->z = 0.0f;
     } else {
-        *v = *v * (1.0f / len);
+        float s = 1.0f / len;
+        float x = v->x;
+        float y = v->y;
+        float z = v->z;
+        x *= s;
+        y *= s;
+        z *= s;
+        v->x = x;
+        v->y = y;
+        v->z = z;
     }
 }
 

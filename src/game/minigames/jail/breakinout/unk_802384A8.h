@@ -16,6 +16,8 @@ class Struct_80225C48;
 
 // An inmate the player carries: where it sits in the trolley, where it goes when let out, and itself
 struct Struct_802384A8_Slot {
+    Struct_802384A8_Slot(const Struct_80007C74& a, const Struct_80007C74& b) : unk0(a), unkC(b) {}
+
     /* 0x00 */ Struct_80007C74 unk0;
     /* 0x0C */ Struct_80007C74 unkC;
     /* 0x18 */ Struct_80026CAC unk18;
@@ -266,10 +268,5 @@ int fn_80241144(gmThread* a_thread);
 int fn_8024126C(gmThread* a_thread);
 // Registers them
 void fn_8024135C(gmMachine* a_machine);
-
-// The handle in list nearest to pos
-template <class T>
-T fn_80242418(const Struct_80009A94<T>& list, const Struct_80007C74* pos,
-              bool (*filter)(const T*, void*), void* context);
 
 #endif

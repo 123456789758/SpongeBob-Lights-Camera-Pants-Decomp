@@ -1,13 +1,13 @@
 // Jellyfish Swish: The mode part of the jellyfish manager: it keeps the jellyfish the scripts
 // register, lets the players catch them and flies the slung ones into the bins. With its scripts'
 // functions. The file name and the names in it are made up.
-// NON-MATCHING: 2 functions
 #include "game/minigames/jellyfishfields/jellyfishswish/unk_80248828.h"
 #include "game/minigames/jellyfishfields/jellyfishswish/unk_80248AE4.h"
 #include "game/minigames/jellyfishfields/jellyfishswish/unk_8024A39C.h"
 #include "engine/objects/parts/unk_80042014.h"
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/memory/unk_8009597C.h"
+#include "engine/world/unk_8005C3B0.h"
 #include "gmCallScript.h"
 #include "gmMachine.h"
 #include "gmThread.h"
@@ -81,10 +81,10 @@ void Struct_80248AE4::fn_80248D48(float dt) {
                 float a = 1.0f - j->unk10 / j->unk14;
                 Struct_80007C74 pos = j->unk28 * a + j->unk1C * (1.0f - a);
                 pos.y += j->unk18 * sinf(3.1415927f * a);
-                m.unk30.x = pos.x;
-                m.unk30.y = pos.y;
-                m.unk30.z = pos.z;
-                m.unkC &= ~0x20000;
+                m.pos.x = pos.x;
+                m.pos.y = pos.y;
+                m.pos.z = pos.z;
+                m.flags &= ~0x20000;
                 RwFrameTransform(fish->unk6C, &m, 0);
                 if (done) {
                     fn_802497BC(fish, "OnBinned");
@@ -104,14 +104,15 @@ void Struct_80248AE4::fn_80248D48(float dt) {
 // 0x8024904C
 void Struct_80248AE4::fn_8024904C(float radius, const Struct_80007C74* pos,
                                   Struct_80021F3C* catcher) {
-    // NON-MATCHING: first draft
     for (int i = 0; i < unk4C.unk4; i++) {
         Struct_80249CA4* j = unk4C.unk0[i];
         if (j->unkC == 0) {
             Struct_80021F3C* fish = fn_getObject(j->unk0);
             if (fish != 0) {
-                Struct_80007C74 d(fish->unk6C->unk10.unk30.x - pos->x,
-                                  fish->unk6C->unk10.unk30.y - pos->y, 0.0f);
+                Struct_80007C74 d = fn_posOf(fish);
+                d.x -= pos->x;
+                d.y -= pos->y;
+                d.z = 0.0f;
                 if (sqrtf(d.fn_lengthSq()) < radius) {
                     j->unkC = 1;
                     j->unk4 = catcher;
@@ -148,13 +149,13 @@ void Struct_80248AE4::fn_802492B0(Struct_80021F3C* o) {
 // A swimming jellyfish, the first from a random place in the list
 // 0x802493A0
 Struct_80021F3C* Struct_80248AE4::fn_802493A0() {
-    // NON-MATCHING: first draft
     unsigned int n = unk4C.unk4;
     Struct_80021F3C* fish = 0;
     if (n != 0) {
+        Struct_80249CA4* j;
         unsigned int start = (unsigned int)rand() % n;
         for (unsigned int i = 0; i < unk4C.unk4; i++) {
-            Struct_80249CA4* j = unk4C.unk0[(start + i) % unk4C.unk4];
+            j = unk4C.unk0[(start + i) % unk4C.unk4];
             if (j->unkC == 0) {
                 fish = fn_getObject(j->unk0);
                 break;
@@ -180,8 +181,8 @@ bool Struct_80248AE4::fn_80249478(Struct_80021F3C* o) {
 // Calls the manager's script function with a player and a score
 // 0x802494BC
 void Struct_80248AE4::fn_802494BC(const char* name, Struct_80021F3C* catcher, int score) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
-    Struct_8004729C* other = static_cast<Struct_8004729C*>(catcher->unk24);
+    Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
+    Struct_8004729C* other = catcher->unk24;
     if (script != 0 &&
         gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C(), true)) {
         gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
@@ -198,7 +199,7 @@ void Struct_80248AE4::fn_802494BC(const char* name, Struct_80021F3C* catcher, in
 // Calls a jellyfish's script function
 // 0x802497BC
 void Struct_80248AE4::fn_802497BC(Struct_80021F3C* o, const char* name) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = o->unk24;
     if (script != 0 &&
         gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C(), true)) {
         gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
@@ -210,8 +211,8 @@ void Struct_80248AE4::fn_802497BC(Struct_80021F3C* o, const char* name) {
 // 0x802499E8
 void Struct_80248AE4::fn_802499E8(Struct_80021F3C* o, const char* name,
                                   Struct_80021F3C* catcher) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
-    Struct_8004729C* other = static_cast<Struct_8004729C*>(catcher->unk24);
+    Struct_8004729C* script = o->unk24;
+    Struct_8004729C* other = catcher->unk24;
     if (script != 0 &&
         gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C(), true)) {
         gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
@@ -226,11 +227,10 @@ void Struct_80248AE4::fn_802499E8(Struct_80021F3C* o, const char* name,
 
 // The manager's part of an object of type 0x7D (0 if it isn't one)
 inline Struct_80248AE4* fn_manager(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x7DU) {
+    if (o->fn_vt44() != 0x7D) {
         return 0;
     }
     return static_cast<Struct_80248AE4*>(o->unk34);
@@ -288,16 +288,16 @@ int fn_80249FD4(gmThread* a_thread) {
             Struct_80249CA4* j = part->unk4C.unk0[i];
             j->unkC = 2;
             RwFrame* frame = fish->unk6C;
-            j->unk1C.x = frame->unk10.unk30.x;
-            j->unk1C.y = frame->unk10.unk30.y;
-            j->unk1C.z = frame->unk10.unk30.z;
+            j->unk1C.x = frame->unk10.pos.x;
+            j->unk1C.y = frame->unk10.pos.y;
+            j->unk1C.z = frame->unk10.pos.z;
             j->unk10 = 0.0f;
             Struct_80021F3C* target = fish->unk50->fn_8005E4E0(name);
             if (target != 0) {
                 RwFrame* bin = target->unk6C;
-                j->unk28.x = bin->unk10.unk30.x;
-                j->unk28.y = bin->unk10.unk30.y;
-                j->unk28.z = bin->unk10.unk30.z;
+                j->unk28.x = bin->unk10.pos.x;
+                j->unk28.y = bin->unk10.pos.y;
+                j->unk28.z = bin->unk10.pos.z;
             }
             j->unk10 = j->unk14 = fn_randRange(part->unk3C - part->unk40, part->unk3C + part->unk40);
             j->unk18 = fn_randRange(part->unk44 - part->unk48, part->unk44 + part->unk48);
@@ -317,9 +317,4 @@ gmFunctionEntry lbl_803A04A8[] = {
 // 0x8024A240
 void fn_8024A240(gmMachine* a_machine) {
     a_machine->RegisterTypeLibrary(lbl_804E6800, lbl_803A04A8, 3);
-}
-
-// 0x8024A360
-Struct_8024A360::Struct_8024A360() {
-    unk0 = static_cast<Struct_80021F3C*>(0);
 }

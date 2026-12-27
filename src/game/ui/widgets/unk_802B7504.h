@@ -13,7 +13,6 @@ class Struct_802B7504 : public Struct_801EB0E0 {
 public:
     // Starts from the coordinates the widget has (inline, in its callers)
     Struct_802B7504(Struct_801F4F98* widget) : Struct_801EB0E0(widget) {
-        // NON-MATCHING: first draft
         float uv[4];
         static_cast<Struct_801F4F98*>(unkC)->fn_801F61D8(uv);
         unk10[0].unk0 = uv[0];

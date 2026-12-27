@@ -3,7 +3,7 @@
 #include "game/minigames/bonus/hooklineandcheddar/unk_802769A0.h"
 #include "game/minigames/bonus/hooklineandcheddar/unk_8028010C.h"
 #include "game/effects/unk_800A6FC4.h"
-#include "game/minigames/jail/rubblerabble/unk_80117940.h"
+#include "game/util/unk_80117940.h"
 
 inline Struct_80007C74::Struct_80007C74() {}
 

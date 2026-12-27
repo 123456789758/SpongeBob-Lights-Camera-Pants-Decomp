@@ -21,7 +21,6 @@ class Struct_801771E0;
 class Struct_80175B84 {
 public:
     Struct_80175B84() {
-        // NON-MATCHING: first draft
         unk4C = 0;
         unk50 = 0;
         unkF0 = 0;

@@ -12,8 +12,18 @@ class gmMachine;
 class gmThread;
 
 // How the manager behaves, as the object's data gives it (the times, speeds and chances it picks
-// from; the data's copy is a whole block). Named by where it sits in the part.
+// from; the data's copy is a whole block). Named by where it sits in the block.
 struct Struct_8011154C_Settings {
+    /* 0x00 */ float unk0;
+    /* 0x04 */ float unk4;
+    /* 0x08 */ float unk8;
+    /* 0x0C */ float unkC;
+    /* 0x10 */ float unk10;
+    /* 0x14 */ float unk14;
+    /* 0x18 */ float unk18;
+    /* 0x1C */ float unk1C;
+    /* 0x20 */ float unk20;
+    /* 0x24 */ float unk24;
     /* 0x28 */ float unk28;
     /* 0x2C */ float unk2C;
     /* 0x30 */ float unk30;
@@ -68,16 +78,6 @@ struct Struct_8011154C_Settings {
     /* 0xF4 */ float unkF4;
     /* 0xF8 */ float unkF8;
     /* 0xFC */ float unkFC;
-    /* 0x100 */ float unk100;
-    /* 0x104 */ float unk104;
-    /* 0x108 */ float unk108;
-    /* 0x10C */ float unk10C;
-    /* 0x110 */ float unk110;
-    /* 0x114 */ float unk114;
-    /* 0x118 */ float unk118;
-    /* 0x11C */ float unk11C;
-    /* 0x120 */ float unk120;
-    /* 0x124 */ float unk124;
 };
 
 // What the objects of type 0x3C are made from: only the part copied is known
@@ -135,7 +135,6 @@ struct Struct_8011154C_Entry1B8 {
 class Struct_8011154C : public Struct_8002CE84, public Struct_8011154C_Settings {
 public:
     Struct_8011154C() : Struct_8002CE84(0, 4, 0) {
-        // NON-MATCHING: first draft
         unk158 = 5.0f;
         unk154 = -1.0f;
         unk160 = -1.0f;
@@ -161,6 +160,10 @@ public:
     virtual void fn_vt0C();
     virtual void fn_vt18();
 
+    // The wind (negative to the left): what always blows, and what the gust adds to it
+    float fn_wind() const {
+        return unk154 < 0.0f ? unk154 - unk16C * unk164 : unk154 + unk16C * unk164;
+    }
     // Moves the wind on, and the gusts
     void fn_80111BBC(float dt);
     // Moves the clams, spawning them

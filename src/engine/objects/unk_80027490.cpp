@@ -16,6 +16,7 @@ RpLight* RpLightSetRadius(RpLight* light, float radius);
 void* _rwObjectHasFrameSetFrame(void* object, RwFrame* frame);
 }
 
+// 0x80027490
 Struct_80027490::Struct_80027490(const Struct_80026CAC& h, int type)
     : Struct_8002780C(h, type | 0x20) {
     unk74 = 0;
@@ -23,8 +24,10 @@ Struct_80027490::Struct_80027490(const Struct_80026CAC& h, int type)
     unk78 = 0xFF;
 }
 
+// 0x80027500
 Struct_80027490::~Struct_80027490() {}
 
+// 0x80027584
 void Struct_80027490::fn_vt20() {
     fn_80176014()->unk108.fn_800AB044(unk78);
     unk78 = 0xFF;
@@ -36,6 +39,7 @@ void Struct_80027490::fn_vt20() {
     Struct_80021F3C::fn_vt20();
 }
 
+// 0x800275F0
 bool Struct_80027490::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
     Struct_800275F0* d = static_cast<Struct_800275F0*>(data);
     if (!Struct_8002780C::fn_vt24(world, data)) {
@@ -77,17 +81,21 @@ bool Struct_80027490::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
     return true;
 }
 
+// 0x8002777C
 void Struct_80027490::fn_vt0C() {}
 
+// 0x80027780
 void Struct_80027490::fn_80027780(float radius) {
     unk70 = radius;
     RpLightSetRadius(unk74, unk70);
 }
 
+// 0x800277B0
 void Struct_80027490::fn_800277B0(const RwRGBAReal* color) {
     RpLightSetColor(unk74, color);
 }
 
+// 0x800277D4
 void Struct_80027490::fn_vt48() {
     Struct_80021F3C::fn_vt48();
 }

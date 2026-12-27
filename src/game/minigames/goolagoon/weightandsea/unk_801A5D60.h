@@ -52,8 +52,12 @@ public:
     virtual bool fn_vt14();
     // Releases it
     virtual void fn_vt0C();
+    // 0x801AB764
     // Its animations (and how many)
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 16;
+        return unk41C;
+    }
     // Names its animations
     virtual void fn_vt58();
 

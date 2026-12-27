@@ -5,8 +5,8 @@
 #include "engine/objects/unk_80021BB0.h"
 #include "game/ui/widgets/unk_801EB138.h"
 
-// Surf Resc-Goo: The whirlpool's object, and a widget that switches others on and off
-// (unk_8021877C.cpp). The names are made up.
+// Surf Resc-Goo: The whirlpool's object (unk_80218B80.cpp), and a widget that switches others on and
+// off (unk_8021877C.cpp). The names are made up.
 
 // A widget that shows one of two other widgets
 class Struct_8021877C : public Struct_801E8300 {

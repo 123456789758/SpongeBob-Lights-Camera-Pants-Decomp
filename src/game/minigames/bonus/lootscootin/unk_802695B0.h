@@ -18,7 +18,11 @@ public:
     virtual void fn_vt28();
     // Finds the arm bones
     virtual void fn_vt10();
-    virtual unsigned int fn_vt44();
+    // 0x80269F94
+    // The ingot carrier's object type
+    virtual unsigned int fn_vt44() {
+        return 0x82;
+    }
 
     Struct_80263950* fn_80269728() const;
     // Poses the arms

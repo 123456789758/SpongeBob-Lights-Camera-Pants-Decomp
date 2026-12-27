@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // Small helpers the game code shares: stepping animations, playing sounds, random flips, range and
 // angle tests, and moving or turning points and objects. The names are made up.
-// NON-MATCHING: 7 functions
 #include "game/util/unk_8019B028.h"
 #include "game/util/unk_8019C608.h"
 #include "game/players/unk_800BE874.h"
@@ -22,7 +21,7 @@
 inline Struct_80007C74::Struct_80007C74() {}
 
 extern "C" {
-RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 double acos(double x);
 }
 
@@ -62,16 +61,26 @@ bool fn_8019B028(Struct_8001C9D4* a, bool* started, float* phase)
     return false;
 }
 
+// x kept from lo to hi
+static inline float fn_limit(float x, float lo, float hi) {
+    if (x < lo) {
+        return lo;
+    }
+    if (x > hi) {
+        return hi;
+    }
+    return x;
+}
+
 // 0x8019B0E4
 // v placed between outLo and outHi as it goes from lo to hi
 float fn_8019B0E4(float v, float lo, float hi, float outLo, float outHi)
 {
-    // NON-MATCHING: first draft
     float range = hi - lo;
     if (hi < lo) {
-        v = fn_clamp(v, hi, lo);
+        v = fn_limit(v, hi, lo);
     } else {
-        v = fn_clamp(v, lo, hi);
+        v = fn_limit(v, lo, hi);
     }
     return (v - lo) / range * (outHi - outLo) + outLo;
 }
@@ -92,7 +101,7 @@ Struct_800477D4* fn_8019B150(Struct_80021F3C* o, Struct_800477D4* old, const cha
         }
     }
     if (old == 0 && o != 0) {
-        old = static_cast<Struct_80047DF8*>(o->fn_80022EF4())->fn_80047F68(Struct_8009A2A8(name), false, 0.0f);
+        old = o->fn_80022EF4()->fn_80047F68(Struct_8009A2A8(name), false, 0.0f);
     }
     return old;
 }
@@ -137,7 +146,7 @@ void fn_8019B2DC(Struct_8001CAB8* c, Struct_8001C9D4* a, Struct_8001DA18* e, flo
 // Where o's frame is
 Struct_80007C74 fn_8019B3A8(Struct_80021F3C* o)
 {
-    const RwV3d& p = RwFrameGetLTM(o->unk6C)->unk30;
+    const RwV3d& p = RwFrameGetLTM(o->unk6C)->pos;
     return Struct_80007C74(p.x, p.y, p.z);
 }
 
@@ -146,7 +155,7 @@ Struct_80007C74 fn_8019B3A8(Struct_80021F3C* o)
 Struct_80007C74 fn_8019B3F0(Struct_80031DC8* m)
 {
     if (m->fn_vt70(1)) {
-        Struct_80007C74 pos(static_cast<Struct_80021F3C*>(m->Struct_80023F8C::unk4)->unk6C->unk10.unk30);
+        Struct_80007C74 pos(m->Struct_80023F8C::unk4->unk6C->unk10.pos);
         return pos + *static_cast<Struct_800331EC*>(m)->fn_vt80();
     }
     return *static_cast<Struct_800331EC*>(m)->fn_vt80();
@@ -156,7 +165,7 @@ Struct_80007C74 fn_8019B3F0(Struct_80031DC8* m)
 // The squared distance from pos to h's object
 float fn_8019B4F0(const Struct_80026CAC* h, const Struct_80007C74* pos)
 {
-    const RwV3d& p = fn_getObject(*h)->unk6C->unk10.unk30;
+    const RwV3d& p = fn_getObject(*h)->unk6C->unk10.pos;
     return (reinterpret_cast<const Struct_80007C74&>(p) - *pos).fn_lengthSq();
 }
 
@@ -164,10 +173,11 @@ float fn_8019B4F0(const Struct_80026CAC* h, const Struct_80007C74* pos)
 // The squared flat distance from pos to h's object
 float fn_8019B578(const Struct_80026CAC* h, const Struct_80007C74* pos)
 {
-    // NON-MATCHING: first draft
-    const RwV3d& p = fn_getObject(*h)->unk6C->unk10.unk30;
-    float dx = p.x - pos->x;
-    float dz = p.z - pos->z;
+    const RwV3d& p = fn_getObject(*h)->unk6C->unk10.pos;
+    float dz;
+    float dx;
+    dx = p.x - pos->x;
+    dz = p.z - pos->z;
     return dx * dx + dz * dz;
 }
 
@@ -223,8 +233,7 @@ bool fn_8019B770(bool b, float x, float y)
 bool fn_8019B82C(const Struct_80007C74* pos, const Struct_80007C74* dir, const Struct_80007C74* p,
                  float range, float width)
 {
-    // NON-MATCHING: first draft
-    Struct_80007C74 d = *p - *pos;
+    Struct_80007C74 d(p->x - pos->x, p->y - pos->y, p->z - pos->z);
     if (fn_dot(d, *dir) >= 0.0f) {
         if (sqrtf(d.fn_lengthSq()) <= range) {
             Struct_80007C74 side(-dir->z, 0.0f, dir->x);
@@ -242,29 +251,27 @@ bool fn_8019B82C(const Struct_80007C74* pos, const Struct_80007C74* dir, const S
 // The angle between a and b
 float fn_8019BAF8(const Struct_80007C74* a, const Struct_80007C74* b)
 {
-    // NON-MATCHING: first draft
-    float c = fn_dot(*a, *b);
-    float la = sqrtf(a->fn_lengthSq());
-    c = c / la / sqrtf(b->fn_lengthSq());
+    float c = fn_dot(*a, *b) / fn_length(*a) / fn_length(*b);
     return acos(fn_clamp(c, lbl_804E5C88, lbl_804E5C8C));
 }
 
 // p placed by m
-static inline Struct_80007C74 fn_transformPoint(const RwMatrix* m, const Struct_80007C74& p)
+static inline Struct_80007C74 fn_transformPoint(const RwMatrixTag* m, const Struct_80007C74& p)
 {
-    float x = m->unk0.x * p.x + m->unk10.x * p.y + m->unk20.x * p.z + m->unk30.x;
-    float y = m->unk0.y * p.x + m->unk10.y * p.y + m->unk20.y * p.z + m->unk30.y;
-    float z = m->unk0.z * p.x + m->unk10.z * p.y + m->unk20.z * p.z + m->unk30.z;
-    return Struct_80007C74(x, y, z);
+    Struct_80007C74 r;
+    r.x = p.x * m->right.x + p.y * m->up.x + p.z * m->at.x + m->pos.x;
+    r.y = p.x * m->right.y + p.y * m->up.y + p.z * m->at.y + m->pos.y;
+    r.z = p.x * m->right.z + p.y * m->up.z + p.z * m->at.z + m->pos.z;
+    return r;
 }
 
 // 0x8019BD48
 // Turns v by m
-void fn_8019BD48(const RwMatrix* m, Struct_80007C74* v)
+void fn_8019BD48(const RwMatrixTag* m, Struct_80007C74* v)
 {
-    // NON-MATCHING: first draft
+    Struct_80007C74 origin = fn_transformPoint(m, Struct_80007C74(0.0f, 0.0f, 0.0f));
     *v = fn_transformPoint(m, *v);
-    *v -= fn_transformPoint(m, Struct_80007C74(0.0f, 0.0f, 0.0f));
+    *v -= origin;
 }
 
 // Whether a and b differ
@@ -277,14 +284,14 @@ static inline bool fn_differ(const Struct_80007C74& a, const Struct_80007C74& b)
 // Moves pos towards target, by at most step
 void fn_8019BE64(Struct_80007C74* pos, const Struct_80007C74* target, float step)
 {
-    // NON-MATCHING: first draft
     if (fn_differ(*pos, *target)) {
         Struct_80007C74 d = *target - *pos;
         if (sqrtf(d.fn_lengthSq()) <= step) {
             *pos = *target;
         } else {
-            fn_normalize(d);
-            *pos += d * step;
+            fn_normalize(&d);
+            d *= step;
+            *pos += d;
         }
     }
 }
@@ -293,10 +300,10 @@ void fn_8019BE64(Struct_80007C74* pos, const Struct_80007C74* target, float step
 // Makes o look along at, with up as its up
 void fn_8019C114(Struct_80021F3C* o, Struct_80007C74 at, Struct_80007C74 up)
 {
-    Struct_80031DC8_Matrix m = *(const Struct_80031DC8_Matrix*)&o->unk6C->unk10;
+    Struct_80031DC8_Matrix m = o->unk6C->unk10;
     fn_8019C238((Struct_80007BC8*)&m, at, up);
     RwMatrixOptimize(&m, 0);
-    m.unkC &= ~0x20000;
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
 }
 
@@ -304,12 +311,14 @@ void fn_8019C114(Struct_80021F3C* o, Struct_80007C74 at, Struct_80007C74 up)
 // Turns m to look along at, with up as its up, keeping its place and scale
 void fn_8019C238(Struct_80007BC8* m, Struct_80007C74 at, Struct_80007C74 up)
 {
-    // NON-MATCHING: first draft
     fn_normalize(at);
     fn_normalize(up);
-    Struct_80007C74 pos(m->unk30.x, m->unk30.y, m->unk30.z);
+    Struct_80007C74 pos;
+    pos.x = m->unk30.x;
+    pos.y = m->unk30.y;
+    pos.z = m->unk30.z;
     Struct_80007C74 scale;
-    fn_80094F10((const RwMatrix*)m, &scale);
+    fn_80094F10((const RwMatrixTag*)m, &scale);
     Struct_80007C74 target = pos + at;
     fn_800941A4(m, &pos, &target, &up);
     m->unk0.x *= scale.x;

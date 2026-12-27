@@ -7,7 +7,6 @@
 #include "game/rendering/unk_8010BC20.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_80032EE0.h"
-#include "engine/system/unk_80020014.h"
 
 // 0x801B2488
 Struct_801B2488::Struct_801B2488(const Struct_80026CAC& h) : Struct_800B73C8(h, 0) {

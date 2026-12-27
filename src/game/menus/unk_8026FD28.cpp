@@ -2,7 +2,6 @@
 // The mini-game select screen's module: a carousel of mini-game thumbnails with a magnifier over
 // the middle one, its description and high score; in a tournament, picking five games onto clapper
 // boards, or having the talent scout pick them at random. The names are made up.
-// NON-MATCHING: 6 functions
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,7 +23,7 @@
 #include "game/system/unk_800CB2A0.h"
 #include "game/system/unk_800DA9D0.h"
 #include "game/ui/widgets/unk_8026F2A0.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_8006FB30.h"
 #include "game/system/unk_800DA790.h"
 #include "game/unk_ids.h"
@@ -86,7 +85,6 @@ static const float lbl_804EAA90[2] = {0.25f, 0.5f};
 // Whether a game is unlocked
 static inline bool fn_unlocked(int game)
 {
-    // NON-MATCHING: first draft
     Struct_80100E9C& unlocks = lbl_804E69C0->unk8CC;
     return unlocks.fn_isGame(game) ? unlocks.unk0[game].unk0 : false;
 }
@@ -94,21 +92,18 @@ static inline bool fn_unlocked(int game)
 // The screen being shown
 static inline Struct_80061FC8* fn_screen()
 {
-    // NON-MATCHING: first draft
-    return reinterpret_cast<Struct_80061FC8*>(fn_800213F0(lbl_804E674C));
+    return fn_800213F0(lbl_804E674C);
 }
 
 // The character select's module of a screen (0 if there's none)
 static inline Struct_80293A48* fn_charSelect(Struct_80061FC8* screen)
 {
-    // NON-MATCHING: first draft
     return static_cast<Struct_80293A48*>(screen->fn_8006202C("CharSelectModule"));
 }
 
 // The HUD's overlay (its heading and prompts)
 static inline Struct_80260A60* fn_overlay()
 {
-    // NON-MATCHING: first draft
     return fn_801F66E8()->unkE0;
 }
 
@@ -116,7 +111,6 @@ static inline Struct_80260A60* fn_overlay()
 template <class T>
 static inline T* fn_add(Struct_801E1A2C* screen, const Struct_8009A2A8& name)
 {
-    // NON-MATCHING: first draft
     T* w = new T(name);
     screen->fn_801E1A2C(w, -1);
     w->fn_vt10();
@@ -127,7 +121,6 @@ static inline T* fn_add(Struct_801E1A2C* screen, const Struct_8009A2A8& name)
 static inline void fn_setColor(Struct_801E8300* w, unsigned char r, unsigned char g,
                                unsigned char b, unsigned char a)
 {
-    // NON-MATCHING: first draft
     Struct_801F_Color c;
     c.unk0 = r;
     c.unk1 = g;
@@ -139,7 +132,6 @@ static inline void fn_setColor(Struct_801E8300* w, unsigned char r, unsigned cha
 // The place of a game in the list (-1 if it isn't there)
 static inline int fn_indexOf(const Struct_80009A94<int>& games, int game)
 {
-    // NON-MATCHING: first draft
     for (int i = 0; (unsigned int)i < games.unk4; i++) {
         if (games.unk0[i] == game) {
             return i;
@@ -299,8 +291,8 @@ bool Struct_8026FD28::fn_vt18()
 void Struct_8026FD28::fn_80270580(Struct_801F65A4* hud)
 {
     if (unkE4 != 0) {
-        if (hud != reinterpret_cast<Struct_801F65A4*>(unk28.unk0->unk1C)) {
-            reinterpret_cast<Struct_801E47AC*>(unk28.unk0->unk1C)->fn_801E5770(unk28.unk0->unk18, hud);
+        if (hud != unk28.unk0->unk1C) {
+            unk28.unk0->unk1C->fn_801E5770(unk28.unk0->unk18, hud);
             unkE4 = reinterpret_cast<Struct_801F65A4*>(unk28.unk0->unk1C);
         }
     } else {
@@ -318,7 +310,7 @@ void Struct_8026FD28::fn_802705E4()
     unk28.unk40[i].unk0->fn_801F5FE0(lbl_804EAA90[0], lbl_804EAA90[1], 0.0f, 3);
     unk28.unk30.unk4--;
     if (unk28.unk30.unk4 < 5 && fn_state() == 1) {
-        fn_overlay()->fn_80261D30(11);
+        fn_801F66E8()->unkE0->fn_80261D30(11);
         unk128 = true;
     }
     unk28.unkA4->fn_801EA134(true);
@@ -415,7 +407,6 @@ static void fn_802709A0(void* arg)
 // Picks a game for the tournament: puts it on the next clapper board and shuts it (only inlined)
 inline void Struct_8026FD28::fn_pick(Struct_80397438* game)
 {
-    // NON-MATCHING: first draft
     fn_800C5D18("ui_accept");
     unk28.unk30.fn_80009A94(game->unk0);
     int n = unk28.unk30.unk4 - 1;
@@ -482,7 +473,6 @@ void Struct_8026FD28::fn_80270C80()
 // scout picks, 5 take the picks back, 6 the scout is done
 void Struct_8026FD28::fn_80270CD4(int state)
 {
-    // NON-MATCHING: first draft
     switch (state) {
     case 1:
         fn_80272A78();
@@ -504,13 +494,14 @@ void Struct_8026FD28::fn_80270CD4(int state)
     case 6:
         fn_80275998();
         break;
-    case 5: {
-        int n = unk28.unk30.unk4;
-        for (int i = 0; i < n; i++) {
-            fn_802705E4();
+    case 5:
+        {
+            int n = unk28.unk30.unk4;
+            for (int i = 0; i < n; i++) {
+                fn_802705E4();
+            }
         }
         break;
-    }
     case 3:
         unk108 = rand() % ((int)unkEC.unk4 / 2 - 1) + 1;
         unk10C = 0;
@@ -569,14 +560,19 @@ bool Struct_8026FD28::fn_80270FA0()
     return true;
 }
 
+// Where the thumbnail so many places left of the middle one goes
+static inline float fn_itemX(float i)
+{
+    return 0.6f - (0.2f * i + 0.15f);
+}
+
 // 0x80271174
 // Makes the widgets
 bool Struct_8026FD28::fn_80271174()
 {
-    // NON-MATCHING: first draft
     float width = unkE4->fn_vt80() / 5.0f;
-    float height = 128.0f * (width * 0.0078125f);
-    float x = 0.6f - (0.2f * (float)floor(3.5) + 0.15f);
+    float height = 128.0f * (width / 128.0f);
+    float x = fn_itemX(floor(3.5));
     float uv[4] = {0.0f, 0.0f, 1.0f, 1.0f};
 
     unk28.unk4 = fn_add<Struct_80262F40>(unk28.unk0, lbl_804E60AC);
@@ -675,7 +671,7 @@ bool Struct_8026FD28::fn_80271174()
         unk28.unkA8->fn_801E96B8(0.8f, 0.8f, 0.0f, 3);
     }
 
-    int n = unkEC.unk4;
+    int n = fn_gameCount();
     int index = 0;
     int count = n >= 7 ? n : 7;
     for (int i = 0; i < count; i++, index++) {
@@ -733,7 +729,8 @@ bool Struct_8026FD28::fn_80271174()
             }
         }
     }
-    if (n > 0 && (int)unk28.unk8.unk4 > 0) {
+    int total = unk28.unk8.unk4;
+    if (n > 0 && total > 0) {
         int last = unk28.unk8.unk4 - 1;
         unk28.unk4->fn_80263134(unk28.unk8[0]->unk0, 0, unk28.unk8[last]->unk0);
         unk28.unk4->fn_80263134(unk28.unk8[last]->unk0, 1, unk28.unk8[0]->unk0);
@@ -747,7 +744,7 @@ bool Struct_8026FD28::fn_80271174()
     if (unk28.unk7C.unk0 == 0) {
         return false;
     }
-    fn_8027294C(unk28.unk7C.unk0, 0.5f, 0.22f, lbl_804E60CC, uv, width, height, 4, false, 2);
+    fn_8027294C(unk28.unk7C.unk0, lbl_804E60CC, 0.5f, 0.22f, uv, width, height, 4, false, 2);
     unk28.unk7C.unk0->unk68 = 4;
     unk28.unk7C.unk0->fn_801E96B8(1.5f, 1.5f, 0.0f, 3);
 
@@ -759,7 +756,7 @@ bool Struct_8026FD28::fn_80271174()
     if (middle > (int)(unk28.unk8.unk4 - 1)) {
         middle %= (int)unk28.unk8.unk4;
     }
-    fn_8027294C(unk28.unk7C.unk4[0], 0.35f, 0.22f, unk28.unk8[middle]->unk0->unk74.unk0, uv, width, height,
+    fn_8027294C(unk28.unk7C.unk4[0], unk28.unk8[middle]->unk0->unk74.unk0, 0.35f, 0.22f, uv, width, height,
                 4, false, 2);
     unk28.unk7C.unk4[0]->unk68 = 1;
     unk28.unk7C.unk4[0]->fn_801E96B8(1.5f, 1.5f, 0.0f, 3);
@@ -768,7 +765,7 @@ bool Struct_8026FD28::fn_80271174()
     if (unk28.unk7C.unk4[1] == 0) {
         return false;
     }
-    fn_8027294C(unk28.unk7C.unk4[1], 0.65f, 0.22f, lbl_804E60C0, uv, width, height, 4, false, 2);
+    fn_8027294C(unk28.unk7C.unk4[1], lbl_804E60C0, 0.65f, 0.22f, uv, width, height, 4, false, 2);
     unk28.unk7C.unk4[1]->unk68 = 7;
     unk28.unk7C.unk4[1]->fn_801E96B8(1.5f, 1.5f, 0.0f, 3);
     unk28.unk7C.unk4[1]->fn_801E9830(0.0f, 0.0f, 3);
@@ -777,7 +774,7 @@ bool Struct_8026FD28::fn_80271174()
     if (unk28.unk7C.unkC[0] == 0) {
         return false;
     }
-    fn_8027294C(unk28.unk7C.unkC[0], 0.35f, 0.22f, lbl_804E60C4, uv, width, height, 4, false, 2);
+    fn_8027294C(unk28.unk7C.unkC[0], lbl_804E60C4, 0.35f, 0.22f, uv, width, height, 4, false, 2);
     unk28.unk7C.unkC[0]->unk68 = 1;
     unk28.unk7C.unkC[0]->fn_801E96B8(1.5f, 1.5f, 0.0f, 3);
     middle = unk28.unkB0 + 3;
@@ -791,7 +788,7 @@ bool Struct_8026FD28::fn_80271174()
     if (unk28.unk7C.unkC[1] == 0) {
         return false;
     }
-    fn_8027294C(unk28.unk7C.unkC[1], 0.65f, 0.22f, lbl_804E60C4, uv, width, height, 4, false, 2);
+    fn_8027294C(unk28.unk7C.unkC[1], lbl_804E60C4, 0.65f, 0.22f, uv, width, height, 4, false, 2);
     unk28.unk7C.unkC[1]->unk68 = 7;
     unk28.unk7C.unkC[1]->fn_801E96B8(1.5f, 1.5f, 0.0f, 3);
     unk28.unk7C.unkC[1]->fn_801E9830(0.0f, 0.0f, 3);
@@ -807,7 +804,7 @@ bool Struct_8026FD28::fn_80271174()
         } else if (lbl_804E69C0->unk8CC.unk80 == 1) {
             buckle += Struct_8009A2A8("_silver");
         }
-        fn_8027294C(unk28.unk18, 0.5f, 0.22f, buckle.unk0, uv, width, height, 4, false, 2);
+        fn_8027294C(unk28.unk18, buckle.unk0, 0.5f, 0.22f, uv, width, height, 4, false, 2);
         unk28.unk18->fn_801E96B8(1.5f, 1.5f, 0.0f, 3);
     }
     return fn_80273C14() != 0;
@@ -858,7 +855,7 @@ void Struct_8026FD28::fn_802727BC()
                                          ? profile->unk2C0[profile->unk2D4]
                                          : 0;
             if (group != 0) {
-                for (int i = 0; i < (int)group->unk38; i++) {
+                for (int i = 0; i < group->unk38; i++) {
                     const char* id =
                         (unsigned int)i < group->unk38 ? group->unk4[i]->unk0 : 0;
                     if (id != 0) {
@@ -887,7 +884,7 @@ Struct_80397438* Struct_8026FD28::fn_8027290C(int i)
 
 // 0x8027294C
 // Sets a sprite up
-void Struct_8026FD28::fn_8027294C(Struct_801F4F98* w, float x, float y, const char* texture,
+void Struct_8026FD28::fn_8027294C(Struct_801F4F98* w, const char* texture, float x, float y,
                                   float* uv, float width, float height, int justify,
                                   bool layout, int addressMode)
 {
@@ -938,7 +935,6 @@ void Struct_8026FD28::fn_80272B74(int i)
 // inlined)
 inline void Struct_8026FD28::fn_setNext(Struct_8027264C* item, int neighbour)
 {
-    // NON-MATCHING: first draft
     int next = -1;
     if (unk28.unkB8 == 1) {
         next = fn_indexOf(unkEC, fn_800C5BF0(unk28.unk8.unk0[neighbour]->unk10->unk0)) + 1;
@@ -956,13 +952,23 @@ inline void Struct_8026FD28::fn_setNext(Struct_8027264C* item, int neighbour)
     }
 }
 
+// How long the pictures take to slide (hardly any time in states 3 and 5). The function isn't in the
+// game by itself, only as part of the two that use it; its name is ours
+float Struct_8026FD28::fn_slideTime()
+{
+    float time = 0.3f;
+    if (fn_state() == 3 || fn_state() == 5) {
+        time = 0.05f;
+    }
+    return time;
+}
+
 // 0x80272C58
 // Lays the carousel out after the menu has moved: the thumbnail that fell off one end gets the next
 // game of the list and goes to the other, and the middle one's description is shown
 void Struct_8026FD28::fn_80272C58(float dt)
 {
-    // NON-MATCHING: first draft
-    float x = 0.6f - (0.2f * (float)floor(3.5) + 0.15f);
+    float x = fn_itemX(floor(3.5));
     int n = unk28.unk8.unk4;
     Struct_8009A2A8 state(unk28.unk4->fn_802632B0());
     if (strcmp(state.unk0, unk28.unkAC.unk0) != 0) {
@@ -1052,10 +1058,7 @@ void Struct_8026FD28::fn_80272C58(float dt)
                     w->fn_801E8F3C(0.45f, w->unk28, 0.0f, 3);
                 }
                 if (moved != unk28.unk8.unk0[k]) {
-                    float time = 0.3f;
-                    if (fn_state() == 3 || fn_state() == 5) {
-                        time = 0.05f;
-                    }
+                    float time = fn_slideTime();
                     unk28.unk8.unk0[k]->unk0->fn_801E8F3C(x, 0.22f, time, 2);
                     int game = fn_800C5BF0(unk28.unk8.unk0[k]->unk10->unk0);
                     unk28.unk8.unk0[k]->unk0->fn_vt28(true);
@@ -1084,29 +1087,28 @@ void Struct_8026FD28::fn_80272C58(float dt)
 // Makes a thumbnail's widgets
 void Struct_8026FD28::fn_802735F8(Struct_8027264C* item, int index, const char* texture, float x)
 {
-    // NON-MATCHING: first draft
     float width = unkE4->fn_vt80() / 5.0f;
-    float height = 128.0f * (width * 0.0078125f);
+    float height = 128.0f * (width / 128.0f);
     float uv[4] = {0.0f, 0.0f, 1.0f, 1.0f};
     Struct_8009A2A8 number;
     number.fn_8009B4D8("%d", index);
 
     item->unk0 = fn_add<Struct_801F4F98>(unk28.unk0, Struct_8009A2A8("thumbnailImage_") + number);
-    fn_8027294C(item->unk0, x, 0.22f, texture, uv, width, height - 5.0f, 4, false, 2);
+    fn_8027294C(item->unk0, texture, x, 0.22f, uv, width, height - 5.0f, 4, false, 2);
 
     item->unk4 = fn_add<Struct_801F4F98>(unk28.unk0, Struct_8009A2A8("lockedImage_") + number);
-    fn_8027294C(item->unk4, 0.0f, 0.0f, lbl_804E60C4, uv, width, height - 5.0f, 4, false, 2);
+    fn_8027294C(item->unk4, lbl_804E60C4, 0.0f, 0.0f, uv, width, height - 5.0f, 4, false, 2);
     item->unk4->fn_801EAACC(true, true);
     fn_setAnchor(item->unk4, 0.5f, 0.5f);
 
     item->unkC = fn_add<Struct_801F4F98>(unk28.unk0, Struct_8009A2A8("tournamentImage_") + number);
-    fn_8027294C(item->unkC, 0.0f, 0.0f, lbl_804E60C8, uv, width, height, 4, false, 2);
+    fn_8027294C(item->unkC, lbl_804E60C8, 0.0f, 0.0f, uv, width, height, 4, false, 2);
     item->unkC->fn_801EAACC(true, true);
     fn_setAnchor(item->unkC, 0.5f, 0.5f);
     item->unkC->fn_vt28(false);
 
     item->unk8 = fn_add<Struct_801F4F98>(unk28.unk0, Struct_8009A2A8("borderImage_") + number);
-    fn_8027294C(item->unk8, 0.0f, 0.0f, lbl_804E60BC, uv, width, height, 4, false, 2);
+    fn_8027294C(item->unk8, lbl_804E60BC, 0.0f, 0.0f, uv, width, height, 4, false, 2);
     item->unk8->fn_801EAACC(true, true);
     fn_setAnchor(item->unk8, 0.5f, 0.5f);
 
@@ -1120,9 +1122,10 @@ void Struct_8026FD28::fn_802735F8(Struct_8027264C* item, int index, const char* 
 bool Struct_8026FD28::fn_80273C14()
 {
     float step = 96.0f / unkE4->fn_vt80();
-    float left = 0.5f - (0.005f + (2.0f * step + 0.01f));
+    float gap = 0.01f;
+    float left = 0.5f - (gap / 2.0f + (2.0f * step + gap));
     for (int i = 0; i < 5; i++) {
-        if (!fn_80273DB0(&unk28.unk40[i], i, 0.01f + ((float)i * step + left), 0.8f)) {
+        if (!fn_80273DB0(&unk28.unk40[i], i, gap + ((float)i * step + left), 0.8f)) {
             return false;
         }
     }
@@ -1143,7 +1146,7 @@ void Struct_8026FD28::fn_80273D30(bool show)
 // Makes a clapper board and the picture on it
 bool Struct_8026FD28::fn_80273DB0(Struct_802765B4* clapper, int index, float x, float y)
 {
-    float uv[4] = {0.0f, 0.0f, 1.0f, 1.0f};
+    float uv[4] = {0.0f, 0.0f, 0.0f, 1.0f};
     uv[0] = lbl_804EAA90[0];
     uv[2] = lbl_804EAA90[1];
     float imageUv[4] = {0.0f, 0.0f, 1.0f, 1.0f};
@@ -1156,7 +1159,7 @@ bool Struct_8026FD28::fn_80273DB0(Struct_802765B4* clapper, int index, float x, 
     if (clapper->unk0 == 0) {
         return false;
     }
-    fn_8027294C(clapper->unk0, x, y, lbl_804E60F4, uv, 96.0f, 96.0f, 4, false, 2);
+    fn_8027294C(clapper->unk0, lbl_804E60F4, x, y, uv, 96.0f, 96.0f, 4, false, 2);
     clapper->unk0->fn_vt28(true);
 
     clapper->unk4 = fn_add<Struct_801F4F98>(unk28.unk0, imageName);
@@ -1164,23 +1167,26 @@ bool Struct_8026FD28::fn_80273DB0(Struct_802765B4* clapper, int index, float x, 
         return false;
     }
     y += 18.0f / unkE4->fn_vt84();
-    fn_8027294C(clapper->unk4, x, y, lbl_804E60F8, imageUv, 70.0f, 40.0f, 4, false, 2);
+    fn_8027294C(clapper->unk4, lbl_804E60F8, x, y, imageUv, 70.0f, 40.0f, 4, false, 2);
     clapper->unk4->fn_vt28(false);
     return true;
+}
+
+// Clears a player's score in each game
+static inline void fn_clearScores(Struct_800FF250* player) {
+    for (int j = 0; j < 0x20; j++) {
+        player->unk20[j] = 0.0f;
+    }
 }
 
 // 0x80274128
 // Starts the tournament with the picked games
 void Struct_8026FD28::fn_80274128()
 {
-    // NON-MATCHING: first draft
     lbl_804E69BC = 0;
     lbl_804E69C0->fn_profile()->fn_8010057C();
     for (int i = 0; i < 4; i++) {
-        Struct_800FF250* player = lbl_804E69C0->fn_profile()->fn_player(i);
-        for (int j = 0; j < 0x20; j++) {
-            player->unk20[j] = 0.0f;
-        }
+        fn_clearScores(lbl_804E69C0->fn_profile()->fn_player(i));
     }
     Struct_800FD4DC* group = lbl_804E69C0->fn_profile()->fn_8010043C(lbl_804E60FC);
     if (group != 0) {
@@ -1487,10 +1493,7 @@ bool Struct_8026FD28::fn_802759E0(int from, int to, int direction)
     Struct_80397438* oldGame = fn_8027290C(from);
     Struct_80397438* newGame = fn_8027290C(to);
     if (oldGame != 0 && newGame != 0) {
-        float time = 0.3f;
-        if (fn_state() == 3 || fn_state() == 5) {
-            time = 0.05f;
-        }
+        float time = fn_slideTime();
         Struct_8026FD28_Magnifier& magnifier = unk28.unk7C;
         unsigned char other = magnifier.unk14 == 0;
         if (unk28.unkB8 == 1) {
@@ -1551,11 +1554,15 @@ bool Struct_8026FD28::fn_802759E0(int from, int to, int direction)
     return false;
 }
 
+static inline Struct_800C7EFC_Nav* fn_getNav()
+{
+    return &lbl_804C30D8;
+}
+
 // 0x80276168
 // Locks the other players' pads out of the menu, or lets them back in
 void Struct_8026FD28::fn_80276168(bool lock)
 {
-    // NON-MATCHING: first draft
     if (lock) {
         if (lbl_804E675C->unk8[lbl_804E675C->unk4 - 1] != 0x80000) {
             lbl_804E675C->fn_80041FE8(0x80000);
@@ -1563,7 +1570,7 @@ void Struct_8026FD28::fn_80276168(bool lock)
         if (lbl_804E69C0->unkB10 != 0) {
             for (int i = 0; i < 4; i++) {
                 if (i != unk110) {
-                    lbl_804C30D8.fn_setPad(i, false);
+                    fn_getNav()->fn_setPad(i, false);
                 }
             }
         }
@@ -1574,7 +1581,7 @@ void Struct_8026FD28::fn_80276168(bool lock)
         }
         if (lbl_804E69C0->unkB10 != 0) {
             for (int i = 0; i < 4; i++) {
-                lbl_804C30D8.fn_setPad(i, true);
+                fn_getNav()->fn_setPad(i, true);
             }
         }
         unk12C = false;

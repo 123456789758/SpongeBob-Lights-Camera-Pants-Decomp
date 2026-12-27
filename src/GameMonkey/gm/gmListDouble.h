@@ -74,14 +74,14 @@ public:
   /// \brief Construct, Nullifies link and object
   inline gmListDoubleNodeObj()
   {
-    Nullify();
+    this->Nullify();
     SetObject(NULL);
   }
 
   /// \brief Construct, Nullifies link and set object
   inline gmListDoubleNodeObj(T* a_obj)
   {
-    Nullify();
+    this->Nullify();
     SetObject(a_obj);
   }
 

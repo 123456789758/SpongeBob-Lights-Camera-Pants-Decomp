@@ -1,7 +1,7 @@
 // Rubble Rabble: The object of type 0x3D: a player's object, which gets the characters' behaviour
 // part (unk_80117940.cpp) from its data. The file name and the names in it are made up.
 #include "game/minigames/jail/rubblerabble/unk_8011B588.h"
-#include "game/minigames/jail/rubblerabble/unk_80117940.h"
+#include "game/minigames/jail/rubblerabble/unk_80117AE0.h"
 
 // 0x8011B588
 // The object of type 0x3D: it keeps the part

@@ -3,12 +3,10 @@
 // script about it all (OnAddTrayToStack, OnDisplayNewOrder, OnSpindleEmpty, ...). Also the trays
 // (what's on them) and the scripts' functions for the manager. The file name and the names in it
 // are made up.
-// NON-MATCHING: 7 functions
 #include "game/minigames/krustykrab/orderup/unk_80161FC4.h"
 #include "game/minigames/krustykrab/orderup/unk_8015CD60.h"
 #include "game/util/unk_80104D88_Matrix.h"
 #include "game/minigames/krustykrab/orderup/unk_80172180.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/world/unk_8005C3B0.h"
 #include "engine/world/unk_8006E550.h"
@@ -23,7 +21,6 @@
 // 0 if the tray is the order, -1 if there's no order, -2 if it's for another place and -3 if what's
 // on it is different
 int Struct_80161FC4::fn_80161FC4(const Struct_80165060_Order* order) const {
-    // NON-MATCHING: first draft
     if (order == 0) {
         return -1;
     }
@@ -31,7 +28,7 @@ int Struct_80161FC4::fn_80161FC4(const Struct_80165060_Order* order) const {
         return -2;
     }
     for (int i = 0; i < 3; i++) {
-        if (unk0[i] != order->unk0[i]) {
+        if ((*this)[i] != (*order)[i]) {
             return -3;
         }
     }
@@ -52,7 +49,6 @@ void Struct_80161FC4::fn_8016203C() {
 // Puts the food on the tray: it hangs from the tray's object at the place the number of foods on it
 // says, and the tray remembers it
 void Struct_80161FC4::fn_801620D0(Struct_80021F3C* food, int kind) {
-    // NON-MATCHING: first draft
     int n = unk18.unk4;
     if (food != 0) {
         Struct_80021F3C* tray = fn_getObject(unk14);
@@ -63,12 +59,12 @@ void Struct_80161FC4::fn_801620D0(Struct_80021F3C* food, int kind) {
                 if (i == n) {
                     Struct_80031DC8_Matrix m = c->fn_80023F9C()->unk6C->unk10;
                     tree->fn_8002D240(food->fn_80022E30(), "");
-                    m.unkC &= ~0x20000;
+                    m.flags &= ~0x20000;
                     RwFrameTransform(food->unk6C, &m, 0);
-                    unk0[kind]++;
                     Struct_80161FC4_Item item;
                     item.unk0 = food->unk58;
                     item.unk4 = kind;
+                    unk0[kind]++;
                     unk18.fn_80009A94(item);
                     return;
                 }
@@ -107,21 +103,18 @@ void Struct_801623B0::fn_801623B0() {
 // Where a matrix puts things
 // (inlined wherever it's used; it has no address of its own)
 static inline Struct_80007C74 fn_posOf(const Struct_80104D88_Matrix& m) {
-    return Struct_80007C74(m.unk0.unk30.x, m.unk0.unk30.y, m.unk0.unk30.z);
+    return m.unk0.pos;
 }
 
-// Sets where a matrix puts things, but for the z
+// Sets where a matrix puts things
 // (inlined wherever it's used; it has no address of its own)
-static inline void fn_setXY(Struct_80104D88_Matrix& m, const Struct_80007C74& p) {
-    m.unk0.unkC &= ~0x20000;
-    m.unk0.unk30.x = p.x;
-    m.unk0.unk30.y = p.y;
+static inline void fn_setPosOf(Struct_80104D88_Matrix& m, Struct_80007C74 p) {
+    m.fn_setPos(p);
 }
 
 // 0x801624C4
 // Puts a tray on the spindle: it's placed on the point, higher for each tray already on it
 void Struct_801623B0::fn_801624C4(Struct_80161FC4* tray) {
-    // NON-MATCHING: first draft
     if (tray != 0) {
         Struct_80021F3C* o = fn_getObject(tray->unk14);
         if (o != 0) {
@@ -131,10 +124,11 @@ void Struct_801623B0::fn_801624C4(Struct_80161FC4* tray) {
             } else {
                 Struct_80104D88_Matrix m(1.0f);
                 if (unk0 != 0) {
-                    m = fn_gameMatrix(unk0->unk10);
+                    m = unk0->unk10;
                 }
                 Struct_80007C74 pos = fn_posOf(m);
-                fn_setXY(m, Struct_80007C74(pos.x, pos.y + (float)n * unk4, pos.z));
+                pos.y += (float)n * unk4;
+                fn_setPosOf(m, pos);
                 RwFrameTransform(o->unk6C, &m.unk0, 0);
             }
         }
@@ -225,22 +219,9 @@ void Struct_8016275C::fn_vt0C() {
 // 0x80162DC4
 // Switches it on: finds where its points are, and numbers the places
 bool Struct_8016275C::fn_vt14() {
-    // NON-MATCHING: first draft
-    Struct_8015CDE4_Point* spindle = unk70->unk0;
-    Struct_80021F3C* o = lbl_804E67C8->fn_8005E4E0(spindle->unk0);
-    if (o != 0) {
-        Struct_80007BC8 m;
-        fn_copyMatrix(&m, RwFrameGetLTM(o->unk6C));
-        spindle->unk10 = *reinterpret_cast<RwMatrix*>(&m);
-    }
+    fn_findPoint(unk70->unk0);
     for (int i = 0; i < 3; i++) {
-        Struct_8015CDE4_Point* pt = unk28[i]->unk8;
-        o = lbl_804E67C8->fn_8005E4E0(pt->unk0);
-        if (o != 0) {
-            Struct_80007BC8 m;
-            fn_copyMatrix(&m, RwFrameGetLTM(o->unk6C));
-            pt->unk10 = *reinterpret_cast<RwMatrix*>(&m);
-        }
+        fn_findPoint(unk28[i]->unk8);
         unk28[i]->unk14 = i;
     }
     unk48 = true;
@@ -260,7 +241,7 @@ void Struct_8016275C::fn_vt2C(float dt) {
 // Takes the kitchen hand with the handle (if it is one)
 void Struct_8016275C::fn_80163070(const Struct_80026CAC* h) {
     Struct_80021F3C* o = fn_getObject(*h);
-    if (o != 0 && o->fn_vt44() == 0x46u) {
+    if (o != 0 && o->fn_vt44() == 0x46) {
         unk58[0] = *h;
     }
 }
@@ -269,7 +250,7 @@ void Struct_8016275C::fn_80163070(const Struct_80026CAC* h) {
 // Takes the waiter with the handle (if it is one)
 void Struct_8016275C::fn_80163100(const Struct_80026CAC* h) {
     Struct_80021F3C* o = fn_getObject(*h);
-    if (o != 0 && o->fn_vt44() == 0x4Cu) {
+    if (o != 0 && o->fn_vt44() == 0x4C) {
         unk58[1] = *h;
     }
 }
@@ -303,7 +284,7 @@ bool Struct_8016275C::fn_80163270(Struct_80161FC4* tray) {
             fn_8016570C(unk68);
             unk70->fn_801624C4(tray);
             Struct_80021F3C* o = Struct_80023F8C::unk4;
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0 && gmCallScript::BeginObject("OnAddTrayToStack", &script->unk18, script->fn_8004724C(), true)) {
                 gmCallScript::Thread()->m_user = (int)o;
                 Struct_80021F3C* t = fn_getObject(tray->unk14);
@@ -331,7 +312,7 @@ void Struct_8016275C::fn_80163668() {
         unk40.fn_removeFirst();
     }
     Struct_80021F3C* o = Struct_80023F8C::unk4;
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = o->unk24;
     if (script != 0) {
         if (unk40.fn_count() != 0) {
             Struct_80165060_Order* order = unk40.unk0->unk0;
@@ -433,7 +414,7 @@ Struct_80161FC4* Struct_8016275C::fn_80163F18() {
 Struct_80161FC4* Struct_8016275C::fn_80164054() {
     Struct_80161FC4* tray = unk70->fn_801626C4();
     Struct_80021F3C* o = Struct_80023F8C::unk4;
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = o->unk24;
     if (script != 0 && gmCallScript::BeginObject("OnRemoveTrayFromStack", &script->unk18, script->fn_8004724C(), true)) {
         gmCallScript::Thread()->m_user = (int)o;
         Struct_80021F3C* t = fn_getObject(tray->unk14);
@@ -476,13 +457,7 @@ Struct_80161FC4* Struct_8016275C::fn_801644F4(int i) {
 // Puts tray in place i, at the point of the place, and gives it to the customer there (if there's
 // a tray there already it's thrown away)
 void Struct_8016275C::fn_80164534(Struct_80161FC4* tray, int i) {
-    // NON-MATCHING: first draft
-    switch (i) {
-    case 0:
-    case 1:
-    case 2:
-        break;
-    default:
+    if (i < 0 || i >= 3) {
         return;
     }
     if (tray == 0) {
@@ -503,8 +478,8 @@ void Struct_8016275C::fn_80164534(Struct_80161FC4* tray, int i) {
         static_cast<Struct_80172180*>(place->unk34)->fn_80174450(tray);
     }
     unk28[i]->unk0 = tray;
-    RwMatrix* m = &unk28[i]->unk8->unk10;
-    m->unkC &= ~0x20000;
+    RwMatrixTag* m = &unk28[i]->unk8->unk10.unk0;
+    m->flags &= ~0x20000;
     RwFrameTransform(o->unk6C, m, 0);
 }
 
@@ -533,11 +508,27 @@ void Struct_8016275C::fn_80164840(int i, const Struct_80026CAC* h) {
     fn_801655BC(unk28[i]->unk10);
 }
 
+// Takes everything off a tray: the food on it is put away
+static inline void fn_emptyTray(Struct_80161FC4* tray) {
+    tray->unk0[0] = 0;
+    tray->unk0[1] = 0;
+    tray->unk0[2] = 0;
+    int count = tray->unk18.unk4;
+    for (int k = 0; k < count; k++) {
+        Struct_80161FC4_Item item = tray->unk18[k];
+        Struct_80021F3C* food = fn_getObject(item.unk0);
+        if (food != 0) {
+            food->unk3C->fn_8002D3D4();
+            food->fn_vt20();
+        }
+    }
+    tray->unk18.fn_clear();
+}
+
 // 0x80164914
 // Empties place i: it forgets its order, and what's on the tray it holds is taken off (the tray
 // too, if destroy is set)
 void Struct_8016275C::fn_80164914(int i, bool destroy) {
-    // NON-MATCHING: first draft
     unk28[i]->unkC = 0;
     unk28[i]->unk4 = 0;
     delete unk28[i]->unk10;
@@ -546,19 +537,7 @@ void Struct_8016275C::fn_80164914(int i, bool destroy) {
     unk28[i]->unk19 = false;
     Struct_80161FC4* tray = unk28[i]->unk0;
     if (tray != 0) {
-        tray->unk0[0] = 0;
-        tray->unk0[1] = 0;
-        tray->unk0[2] = 0;
-        int count = tray->unk18.unk4;
-        for (int k = 0; k < count; k++) {
-            Struct_80161FC4_Item item = tray->unk18.unk0[k];
-            Struct_80021F3C* food = fn_getObject(item.unk0);
-            if (food != 0) {
-                food->unk3C->fn_8002D3D4();
-                food->fn_vt20();
-            }
-        }
-        tray->unk18.fn_clear();
+        fn_emptyTray(tray);
     }
     if (destroy) {
         unk28[i]->unk0->fn_8016203C();
@@ -570,22 +549,23 @@ void Struct_8016275C::fn_80164914(int i, bool destroy) {
 // 0x80164B0C
 // A wrong tray: the tray is put on the spindle's point, the script is told and it's thrown away
 void Struct_8016275C::fn_80164B0C(Struct_80161FC4* tray) {
-    // NON-MATCHING: first draft
     if (tray != 0) {
-        Struct_80021F3C* o = fn_getObject(tray->unk14);
+        Struct_80021F3C* o = fn_findObject(tray->unk14);
         if (o != 0) {
             Struct_80104D88_Matrix m;
             Struct_801623B0* spindle = unk70;
             int n = spindle->unkC.unk4;
-            if (spindle->unk0 != 0) {
-                m = fn_gameMatrix(spindle->unk0->unk10);
+            Struct_8015CDE4_Point* point = spindle->unk0;
+            if (point != 0) {
+                m = point->unk10;
             }
             Struct_80007C74 pos = fn_posOf(m);
-            fn_setXY(m, Struct_80007C74(pos.x, pos.y + (float)n * spindle->unk4, pos.z));
+            pos.y += (float)n * spindle->unk4;
+            fn_setPosOf(m, pos);
             RwFrameTransform(o->unk6C, &m.unk0, 0);
         }
         Struct_80021F3C* self = Struct_80023F8C::unk4;
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(self->unk24);
+        Struct_8004729C* script = self->unk24;
         if (script != 0 && gmCallScript::BeginObject("OnDropTray", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)self;
             if (o != 0) {
@@ -631,7 +611,7 @@ void Struct_8016275C::fn_80165120(Struct_80165060_Order* order) {
         unk40.fn_add(order);
         if (unk40.fn_count() == 1) {
             Struct_80021F3C* o = Struct_80023F8C::unk4;
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0 &&
                 gmCallScript::BeginObject("OnDisplayNewOrder", &script->unk18, script->fn_8004724C(), true)) {
                 gmCallScript::Thread()->m_user = (int)o;
@@ -685,7 +665,7 @@ void Struct_8016275C::fn_8016570C(int n) {
             unk60 = 0;
         }
         Struct_80021F3C* o = Struct_80023F8C::unk4;
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_8004729C* script = o->unk24;
         if (script != 0 && gmCallScript::BeginObject("OnScoreUpdate", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
             gmCallScript::AddParamInt(unk60);
@@ -700,7 +680,7 @@ static inline Struct_8016275C* fn_manager(gmThread* a_thread) {
     if (o == 0) {
         return 0;
     }
-    if ((unsigned int)o->fn_vt44() != 0x4D) {
+    if (o->fn_vt44() != 0x4D) {
         return 0;
     }
     return static_cast<Struct_8016275C*>(o->unk34);

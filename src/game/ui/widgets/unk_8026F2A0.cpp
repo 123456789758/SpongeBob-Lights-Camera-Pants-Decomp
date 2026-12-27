@@ -1,6 +1,5 @@
 // The file name is made up (the original's isn't known).
 // The widgets' scaling and throbbing effects. The names are made up.
-// NON-MATCHING: 2 functions
 #include "game/ui/widgets/unk_8026F2A0.h"
 
 // 0x8026F2A0
@@ -128,17 +127,15 @@ void Struct_8026F5F4::fn_8026F6AC(float time)
 // Throbs the widget, stopping itself once it has died down
 void Struct_8026F5F4::fn_vt14(float dt)
 {
-    // NON-MATCHING: first draft
     float min = unk24;
     float max = unk28;
     float frequency = unk30;
     if (unk34 < 1.0f) {
         unk34 += dt * unk38;
         if (unk34 < 1.0f) {
-            min = unk1C;
-            min += unk34 * (unk24 - unk1C);
+            min = unk1C + unk34 * (unk24 - unk1C);
             max = unk20 + unk34 * (unk28 - unk20);
-            frequency = unk2C + unk34 * (unk30 - unk2C);
+            frequency = fn_lerp(unk2C, unk30, unk34);
         } else if (fn_isRest()) {
             fn_8026E824(this);
             return;
@@ -188,17 +185,15 @@ void Struct_8026F8C8::fn_8026F980(float time)
 // Throbs the widget, stopping itself once it has died down
 void Struct_8026F8C8::fn_vt14(float dt)
 {
-    // NON-MATCHING: first draft
     float min = unk24;
     float max = unk28;
     float frequency = unk30;
     if (unk34 < 1.0f) {
         unk34 += dt * unk38;
         if (unk34 < 1.0f) {
-            min = unk1C;
-            min += unk34 * (unk24 - unk1C);
+            min = unk1C + unk34 * (unk24 - unk1C);
             max = unk20 + unk34 * (unk28 - unk20);
-            frequency = unk2C + unk34 * (unk30 - unk2C);
+            frequency = fn_lerp(unk2C, unk30, unk34);
         } else if (fn_isRest()) {
             fn_8026E824(this);
             return;
@@ -207,88 +202,8 @@ void Struct_8026F8C8::fn_vt14(float dt)
     unk18 += dt * frequency;
     float k;
     fn_ease(k, 0, unk18);
-    unkC->fn_scaleTo(unk10.unk0 * (min + k * (max - min)), unk10.unk4 * (max + k * (min - max)));
-}
-
-// 0x8026FBA4
-// The second throb's kind
-int Struct_8026F8C8::fn_vt08()
-{
-    return 2;
-}
-
-// 0x8026FBAC
-// And sub-kind
-int Struct_8026F8C8::fn_vt0C()
-{
-    return 7;
-}
-
-// 0x8026FBB4
-// It's held
-bool Struct_8026F8C8::fn_vt10()
-{
-    return true;
-}
-
-// 0x8026FBBC
-// Puts the widget's scale back
-Struct_8026F8C8::~Struct_8026F8C8()
-{
-    unkC->fn_scaleTo(unk10);
-}
-
-// 0x8026FC2C
-// The throb's kind
-int Struct_8026F5F4::fn_vt08()
-{
-    return 2;
-}
-
-// 0x8026FC34
-// And sub-kind
-int Struct_8026F5F4::fn_vt0C()
-{
-    return 6;
-}
-
-// 0x8026FC3C
-// It's held
-bool Struct_8026F5F4::fn_vt10()
-{
-    return true;
-}
-
-// 0x8026FC44
-// Puts the widget's scale back
-Struct_8026F5F4::~Struct_8026F5F4()
-{
-    unkC->fn_scaleTo(unk10);
-}
-
-// 0x8026FCB4
-// The scaling's destructor
-Struct_8026F2A0::~Struct_8026F2A0()
-{
-}
-
-// 0x8026FD10
-// The scaling's kind
-int Struct_8026F2A0::fn_vt08()
-{
-    return 2;
-}
-
-// 0x8026FD18
-// And sub-kind
-int Struct_8026F2A0::fn_vt0C()
-{
-    return 5;
-}
-
-// 0x8026FD20
-// It's held
-bool Struct_8026F2A0::fn_vt10()
-{
-    return true;
+    Struct_801F_Size scale = unk10;
+    scale.unk0 *= fn_lerp(min, max, k);
+    scale.unk4 *= fn_lerp(max, min, k);
+    unkC->fn_scaleTo(scale);
 }

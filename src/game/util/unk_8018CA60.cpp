@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // Line tests in two dimensions: where two lines cross, how far a point is from a segment, and the
 // point on a circle to head for to meet something moving. The names are made up.
-// NON-MATCHING: 3 functions
 #include "game/util/unk_8018CA60.h"
 #include "game/minigames/downtown/ropeburn/unk_8018D284.h"
 #include <math.h>
@@ -38,14 +37,11 @@ int fn_8018CA60(float& t, float& u, float ax, float ay, float adx, float ady, fl
 // The squared distance from (px, py) to the segment from (ax, ay) to (bx, by)
 float fn_8018CB80(float ax, float ay, float bx, float by, float px, float py)
 {
-    // NON-MATCHING: first draft
-    float dx = bx - ax;
-    float dy = by - ay;
-    float nx = -dy;
-    float ny = dx;
+    float nx = -(by - ay);
+    float ny = bx - ax;
     float t;
     float u;
-    int r = fn_8018CA60(t, u, ax, ay, dx, dy, px, py, nx, ny);
+    int r = fn_8018CA60(t, u, ax, ay, bx - ax, by - ay, px, py, nx, ny);
     if (r != 2 && t >= 0.0f && t <= 1.0f) {
         float ex = u * nx + px;
         float ey = u * ny + py;
@@ -60,8 +56,13 @@ float fn_8018CB80(float ax, float ay, float bx, float by, float px, float py)
 // The distance from (px, py) to the segment from (ax, ay) to (bx, by)
 float fn_8018CD24(float ax, float ay, float bx, float by, float px, float py)
 {
-    // NON-MATCHING: first draft
     return sqrtf(fn_8018CB80(ax, ay, bx, by, px, py));
+}
+
+// The size of the angle a, taken the short way round
+static inline float fn_angleSize(float a)
+{
+    return 3.1415927f - fabsf(3.1415927f - fabsf(a));
 }
 
 // 0x8018CFA0
@@ -69,7 +70,6 @@ float fn_8018CD24(float ax, float ay, float bx, float by, float px, float py)
 bool fn_8018CFA0(float* outX, float* outY, float x, float y, float r, float tx, float ty, float vx,
                  float vy)
 {
-    // NON-MATCHING: first draft
     float dx = x - tx;
     float dy = y - ty;
     float dist = sqrtf(dx * dx + dy * dy);
@@ -91,8 +91,7 @@ bool fn_8018CFA0(float* outX, float* outY, float x, float y, float r, float tx, 
     if (s < -1.0f || s > 1.0f) {
         return false;
     }
-    float bend = asin(s);
-    float turn = 3.1415927f - fabsf(3.1415927f - fabsf(bend)) - fabsf(angle);
+    float turn = fn_angleSize(asin(s)) - fabsf(angle);
     if (turn < 0.0f) {
         return false;
     }
@@ -100,11 +99,11 @@ bool fn_8018CFA0(float* outX, float* outY, float x, float y, float r, float tx, 
     float c;
     float sn;
     if (angle > 0.0f) {
-        sn = sin(heading - turn);
-        c = cos(heading - turn);
+        sn = sinf(heading - turn);
+        c = cosf(heading - turn);
     } else {
-        sn = sin(heading + turn);
-        c = cos(heading + turn);
+        sn = sinf(heading + turn);
+        c = cosf(heading + turn);
     }
     *outX = c * r + x;
     *outY = sn * r + y;

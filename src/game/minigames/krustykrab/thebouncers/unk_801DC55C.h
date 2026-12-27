@@ -24,7 +24,6 @@ public:
     // Makes a new one for o
     static Struct_801DC5E8* fn_801DC5E8(Struct_80021F3C* o, Struct_80022270* data);
     Struct_801DC5E8() : Struct_8002CE84(0, 0x10, 0) {
-        // NON-MATCHING: first draft
         unk38 = 0.0f;
         unk3C = 100.0f;
         unk40 = false;

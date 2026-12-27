@@ -2,7 +2,6 @@
 // The sprite widget: it loads a texture by name and draws it as a quad in the world (flipped and
 // with an address mode if asked), with texture coordinates that effects can animate. The names are
 // made up.
-// NON-MATCHING: 3 functions
 #include "game/ui/widgets/unk_801F4F98.h"
 #include "game/ui/widgets/unk_802B7504.h"
 #include "game/ui/unk_801E1008.h"
@@ -12,16 +11,13 @@
 #include "game/rendering/unk_801786C8.h"
 #include "engine/files/unk_80063AFC.h"
 #include "engine/objects/unk_80021BB0.h"
+#include "engine/rendering/unk_80310BE0.h"
+#include "engine/rendering/unk_803128D8.h"
 #include <math.h>
 #include <string.h>
 
-struct RwTexture {
-    /* 0x00 */ RwRaster* raster;
-};
-
 // Puts an effect on the end of a widget's list
 static inline void fn_addEffect(Struct_80008A8C* head, Struct_80008A8C* effect) {
-    // NON-MATCHING: first draft
     effect->unk4 = head->unk4;
     effect->unk0 = head;
     head->unk4->unk0 = effect;
@@ -29,12 +25,6 @@ static inline void fn_addEffect(Struct_80008A8C* head, Struct_80008A8C* effect) 
 }
 
 struct RwTexture;
-struct RwRaster {
-    /* 0x00 */ int unk0[3];
-    /* 0x0C */ int width;
-    /* 0x10 */ int height;
-};
-
 // 0x801F4F98
 Struct_801F4F98::Struct_801F4F98(const Struct_8009A2A8& name) : Struct_801E8300(name) {
     unk78 = 0;
@@ -81,8 +71,7 @@ bool Struct_801F4F98::fn_vt14(float dt) {
 
 // 0x801F51E4
 // Draws the quad
-bool Struct_801F4F98::fn_vt18(RwMatrix* m, unsigned int depth) {
-    // NON-MATCHING: first draft
+bool Struct_801F4F98::fn_vt18(RwMatrixTag* m, unsigned int depth) {
     if (fn_vt48() && unk8->unk6C) {
         return Struct_801E8300::fn_vt18(m, 0);
     }
@@ -94,24 +83,24 @@ bool Struct_801F4F98::fn_vt18(RwMatrix* m, unsigned int depth) {
             fn_moveBy(mat, unk2C, unk30, 0.0f);
             float height = view->fn_vt8C();
             fn_scaleBy(mat, 1.0f, height, 1.0f);
-            fn_turnBy(mat, unk72 ? unk8->unk3C + unk3C : unk3C);
+            fn_turnBy(mat, fn_angleOf(this));
             fn_scaleBy(mat, unk48, unk4C / height, 1.0f);
+            float y = 0.0f;
             float x = 0.0f;
             if (unk68 / 3 == 2) {
                 x = -unk40.unk0;
             } else if (unk68 / 3 == 1) {
-                x = -unk40.unk0 * 0.5f;
+                x = -unk40.unk0 / 2.0f;
             }
-            float y = 0.0f;
             if (unk68 % 3 == 2) {
                 y = -unk40.unk4;
             } else if (unk68 % 3 == 1) {
-                y = -unk40.unk4 * 0.5f;
+                y = -unk40.unk4 / 2.0f;
             }
             fn_moveBy(mat, x, y, 0.0f);
             if (depth != 0) {
-                fn_setVector(mat.unk30, mat.unk30.x, mat.unk30.y,
-                             mat.unk30.z + 0.5f * depth);
+                fn_setVector(mat.pos, mat.pos.x, mat.pos.y,
+                             mat.pos.z + 0.5f * depth);
             }
             RwV3d corners[4];
             switch (unkA0) {
@@ -138,9 +127,9 @@ bool Struct_801F4F98::fn_vt18(RwMatrix* m, unsigned int depth) {
             for (int i = 0; i < 4; i++) {
                 fn_placeBy(mat, corners[i]);
             }
-            unsigned char r = color.unk0;
-            unsigned char g = color.unk1;
-            unsigned char b = color.unk2;
+            int r = color.unk0;
+            int g = color.unk1;
+            int b = color.unk2;
             // the renderer's immediate-mode pass for the world
             Struct_80175B84* renderer = fn_80176014();
             Struct_801788E0* pass = (Struct_801788E0*)renderer->unk0.unk0[6];
@@ -162,29 +151,30 @@ bool Struct_801F4F98::fn_vt18(RwMatrix* m, unsigned int depth) {
             }
             Struct_800A14C0_Vertex3D* vertices = pass->fn_80178D84(4, 4, 0x19);
             for (int i = 0; i < 4; i++) {
-                vertices[i].unk0.x = corners[i].x;
-                vertices[i].unk0.y = corners[i].y;
-                vertices[i].unk0.z = corners[i].z;
-                vertices[i].unk18.red = r;
-                vertices[i].unk18.green = g;
-                vertices[i].unk18.blue = b;
-                vertices[i].unk18.alpha = color.unk3;
+                Struct_800A14C0_Vertex3D& vertex = vertices[i];
+                vertex.unk0.x = corners[i].x;
+                vertex.unk0.y = corners[i].y;
+                vertex.unk0.z = corners[i].z;
+                vertex.unk18.red = r;
+                vertex.unk18.green = g;
+                vertex.unk18.blue = b;
+                vertex.unk18.alpha = color.unk3;
                 switch (i) {
                 case 0:
-                    vertices[i].unk1C = unk80[0].unk0;
-                    vertices[i].unk20 = unk80[0].unk4;
+                    vertex.unk1C = unk80[0].unk0;
+                    vertex.unk20 = unk80[0].unk4;
                     break;
                 case 1:
-                    vertices[i].unk1C = unk80[0].unk0;
-                    vertices[i].unk20 = unk80[1].unk4;
+                    vertex.unk1C = unk80[0].unk0;
+                    vertex.unk20 = unk80[1].unk4;
                     break;
                 case 2:
-                    vertices[i].unk1C = unk80[1].unk0;
-                    vertices[i].unk20 = unk80[0].unk4;
+                    vertex.unk1C = unk80[1].unk0;
+                    vertex.unk20 = unk80[0].unk4;
                     break;
                 case 3:
-                    vertices[i].unk1C = unk80[1].unk0;
-                    vertices[i].unk20 = unk80[1].unk4;
+                    vertex.unk1C = unk80[1].unk0;
+                    vertex.unk20 = unk80[1].unk4;
                     break;
                 }
             }
@@ -207,14 +197,13 @@ bool Struct_801F4F98::fn_vt1C() {
 // 0x801F5A3C
 // Sets it up from its element: the texture, its coordinates and its dimensions
 bool Struct_801F4F98::fn_vt0C(Struct_801E890C_Element* e) {
-    // NON-MATCHING: first draft
     if (Struct_801E8300::fn_vt0C(e)) {
-        Struct_8009EB0C* params = &e->unk8;
+        Struct_8009EB0C* params = e->fn_attributes();
         Struct_8009A2A8 texture(params->fn_8009EB0C("texture"));
         if (texture.fn_length() == 0 || !fn_801F5CB0(texture)) {
             return false;
         }
-        Struct_801EAF40 uv;
+        Struct_801EAF40<float> uv;
         if (!fn_801E8BAC(params, "textureCoordinates", &uv)) {
             return false;
         }
@@ -223,7 +212,7 @@ bool Struct_801F4F98::fn_vt0C(Struct_801E890C_Element* e) {
         } else {
             return false;
         }
-        Struct_801EAF40 dimensions;
+        Struct_801EAF40<float> dimensions;
         if (!fn_801E8BAC(params, "dimensions", &dimensions)) {
             return false;
         }
@@ -373,13 +362,10 @@ bool Struct_801F4F98::fn_vt34() {
 // 0x801F64B8
 // Works out its size in the view from its dimensions
 bool Struct_801F4F98::fn_801F64B8() {
-    // NON-MATCHING: first draft
     if (unk4 != 0) {
         Struct_801E47AC* view = unk4->unk1C;
         if (view != 0) {
-            float ratio = view->fn_vt88();
-            ratio = view->fn_vt8C() / ratio;
-            float height = unk90.unk4 / view->fn_vt84() * ratio;
+            float height = unk90.unk4 / view->fn_vt84() * (view->fn_vt8C() / view->fn_vt88());
             unk40.unk0 = unk90.unk0 / view->fn_vt80();
             unk40.unk4 = height;
             unk98 = false;
@@ -387,9 +373,4 @@ bool Struct_801F4F98::fn_801F64B8() {
         }
     }
     return false;
-}
-
-// 0x801F659C
-int Struct_801F4F98::fn_vt2C() {
-    return 1;
 }

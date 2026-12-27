@@ -2,29 +2,21 @@
 // A hash table that keeps its chains in its own entries, and the transform helpers: from a
 // quaternion, looking at a point, inverting, taking out the scale and multiplying. Then the
 // identity and zero transforms. The names are made up.
-// NON-MATCHING: the matrix and quaternion helpers (the quaternion to matrix conversions, the static
-// initialiser, fn_80094F10 and fn_800953D0 are the furthest off).
 #include "engine/math/unk_80093884.h"
+#include "engine/math/unk_80007C74.h"
 #include "engine/objects/parts/unk_80039F30.h"
 #include <math.h>
 
-// v scaled to length 1 (zero if it has no length); its length
-template <class V>
-static inline float fn_normalize(V& v) {
-    float len = sqrtf(v.fn_lengthSq());
-    if (len == 0.0f) {
-        v.x = 0.0f;
-        v.y = 0.0f;
-        v.z = 0.0f;
-    } else {
-        float inv = 1.0f / len;
-        v.x *= inv;
-        v.y *= inv;
-        v.z *= inv;
-    }
-    return len;
+inline Struct_80007C74::Struct_80007C74() {}
+
+// out = a x b
+static inline void fn_cross(Struct_80007C74* out, const Struct_80007C74* a, const Struct_80007C74* b) {
+    out->x = a->y * b->z - a->z * b->y;
+    out->y = a->z * b->x - a->x * b->z;
+    out->z = a->x * b->y - a->y * b->x;
 }
 
+// 0x80093884
 Struct_80093884::Struct_80093884(unsigned int min, unsigned int (*hash)(const void* key),
                                  int (*compare)(const void* a, const void* b)) {
     if (min < 4) {
@@ -39,12 +31,14 @@ Struct_80093884::Struct_80093884(unsigned int min, unsigned int (*hash)(const vo
     unk18 = compare;
 }
 
+// 0x800938B4
 Struct_80093884::~Struct_80093884() {
     if (unk0 != 0) {
         delete[] unk0;
     }
 }
 
+// 0x80093910
 void Struct_80093884::fn_80093910() {
     if (unkC == 0) {
         return;
@@ -58,15 +52,16 @@ void Struct_80093884::fn_80093910() {
     unk4 = &unk0[unkC - 1];
 }
 
+// 0x800939BC
 void* Struct_80093884::fn_800939BC(void* key, void* value, bool replace) {
-    // NON-MATCHING: register allocation
     if (unk10 >= unkC * 3 / 4) {
         fn_80093C48(1);
     }
-    unsigned int i = unk14(key) & (unkC - 1);
-    Struct_80093910* home = &unk0[i];
+    Struct_80093910* home;
     Struct_80093910* e;
-    for (e = home; e != 0 && (e->unk8 & 1); e = e->unkC) {
+    unsigned int i = unk14(key) & (unkC - 1);
+    home = e = &unk0[i];
+    for (; e != 0 && (e->unk8 & 1); e = e->unkC) {
         if (unk18(key, e->unk0) == 0) {
             if (replace) {
                 void* old = e->unk4;
@@ -109,11 +104,11 @@ void* Struct_80093884::fn_800939BC(void* key, void* value, bool replace) {
     return 0;
 }
 
+// 0x80093B94
 void* Struct_80093884::fn_80093B94(const void* key) {
-    // NON-MATCHING: register allocation
     if (unkC != 0) {
-        for (Struct_80093910* e = &unk0[unk14(key) & (unkC - 1)]; e != 0 && (e->unk8 & 1);
-             e = e->unkC) {
+        unsigned int i = unk14(key) & (unkC - 1);
+        for (Struct_80093910* e = &unk0[i]; e != 0 && (e->unk8 & 1); e = e->unkC) {
             if (unk18(key, e->unk0) == 0) {
                 return e->unk4;
             }
@@ -122,17 +117,17 @@ void* Struct_80093884::fn_80093B94(const void* key) {
     return 0;
 }
 
+// 0x80093C48
 bool Struct_80093884::fn_80093C48(int grow) {
-    // NON-MATCHING: register moves; register allocation (1 fewer instruction than the original)
     unsigned int count = unkC;
     unsigned int n;
     if (grow) {
-        n = count << 1;
+        n = unkC << 1;
         if (n < unk8) {
             n = unk8;
         }
     } else {
-        n = count >> 1;
+        n = unkC >> 1;
         if (n <= unk8) {
             return false;
         }
@@ -163,61 +158,63 @@ bool Struct_80093884::fn_80093C48(int grow) {
     return true;
 }
 
-extern "C" void fn_80093DFC(RwMatrix* m, const RtQuat* q) {
-    // NON-MATCHING: float register allocation
+// 0x80093DFC
+extern "C" void fn_80093DFC(RwMatrixTag* m, const RtQuat* q) {
     float x2 = 2.0f * q->imag.x;
     float y2 = 2.0f * q->imag.y;
     float z2 = 2.0f * q->imag.z;
-    float xx = x2 * q->imag.x;
-    float yy = y2 * q->imag.y;
-    float zz = z2 * q->imag.z;
-    float xy = y2 * q->imag.x;
-    float xz = z2 * q->imag.x;
-    float yz = z2 * q->imag.y;
     float xw = x2 * q->real;
     float yw = y2 * q->real;
     float zw = z2 * q->real;
-    m->unk0.x = 1.0f - (yy + zz);
-    m->unk10.x = xy - zw;
-    m->unk20.x = xz + yw;
-    m->unk0.y = xy + zw;
-    m->unk10.y = 1.0f - (xx + zz);
-    m->unk20.y = yz - xw;
-    m->unk0.z = xz - yw;
-    m->unk10.z = yz + xw;
-    m->unk20.z = 1.0f - (xx + yy);
-    m->unk30.z = 0.0f;
-    m->unk30.y = 0.0f;
-    m->unk30.x = 0.0f;
+    float xx = x2 * q->imag.x;
+    float xy = y2 * q->imag.x;
+    float xz = z2 * q->imag.x;
+    float yy = y2 * q->imag.y;
+    float yz = z2 * q->imag.y;
+    float zz = z2 * q->imag.z;
+    m->right.x = 1.0f - (yy + zz);
+    m->up.x = xy - zw;
+    m->at.x = xz + yw;
+    m->right.y = xy + zw;
+    m->up.y = 1.0f - (xx + zz);
+    m->at.y = yz - xw;
+    m->right.z = xz - yw;
+    m->up.z = yz + xw;
+    m->at.z = 1.0f - (xx + yy);
+    m->pos.z = 0.0f;
+    m->pos.y = 0.0f;
+    m->pos.x = 0.0f;
 }
 
-void fn_80093ED4(RwMatrix* m, const Struct_80007C74* eye, const Struct_80007C74* target,
+// 0x80093ED4
+void fn_80093ED4(RwMatrixTag* m, const Struct_80007C74* eye, const Struct_80007C74* target,
                  const Struct_80007C74* up) {
-    // NON-MATCHING: register moves; float register allocation (1 fewer instruction than the original)
     Struct_80007C74 at = *target - *eye;
     fn_normalize(at);
-    Struct_80007C74 right = fn_cross(at, *up);
+    Struct_80007C74 right;
+    fn_cross(&right, &at, up);
     fn_normalize(right);
-    m->unk10.x = at.x;
-    m->unk10.y = at.y;
-    m->unk10.z = at.z;
-    m->unk0.x = right.x;
-    m->unk0.y = right.y;
-    m->unk0.z = right.z;
-    m->unk20.x = right.y * at.z - right.z * at.y;
-    m->unk20.y = right.z * at.x - right.x * at.z;
-    m->unk20.z = right.x * at.y - right.y * at.x;
-    m->unk30.x = eye->x;
-    m->unk30.y = eye->y;
-    m->unk30.z = eye->z;
+    m->up.x = at.x;
+    m->up.y = at.y;
+    m->up.z = at.z;
+    m->right.x = right.x;
+    m->right.y = right.y;
+    m->right.z = right.z;
+    m->at.x = right.y * at.z - right.z * at.y;
+    m->at.y = right.z * at.x - right.x * at.z;
+    m->at.z = right.x * at.y - right.y * at.x;
+    m->pos.x = eye->x;
+    m->pos.y = eye->y;
+    m->pos.z = eye->z;
 }
 
+// 0x800941A4
 void fn_800941A4(Struct_80007BC8* m, const Struct_80007C74* eye, const Struct_80007C74* target,
                  const Struct_80007C74* up) {
-    // NON-MATCHING: register moves; float register allocation (1 fewer instruction than the original)
     Struct_80007C74 at = *target - *eye;
     fn_normalize(at);
-    Struct_80007C74 right = fn_cross(at, *up);
+    Struct_80007C74 right;
+    fn_cross(&right, &at, up);
     fn_normalize(right);
     m->unk10.x = right.y * at.z - right.z * at.y;
     m->unk10.y = right.z * at.x - right.x * at.z;
@@ -233,62 +230,62 @@ void fn_800941A4(Struct_80007BC8* m, const Struct_80007C74* eye, const Struct_80
     m->unk30.z = eye->z;
 }
 
-// Sets the axis (0-2, or 3-5 for the opposite way) of v to 1 (or -1)
-static inline void fn_unitAxis(float* v, int axis) {
-    if (axis > 2) {
-        int i = axis - 3;
-        v[i] = -1.0f;
-    } else {
-        v[axis] = 1.0f;
-    }
-}
-
-void fn_80094480(RwMatrix* m, const Struct_80007C74* eye, const Struct_80007C74* target,
+// 0x80094480
+void fn_80094480(RwMatrixTag* m, const Struct_80007C74* eye, const Struct_80007C74* target,
                  const Struct_80007C74* up, int axisA, int axisB) {
-    // NON-MATCHING: float loads and stores; float register allocation (1 fewer instruction than the original)
-    // The axes picked by number (0-2, or 3-5 for the opposite ways)
     Struct_80031DC8_Matrix look;
-    look.unkC = 0;
-    float a[3];
-    float b[3];
-    a[0] = a[1] = a[2] = 0.0f;
-    b[0] = b[1] = b[2] = 0.0f;
-    fn_unitAxis(a, axisA);
-    fn_unitAxis(b, axisB);
-    m->unk10.x = a[0];
-    m->unk10.y = a[1];
-    m->unk10.z = a[2];
-    m->unk0.x = a[1] * b[2] - a[2] * b[1];
-    m->unk0.y = a[2] * b[0] - a[0] * b[2];
-    m->unk0.z = a[0] * b[1] - a[1] * b[0];
-    m->unk20.x = b[0];
-    m->unk20.y = b[1];
-    m->unk20.z = b[2];
-    m->unk30.x = 0.0f;
-    m->unk30.y = 0.0f;
-    m->unk30.z = 0.0f;
+    look.flags = 0;
+    // The axes picked by number (0-2, or 3-5 for the opposite ways)
+    Struct_80007C74 a;
+    Struct_80007C74 b;
+    a.x = a.y = a.z = 0.0f;
+    b.x = b.y = b.z = 0.0f;
+    if (axisA > 2) {
+        a[axisA - 3] = -1.0f;
+    } else {
+        a[axisA] = 1.0f;
+    }
+    if (axisB > 2) {
+        b[axisB - 3] = -1.0f;
+    } else {
+        b[axisB] = 1.0f;
+    }
+    Struct_80007C74 right;
+    fn_cross(&right, &a, &b);
+    m->up.x = a.x;
+    m->up.y = a.y;
+    m->up.z = a.z;
+    m->right.x = right.x;
+    m->right.y = right.y;
+    m->right.z = right.z;
+    m->at.x = b.x;
+    m->at.y = b.y;
+    m->at.z = b.z;
+    m->pos.x = 0.0f;
+    m->pos.y = 0.0f;
+    m->pos.z = 0.0f;
     fn_80093ED4(&look, eye, target, up);
     fn_800951F8(m, &look);
 }
 
-void fn_800945B8(RwMatrix* m, const RtQuat* q) {
-    // NON-MATCHING: float loads and stores; float register allocation, stack layout (4 more instructions than the original)
+// 0x800945B8
+void fn_800945B8(RwMatrixTag* m, const RtQuat* q) {
     Struct_80031DC8_Matrix rot;
-    rot.unkC = 0;
+    rot.flags = 0;
     fn_80093DFC(&rot, q);
     fn_800951F8(m, &rot);
 }
 
-void fn_800946A0(RwMatrix* m, const RtQuat* q) {
-    // NON-MATCHING: float loads and stores; float register allocation, stack layout (4 more instructions than the original)
+// 0x800946A0
+void fn_800946A0(RwMatrixTag* m, const RtQuat* q) {
     Struct_80031DC8_Matrix rot;
-    rot.unkC = 0;
+    rot.flags = 0;
     fn_80093DFC(&rot, q);
     fn_800953D0(m, &rot);
 }
 
+// 0x80094788
 void fn_80094788(Struct_80007BC8* m) {
-    // NON-MATCHING: float register allocation
     // The axes are at right angles: the turn's inverse is its transpose
     float t = m->unk0.y;
     m->unk0.y = m->unk10.x;
@@ -302,56 +299,57 @@ void fn_80094788(Struct_80007BC8* m) {
     m->unk30.x = -m->unk30.x;
     m->unk30.y = -m->unk30.y;
     m->unk30.z = -m->unk30.z;
-    fn_rotate(&m->unk30, m);
+    float x = m->unk0.x * m->unk30.x + m->unk10.x * m->unk30.y + m->unk20.x * m->unk30.z;
+    float y = m->unk0.y * m->unk30.x + m->unk10.y * m->unk30.y + m->unk20.y * m->unk30.z;
+    float z = m->unk0.z * m->unk30.x + m->unk10.z * m->unk30.y + m->unk20.z * m->unk30.z;
+    m->unk30.x = x;
+    m->unk30.y = y;
+    m->unk30.z = z;
 }
 
-void fn_80094840(RwMatrix* m) {
+// 0x80094840
+void fn_80094840(RwMatrixTag* m) {
     Struct_80031DC8_Matrix copy = *m;
     fn_800948F4((Struct_80007BC8*)m, (Struct_80007BC8*)&copy);
 }
 
-// a * b - c * d
-static inline float fn_det2(float a, float b, float c, float d) {
-    float p = a * b;
-    float q = c * d;
-    return p - q;
-}
-
+// 0x800948F4
 void fn_800948F4(Struct_80007BC8* out, const Struct_80007BC8* in) {
-    // NON-MATCHING: float register allocation, offsets or constants
-    float m0 = in->unk0.x;
-    float m1 = in->unk0.y;
-    float m2 = in->unk0.z;
-    float m4 = in->unk10.x;
-    float m5 = in->unk10.y;
-    float m6 = in->unk10.z;
-    float m8 = in->unk20.x;
-    float m9 = in->unk20.y;
-    float m10 = in->unk20.z;
-    float m12 = in->unk30.x;
-    float m13 = in->unk30.y;
-    float m14 = in->unk30.z;
-    float c1 = fn_det2(m1, m10, m9, m2);
-    float c0 = fn_det2(m5, m10, m9, m6);
-    float c2 = fn_det2(m1, m6, m5, m2);
-    float inv = 1.0f / (m0 * c0 - m4 * c1 + m8 * c2);
+    // The 2x2 determinants of the y and z columns: of the axes, and of each with the position
+    float c0a = in->unk10.y * in->unk20.z;
+    float c0b = in->unk20.y * in->unk10.z;
+    float c0 = c0a - c0b;
+    float c1a = in->unk0.y * in->unk20.z;
+    float c1b = in->unk20.y * in->unk0.z;
+    float c1 = c1a - c1b;
+    float c2a = in->unk0.y * in->unk10.z;
+    float c2b = in->unk10.y * in->unk0.z;
+    float c2 = c2a - c2b;
+    float d0a = in->unk10.y * in->unk30.z;
+    float d0b = in->unk30.y * in->unk10.z;
+    float d0 = d0a - d0b;
+    float d1a = in->unk0.y * in->unk30.z;
+    float d1b = in->unk30.y * in->unk0.z;
+    float d1 = d1a - d1b;
+    float d2a = in->unk20.y * in->unk30.z;
+    float d2b = in->unk30.y * in->unk20.z;
+    float d2 = d2a - d2b;
+    float inv = 1.0f / (in->unk0.x * c0 - in->unk10.x * c1 + in->unk20.x * c2);
     out->unk0.x = c0 * inv;
     out->unk0.y = -c1 * inv;
     out->unk0.z = c2 * inv;
-    float d0 = fn_det2(m5, m14, m13, m6);
-    out->unk10.x = inv * -(m4 * m10 - m8 * m6);
-    float d1 = fn_det2(m1, m14, m13, m2);
-    out->unk10.y = inv * (m0 * m10 - m8 * m2);
-    float d2 = fn_det2(m9, m14, m13, m10);
-    out->unk10.z = inv * -(m0 * m6 - m4 * m2);
-    out->unk20.y = inv * -(m0 * m9 - m8 * m1);
-    out->unk20.z = inv * (m0 * m5 - m4 * m1);
-    out->unk20.x = inv * (m4 * m9 - m8 * m5);
-    out->unk30.x = inv * -(m4 * d2 - m8 * d0 + m12 * c0);
-    out->unk30.y = inv * (m0 * d2 - m8 * d1 + m12 * c1);
-    out->unk30.z = inv * -(m0 * d0 - m4 * d1 + m12 * c2);
+    out->unk10.x = inv * -(in->unk10.x * in->unk20.z - in->unk20.x * in->unk10.z);
+    out->unk10.y = inv * (in->unk0.x * in->unk20.z - in->unk20.x * in->unk0.z);
+    out->unk10.z = inv * -(in->unk0.x * in->unk10.z - in->unk10.x * in->unk0.z);
+    out->unk20.y = inv * -(in->unk0.x * in->unk20.y - in->unk20.x * in->unk0.y);
+    out->unk20.z = inv * (in->unk0.x * in->unk10.y - in->unk10.x * in->unk0.y);
+    out->unk20.x = inv * (in->unk10.x * in->unk20.y - in->unk20.x * in->unk10.y);
+    out->unk30.x = inv * -(in->unk10.x * d2 - in->unk20.x * d0 + in->unk30.x * c0);
+    out->unk30.y = inv * (in->unk0.x * d2 - in->unk20.x * d1 + in->unk30.x * c1);
+    out->unk30.z = inv * -(in->unk0.x * d0 - in->unk10.x * d1 + in->unk30.x * c2);
 }
 
+// 0x80094AF4
 void fn_80094AF4(Struct_80007BC8* out, const Struct_80007BC8* a, const Struct_80007BC8* b) {
     Struct_80007BC8 inv;
     inv.unkC = 0;
@@ -359,11 +357,11 @@ void fn_80094AF4(Struct_80007BC8* out, const Struct_80007BC8* a, const Struct_80
     fn_80095608(out, b, &inv);
 }
 
+// 0x80094B58
 void fn_80094B58(Struct_80007BC8* m, Struct_80007C74* scale) {
-    // NON-MATCHING: register moves; float register allocation (3 more instructions than the original)
-    Struct_800059D4 right = m->unk0;
-    Struct_800059D4 up = m->unk10;
-    Struct_800059D4 at = m->unk20;
+    Struct_80007C74 right(m->unk0.x, m->unk0.y, m->unk0.z);
+    Struct_80007C74 up(m->unk10.x, m->unk10.y, m->unk10.z);
+    Struct_80007C74 at(m->unk20.x, m->unk20.y, m->unk20.z);
     float sx = fn_normalize(right);
     float sy = fn_normalize(up);
     float sz = fn_normalize(at);
@@ -372,122 +370,102 @@ void fn_80094B58(Struct_80007BC8* m, Struct_80007C74* scale) {
         scale->y = sy;
         scale->z = sz;
     }
-    m->unk0 = right;
-    m->unk10 = up;
-    m->unk20 = at;
+    m->unk0.x = right.x;
+    m->unk0.y = right.y;
+    m->unk0.z = right.z;
+    m->unk10.x = up.x;
+    m->unk10.y = up.y;
+    m->unk10.z = up.z;
+    m->unk20.x = at.x;
+    m->unk20.y = at.y;
+    m->unk20.z = at.z;
 }
 
-void fn_80094F10(const RwMatrix* m, Struct_80007C74* scale) {
-    // NON-MATCHING: multiply-adds fused differently, float arithmetic; register allocation (integer and float) (6 more instructions than the original)
-    scale->x = sqrtf(m->unk0.x * m->unk0.x + m->unk0.y * m->unk0.y + m->unk0.z * m->unk0.z);
-    scale->y =
-        sqrtf(m->unk10.x * m->unk10.x + m->unk10.y * m->unk10.y + m->unk10.z * m->unk10.z);
-    scale->z =
-        sqrtf(m->unk20.x * m->unk20.x + m->unk20.y * m->unk20.y + m->unk20.z * m->unk20.z);
+// 0x80094F10
+void fn_80094F10(const RwMatrixTag* m, Struct_80007C74* scale) {
+    Struct_80007C74 right(m->right.x, m->right.y, m->right.z);
+    Struct_80007C74 up(m->up.x, m->up.y, m->up.z);
+    Struct_80007C74 at(m->at.x, m->at.y, m->at.z);
+    scale->x = fn_length(right);
+    scale->y = fn_length(up);
+    scale->z = fn_length(at);
 }
 
-void fn_800951F8(RwMatrix* m, const RwMatrix* b) {
-    // NON-MATCHING: register allocation (integer and float), offsets or constants
-    float m0 = m->unk0.x;
-    float m1 = m->unk0.y;
-    float m2 = m->unk0.z;
-    float m4 = m->unk10.x;
-    float m5 = m->unk10.y;
-    float m6 = m->unk10.z;
-    float m8 = m->unk20.x;
-    float m9 = m->unk20.y;
-    float m10 = m->unk20.z;
-    float m12 = m->unk30.x;
-    float m13 = m->unk30.y;
-    float m14 = m->unk30.z;
-    m->unk0.x = m0 * b->unk0.x + m1 * b->unk10.x + m2 * b->unk20.x;
-    m->unk10.x = m4 * b->unk0.x + m5 * b->unk10.x + m6 * b->unk20.x;
-    m->unk20.x = m8 * b->unk0.x + m9 * b->unk10.x + m10 * b->unk20.x;
-    m->unk30.x = m12 * b->unk0.x + m13 * b->unk10.x + m14 * b->unk20.x + b->unk30.x;
-    m->unk0.y = m0 * b->unk0.y + m1 * b->unk10.y + m2 * b->unk20.y;
-    m->unk10.y = m4 * b->unk0.y + m5 * b->unk10.y + m6 * b->unk20.y;
-    m->unk20.y = m8 * b->unk0.y + m9 * b->unk10.y + m10 * b->unk20.y;
-    m->unk30.y = m12 * b->unk0.y + m13 * b->unk10.y + m14 * b->unk20.y + b->unk30.y;
-    m->unk0.z = m0 * b->unk0.z + m1 * b->unk10.z + m2 * b->unk20.z;
-    m->unk10.z = m4 * b->unk0.z + m5 * b->unk10.z + m6 * b->unk20.z;
-    m->unk20.z = m8 * b->unk0.z + m9 * b->unk10.z + m10 * b->unk20.z;
-    m->unk30.z = m12 * b->unk0.z + m13 * b->unk10.z + m14 * b->unk20.z + b->unk30.z;
+// 0x800951F8
+void fn_800951F8(RwMatrixTag* m, const RwMatrixTag* b) {
+    RwMatrixTag r;
+    r.right.x = b->right.x * m->right.x + b->up.x * m->right.y + b->at.x * m->right.z;
+    r.up.x = b->right.x * m->up.x + b->up.x * m->up.y + b->at.x * m->up.z;
+    r.at.x = b->right.x * m->at.x + b->up.x * m->at.y + b->at.x * m->at.z;
+    r.pos.x = b->right.x * m->pos.x + b->up.x * m->pos.y + b->at.x * m->pos.z + b->pos.x;
+    r.right.y = b->right.y * m->right.x + b->up.y * m->right.y + b->at.y * m->right.z;
+    r.up.y = b->right.y * m->up.x + b->up.y * m->up.y + b->at.y * m->up.z;
+    r.at.y = b->right.y * m->at.x + b->up.y * m->at.y + b->at.y * m->at.z;
+    r.pos.y = b->right.y * m->pos.x + b->up.y * m->pos.y + b->at.y * m->pos.z + b->pos.y;
+    r.right.z = b->right.z * m->right.x + b->up.z * m->right.y + b->at.z * m->right.z;
+    r.up.z = b->right.z * m->up.x + b->up.z * m->up.y + b->at.z * m->up.z;
+    r.at.z = b->right.z * m->at.x + b->up.z * m->at.y + b->at.z * m->at.z;
+    r.pos.z = b->right.z * m->pos.x + b->up.z * m->pos.y + b->at.z * m->pos.z + b->pos.z;
+    m->right.x = r.right.x;
+    m->up.x = r.up.x;
+    m->at.x = r.at.x;
+    m->pos.x = r.pos.x;
+    m->right.y = r.right.y;
+    m->up.y = r.up.y;
+    m->at.y = r.at.y;
+    m->pos.y = r.pos.y;
+    m->right.z = r.right.z;
+    m->up.z = r.up.z;
+    m->at.z = r.at.z;
+    m->pos.z = r.pos.z;
 }
 
-void fn_800953D0(RwMatrix* m, const RwMatrix* b) {
-    // NON-MATCHING: float loads and stores; float register allocation, stack layout (4 fewer instructions than the original)
-    float m0 = m->unk0.x;
-    float m1 = m->unk0.y;
-    float m2 = m->unk0.z;
-    float m4 = m->unk10.x;
-    float m5 = m->unk10.y;
-    float m6 = m->unk10.z;
-    float m8 = m->unk20.x;
-    float m9 = m->unk20.y;
-    float m10 = m->unk20.z;
-    float m12 = m->unk30.x;
-    float m13 = m->unk30.y;
-    float m14 = m->unk30.z;
-    m->unk0.x = m0 * b->unk0.x + m4 * b->unk0.y + m8 * b->unk0.z;
-    m->unk10.x = m0 * b->unk10.x + m4 * b->unk10.y + m8 * b->unk10.z;
-    m->unk20.x = m0 * b->unk20.x + m4 * b->unk20.y + m8 * b->unk20.z;
-    m->unk30.x = m12 + (m0 * b->unk30.x + m4 * b->unk30.y + m8 * b->unk30.z);
-    m->unk0.y = m1 * b->unk0.x + m5 * b->unk0.y + m9 * b->unk0.z;
-    m->unk10.y = m1 * b->unk10.x + m5 * b->unk10.y + m9 * b->unk10.z;
-    m->unk20.y = m1 * b->unk20.x + m5 * b->unk20.y + m9 * b->unk20.z;
-    m->unk30.y = m13 + (m1 * b->unk30.x + m5 * b->unk30.y + m9 * b->unk30.z);
-    m->unk0.z = m2 * b->unk0.x + m6 * b->unk0.y + m10 * b->unk0.z;
-    m->unk10.z = m2 * b->unk10.x + m6 * b->unk10.y + m10 * b->unk10.z;
-    m->unk20.z = m2 * b->unk20.x + m6 * b->unk20.y + m10 * b->unk20.z;
-    m->unk30.z = m14 + (m2 * b->unk30.x + m6 * b->unk30.y + m10 * b->unk30.z);
+// 0x800953D0
+void fn_800953D0(RwMatrixTag* m, const RwMatrixTag* b) {
+    RwMatrixTag r;
+    r.right.x = m->right.x * b->right.x + m->up.x * b->right.y + m->at.x * b->right.z;
+    r.up.x = m->right.x * b->up.x + m->up.x * b->up.y + m->at.x * b->up.z;
+    r.at.x = m->right.x * b->at.x + m->up.x * b->at.y + m->at.x * b->at.z;
+    r.pos.x = m->right.x * b->pos.x + m->up.x * b->pos.y + m->at.x * b->pos.z + m->pos.x;
+    r.right.y = m->right.y * b->right.x + m->up.y * b->right.y + m->at.y * b->right.z;
+    r.up.y = m->right.y * b->up.x + m->up.y * b->up.y + m->at.y * b->up.z;
+    r.at.y = m->right.y * b->at.x + m->up.y * b->at.y + m->at.y * b->at.z;
+    r.pos.y = m->right.y * b->pos.x + m->up.y * b->pos.y + m->at.y * b->pos.z + m->pos.y;
+    r.right.z = m->right.z * b->right.x + m->up.z * b->right.y + m->at.z * b->right.z;
+    r.up.z = m->right.z * b->up.x + m->up.z * b->up.y + m->at.z * b->up.z;
+    r.at.z = m->right.z * b->at.x + m->up.z * b->at.y + m->at.z * b->at.z;
+    r.pos.z = m->right.z * b->pos.x + m->up.z * b->pos.y + m->at.z * b->pos.z + m->pos.z;
+    m->right.x = r.right.x;
+    m->up.x = r.up.x;
+    m->at.x = r.at.x;
+    m->pos.x = r.pos.x;
+    m->right.y = r.right.y;
+    m->up.y = r.up.y;
+    m->at.y = r.at.y;
+    m->pos.y = r.pos.y;
+    m->right.z = r.right.z;
+    m->up.z = r.up.z;
+    m->at.z = r.at.z;
+    m->pos.z = r.pos.z;
 }
 
+// 0x80095608
 void fn_80095608(Struct_80007BC8* out, const Struct_80007BC8* a, const Struct_80007BC8* b) {
-    // NON-MATCHING: register allocation (integer and float), offsets or constants
-    out->unk0.x = b->unk0.x * a->unk0.x + b->unk0.y * a->unk10.x + b->unk0.z * a->unk20.x;
-    out->unk10.x = b->unk10.x * a->unk0.x + b->unk10.y * a->unk10.x + b->unk10.z * a->unk20.x;
-    out->unk20.x = b->unk20.x * a->unk0.x + b->unk20.y * a->unk10.x + b->unk20.z * a->unk20.x;
-    out->unk30.x =
-        b->unk30.x * a->unk0.x + b->unk30.y * a->unk10.x + b->unk30.z * a->unk20.x + a->unk30.x;
-    out->unk0.y = b->unk0.x * a->unk0.y + b->unk0.y * a->unk10.y + b->unk0.z * a->unk20.y;
-    out->unk10.y = b->unk10.x * a->unk0.y + b->unk10.y * a->unk10.y + b->unk10.z * a->unk20.y;
-    out->unk20.y = b->unk20.x * a->unk0.y + b->unk20.y * a->unk10.y + b->unk20.z * a->unk20.y;
-    out->unk30.y =
-        b->unk30.x * a->unk0.y + b->unk30.y * a->unk10.y + b->unk30.z * a->unk20.y + a->unk30.y;
-    out->unk0.z = b->unk0.x * a->unk0.z + b->unk0.y * a->unk10.z + b->unk0.z * a->unk20.z;
-    out->unk10.z = b->unk10.x * a->unk0.z + b->unk10.y * a->unk10.z + b->unk10.z * a->unk20.z;
-    out->unk20.z = b->unk20.x * a->unk0.z + b->unk20.y * a->unk10.z + b->unk20.z * a->unk20.z;
-    out->unk30.z =
-        b->unk30.x * a->unk0.z + b->unk30.y * a->unk10.z + b->unk30.z * a->unk20.z + a->unk30.z;
+    out->unk0.x = a->unk0.x * b->unk0.x + a->unk10.x * b->unk0.y + a->unk20.x * b->unk0.z;
+    out->unk10.x = a->unk0.x * b->unk10.x + a->unk10.x * b->unk10.y + a->unk20.x * b->unk10.z;
+    out->unk20.x = a->unk0.x * b->unk20.x + a->unk10.x * b->unk20.y + a->unk20.x * b->unk20.z;
+    out->unk30.x = a->unk0.x * b->unk30.x + a->unk10.x * b->unk30.y + a->unk20.x * b->unk30.z + a->unk30.x;
+    out->unk0.y = a->unk0.y * b->unk0.x + a->unk10.y * b->unk0.y + a->unk20.y * b->unk0.z;
+    out->unk10.y = a->unk0.y * b->unk10.x + a->unk10.y * b->unk10.y + a->unk20.y * b->unk10.z;
+    out->unk20.y = a->unk0.y * b->unk20.x + a->unk10.y * b->unk20.y + a->unk20.y * b->unk20.z;
+    out->unk30.y = a->unk0.y * b->unk30.x + a->unk10.y * b->unk30.y + a->unk20.y * b->unk30.z + a->unk30.y;
+    out->unk0.z = a->unk0.z * b->unk0.x + a->unk10.z * b->unk0.y + a->unk20.z * b->unk0.z;
+    out->unk10.z = a->unk0.z * b->unk10.x + a->unk10.z * b->unk10.y + a->unk20.z * b->unk10.z;
+    out->unk20.z = a->unk0.z * b->unk20.x + a->unk10.z * b->unk20.y + a->unk20.z * b->unk20.z;
+    out->unk30.z = a->unk0.z * b->unk30.x + a->unk10.z * b->unk30.y + a->unk20.z * b->unk30.z + a->unk30.z;
 }
 
-// A transform from its rows
-static inline Struct_80007BC8 fn_rows(float m0, float m1, float m2, float m4, float m5, float m6,
-                                      float m8, float m9, float m10, float m12, float m13,
-                                      float m14) {
-    Struct_80007BC8 m;
-    m.unk0.x = m0;
-    m.unk0.y = m1;
-    m.unk0.z = m2;
-    m.unkC = 0;
-    m.unk10.x = m4;
-    m.unk10.y = m5;
-    m.unk10.z = m6;
-    m.unk1C = 0;
-    m.unk20.x = m8;
-    m.unk20.y = m9;
-    m.unk20.z = m10;
-    m.unk2C = 0;
-    m.unk30.x = m12;
-    m.unk30.y = m13;
-    m.unk30.z = m14;
-    m.unk3C = 0;
-    return m;
-}
-
-// NON-MATCHING: the static initialiser that builds these is 65 instructions shorter than the
-// original's and loads its floats differently
-Struct_80007BC8 lbl_804BFEA0 = fn_rows(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
-                                       0.0f, 0.0f, 0.0f);
-Struct_80007BC8 lbl_804BFEE0 = fn_rows(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-                                       0.0f, 0.0f, 0.0f);
+Struct_80031DC8_Matrix lbl_804BFEA0 = Struct_80031DC8_Matrix(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f,
+                                                             0.0f, 1.0f, 0.0f);
+Struct_80031DC8_Matrix lbl_804BFEE0 = Struct_80031DC8_Matrix(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                                             0.0f, 0.0f, 0.0f);

@@ -28,11 +28,11 @@ bool fn_8006D11C(gmFunctionObject* f);
 // A string table's entry: its id (the high half a group), where its text is, how many sound names
 // it has and where they are, and a value
 struct Struct_8006DBF8 {
-    unsigned int unk0;
-    unsigned int unk4;
-    unsigned char unk8;
-    unsigned short unkA;
-    float unkC;
+    /* 0x00 */ unsigned int unk0;
+    /* 0x04 */ unsigned int unk4;
+    /* 0x08 */ unsigned char unk8;
+    /* 0x0A */ unsigned short unkA;
+    /* 0x0C */ float unkC;
 };
 
 // A string table (a .stb file): its entries sorted by id, their text (in 16-bit characters) and
@@ -50,16 +50,16 @@ public:
     // The entry with id (0 if none)
     Struct_8006DBF8* fn_8006DBF8(unsigned int id);
 
-    unsigned int unk0;
-    unsigned short* unk4;
-    char* unk8;
-    Struct_8006DBF8* unkC;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ unsigned short* unk4;
+    /* 0x08 */ char* unk8;
+    /* 0x0C */ Struct_8006DBF8* unkC;
 };
 
 // A link in the list of loaded string tables
 struct Struct_8006DD1C {
-    Struct_8006DD1C* unk0;
-    Struct_8006DD1C* unk4;
+    /* 0x00 */ Struct_8006DD1C* unk0;
+    /* 0x04 */ Struct_8006DD1C* unk4;
 };
 
 // The list's head (pointing at itself when the list is empty)
@@ -68,6 +68,8 @@ struct Struct_8006DD1C_Head : public Struct_8006DD1C {
         unk0 = this;
         unk4 = this;
     }
+    // Lets go of every table (unk_8006DD1C.cpp)
+    ~Struct_8006DD1C_Head();
 };
 
 // A loaded string table (counted: it's freed when the last user lets go)
@@ -75,9 +77,9 @@ struct Struct_8006E47C : public Struct_8006DD1C {
     Struct_8006E47C();
     ~Struct_8006E47C();
 
-    Struct_8009A2A8 unk8;
-    Struct_8006D244* unkC;
-    int unk10;
+    /* 0x08 */ Struct_8009A2A8 unk8;
+    /* 0x0C */ Struct_8006D244* unkC;
+    /* 0x10 */ int unk10;
 };
 
 // The string table list: makes it and frees it
@@ -101,12 +103,13 @@ Struct_8009A2A8 fn_8006E210(const char* name);
 // Where a pad's input comes from
 class Struct_8006FBB8 {
 public:
+    // 0x8006FBB8
     virtual ~Struct_8006FBB8() {}
     virtual int fn_vt0C() = 0;
     // Reads the pad on channel chan
     virtual void fn_vt10(int chan, Struct_80029550* pad) = 0;
     // Its status
-    virtual int fn_vt14() = 0;
+    virtual int fn_vt14(int chan) = 0;
 };
 
 // The four pads, read from a source
@@ -117,22 +120,28 @@ public:
     virtual Struct_80029550* fn_vt0C(int chan, unsigned int mask);
     virtual void fn_vt10(int chan, bool on);
     virtual int fn_vt14(int chan);
-    virtual bool fn_vt18(int chan, int a, int b);
-    virtual int fn_vt1C();
-    virtual int fn_vt20();
+    virtual bool fn_vt18(int chan, const unsigned char* a, int b);
+    // 0x8006FC00
+    virtual int fn_vt1C() {
+        return 0;
+    }
+    // 0x8006FC08
+    virtual int fn_vt20() {
+        return 0;
+    }
     virtual void fn_vt24(float dt);
 
-    Struct_80029550 unk48[4];
-    Struct_8006FBB8* unk2E8;
+    /* 0x48 */ Struct_80029550 unk48[4];
+    /* 0x2E8 */ Struct_8006FBB8* unk2E8;
 };
 
 // What the memory card last did: its code (what a caller reads), our result for the card's, and
 // the size text of the card's free space
 struct Struct_8006FC10_Info {
     Struct_8006FC10_Info() : unk0(0) {}
-    int unk0;
-    int unk4;
-    Struct_8009A2A8 unk8;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ int unk4;
+    /* 0x08 */ Struct_8009A2A8 unk8;
 };
 
 // The memory card: what it's doing (unk4), its step (unk8), the slot, and the save file
@@ -178,18 +187,18 @@ public:
     // Our result for a card result
     int fn_8007062C(int result);
 
-    int unk4;
-    int unk8;
-    int unkC;
-    bool unk10;
-    bool unk11;
-    Struct_8006FC10_Info unk14;
-    void* unk20;
-    CARDFileInfo unk24;
-    CARDStat unk38;
-    Struct_8009A2A8 unkA4;
-    void* unkA8;
-    int unkAC;
+    /* 0x04 */ int unk4;
+    /* 0x08 */ int unk8;
+    /* 0x0C */ int unkC;
+    /* 0x10 */ bool unk10;
+    /* 0x11 */ bool unk11;
+    /* 0x14 */ Struct_8006FC10_Info unk14;
+    /* 0x20 */ void* unk20;
+    /* 0x24 */ CARDFileInfo unk24;
+    /* 0x38 */ CARDStat unk38;
+    /* 0xA4 */ Struct_8009A2A8 unkA4;
+    /* 0xA8 */ void* unkA8;
+    /* 0xAC */ int unkAC;
 };
 
 // The pads read through the hardware
@@ -199,10 +208,10 @@ public:
     virtual ~Struct_80070790();
     virtual int fn_vt0C();
     virtual void fn_vt10(int chan, Struct_80029550* pad);
-    virtual int fn_vt14();
+    virtual int fn_vt14(int chan);
 
     // How many pads there are
-    int unk4;
+    /* 0x04 */ int unk4;
 };
 
 // Makes the pads' source (the hardware's)

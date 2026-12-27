@@ -19,48 +19,41 @@ class Struct_802578C4;
 
 // Adds one value to the script call
 inline void fn_addParam(float v) {
-    // NON-MATCHING: first draft
     gmCallScript::AddParamFloat(v);
 }
 
 inline void fn_addParam(int v) {
-    // NON-MATCHING: first draft
     gmCallScript::AddParamInt(v);
 }
 
 inline void fn_addParam(const Struct_8009A2A8& s) {
-    // NON-MATCHING: first draft
     gmCallScript::AddParamString(s.fn_80069074());
 }
 
 // An object's user object (null if the handle is stale)
 inline void fn_addParam(const Struct_80026CAC& h) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_getObject(h);
     if (o != 0) {
-        gmCallScript::AddParamUser(
-            static_cast<Struct_8004729C*>(o->fn_80022D64())->fn_8004724C());
+        gmCallScript::AddParamUser(o->fn_80022D64()->fn_8004724C());
     } else {
         gmCallScript::AddParamNull();
     }
 }
 
-// 0x80257084
+// 0x80257084, 0x802572F0, 0x802596A8
 // Calls one of the functions of o's script with a value
 template <class A>
-inline void fn_80257084(Struct_80021F3C* o, const char* name, const A& a) {
-    // NON-MATCHING: first draft
+inline void fn_80257084(const Struct_80021F3C* o, const char* name, const A& a) {
     if (fn_beginScript(o, name)) {
         fn_addParam(a);
         gmCallScript::End();
     }
 }
 
-// 0x80257568
+// 0x80257568, 0x80259914, 0x80259BD4, 0x80259E84
 // Calls one of the functions of o's script with two values
 template <class A, class B>
-inline void fn_80257568(Struct_80021F3C* o, const char* name, const A& a, const B& b) {
-    // NON-MATCHING: first draft
+inline void fn_80257568(const Struct_80021F3C* o, const char* name, const A& a, const B& b) {
     if (fn_beginScript(o, name)) {
         fn_addParam(a);
         fn_addParam(b);
@@ -85,7 +78,6 @@ struct Struct_80256D48 {
 // An event of the dance's timeline: when, what, and its arguments
 struct Struct_80254D8C {
     Struct_80254D8C() {
-        // NON-MATCHING: first draft
         unk0 = 0.0f;
         unk4 = "";
         unk8 = "";
@@ -134,26 +126,17 @@ struct Struct_80253CE8_Data : public Struct_800BEBE8_Data {
 // score
 class Struct_80253BD8 : public Struct_800BE874 {
 public:
-    Struct_80253BD8() {
-        // NON-MATCHING: first draft
-        unk400 = false;
-        unk3DC = false;
-        unk3E0 = 0;
-        unk6F0 = 0;
-        for (int i = 0; i < 4; i++) {
-            unk610[i] = 0;
-        }
-        unk60C = 0;
-        unk468 = 1.0f;
-        unk46C = 1.0f;
-        unk470 = 1;
-        unk3FC = -1;
-    }
+    Struct_80253BD8();
     virtual ~Struct_80253BD8();
     virtual void fn_vt2C(float dt);
     virtual bool fn_vt14();
     virtual void fn_vt0C();
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x802578B4
+    // The manager's animations
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 4;
+        return unk630;
+    }
     virtual void fn_vt58();
     virtual void fn_vt5C(Struct_8001C9D4* s, const char* event);
 

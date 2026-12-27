@@ -2,8 +2,8 @@
 // The camera's chase mode: the camera stays behind the object it tracks (the way the object faces,
 // or the way the camera does), further back the faster the object moves, pulled in short of walls,
 // and kept between a little nearer and a little further than its distance. The names are made up.
-// NON-MATCHING: 1 function. fn_vt2C differs in which registers hold the camera and the object, in the stack slots (the target keeps the back vector in memory), and in how the far-clamp mul/adds are fused.
 #include "engine/camera/unk_80054110.h"
+#include "engine/math/unk_80007C74.h"
 #include "engine/objects/parts/unk_80030B20.h"
 #include "engine/objects/parts/unk_80032EE0.h"
 #include "engine/memory/unk_8009597C.h"
@@ -17,6 +17,7 @@ inline Struct_80007C74::Struct_80007C74() {}
 // The most it moves towards where it's to be in a frame
 float lbl_804E55A0 = 1.0f;
 
+// 0x800541AC
 Struct_8004CF80* fn_800541AC(Struct_80023FF8* camera, Struct_80024768* data) {
     Struct_8005428C* mode = new (fn_800959F4(sizeof(Struct_8005428C), 0)) Struct_8005428C;
     mode->fn_vt10(camera);
@@ -25,21 +26,28 @@ Struct_8004CF80* fn_800541AC(Struct_80023FF8* camera, Struct_80024768* data) {
         mode->unk78 = d->unk4;
         mode->unk7C = d->unk8;
         mode->unk80 = d->unkC;
-        mode->unk88 = d->unk10;
+        mode->unk88 = d->unk10;  //! @bug: overwritten below; unk10 was probably meant for unk84
         mode->unk88 = d->unk14;
     }
     return mode;
 }
 
+// Brings out back towards a, to the fraction t of the way from a
+static inline void fn_between(Struct_80007C74* out, const Struct_80007C74& a, float t) {
+    out->x = t * (out->x - a.x) + a.x;
+    out->y = t * (out->y - a.y) + a.y;
+    out->z = t * (out->z - a.z) + a.z;
+}
+
+// 0x8005428C
 void Struct_8005428C::fn_vt2C(float dt) {
-    // NON-MATCHING: multiply-adds fused differently, float loads and stores, register moves, float arithmetic, branch layout; register allocation (integer and float), stack layout (22 fewer instructions than the original)
     Struct_8004CF80::fn_vt2C(dt);
-    Struct_80023FF8* camera = fn_camera();
+    Struct_80023FF8* camera = static_cast<Struct_80023FF8*>(Struct_80023F8C::unk4);
     Struct_80021F3C* player = fn_80052200(camera, 0);
     if (player != 0) {
-        Struct_80007C74 last = camera->unk6C->unk10.unk30;
-        RwMatrix* frame = &player->unk6C->unk10;
-        Struct_80007C74 target = frame->unk30;
+        Struct_80007C74 last = camera->unk6C->unk10.pos;
+        RwMatrixTag* frame = &player->unk6C->unk10;
+        Struct_80007C74 target = frame->pos;
         if (unk74) {
             frame = &fn_camera()->unk6C->unk10;
         }
@@ -63,37 +71,27 @@ void Struct_8005428C::fn_vt2C(float dt) {
             float speed = sqrtf(v->x * v->x + v->z * v->z);
             dist = unk78 * (dist * speed) + dist;
         }
-        Struct_80007C74 back;
-        back.x = frame->unk20.x;
-        back.y = 0.0f;
-        back.z = frame->unk20.z;
-        float len = sqrtf(back.fn_lengthSq());
-        if (len == 0.0f) {
-            back.x = back.y = back.z = 0.0f;
-        } else {
-            float s = 1.0f / len;
-            back.x *= s;
-            back.y *= s;
-            back.z *= s;
-        }
-        Struct_80007C74 from(unk50.x, unk50.y + (unk88 - unk84), unk50.z);
+        Struct_80007C74 pos = frame->at;
+        pos.y = 0.0f;
+        fn_normalize(pos);
+        Struct_80007C74 from = unk50;
+        from.y += unk88 - unk84;
         float d = -dist;
-        Struct_80007C74 to(back.x * d + from.x, back.y * d + from.y, back.z * d + from.z);
+        Struct_80007C74 to(pos.x * d + from.x, pos.y * d + from.y, pos.z * d + from.z);
         bool clear = true;
         Struct_8000A870 hit;
+        Struct_800146B8* world = fn_camera()->unk50->unk58;
+        // (the radius is written as a sum: its constant differs from 0.06f in the last bit)
         if (player->unk5C != 0 &&
-            fn_camera()->unk50->unk58->fn_80015144(0.06f, &from, &to, &hit, 0x100,
+            world->fn_80015144(0.05f + 0.01f, &from, &to, &hit, 0x100,
                                                    (unsigned int)player->unk60[0])) {
             clear = false;
-            to.x = hit.unk18 * (to.x - from.x) + from.x;
-            to.y = hit.unk18 * (to.y - from.y) + from.y;
-            to.z = hit.unk18 * (to.z - from.z) + from.z;
+            fn_between(&to, from, hit.unk18);
         }
         if (unk7C < 0.1f) {
             unk44 = to;
         } else {
-            float f = dt / unk7C;
-            float k = f < lbl_804E55A0 ? f : lbl_804E55A0;
+            float k = fn_lesser(dt / unk7C, lbl_804E55A0);
             unk44.x = k * (to.x - unk44.x) + unk44.x;
             unk44.y = k * (to.y - unk44.y) + unk44.y;
             unk44.z = k * (to.z - unk44.z) + unk44.z;
@@ -103,34 +101,33 @@ void Struct_8005428C::fn_vt2C(float dt) {
             Struct_80007C74 e = unk44 - unk50;
             float elen = sqrtf(e.fn_lengthSq());
             if (elen > 1e-6f) {
+                Struct_80007C74 dir = e;
                 float lo = 0.95f * dist;
                 float hi = 1.15f * dist;
                 if (elen < lo) {
-                    float s = 1.0f / elen;
                     float y = unk44.y;
-                    unk44 = unk50 + e * s * lo;
+                    dir *= 1.0f / elen;
+                    dir *= lo;
+                    unk44 = unk50 + dir;
                     unk44.y = y;
                 } else if (elen > hi) {
-                    float s = 1.0f / elen;
                     float y = unk44.y;
-                    unk44.x *= 0.75f;
-                    unk44.y *= 0.75f;
-                    unk44.z *= 0.75f;
-                    unk44.x += (unk50.x + e.x * s * hi) * 0.25f;
-                    unk44.y += (unk50.y + e.y * s * hi) * 0.25f;
-                    unk44.z += (unk50.z + e.z * s * hi) * 0.25f;
+                    dir *= 1.0f / elen;
+                    dir *= hi;
+                    Struct_80007C74 far = unk50 + dir;
+                    unk44 *= 0.75f;
+                    unk44 += far * 0.25f;
                     unk44.y = y;
                 }
             }
         }
 
-        Struct_80007C74 pos;
         if (unk2C < 1.0f) {
             unk2C = unk30 * dt + unk2C;
             if (unk2C > 1.0f) {
                 unk2C = 1.0f;
             }
-            float f = -0.5f * (float)cos(3.1415927f * unk2C) + 0.5f;
+            float f = -0.5f * cosf(3.1415927f * unk2C) + 0.5f;
             pos.x = f * (unk44.x - unk5C.x) + unk5C.x;
             pos.y = f * (unk44.y - unk5C.y) + unk5C.y;
             pos.z = f * (unk44.z - unk5C.z) + unk5C.z;
@@ -147,7 +144,7 @@ void Struct_8005428C::fn_vt2C(float dt) {
         Struct_80007C74 up(0.0f, 1.0f, 0.0f);
         fn_800941A4(&m, &pos, &target, &up);
         m.unkC &= ~0x20000;
-        RwFrameTransform(camera->unk6C, (RwMatrix*)&m, 0);
+        RwFrameTransform(camera->unk6C, (RwMatrixTag*)&m, 0);
 
         // Move into the room it's now in (from the object, if it's on the ground)
         Struct_80009DAC* ground;
@@ -174,7 +171,8 @@ void Struct_8005428C::fn_vt2C(float dt) {
     }
 }
 
-bool Struct_8005428C::fn_vt38(const char* name, const char* value) {
+// 0x80054C8C
+int Struct_8005428C::fn_vt38(const char* name, const char* value) {
     if (strcmp(name, "LockRotation") == 0) {
         int lock;
         if (sscanf(value, "%d", &lock) > 0) {
@@ -184,22 +182,22 @@ bool Struct_8005428C::fn_vt38(const char* name, const char* value) {
                 unk74 = false;
             }
         }
-        return true;
+        return 1;
     }
     if (strcmp(name, "TargetLerpTime") == 0) {
         if (sscanf(value, "%f", &unk78) > 0) {
-            return true;
+            return 1;
         }
     } else if (strcmp(name, "CameraLerpTime") == 0) {
         if (sscanf(value, "%f", &unk7C) > 0) {
-            return true;
+            return 1;
         }
     } else if (strcmp(name, "TargetDistance") == 0) {
         if (sscanf(value, "%f", &unk80) > 0) {
-            return true;
+            return 1;
         }
     } else if (strcmp(name, "CameraHeight") == 0 && sscanf(value, "%f", &unk88) > 0) {
-        return true;
+        return 1;
     }
-    return false;
+    return 0;
 }

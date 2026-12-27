@@ -1,7 +1,6 @@
 // Charge!: The turntable part: a model that turns at the speed the scripts give it
 // (Charge_SetTurntableSpeed) and swings round whoever's on it. Also the rest of the blinking widget
 // effect. The file name and the names in it are made up.
-// NON-MATCHING: 2 functions
 #include "game/minigames/chumbucket/charge/unk_802B603C.h"
 #include "game/movies/unk_802B5EFC.h"
 #include "game/util/unk_80104D88_Matrix.h"
@@ -12,7 +11,7 @@
 #include <math.h>
 #include <new>
 
-extern "C" RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrix* m, int combine);
+extern "C" RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrixTag* m, int combine);
 
 // Sets m up as a rotation about y by angle
 static inline void fn_rotationY(Struct_80104D88_Matrix* m, float angle)
@@ -20,19 +19,18 @@ static inline void fn_rotationY(Struct_80104D88_Matrix* m, float angle)
     m->fn_identity();
     float s = sinf(angle);
     float c = cosf(angle);
-    m->unk0.unk0.x = c;
-    m->unk0.unk0.z = -s;
-    m->unk0.unk20.x = s;
-    m->unk0.unk20.z = c;
+    m->unk0.right.x = c;
+    m->unk0.at.z = c;
+    m->unk0.at.x = s;
+    m->unk0.right.z = -s;
 }
 
 // v placed by m
-static inline void fn_place(Struct_80007C74* v, const RwMatrix& m)
+static inline void fn_place(Struct_80007C74* v, const RwMatrixTag& m)
 {
-    // NON-MATCHING: first draft
-    float x = m.unk30.x + (v->x * m.unk0.x + v->y * m.unk10.x + v->z * m.unk20.x);
-    float y = m.unk30.y + (v->x * m.unk0.y + v->y * m.unk10.y + v->z * m.unk20.y);
-    float z = m.unk30.z + (v->x * m.unk0.z + v->y * m.unk10.z + v->z * m.unk20.z);
+    float x = m.pos.x + (v->x * m.right.x + v->y * m.up.x + v->z * m.at.x);
+    float y = m.pos.y + (v->x * m.right.y + v->y * m.up.y + v->z * m.at.y);
+    float z = m.pos.z + (v->x * m.right.z + v->y * m.up.z + v->z * m.at.z);
     v->x = x;
     v->y = y;
     v->z = z;
@@ -71,13 +69,12 @@ bool Struct_802B60A4::fn_vt14()
 // 0x802B61B8
 void Struct_802B60A4::fn_vt2C(float dt)
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = Struct_80023F8C::unk4;
     unk2C *= 0.99f;
     unk2C += 0.01f * unk30;
-    Struct_80007C74 pos(o->fn_matrix().unk30);
+    Struct_80007C74 pos(o->fn_matrix().pos);
     unk34 += unk2C * dt;
-    unk34 = fmod(unk34, 6.29);
+    unk34 = fmod(unk34, 6.29f);
     Struct_80104D88_Matrix m;
     fn_rotationY(&m, unk34);
     m.fn_setPos(pos);
@@ -87,12 +84,11 @@ void Struct_802B60A4::fn_vt2C(float dt)
 // 0x802B634C
 extern "C" void fn_802B634C(Struct_8002CE84* part, Struct_80021F3C* o, float dt)
 {
-    // NON-MATCHING: first draft
     Struct_802B60A4* t = static_cast<Struct_802B60A4*>(part);
-    const RwMatrix& table = t->Struct_80023F8C::unk4->fn_matrix();
-    Struct_80007C74 center(table.unk30);
+    const RwMatrixTag& table = t->Struct_80023F8C::unk4->fn_matrix();
+    Struct_80007C74 center(table.pos);
     Struct_80031DC8_Matrix m = o->fn_matrix();
-    Struct_80007C74 pos(m.unk30);
+    Struct_80007C74 pos(m.pos);
     Struct_80007C74 move(pos.x, pos.y, pos.z);
     pos -= center;
     if (sqrtf(pos.fn_lengthSq()) < t->unk28) {
@@ -101,23 +97,21 @@ extern "C" void fn_802B634C(Struct_8002CE84* part, Struct_80021F3C* o, float dt)
         fn_place(&pos, turn.unk0);
         pos += center;
         fn_800953D0(&m, &turn.unk0);
-        m.unkC &= ~0x20000;
+        m.flags &= ~0x20000;
         RwFrameTransform(o->unk6C, &m, 0);
-        move.x = pos.x - move.x;
-        move.y = pos.y - move.y;
-        move.z = pos.z - move.z;
-        static_cast<Struct_800331EC*>(o->unk28)->fn_vt118(&move, false);
+        Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
+        move = pos - move;
+        mover->fn_vt118(&move, false);
     }
 }
 
 // The turntable part of the scripts' object (0 if it has none)
 static inline Struct_802B60A4* fn_getTurntable(Struct_80021F3C* o)
 {
-    // NON-MATCHING: first draft
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x8FU) {
+    if (o->fn_vt44() != 0x8F) {
         return 0;
     }
     return static_cast<Struct_802B60A4*>(o->unk34);

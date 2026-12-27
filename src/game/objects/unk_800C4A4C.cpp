@@ -2,16 +2,16 @@
 // The rope part's helper for the climber on its rope: it moves the climber along the rope with the
 // player's stick, swings it, damps the swing, and answers the scripts' questions about it (which
 // way it swings, how fast it turns). The names are made up.
-// NON-MATCHING: 2 functions
 #include "game/objects/unk_800C4A4C.h"
 #include "game/objects/unk_800C2C64.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/util/unk_8009C08C.h"
 #include "engine/math/unk_8009D3A8.h"
+#include "engine/math/unk_80007C74.h"
 #include <math.h>
 
-// The pair of numbers that say the stick isn't pushed (unk_8009C08C.cpp)
+// The pair of numbers that say the stick isn't pushed (unk_8009D394.cpp)
 
 // The limits the swing's angle is kept to
 float lbl_804E5760 = -1.5707964f;
@@ -19,11 +19,6 @@ float lbl_804E5764 = 1.5707964f;
 
 // The vector's default constructor, which leaves it unset
 inline Struct_80007C74::Struct_80007C74() {}
-
-static inline float fn_length(const Struct_80007C74* v) {
-    // NON-MATCHING: first draft
-    return sqrtf(v->fn_lengthSq());
-}
 
 // 0x800C4A4C
 Struct_800C4A4C::Struct_800C4A4C(Struct_800C2C64* owner) {
@@ -49,9 +44,20 @@ Struct_800C4A4C::Struct_800C4A4C(Struct_800C2C64* owner) {
     unk0 = owner;
 }
 
+// Sets v to (x, y, z)
+static inline void fn_set(Struct_80007C74& v, float x, float y, float z) {
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+
+// Sets out to a - b
+static inline void fn_setDifference(Struct_80007C74& out, const Struct_80007C74& a, const Struct_80007C74& b) {
+    fn_set(out, a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
 // 0x800C4AE8
 void Struct_800C4A4C::fn_800C4AE8(float dt) {
-    // NON-MATCHING: first draft
     Struct_800C2C64_Object* o = static_cast<Struct_800C2C64_Object*>(unk0->Struct_80023F8C::unk4);
     unk50 = 0.0f;
     unk54 = 0.0f;
@@ -99,7 +105,8 @@ void Struct_800C4A4C::fn_800C4AE8(float dt) {
         unk60 += dt;
     }
     Struct_80007C74 swing = fn_800C50FC(true);
-    unk40 = unk1C.y * fn_dot(swing, Struct_80007C74(1.0f, 0.0f, 0.0f)) * dt + unk40;
+    float push = unk1C.y * fn_dot(swing, Struct_80007C74(1.0f, 0.0f, 0.0f));
+    unk40 = push * dt + unk40;
     if (unk40 > 0.0f) {
         unk40 = -(unkC * dt - unk40);
         if (unk40 < 0.0f) {
@@ -111,12 +118,10 @@ void Struct_800C4A4C::fn_800C4AE8(float dt) {
             unk40 = 0.0f;
         }
     }
-    float length = unk30;
-    Struct_80007C74 hang = fn_800C50FC(false);
-    Struct_80007C74 end = unk10 - hang * length;
-    Struct_80007C74 moved = end - unk44;
-    const Struct_80007C74* step = &moved;
-    float dist = fn_length(step);
+    Struct_80007C74 hang = fn_800C50FC(false) * unk30;
+    Struct_80007C74 end;
+    fn_setDifference(end, unk10, hang);
+    float dist = sqrtf((end - unk44).fn_lengthSq());
     unk44 = end;
     if (dist > 0.0f && dt > 0.0f) {
         float f = 1.0f - dist / dt / unk8;
@@ -185,23 +190,16 @@ float Struct_800C4A4C::fn_800C50EC() const {
 
 // 0x800C50FC
 Struct_80007C74 Struct_800C4A4C::fn_800C50FC(bool lateral) const {
-    // NON-MATCHING: first draft
     Struct_80007C74 dir = lbl_804C0F60;
     if (unk30 > 0.001f) {
-        float x = unk30 * -(float)sin(unk38);
-        float y = unk30 * -(float)cos(unk38);
+        float x = unk30 * -sinf(unk38);
+        float y = unk30 * -cosf(unk38);
         if (lateral) {
-            x += unk50 * -(float)sin(1.507f + unk38);
-            y += unk50 * -(float)cos(1.507f + unk38);
+            x += unk50 * -sinf(1.507f + unk38);
+            y += unk50 * -cosf(1.507f + unk38);
         }
         Struct_80007C74 v(x, y, 0.0f);
-        v = v * -1.0f;
-        float len = fn_length(&v);
-        if (len == 0.0f) {
-            dir = Struct_80007C74(0.0f, 0.0f, 0.0f);
-        } else {
-            dir = v * (1.0f / len);
-        }
+        dir = fn_normalized(v * -1.0f);
     }
     return dir;
 }

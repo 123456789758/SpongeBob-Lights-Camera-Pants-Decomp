@@ -25,8 +25,12 @@ public:
     // Releases it
     virtual void fn_vt0C();
     virtual void fn_vt18();
+    // 0x8026DA04
     // Its animations
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 6;
+        return unk3B8;
+    }
     // Names its animations
     virtual void fn_vt58();
 
@@ -60,18 +64,19 @@ public:
 
     // Records how the round went, counting a win
     void fn_setResult(int result) {
-        // NON-MATCHING: first draft
         unk4E4 = result;
         if (unk4E4 == 0) {
             unk4E8++;
         }
     }
+    // The combination it's picked (-1 if none)
+    long fn_combination() const { return unk4E0; }
     Struct_80125D00& fn_machine() { return *this; }
 
     /* 0x3B8 */ Struct_8001C9D4 unk3B8[6];  // its animations
     /* 0x4D8 */ Struct_80026CAC unk4D8;  // the manager's object
     /* 0x4DC */ int unk4DC;  // the seat
-    /* 0x4E0 */ int unk4E0;  // the combination picked (-1 if none)
+    /* 0x4E0 */ long unk4E0;  // the combination picked (-1 if none)
     /* 0x4E4 */ int unk4E4;  // the round's result (0 won, 1 lost)
     /* 0x4E8 */ int unk4E8;  // the rounds won
     /* 0x4EC */ int unk4EC;

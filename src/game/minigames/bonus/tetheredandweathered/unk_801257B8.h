@@ -4,9 +4,9 @@
 #include "engine/objects/unk_80021BB0.h"
 #include "game/objects/unk_80126BF0.h"
 
-// Tethered & Weathered: The part that moves the wind meter, a state machine that runs the states
-// other parts define, and the tables it keeps its states in (unk_801257B8.cpp). Placeholder names
-// throughout.
+// Tethered & Weathered: The part that moves the wind meter (unk_80126838.cpp), and a state machine
+// that runs the states other parts define, with the tables it keeps its states in
+// (unk_801257B8.cpp). Placeholder names throughout.
 
 // A table of values by name: the names are kept in order in each of its buckets
 template <class T>
@@ -19,13 +19,13 @@ struct Struct_80126020 {
 
     Struct_80126020(unsigned int buckets);
     ~Struct_80126020();
-    // The value of name (0 if there isn't one)
-    T* fn_find(const Struct_8009A2A8& name);
+    // Takes them all out
+    void fn_clear();
     // Adds a value under a name (false if the name has one already), and takes it out
     bool fn_insert(const Struct_8009A2A8& name, const T& value);
     bool fn_remove(const Struct_8009A2A8& name);
-    // Takes them all out
-    void fn_clear();
+    // The value of name (0 if there isn't one)
+    T* fn_find(const Struct_8009A2A8& name);
 
     /* 0x00 */ Node** unk0;
     /* 0x04 */ unsigned int unk4;
@@ -38,9 +38,13 @@ struct Struct_80126020_Iter {
     typedef typename Struct_80126020<T>::Node Node;
 
     Struct_80126020_Iter(const Struct_80126020<T>& t) : unk0(t) {
-        unk8 = 0;
-        unk4 = 0;
-        fn_skip();
+        unsigned int i = 0;
+        Node* n = 0;
+        while (n == 0 && i < t.unk8) {
+            n = t.unk0[i++];
+        }
+        unk8 = n;
+        unk4 = i;
     }
     // Goes on to the next bucket that has something in it
     void fn_skip() {
@@ -85,10 +89,22 @@ struct Struct_80125D00_Def {
     }
     Struct_80125D00_Def(const Struct_80125D00_Def& from) {
         unk0 = new Struct_80126020<Struct_80125D00_State*>(0x20);
-        for (Struct_80126020_Iter<Struct_80125D00_State*> it(*from.unk0); it.unk8 != 0; it.fn_next()) {
+        for (Struct_80126020_Iter<Struct_80125D00_State*> it(from.fn_states()); it.unk8 != 0; it.fn_next()) {
             fn_801258C8(it.unk8->unk0, new Struct_80125D00_State(*it.unk8->unk4));
         }
     }
+    // Takes its states out, with their table
+    ~Struct_80125D00_Def() {
+        while (unk0->unk4 != 0) {
+            Struct_80126020_Iter<Struct_80125D00_State*> it(*unk0);
+            Struct_80125D00_State* s = it.unk8->unk4;
+            unk0->fn_remove(it.unk8->unk0);
+            delete s;
+        }
+        delete unk0;
+    }
+    // Its states
+    const Struct_80126020<Struct_80125D00_State*>& fn_states() const { return *unk0; }
     // Adds a state under its name, and finds one (0 if there isn't)
     void fn_801258C8(const Struct_8009A2A8& name, Struct_80125D00_State* state);
     Struct_80125D00_State* fn_801258F4(const Struct_8009A2A8& name);

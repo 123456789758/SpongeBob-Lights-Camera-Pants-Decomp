@@ -28,16 +28,16 @@ bool Struct_8016CE00::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
 // Puts its frame back at the origin (keeping how it's turned), then releases it
 void Struct_8016CE00::fn_vt0C() {
     Struct_80031DC8_Matrix m = fn_matrix();
-    m.unk30.x = 0.0f;
-    m.unk30.y = 0.0f;
-    m.unk30.z = 0.0f;
-    m.unkC &= ~0x20000;
+    m.pos.x = 0.0f;
+    m.pos.y = 0.0f;
+    m.pos.z = 0.0f;
+    m.flags &= ~0x20000;
     RwFrameTransform(unk6C, &m, 0);
     Struct_80127590::fn_vt0C();
 }
 
 // 0x8016CFF8
-// Gets the rider part of o (the object's mode part)
-void* fn_8016CFF8(Struct_80021F3C* o) {
-    return o->unk34;
+// Gets the launcher of o (the object's mode part)
+Struct_8016B468* fn_8016CFF8(Struct_80021F3C* o) {
+    return static_cast<Struct_8016B468*>(o->unk34);
 }

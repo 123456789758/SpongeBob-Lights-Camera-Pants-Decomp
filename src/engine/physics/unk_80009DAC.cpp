@@ -1,14 +1,13 @@
 // The file name is made up (the original's isn't known).
 // The collidable object's base class: its constructor and destructor, placing and moving it, and the
 // box covering where it was and is (unk_80009DAC.h). The names are made up.
-// NON-MATCHING: all 5 functions match, but .sdata2 doesn't: <math.h>'s sqrtf also leaves its two
-// unused weak constants (_half and _three) here.
 #include "engine/physics/unk_80013D40.h"
 #include "engine/memory/unk_8009597C.h"
 
 // In this file the vector's default constructor is known (and inlined)
 inline Struct_80007C74::Struct_80007C74() {}
 
+// 0x80009DAC
 Struct_80009DAC::Struct_80009DAC() {
     unk70.unk0 = &unk70;
     unk70.unk4 = &unk70;
@@ -37,6 +36,7 @@ Struct_80009DAC::Struct_80009DAC() {
     unk18.x = unk18.y = unk18.z = 0.0f;
 }
 
+// 0x80009E44
 Struct_80009DAC::~Struct_80009DAC() {
     if (unk64 != 0) {
         fn_80095A24(unk64);
@@ -48,6 +48,7 @@ Struct_80009DAC::~Struct_80009DAC() {
     }
 }
 
+// 0x80009ECC
 bool Struct_80009DAC::fn_80009ECC(const Struct_80007C74* p) {
     if (unk4C == 0) {
         unk30 = *p;
@@ -57,6 +58,7 @@ bool Struct_80009DAC::fn_80009ECC(const Struct_80007C74* p) {
     return false;
 }
 
+// 0x80009F0C
 bool Struct_80009DAC::fn_80009F0C(const Struct_80007C74* p) {
     if (unk4C != 0) {
         unk24 = *p;
@@ -66,6 +68,7 @@ bool Struct_80009DAC::fn_80009F0C(const Struct_80007C74* p) {
     return false;
 }
 
+// 0x80009F64
 void Struct_80009DAC::fn_80009F64(Struct_80007C74* center, Struct_80007C74* extent) {
     float dx = unk24.x - unk30.x;
     float dy = unk24.y - unk30.y;

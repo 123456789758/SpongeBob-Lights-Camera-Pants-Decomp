@@ -17,7 +17,6 @@ class Struct_8015C524 : public Struct_8002CE84 {
 public:
     // (inlined into the maker; it has no address of its own)
     Struct_8015C524() : Struct_8002CE84(0, 4, 0) {
-        // NON-MATCHING: first draft
         unk28.unk0 = 0;
         unk2C = 0.33f;
         unk34 = 0.33f;
@@ -52,7 +51,6 @@ public:
     // The handle of the object it started
     // (an inline accessor; it has no address of its own)
     Struct_80026CAC fn_started() const {
-        // NON-MATCHING: first draft
         return unk28;
     }
 

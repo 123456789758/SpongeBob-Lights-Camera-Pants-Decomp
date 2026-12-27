@@ -2,8 +2,8 @@
 // that call it) and the net catcher's part: a character whose net on a pole catches jellyfish and
 // slings them out again, steered by a pad or by the computer, with powerups and the functions its
 // script calls. The file name and the names in it are made up.
-// NON-MATCHING: 20 functions
 #include "game/minigames/jellyfishfields/jellyfishjamboree/unk_80187194.h"
+#include "game/minigames/jellyfishfields/jellyfishjamboree/unk_8018B8A0.h"
 #include "game/minigames/jellyfishfields/jellyfishjamboree/unk_801935E8.h"
 #include "game/minigames/jellyfishfields/jellyfishjamboree/unk_8017B4CC.h"
 #include "game/minigames/jellyfishfields/jellyfishjamboree/unk_8017BA64.h"
@@ -24,7 +24,7 @@
 #include "engine/input/unk_8006FB30.h"
 #include "engine/memory/unk_8009597C.h"
 #include "engine/math/unk_8009D3A8.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "gmCallScript.h"
 #include "gmThread.h"
 #include "gmMachine.h"
@@ -37,15 +37,6 @@
 
 // The default constructor is inlined in this file (unk_80007BC8.cpp has the copy that's linked)
 inline Struct_80007C74::Struct_80007C74() {}
-
-// v as a unit vector (zero if it has no length)
-static inline Struct_80007C74 fn_unit(const Struct_80007C74& v) {
-    float len = sqrtf(fn_dot(v, v));
-    if (len == 0.0f) {
-        return Struct_80007C74(0.0f, 0.0f, 0.0f);
-    }
-    return v * (1.0f / len);
-}
 
 static inline void fn_setPhase(Struct_8001C9D4& a, float phase) {
     if (a.unk4 != 0) {
@@ -75,57 +66,13 @@ static inline bool fn_pressed(const Struct_80029550* pad, int b) {
     return (pad->unk18 & (1 << i)) != 0 && (pad->unk14 & (1 << i)) == 0;
 }
 
-// Adds a vector parameter to the call of a script function
-static inline void fn_addParam(const Struct_80007C74& v) {
-    gmCallScript::AddParamUser(gmVector3_Create(gmCallScript::Thread()->GetMachine(), &v.x));
-}
-
-// Call the script function name of o, if it has one, with the given parameters
-
-// 0x8018B8A0
-inline void fn_8018B8A0(const Struct_80021F3C* o, const char* name, const Struct_80007C74& a,
-                        const Struct_80007C74& b) {
-    if (fn_beginScript(o, name)) {
-        fn_addParam(a);
-        fn_addParam(b);
-        gmCallScript::End();
-    }
-}
-
-// 0x8018BB8C
-inline void fn_8018BB8C(const Struct_80021F3C* o, const char* name, const Struct_80007C74& a,
-                        const Struct_80021F3C* other, const int& n) {
-    if (fn_beginScript(o, name)) {
-        fn_addParam(a);
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(other->unk24)->fn_8004724C());
-        gmCallScript::AddParamInt(n);
-        gmCallScript::End();
-    }
-}
-
-// 0x8018BEB8
-inline void fn_8018BEB8(const Struct_80021F3C* o, const char* name, const int& a) {
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamInt(a);
-        gmCallScript::End();
-    }
-}
-
-// 0x8018C124
-inline void fn_8018C124(const Struct_80021F3C* o, const char* name, const float& a) {
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamFloat(a);
-        gmCallScript::End();
-    }
-}
-
 // The catcher part of the thread's object (0 if it isn't a catcher's object)
 static inline Struct_80187194* fn_thisCatcher(gmThread* a_thread) {
-    Struct_80021F3C* o = static_cast<Struct_80021F3C*>(a_thread->ThisUser_NoChecks());
+    Struct_80021F3C* const o = static_cast<Struct_80021F3C*>(a_thread->ThisUser_NoChecks());
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x52u) {
+    if (o->fn_vt44() != 0x52) {
         return 0;
     }
     return static_cast<Struct_80187194*>(o->unk34);
@@ -286,11 +233,8 @@ void Struct_80187194::fn_vt58() {
 
 // 0x80187AD4
 void Struct_80187194::fn_80187AD4(int state, bool force) {
-    // NON-MATCHING: first draft
     if (force || state != unk5DC) {
         switch (unk5DC) {
-        case 1:
-            break;
         case 0: {
             Struct_800331EC* m =
                 static_cast<Struct_800331EC*>(Struct_80023F8C::unk4->unk28);
@@ -299,6 +243,8 @@ void Struct_80187194::fn_80187AD4(int state, bool force) {
             m->fn_vt54(0);
             break;
         }
+        case 2:
+            break;
         }
         switch (state) {
         case 0: {
@@ -316,7 +262,6 @@ void Struct_80187194::fn_80187AD4(int state, bool force) {
 
 // 0x80187C08
 void Struct_80187194::fn_vt2C(float dt) {
-    // NON-MATCHING: first draft
     fn_player()->unk98 = false;
     if (unk630 != 0 && unk634 > 0.0f) {
         unk634 -= dt;
@@ -368,21 +313,27 @@ void Struct_80187194::fn_vt2C(float dt) {
 // 0x80187E68
 void Struct_80187194::fn_80187E68(Struct_80023FF8* camera, Struct_80029550* pad,
                                   Struct_800331EC* mover) {
-    // NON-MATCHING: first draft
     float ax = pad->fn_80029FFC(0) / 127.0f;
     float ay = pad->fn_80029FFC(1) / 127.0f;
     mover->fn_vt64(0x400);
-    RwMatrix* m = RwFrameGetLTM(camera->unk6C);
-    Struct_80007C74 at(m->unk20.x, 0.0f, m->unk20.z);
-    Struct_80007C74 right(m->unk0.x, 0.0f, m->unk0.z);
+    RwMatrixTag* m = RwFrameGetLTM(camera->unk6C);
+    Struct_80007C74 at(m->at);
+    Struct_80007C74 right(m->right);
     Struct_80007C74 dir(0.0f, 0.0f, 0.0f);
-    Struct_80007C74 forward = fn_unit(at);
-    dir += forward * -ay;
-    Struct_80007C74 side = fn_unit(right);
-    dir += side * -ax;
+    Struct_80007C74 flat;
+    flat = at;
+    flat.y = 0.0f;
+    fn_normalize(flat);
+    flat *= -ay;
+    dir += flat;
+    flat = right;
+    flat.y = 0.0f;
+    fn_normalize(flat);
+    flat *= -ax;
+    dir += flat;
     dir *= unk144;
     float top = unk68.unkD4;
-    float speed = top * fn_length(dir);
+    float speed = top * sqrtf(dir.fn_lengthSq());
     float max = unk144 * top;
     if (speed > max) {
         speed = max;
@@ -413,9 +364,9 @@ void Struct_80187194::fn_80187E68(Struct_80023FF8* camera, Struct_80029550* pad,
 
 // 0x80188550
 void Struct_80187194::fn_80188550(Struct_80007C74* dir) {
-    // NON-MATCHING: first draft
     bool blocked = false;
-    Struct_80007C74 sum(0.0f, 0.0f, 0.0f);
+    Struct_80007C74 sum;
+    sum.x = sum.y = sum.z = 0.0f;
     for (int i = 0; i < 5; i++) {
         const Struct_80007C74& n = unk668[i];
         if (!fn_isZero(n) && fn_dot(n, *dir) < 0.9f) {
@@ -439,13 +390,21 @@ void Struct_80187194::fn_80188550(Struct_80007C74* dir) {
     }
 }
 
+static inline bool fn_swinging(Struct_80029550* pad) {
+    bool swing;
+    if (!(swing = fn_held(pad, 0x4F))) {
+        swing = fn_held(pad, 0x50);
+    }
+    return swing;
+}
+
 // 0x80188800
 void Struct_80187194::fn_80188800(float dt) {
-    // NON-MATCHING: first draft
     Struct_800331EC* mover =
         static_cast<Struct_800331EC*>(Struct_80023F8C::unk4->unk28);
     if (unk148 >= 0) {
-        Struct_8010BFDC* view = lbl_804E6A20->fn_get(unk14C);
+        Struct_8010D524* views = lbl_804E6A20;
+        Struct_8010BFDC* view = views->fn_get(unk14C);
         Struct_80023FF8* camera = view != 0 ? view->fn_8010C1A0() : 0;
         Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
         bool ok = pad != 0 && !fn_80189F98();
@@ -455,10 +414,7 @@ void Struct_80187194::fn_80188800(float dt) {
                 if (fn_pressed(pad, 0x4E) && !unk610.fn_8019D1E8()) {
                     fn_80189ADC(0);
                 }
-                bool swing = fn_held(pad, 0x4F);
-                if (!swing) {
-                    swing = fn_held(pad, 0x50);
-                }
+                bool swing = fn_swinging(pad);
                 if (unk5F9) {
                     fn_80189734();
                 } else if (swing && !unk610.fn_8019D1E8()) {
@@ -501,11 +457,10 @@ bool Struct_80187194::fn_80188AF4() {
 
 // 0x80188B08
 void Struct_80187194::fn_80188B08() {
-    // NON-MATCHING: first draft
     while (fn_80188E20(0)) {
         Struct_80007C74 p = fn_posOf(Struct_80023F8C::unk4);
-        Struct_80007C74 t = fn_8018AF2C();
-        Struct_80007C74 d = t - p;
+        const Struct_80007C74& t = fn_8018AF2C();
+        const Struct_80007C74& d = t - p;
         fn_80188BC8(&d);
     }
 }
@@ -513,6 +468,11 @@ void Struct_80187194::fn_80188B08() {
 // 0x80188BC8
 Struct_80021F3C* Struct_80187194::fn_80188BC8(const Struct_80007C74* dir) {
     return unk5E0.unk4 != 0 ? fn_80188C04(&unk5E0, dir) : 0;
+}
+
+// Not in the game (the linker stripped it): its string comes before fn_80188C04's in the pool
+void Struct_80187194::fn_extractorReturn() {
+    fn_800DA790(fn_owner(this), "OnExtractorReturn");
 }
 
 // Takes the last one off list
@@ -525,7 +485,6 @@ static inline Struct_80026CAC fn_pop(Struct_80009A94<Struct_80026CAC>* list) {
 // 0x80188C04
 Struct_80021F3C* Struct_80187194::fn_80188C04(Struct_80009A94<Struct_80026CAC>* list,
                                               const Struct_80007C74* dir) {
-    // NON-MATCHING: first draft
     if (list->unk4 == 0) {
         return 0;
     }
@@ -541,7 +500,6 @@ Struct_80021F3C* Struct_80187194::fn_80188C04(Struct_80009A94<Struct_80026CAC>* 
 
 // 0x80188D4C
 bool Struct_80187194::fn_80188D4C(Struct_80021F3C* o, bool on, float dt) {
-    // NON-MATCHING: first draft
     if (fn_80188EC0()) {
         return false;
     }
@@ -596,14 +554,22 @@ void Struct_80187194::fn_80188ED4(float dt) {
 void Struct_80187194::fn_80188F58() {
 }
 
+// fn_lookUp for a handle that is already a copy
+static inline Struct_80021F3C* fn_lookUpValue(Struct_80026CAC h) {
+    Struct_80021F3C* o = fn_findObject(h);
+    return o != 0 ? o : 0;
+}
+
 // 0x80188F5C
 void Struct_80187194::fn_80188F5C() {
-    // NON-MATCHING: first draft
     bool sweeping = fn_8018A788();
     if (sweeping && unk5FC) {
         unk5FB = true;
     }
-    if (fn_room() == 0 || !unk5FA || unk39C[4].unk4 == 0) {
+    if (fn_room() == 0 || !unk5FA) {
+        return;
+    }
+    if (unk39C[4].unk4 == 0) {
         return;
     }
     Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(Struct_80023F8C::unk4->unk50);
@@ -617,18 +583,19 @@ void Struct_80187194::fn_80188F5C() {
         }
         bool first = true;
         float r2 = fn_801896C0();
-        Struct_80007C74 at(fn_facing(Struct_80023F8C::unk4).x, 0.0f, fn_facing(Struct_80023F8C::unk4).z);
+        Struct_80007C74 at = fn_facing(Struct_80023F8C::unk4);
+        at.y = 0.0f;
         fn_normalize(at);
-        Struct_80007C74 end = last + at * unk6BC;
+        at *= unk6BC;
         float wide = 2.0f * r2;
         for (unsigned int i = 0; i < world->unk19C.unk4; i++) {
-            Struct_80021F3C* j = fn_lookUp(world->unk19C.unk0[i]);
+            Struct_80021F3C* j = fn_lookUpValue(fn_item(world->unk19C, i));
             if (j != 0 && fn_8017BA3C(j)->fn_80182AD4()) {
                 Struct_80007C74 jp = fn_posOf(j);
                 if (sweeping && unk5FC && fn_8018AB1C(false) && first &&
-                    fn_8018CB80(last.x, last.z, end.x, end.z, jp.x, jp.z) <= wide) {
-                    fn_8017C010(fn_801895F0(),
-                                unk6C0 + fn_distance(fn_posOf(Struct_80023F8C::unk4), jp));
+                    fn_8018CB80(last.x, last.z, last.x + at.x, last.z + at.z, jp.x, jp.z) <= wide) {
+                    float reach = unk6C0;
+                    fn_8017C010(fn_801895F0(), reach + sqrtf((fn_posOf(Struct_80023F8C::unk4) - jp).fn_lengthSq()));
                 }
                 float d2 = fn_8018CB80(last.x, last.z, net.x, net.z, jp.x, jp.z);
                 if (first && d2 <= r2) {
@@ -665,16 +632,15 @@ float Struct_80187194::fn_8018958C(bool b) {
 }
 
 // 0x801895F0
-Struct_80021F3C* Struct_80187194::fn_801895F0() {
-    return Struct_80023F8C::unk4;
+Struct_8017BBC0* Struct_80187194::fn_801895F0() {
+    return static_cast<Struct_8017BBC0*>(Struct_80023F8C::unk4);
 }
 
 // 0x801895F8
 Struct_80021F3C* Struct_80187194::fn_801895F8() {
-    // NON-MATCHING: first draft
     if (unk6FC.unk0 == 0) {
         const char* name = "OBJ_manager";
-        name = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24)->fn_800476D4("m_managerObjectName", name);
+        name = Struct_80023F8C::unk4->unk24->fn_800476D4("m_managerObjectName", name);
         if (name != 0) {
             Struct_80021F3C* o = Struct_80023F8C::unk4->unk50->fn_8005E4E0(name);
             if (o != 0) {
@@ -689,10 +655,8 @@ Struct_80021F3C* Struct_80187194::fn_801895F8() {
 
 // 0x801896C0
 float Struct_80187194::fn_801896C0() {
-    // NON-MATCHING: first draft
     float r = fn_8018AAF0();
-    float wide = 1.2f * unk6B4;
-    r = r * (unk6B4 - wide) + wide;
+    r = fn_lerp(1.2f * unk6B4, unk6B4, r);
     return r * r;
 }
 
@@ -735,7 +699,6 @@ void Struct_80187194::fn_80189734() {
 
 // 0x80189ADC
 void Struct_80187194::fn_80189ADC(int mode) {
-    // NON-MATCHING: first draft
     if (unk5F0 == 0) {
         switch (mode) {
         case 1:
@@ -746,12 +709,7 @@ void Struct_80187194::fn_80189ADC(int mode) {
             break;
         case 0:
             if (unk654 <= 0.0f) {
-                float delay = 0.0f;
-                if (unk6F8 != 0) {
-                    float max = unk6D0;
-                    float min = unk6D4;
-                    delay = fn_random(min, max);
-                }
+                float delay = unk6F8 != 0 ? fn_random(unk6D4, unk6D0) : 0.0f;
                 unk654 = delay;
                 if (fn_room() == 0) {
                     fn_800DA790(Struct_80023F8C::unk4, "OnNetSwipeFail");
@@ -785,12 +743,10 @@ float Struct_80187194::fn_80189C38() {
 
 // 0x80189CA4
 void Struct_80187194::fn_80189CA4() {
-    // NON-MATCHING: first draft
     if (unk5F0 == 3) {
         fn_8017C2F0(Struct_80023F8C::unk4);
         unk5F0 = 0;
-        int n = unk5E0.unk4;
-        fn_8018BEB8(Struct_80023F8C::unk4, "OnNetSwipeEnd", n);
+        fn_8018BEB8(Struct_80023F8C::unk4, "OnNetSwipeEnd", unk5E0.unk4);
     } else if (unk5F0 == 1) {
         float phase = fn_80189C38();
         unk68.fn_8001CE00(Struct_80023F8C::unk4->unk30);
@@ -844,8 +800,7 @@ void Struct_80187194::fn_80189E18(float dt) {
 }
 
 // 0x80189F98
-bool Struct_80187194::fn_80189F98() {
-    // NON-MATCHING: first draft
+unsigned char Struct_80187194::fn_80189F98() {
     if (unk610.fn_8019D448(0.2f)) {
         return true;
     }
@@ -867,7 +822,6 @@ bool Struct_80187194::fn_80189F98() {
 
 // 0x8018A18C
 void Struct_80187194::fn_8018A18C(float dt, Struct_800331EC* mover, Struct_8001DA18* anim) {
-    // NON-MATCHING: first draft
     if (unk610.fn_8019D448(0.2f)) {
         if (unk610.unkE) {
             if (!fn_8018A6A4(dt)) {
@@ -913,13 +867,14 @@ void Struct_80187194::fn_8018A18C(float dt, Struct_800331EC* mover, Struct_8001D
         unk39C[0].unkC = 1.0f;
         return;
     }
-    if (unk68.fn_8001CF74(speed, &unk39C[0], &unk39C[2])) {
+    Struct_8001C9D4* moving = &unk39C[2];
+    if (unk68.fn_8001CF74(speed, &unk39C[0], moving)) {
         if (speed > 0.001f) {
             unk39C[2].unkC = 1.0f;
             unk39C[0].unkC = -1.0f;
             anim->fn_vt64(speed, 8);
         }
-    } else if (!unk68.fn_8001CF74(speed, &unk39C[2], &unk39C[2]) &&
+    } else if (!unk68.fn_8001CF74(speed, moving, &unk39C[2]) &&
                unk68.fn_8001CF74(speed, &unk39C[2], 0)) {
         anim->fn_vt64(speed, 0x10);
     }
@@ -934,7 +889,7 @@ bool Struct_80187194::fn_8018A6A4(float dt) {
     if (unk65C <= 0.0f) {
         if (fn_8019B244(&unk39C[8], dt, unk660) >= unk660) {
             unk658 = 0.0f;
-            unk65C = fn_random(unk6A8, unk6AC);
+            unk65C = fn_lerp(unk6A8, unk6AC, fn_8018AAF0());
         }
     } else if (unk658 < unk65C) {
         unk658 += dt;
@@ -952,7 +907,6 @@ bool Struct_80187194::fn_8018A788() {
 
 // 0x8018A79C
 bool Struct_80187194::fn_8018A79C(float dt) {
-    // NON-MATCHING: first draft
     switch (unk5F0) {
     case 3:
     case 4: {
@@ -972,16 +926,16 @@ bool Struct_80187194::fn_8018A79C(float dt) {
                     unk5FA = true;
                 }
             } else {
+                float end = 1.0f;
                 unk5FA = true;
                 unk39C[4].unkC = 1.0f;
                 float rate = 1.0f;
                 if (unk5F0 == 3) {
                     rate = 2.0f;
-                    rate = fn_random(rate, 0.8f * rate);
+                    rate = fn_lerp(rate, 0.8f * rate, fn_8018AAF0());
                 }
                 float begin = unk6DC;
                 float last = unk6E0;
-                float end = 1.0f;
                 if (swipe) {
                     if (fn_8018AB1C(false)) {
                         fn_8017C330(Struct_80023F8C::unk4, dt, &rate);
@@ -1005,9 +959,9 @@ bool Struct_80187194::fn_8018A79C(float dt) {
                     unk5FC = true;
                 }
             }
-            if (unk39C[4].fn_phase() < 0.999999f) {
-                return true;
-            }
+        }
+        if (unk39C[4].fn_phase() < 0.999999f) {
+            return true;
         }
         break;
     }
@@ -1049,9 +1003,8 @@ bool Struct_80187194::fn_8018AB1C(bool save) {
 
 // 0x8018AB5C
 void Struct_80187194::fn_8018AB5C(int powerup, float time) {
-    // NON-MATCHING: first draft
     int old = unk630;
-    bool changed = powerup != old;
+    bool changed = old != powerup;
     unk630 = powerup;
     unk634 = time;
     switch (old) {
@@ -1106,7 +1059,6 @@ Struct_80021F3C* Struct_80187194::fn_8018AFB8() {
 // 0x8018B00C
 // JJ_SetScriptedState(on): whether a script moves the catcher
 int fn_8018B00C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(on, 0);
     Struct_80187194* part = fn_thisCatcher(a_thread);
@@ -1119,7 +1071,7 @@ int fn_8018B00C(gmThread* a_thread) {
         part->fn_80187AD4(1, false);
     }
     if (fn_lookUp(part->unk6EC) != 0) {
-        Struct_8017C9BC* extractor = static_cast<Struct_8017C9BC*>(fn_8018C87C(fn_lookUp(part->unk6EC)));
+        Struct_8017C9BC* extractor = fn_8018C87C(fn_lookUp(part->unk6EC));
         extractor->unk200 = on != 0;
     }
     return GM_OK;
@@ -1157,7 +1109,6 @@ static inline bool fn_paramNumber(gmThread* a_thread, int i, float& v) {
 // 0x8018B3D0
 // JJ_ApplyPowerup(name, time[, onlyIfNone]): gives the catcher a powerup
 int fn_8018B3D0(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_80187194* part = fn_thisCatcher(a_thread);
     if (part == 0) {
         return GM_EXCEPTION;
@@ -1192,7 +1143,6 @@ int fn_8018B3D0(gmThread* a_thread) {
 // 0x8018B608
 // JJ_ZapPlayer(): the catcher's been zapped
 int fn_8018B608(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(0);
     Struct_80187194* part = fn_thisCatcher(a_thread);
     if (part == 0) {
@@ -1230,16 +1180,6 @@ void fn_8018B7D8(gmMachine* m) {
 }
 
 // 0x8018B808
-bool Struct_80187194::fn_vt38(const char* name, const char* value) {
-    return false;
-}
-
-// 0x8018B830
-Struct_801AB790::~Struct_801AB790() {
-}
-
-// 0x8018C390
-Struct_8001C9D4* Struct_80187194::fn_vt54(int* count) {
-    *count = 12;
-    return unk39C;
+int Struct_80187194::fn_vt38(const char* name, const char* value) {
+    return 0;
 }

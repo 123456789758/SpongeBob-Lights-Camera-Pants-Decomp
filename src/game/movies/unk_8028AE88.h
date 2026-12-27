@@ -8,7 +8,7 @@
 #include "engine/sound/unk_8004C728.h"
 #include "engine/util/unk_8009A140.h"
 #include "game/system/unk_800C5BDC.h"
-#include "game/system/unk_800B04CC.h"
+#include "game/movies/unk_800B18E0.h"
 
 // The opening movies' screen: plays each movie in turn
 class Struct_8028AE88 : public Struct_800C8D3C {
@@ -24,6 +24,13 @@ public:
     virtual int fn_vt20() { return 4; }
     // Lists the movies
     void fn_addMovies();
+    // Starts movie i (if there is one)
+    void fn_play(unsigned int i) {
+        if (i < unk18.unk4) {
+            unk38 = i;
+            unk10->fn_800B1A84(Struct_8009A2A8(unk18.unk0[i]).unk0, false, 0);
+        }
+    }
     // Changes what it's doing (1 and 2 next movie, 3 and 4 playing)
     virtual bool fn_vt24(int state);
 

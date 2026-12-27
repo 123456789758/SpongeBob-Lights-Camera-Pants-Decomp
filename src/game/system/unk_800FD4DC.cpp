@@ -4,12 +4,11 @@
 // has been unlocked, the movies' segments and how the games are tuned, with all of it written to
 // and read from a save. The scripts' functions for the groups of games (SBGameGroup: AddGame,
 // RemoveGame and so on) are here too. The names are made up.
-// NON-MATCHING: 23 functions
 #include "game/system/unk_800FD4DC.h"
 #include "game/system/unk_800C5BDC.h"
 #include "game/unk_ids.h"
 #include "engine/world/unk_8005C3B0.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/input/unk_8006FB30.h"
 #include "engine/sound/unk_8007490C.h"
@@ -29,7 +28,9 @@ unsigned int lbl_804E6A0C;
 int lbl_804E6A10;
 
 // The game picked first for each of the ways of playing
+#pragma explicit_zero_data on
 int lbl_804E5870 = 0;
+#pragma explicit_zero_data off
 // (with the ids of texts and of games that aren't used by name: other files have the same list)
 const char* lbl_804E5874 = "mg_0003";
 const char* lbl_804E5878 = "mg_0097";
@@ -55,7 +56,8 @@ static inline int fn_order(Struct_80098734* a, int v) {
 }
 
 static inline unsigned int fn_order(Struct_80098734* a, unsigned int v) {
-    if (a->unk10 != 0) {
+    long turned = a->unk10;
+    if (turned != 0) {
         v = fn_swap(v);
     }
     return v;
@@ -129,6 +131,12 @@ static inline void fn_readByte(Struct_80098734* a, char& c) {
     a->fn_read(&c, 1);
 }
 
+static inline char fn_readByte(Struct_80098734* a) {
+    char c;
+    a->fn_read(&c, 1);
+    return c;
+}
+
 // Copies a name into a buffer of size n (always ending it)
 static inline void fn_copyName(char* dst, const char* src, int n) {
     strncpy(dst, src, n - 1);
@@ -138,6 +146,11 @@ static inline void fn_copyName(char* dst, const char* src, int n) {
 }
 
 // The scripts' functions for a group of games
+
+// GM_CHECK_STRING_PARAM, giving the string object instead of its characters
+#define GM_CHECK_STRING_OBJECT_PARAM(VAR, PARAM) \
+    if (GM_THREAD_ARG->ParamType((PARAM)) != GM_STRING) { return GM_EXCEPTION; } \
+    gmStringObject* VAR = (gmStringObject*)GM_OBJECT(GM_THREAD_ARG->ParamRef((PARAM)));
 
 // The group of the script's this (0 if it isn't one)
 static inline Struct_800FD4DC* fn_groupOf(gmThread* a_thread) {
@@ -208,10 +221,10 @@ extern unsigned char lbl_804E69BC;
 // 0x800FD4DC
 // Writes the group out, or reads it in
 void Struct_800FD4DC::fn_vt8(Struct_80098734* a) {
-    // NON-MATCHING: first draft
     if (a->unk18) {
+        const char* name = unk14;
         for (int i = 0; i < 0x20; i++) {
-            fn_writeByte(a, unk14[i]);
+            fn_writeByte(a, name[i]);
         }
         int count = unk38;
         fn_writeValue(a, (unsigned int)count);
@@ -240,7 +253,6 @@ void Struct_800FD4DC::fn_vt8(Struct_80098734* a) {
 // 0x800FD790
 // Adds the game with the id (false if there is none)
 bool Struct_800FD4DC::fn_800FD790(const char* id) {
-    // NON-MATCHING: first draft
     int i = fn_800C5BF0(id);
     if (i != -1) {
         const Struct_80397438* src = fn_800C5BDC(i);
@@ -248,11 +260,11 @@ bool Struct_800FD4DC::fn_800FD790(const char* id) {
         strncpy(g->unk0, src->unk0, 0x1F);
         g->unk0[0x1F] = 0;
         strncpy(g->unk20, src->unk20, 0x3F);
-        g->unk20[0x3F] = 0;
+        g->unk20[0x1F] = 0; //! @bug: ends the name at 0x1F, not at 0x3F
         strncpy(g->unk60, src->unk60, 0x1F);
-        g->unk0[0x1F] = 0;
+        g->unk0[0x1F] = 0; //! @bug: ends the id again, not the help id
         strncpy(g->unk80, src->unk80, 0x1F);
-        g->unk0[0x1F] = 0;
+        g->unk0[0x1F] = 0; //! @bug: ends the id again, not the instructions id
         g->unkA0 = src->unkE0;
         unk4.fn_80009A94(g);
         unk38 = unk4.unk4;
@@ -275,12 +287,11 @@ gmUserObject* Struct_800FD4DC::fn_800FD8A8() {
 // 0x800FD8F8
 // Adds a game to the group: AddGame(id)
 static int fn_800FD8F8(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    Struct_800FD4DC* g = fn_groupOf(a_thread);
+    Struct_800FD4DC* g = (Struct_800FD4DC*)a_thread->ThisUserCheckType(lbl_804E6A04);
     if (g != 0) {
         GM_CHECK_NUM_PARAMS(1);
-        GM_CHECK_STRING_PARAM(id, 0);
-        if (g->fn_800FD790(id)) {
+        GM_CHECK_STRING_OBJECT_PARAM(id, 0);
+        if (g->fn_800FD790(*id)) {
             return GM_OK;
         }
     }
@@ -316,12 +327,11 @@ static int fn_800FDCCC(gmThread* a_thread) {
 // 0x800FDE18
 // Gives the id of the name of the game with the given id
 static int fn_800FDE18(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    Struct_800FD4DC* g = fn_groupOf(a_thread);
+    Struct_800FD4DC* g = (Struct_800FD4DC*)a_thread->ThisUserCheckType(lbl_804E6A04);
     if (g != 0) {
         GM_CHECK_NUM_PARAMS(1);
-        GM_CHECK_STRING_PARAM(id, 0);
-        Struct_800FD4DC_Game* game = g->fn_game(id);
+        GM_CHECK_STRING_OBJECT_PARAM(id, 0);
+        Struct_800FD4DC_Game* game = g->fn_game(*id);
         if (game != 0) {
             a_thread->PushNewString(game->unk20);
             return GM_OK;
@@ -333,12 +343,11 @@ static int fn_800FDE18(gmThread* a_thread) {
 // 0x800FDF78
 // Gives the id of the help of the game with the given id
 static int fn_800FDF78(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    Struct_800FD4DC* g = fn_groupOf(a_thread);
+    Struct_800FD4DC* g = (Struct_800FD4DC*)a_thread->ThisUserCheckType(lbl_804E6A04);
     if (g != 0) {
         GM_CHECK_NUM_PARAMS(1);
-        GM_CHECK_STRING_PARAM(id, 0);
-        Struct_800FD4DC_Game* game = g->fn_game(id);
+        GM_CHECK_STRING_OBJECT_PARAM(id, 0);
+        Struct_800FD4DC_Game* game = g->fn_game(*id);
         if (game != 0) {
             a_thread->PushNewString(game->unk60);
             return GM_OK;
@@ -350,12 +359,11 @@ static int fn_800FDF78(gmThread* a_thread) {
 // 0x800FE0D8
 // Gives the id of the instructions of the game with the given id
 static int fn_800FE0D8(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    Struct_800FD4DC* g = fn_groupOf(a_thread);
+    Struct_800FD4DC* g = (Struct_800FD4DC*)a_thread->ThisUserCheckType(lbl_804E6A04);
     if (g != 0) {
         GM_CHECK_NUM_PARAMS(1);
-        GM_CHECK_STRING_PARAM(id, 0);
-        Struct_800FD4DC_Game* game = g->fn_game(id);
+        GM_CHECK_STRING_OBJECT_PARAM(id, 0);
+        Struct_800FD4DC_Game* game = g->fn_game(*id);
         if (game != 0) {
             a_thread->PushNewString(game->unk80);
             return GM_OK;
@@ -367,12 +375,11 @@ static int fn_800FE0D8(gmThread* a_thread) {
 // 0x800FE238
 // Whether the game with the given id can be played by several characters
 static int fn_800FE238(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    Struct_800FD4DC* g = fn_groupOf(a_thread);
+    Struct_800FD4DC* g = (Struct_800FD4DC*)a_thread->ThisUserCheckType(lbl_804E6A04);
     if (g != 0) {
         GM_CHECK_NUM_PARAMS(1);
-        GM_CHECK_STRING_PARAM(id, 0);
-        Struct_800FD4DC_Game* game = g->fn_game(id);
+        GM_CHECK_STRING_OBJECT_PARAM(id, 0);
+        Struct_800FD4DC_Game* game = g->fn_game(*id);
         if (game != 0) {
             a_thread->PushInt(game->unkA0);
             return GM_OK;
@@ -398,25 +405,22 @@ static void fn_800FE38C(gmMachine* a_machine, gmUserObject* a_object, unsigned i
 
 // 0x800FE390
 static void fn_800FE390(gmMachine* a_machine, gmUserObject* a_object, unsigned int a_mark) {
-    // NON-MATCHING: first draft
-    Struct_800FD4DC* g = (Struct_800FD4DC*)a_object->m_user;
-    if (g != 0) {
-        g->fn_release();
+    if (a_object->m_user != 0) {
+        static_cast<Struct_800FD4DC*>(a_object->m_user)->fn_release();
     }
 }
 
 // 0x800FE3B8
 // Registers the groups' type with its functions
 void fn_800FE3B8(gmMachine* a_machine) {
-    // NON-MATCHING: first draft
-    lbl_804E6A00 = lbl_804E6A04 = a_machine->CreateUserType("SBGameGroup");
+    lbl_804E6A04 = a_machine->CreateUserType("SBGameGroup");
+    lbl_804E6A00 = lbl_804E6A04;
     a_machine->RegisterTypeLibrary(lbl_804E6A00, lbl_8039B9B0, 7);
     a_machine->RegisterUserCallbacks(lbl_804E6A00, fn_800FE38C, fn_800FE390, 0);
 }
 
 // 0x800FE430
 Struct_80102F18::Struct_80102F18() : unk0(8) {
-    // NON-MATCHING: first draft
     unkB10 = 0;
     unkB14 = false;
     unk20 = 0;
@@ -470,7 +474,6 @@ void Struct_80102F18::fn_800FE608(Struct_80098734* a) {
 // 0x800FE6A8
 // Writes out (or reads in) the profile picked
 void Struct_80102F18::fn_800FE6A8(Struct_80098734* a) {
-    // NON-MATCHING: first draft
     if (a->unk18) {
         fn_writeValue(a, (unsigned int)unkB10);
         a->fn_write(&unkB14, sizeof(unkB14));
@@ -597,7 +600,7 @@ float Struct_800FF250::fn_800FF250(const char* id) {
         return unk20[fn_800C5BF0(id)];
     }
     if (lbl_804E67C8 != 0) {
-        return unk20[fn_800C5BF0((const char*)lbl_804E67C8->unk14->unkC)];
+        return unk20[fn_800C5BF0(lbl_804E67C8->unk14->unkC)];
     }
     return 0.0f;
 }
@@ -624,7 +627,7 @@ void Struct_800FF250::fn_800FF3C4(float v, const char* id) {
         return;
     }
     if (lbl_804E67C8 != 0) {
-        unk20[fn_800C5BF0((const char*)lbl_804E67C8->unk14->unkC)] = v;
+        unk20[fn_800C5BF0(lbl_804E67C8->unk14->unkC)] = v;
     }
 }
 
@@ -739,14 +742,23 @@ int Struct_800FFF6C::fn_800FFFEC() {
     return -1;
 }
 
+// Adds up the i'th player's scores in a group's games
+static inline void fn_addScores(Struct_800FFF6C* profile, Struct_800FD4DC* g, int i,
+                                float& total) {
+    for (int j = 0; j < g->unk38; j++) {
+        Struct_800FF250* player = profile->fn_playerAt(i);
+        total += player->fn_800FF250(g->unk4[j]->unk0);
+    }
+}
+
 // 0x80100054
 // Works out which players have the highest score in the picked group's games
 void Struct_800FFF6C::fn_80100054() {
-    // NON-MATCHING: first draft
-    float best = 0.0f;
+    float total;
     int bestPlayer = -1;
-    for (int i = 0; i < 4; i++) {
-        float total;
+    int i;
+    float best = 0.0f;
+    for (i = 0; i < 4; i++) {
         if (lbl_804E69C0->unkB10 == 2) {
             total = fn_playerAt(i)->fn_800FF250("");
         } else {
@@ -754,9 +766,7 @@ void Struct_800FFF6C::fn_80100054() {
             int group = lbl_804E69C0->fn_profile()->unk2D4;
             if (group >= 0 && group < fn_800C5D10()) {
                 Struct_800FD4DC* g = lbl_804E69C0->fn_profile()->fn_group(group);
-                for (int j = 0; j < g->unk38; j++) {
-                    total += fn_playerAt(i)->fn_800FF250(g->unk4.unk0[j]->unk0);
-                }
+                fn_addScores(this, g, i, total);
             }
         }
         if (total > best) {
@@ -780,10 +790,8 @@ void Struct_800FFF6C::fn_80100054() {
 // 0x80100368
 // The number of the i'th game in the group picked
 int Struct_800FFF6C::fn_80100368(int i) const {
-    // NON-MATCHING: first draft
-    Struct_800FD4DC* g = fn_group(unk2D4);
     int game = 0;
-    Struct_80009A94<Struct_800FD4DC_Game*> games = g->unk4;
+    Struct_80009A94<Struct_800FD4DC_Game*> games = fn_group(unk2D4)->unk4;
     if (i >= 0 && i < (int)games.unk4) {
         game = fn_800C5BF0(games.unk0[i]->unk0);
     }
@@ -863,7 +871,6 @@ bool Struct_800FFF6C::fn_80100908() {
 // 0x80100954
 // The game after (or before) the one picked, and the group it's in (-1 if there's none)
 int Struct_800FFF6C::fn_80100954(int* group, bool back) {
-    // NON-MATCHING: first draft
     int game = unk2D0;
     if (back) {
         if (game <= 0) {
@@ -955,7 +962,6 @@ Struct_80100E9C::Struct_80100E9C() {
 // 0x80100EF0
 // Writes what's unlocked out, or reads it in
 void Struct_80100E9C::fn_80100EF0(Struct_80098734* a) {
-    // NON-MATCHING: first draft
     if (a->unk18) {
         for (int i = 0; i < 0x20; i++) {
             fn_writeByte(a, unk0[i].unk0);
@@ -1064,9 +1070,8 @@ void Struct_80100E9C::fn_80101A48() {
 // 0x80101BCC
 // Unlocks what the table has for the rest of its entries
 void Struct_80100E9C::fn_80101BCC() {
-    // NON-MATCHING: first draft
-    for (int i = 0x1C; i < 0x37; i++) {
-        fn_unlock(unk8C[i]);
+    for (int i = 0; i < 0x1B; i++) {
+        fn_unlock(unk8C[0x1C + i]);
     }
     unk80 = 0;
     fn_800C8668();
@@ -1156,7 +1161,6 @@ void Struct_80100E9C::fn_80101F9C() {
 // 0x801021C8
 // The offset of a string in the pool (adding it if it isn't there)
 short Struct_801021C8::fn_801021C8(const char* s) {
-    // NON-MATCHING: first draft
     if (unk0 > 0) {
         const char* p = unk2;
         int i = 0;
@@ -1171,7 +1175,7 @@ short Struct_801021C8::fn_801021C8(const char* s) {
     strcpy(&unk2[unk0], s);
     short offset = unk0;
     short length = strlen(s);
-    unk0 = length + unk0 + 1;
+    unk0 += length + 1;
     return offset;
 }
 
@@ -1199,10 +1203,9 @@ Struct_801027E4_Segment::Struct_801027E4_Segment() {
 // 0x801022BC
 // Writes the segment out, or reads it in
 void Struct_801027E4_Segment::fn_801022BC(Struct_80098734* a) {
-    // NON-MATCHING: first draft
-    int i;
-    int j;
     if (a->unk18) {
+        int i;
+        int j;
         fn_writeValue(a, unk68);
         for (i = 0; i < 0x1A; i++) {
             fn_writeValue(a, unk6A[i]);
@@ -1220,6 +1223,8 @@ void Struct_801027E4_Segment::fn_801022BC(Struct_80098734* a) {
         fn_writeByte(a, unkD8);
         fn_writeByte(a, unkD9);
     } else {
+        int i;
+        int j;
         short v;
         char c;
         fn_readValue(a, v);
@@ -1261,12 +1266,10 @@ inline void Struct_801021C8::fn_sync(Struct_80098734* a) {
         }
     } else {
         short v;
-        char c;
         fn_readValue(a, v);
         unk0 = v;
         for (int i = 0; i < 0x400; i++) {
-            fn_readByte(a, c);
-            unk2[i] = c;
+            unk2[i] = fn_readByte(a);
         }
         printf("Done\n");
     }
@@ -1275,7 +1278,6 @@ inline void Struct_801021C8::fn_sync(Struct_80098734* a) {
 // 0x801027E4
 // Adds a segment with the given name
 void Struct_801027E4::fn_801027E4(const char* name) {
-    // NON-MATCHING: first draft
     Struct_801027E4_Segment* s = unk4.fn_add();
     s->unkD4 = &unk14;
     s->unk68 = s->unkD4->fn_801021C8(name);
@@ -1284,9 +1286,9 @@ void Struct_801027E4::fn_801027E4(const char* name) {
 // 0x8010296C
 // The segment with the given name (0 if there's none)
 Struct_801027E4_Segment* Struct_801027E4::fn_8010296C(const char* name) {
-    // NON-MATCHING: first draft
     for (unsigned int i = 0; i < unk4.unk4; i++) {
-        if (stricmp(unk4.unk0[i].unkD4->fn_8010229C(unk4.unk0[i].unk68), name) == 0) {
+        int at = unk4.unk0[i].unk68;
+        if (stricmp(unk4.unk0[i].unkD4->fn_8010229C(at), name) == 0) {
             return &unk4.unk0[i];
         }
     }
@@ -1319,7 +1321,6 @@ bool Struct_801027E4::fn_80102A40() {
 // 0x80102A8C
 // Writes the movie out, or reads it in
 void Struct_801027E4::fn_80102A8C(Struct_80098734* a) {
-    // NON-MATCHING: first draft
     unk14.fn_sync(a);
     if (a->unk18) {
         unsigned int count = unk4.unk4;
@@ -1372,9 +1373,8 @@ Struct_801027E4* Struct_80102F18::fn_80103010(const char* name) {
 // 0x801030A0
 // Writes the movies out, or reads them in
 void Struct_80102F18::fn_801030A0(Struct_80098734* a) {
-    // NON-MATCHING: first draft
     if (a->unk18) {
-        unsigned int count = unk0.unk4;
+        unsigned int count = unk0.fn_count();
         fn_writeValue(a, count);
         for (unsigned int i = 0; i < count; i++) {
             unk0.unk0[i].fn_80102A8C(a);
@@ -1430,7 +1430,8 @@ void Struct_80103BA8::fn_801036E8(Struct_80098734* a) {
 // Writes how the games are tuned out, or reads it in
 void Struct_80102F18::fn_801038E8(Struct_80098734* a) {
     if (a->unk18) {
-        fn_writeValue(a, unk10.unk4);
+        unsigned int count = unk10.unk4;
+        fn_writeValue(a, count);
         for (unsigned int i = 0; i < unk10.unk4; i++) {
             unk10.unk0[i].fn_801032AC(a);
         }
@@ -1477,15 +1478,20 @@ Struct_80103BA8* Struct_80102F18::fn_80103BA8(int game) {
     return 0;
 }
 
+// The group the profile being used has picked
+static inline int fn_pickedGroup() {
+    int group = lbl_804E69C0->fn_profile()->unk2D4;
+    return group;
+}
+
 // 0x80103BF0
 // The name of the player that's doing best in the picked group, if their score is what it ought
 // to be (the games' tuning added up)
 bool Struct_80102F18::fn_80103BF0(Struct_8009A2A8* name) {
-    // NON-MATCHING: first draft
-    int group = lbl_804E69C0->fn_profile()->unk2D4;
+    int group = fn_pickedGroup();
     if (group >= 0 && group < fn_800C5D10()) {
         float totals[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-        int difficulty = lbl_804E69C0->unk8CC.unk80;
+        int difficulty = lbl_804E69C0->unk8CC.fn_difficulty();
         float tuned = 0.0f;
         Struct_800FD4DC* g = lbl_804E69C0->fn_profile()->unk2C0[group];
         for (int i = 0; i < g->unk38; i++) {

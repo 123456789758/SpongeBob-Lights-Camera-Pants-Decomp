@@ -3,7 +3,6 @@
 // own part of the screen (they can be split up in several ways), and can fade to a colour; the
 // script functions that add them, split the screen, push and pop their cameras and fade them.
 // Also the script functions of the characters' scores. The names are made up.
-// NON-MATCHING: 15 functions
 #include "game/rendering/unk_8010BC20.h"
 #include "game/minigames/krustykrab/flippinout/unk_801090C0.h"
 #include "game/rendering/unk_80175B84.h"
@@ -35,9 +34,11 @@ Struct_8010BFDC* lbl_804E6A18;
 bool lbl_804E6A1C;
 Struct_8010D524* lbl_804E6A20;
 
+#pragma explicit_zero_data on
 // What the splits are kept between
 float lbl_804E58B8 = 0.0f;
 float lbl_804E58BC = 1.0f;
+#pragma explicit_zero_data off
 
 // 0x8010BC20
 Struct_8010BFDC::Struct_8010BFDC(Struct_800633E8* screen, int index) {
@@ -99,8 +100,8 @@ bool Struct_8010BFDC::fn_8010BFDC(RwCamera* camera) {
     if (!unk24_6) {
         return false;
     }
-    camera->unk60 = unk2C;
-    camera->unk64 = unk30;
+    camera->frameBuffer = unk2C;
+    camera->zBuffer = unk30;
     if (!unk24_3) {
         if (unk4 != 0 && unk4->unk34 == 1.0f && unk4->unk20.alpha > 0.99f) {
             fn_80176014()->fn_80176448(camera, -1);
@@ -131,6 +132,35 @@ void Struct_8010BFDC::fn_8010C0BC() {
             fn_80176014()->fn_80176F04(unk18);
         }
         fn_80176014()->fn_801764F0();
+    }
+}
+
+// Puts it at x, y, w wide and h tall, and makes the rasters it draws into
+void Struct_8010BFDC::fn_setRect(float x, float y, float w, float h) {
+    unk8.unk0 = x;
+    unk8.unk4 = y;
+    unk8.unk8 = h;
+    unk8.unkC = w;
+    float aspect = w / h;
+    unk18 = aspect * unk28->unkC;
+    unk1C = aspect * unk28->unk10;
+    unk24_5 = x == 0.0f && y == 0.0f && w == 1.0f && 1.0f == h;
+    if (!unk24_5 && !unk24_4) {
+        unk24_4 = true;
+        unk2C = RwRasterCreate(0, 0, unk28->unk4->depth, 2);
+        unk30 = RwRasterCreate(0, 0, unk28->unk8->depth, 1);
+    }
+    if (unk24_4) {
+        RwRaster* screen = unk28->unk4;
+        unsigned int width = screen->width;
+        unsigned int height = screen->height;
+        RwRect rect = {0, 0, 0, 0};
+        rect.x = (int)(x * width);
+        rect.y = (int)(y * height);
+        rect.w = (int)(w * width);
+        rect.h = (int)(h * height);
+        RwRasterSubRaster(unk2C, screen, &rect);
+        RwRasterSubRaster(unk30, unk28->unk8, &rect);
     }
 }
 
@@ -189,7 +219,6 @@ void Struct_8010BFDC::fn_8010C2F0() {
 // Puts the camera on top of the stack (or in place of all of them), moving over t from where the
 // last one was
 bool Struct_8010BFDC::fn_8010C3A8(Struct_80023FF8* camera, bool replace, float t) {
-    // NON-MATCHING: first draft
     if (unk20 < 0) {
         return false;
     }
@@ -208,12 +237,13 @@ bool Struct_8010BFDC::fn_8010C3A8(Struct_80023FF8* camera, bool replace, float t
     target.x = 0.0f;
     target.y = 0.0f;
     target.z = 0.0f;
+    float fov;
     float roll = 0.0f;
-    float fov = camera->unk70;
+    fov = camera->unk70;
     if (last != 0 && last != camera && last->unk34 != 0) {
-        Struct_8004CF80* mode = last->fn_mode();
+        Struct_8004CF80* const mode = last->fn_mode();
         if (t >= 0.1f) {
-            pos = RwFrameGetLTM(last->unk6C)->unk30;
+            pos = RwFrameGetLTM(last->unk6C)->pos;
             target = mode->fn_8004D5FC();
             fov = last->unk70;
             roll = mode->fn_8004D77C();
@@ -242,7 +272,6 @@ bool Struct_8010BFDC::fn_8010C3A8(Struct_80023FF8* camera, bool replace, float t
 // 0x8010C6DC
 // Takes the camera on as the one it draws for, in place of the last one, moving over t
 bool Struct_8010BFDC::fn_8010C6DC(Struct_80021F3C* o, float t) {
-    // NON-MATCHING: first draft
     if (unk20 < 0) {
         return false;
     }
@@ -265,14 +294,15 @@ bool Struct_8010BFDC::fn_8010C6DC(Struct_80021F3C* o, float t) {
     target.x = 0.0f;
     target.y = 0.0f;
     target.z = 0.0f;
+    float fov;
     float blend = 0.0f;
     float roll = 0.0f;
-    float fov = camera->unk70;
+    fov = camera->unk70;
     if (last != 0) {
         if (last->unk34 != 0) {
             Struct_8004CF80* const mode = last->fn_mode();
             if (t >= 0.1f) {
-                pos = RwFrameGetLTM(last->unk6C)->unk30;
+                pos = RwFrameGetLTM(last->unk6C)->pos;
                 target = mode->fn_8004D5FC();
                 fov = last->unk70;
                 roll = mode->fn_8004D77C();
@@ -300,7 +330,6 @@ bool Struct_8010BFDC::fn_8010C6DC(Struct_80021F3C* o, float t) {
 // 0x8010C9A0
 // Takes the last camera off, going back to the one before it over t
 void Struct_8010BFDC::fn_8010C9A0(float t) {
-    // NON-MATCHING: first draft
     Struct_80023FF8* top = fn_8010C1A0();
     if (top == 0) {
         return;
@@ -317,10 +346,11 @@ void Struct_8010BFDC::fn_8010C9A0(float t) {
         target.x = 0.0f;
         target.y = 0.0f;
         target.z = 0.0f;
+        float fov;
         float roll = 0.0f;
-        float fov = top->unk70;
+        fov = top->unk70;
         if (top->unk34 != 0) {
-            pos = RwFrameGetLTM(top->unk6C)->unk30;
+            pos = RwFrameGetLTM(top->unk6C)->pos;
             Struct_8004CF80* mode = top->fn_mode();
             target = mode->fn_8004D5FC();
             roll = mode->fn_8004D77C();
@@ -340,9 +370,9 @@ void Struct_8010BFDC::fn_8010C9A0(float t) {
     }
 }
 
+// 0x8010CC1C
 // Fades the viewport to the colour over t (a deeper fade takes over from a shallower one)
-extern "C" void fn_8010CC1C(Struct_8010BFDC* view, float t, const RwRGBAReal* colour, int depth) {
-    // NON-MATCHING: first draft
+void fn_8010CC1C(Struct_8010BFDC* view, float t, const RwRGBAReal* colour, int depth) {
     if (view->unk4 == 0) {
         view->unk4 = new Struct_8010BFDC_Fade;
         view->unk4->unk10 = *colour;
@@ -370,9 +400,9 @@ extern "C" void fn_8010CC1C(Struct_8010BFDC* view, float t, const RwRGBAReal* co
     view->unk4->unk34 = 0.0f;
 }
 
+// 0x8010CE40
 // Whether the fade has finished
-extern "C" bool fn_8010CE40(Struct_8010BFDC* view) {
-    // NON-MATCHING: first draft
+bool fn_8010CE40(Struct_8010BFDC* view) {
     return view->unk4 == 0 || view->unk4->unk30 < 0.01f;
 }
 
@@ -402,30 +432,49 @@ static void fn_normalize(Struct_80007C74& v) {
     }
 }
 
+// The way from b to a
+static inline Struct_80007C74 fn_difference(const Struct_80007C74& a, const Struct_80007C74& b) {
+    Struct_80007C74 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+
 // 0x8010CF2C
 // The plane through three of the corners of the viewport's view
 Struct_8000DCDC fn_8010CF2C(const Struct_8010BFDC* d) {
-    // NON-MATCHING: first draft
     Struct_8000DCDC plane;
-    Struct_80007C74 b = d->unkA0[0] - d->unkA0[5];
-    Struct_80007C74 a = d->unkA0[1] - d->unkA0[5];
+    Struct_80007C74 b = fn_difference(d->unkA0[0], d->unkA0[5]);
+    Struct_80007C74 a = fn_difference(d->unkA0[1], d->unkA0[5]);
     plane.unk0 = fn_cross(a, b);
     fn_normalize(plane.unk0);
-    plane.unkC = fn_dot(plane.unk0, d->unkA0[5]);
+    plane.unkC = plane.unk0.x * d->unkA0[5].x + plane.unk0.y * d->unkA0[5].y +
+                 plane.unk0.z * d->unkA0[5].z;
     return plane;
 }
 
+// A matrix as its words
+struct Struct_8010D110_Words {
+    /* 0x00 */ unsigned int unk0[16];
+};
+
+// Copies a matrix whole
+static inline void fn_copyFrameMatrix(RwMatrixTag& out, const RwMatrixTag& m) {
+    reinterpret_cast<Struct_8010D110_Words&>(out) = reinterpret_cast<const Struct_8010D110_Words&>(m);
+}
+
+// 0x8010D110
 // Takes the camera's view for the viewport to draw
-extern "C" void fn_8010D110(Struct_8010BFDC* view, RwCamera* camera) {
-    // NON-MATCHING: first draft
-    view->unk50 = camera->unk68.x;
-    view->unk54 = camera->unk68.y;
-    reinterpret_cast<RwMatrix&>(view->unk60) = *RwFrameGetLTM(camera->unk4);
+void fn_8010D110(Struct_8010BFDC* view, RwCamera* camera) {
+    view->unk50 = camera->viewWindow.x;
+    view->unk54 = camera->viewWindow.y;
+    fn_copyFrameMatrix(reinterpret_cast<RwMatrixTag&>(view->unk60), *RwFrameGetLTM(static_cast<RwFrame*>(camera->object.object.parent)));
     fn_80094788(&view->unk60);
     for (int i = 0; i < 8; i++) {
-        view->unkA0[i].x = camera->unk124[i][0];
-        view->unkA0[i].y = camera->unk124[i][1];
-        view->unkA0[i].z = camera->unk124[i][2];
+        view->unkA0[i].x = camera->frustumCorners[i].x;
+        view->unkA0[i].y = camera->frustumCorners[i].y;
+        view->unkA0[i].z = camera->frustumCorners[i].z;
     }
     view->unk100 = true;
 }
@@ -433,7 +482,6 @@ extern "C" void fn_8010D110(Struct_8010BFDC* view, RwCamera* camera) {
 // 0x8010D2AC
 // Moves the fade on a frame
 void Struct_8010BFDC::fn_8010D2AC(float dt) {
-    // NON-MATCHING: first draft
     if (!fn_fadeDone()) {
         unk4->unk34 += unk4->unk30 * dt;
         if (unk4->unk34 >= 1.0f) {
@@ -441,51 +489,24 @@ void Struct_8010BFDC::fn_8010D2AC(float dt) {
             unk4->unk30 = 0.0f;
             unk4->fn_8006CA64("FADE");
             if (unk4->unk20.alpha < 0.01f) {
-                delete unk4;
-                unk4 = 0;
+                if (unk4 != 0) {
+                    delete unk4;
+                    unk4 = 0;
+                }
             }
         }
     }
 }
 
+// 0x8010D39C
 // The fade's colour now (false if there is no fade)
-extern "C" bool fn_8010D39C(Struct_8010BFDC* view, RwRGBAReal* colour) {
-    // NON-MATCHING: first draft
+bool fn_8010D39C(Struct_8010BFDC* view, RwRGBAReal* colour) {
     Struct_8010BFDC_Fade* fade = view->unk4;
     if (fade == 0) {
         return false;
     }
     fade->fn_colour(colour);
     return true;
-}
-
-// Puts it at x, y, w wide and h tall, and makes the rasters it draws into
-inline void Struct_8010BFDC::fn_setRect(float x, float y, float w, float h) {
-    unk8.unk0 = x;
-    unk8.unk4 = y;
-    unk8.unk8 = h;
-    unk8.unkC = w;
-    float aspect = w / h;
-    unk18 = aspect * unk28->unkC;
-    unk1C = aspect * unk28->unk10;
-    unk24_5 = x == 0.0f && y == 0.0f && w == 1.0f && 1.0f == h;
-    if (!unk24_5 && !unk24_4) {
-        unk24_4 = true;
-        unk2C = RwRasterCreate(0, 0, unk28->unk4->unk14, 2);
-        unk30 = RwRasterCreate(0, 0, unk28->unk8->unk14, 1);
-    }
-    if (unk24_4) {
-        RwRaster* screen = unk28->unk4;
-        unsigned int width = screen->unkC;
-        unsigned int height = screen->unk10;
-        RwRect rect = {0, 0, 0, 0};
-        rect.x = (int)(x * width);
-        rect.y = (int)(y * height);
-        rect.w = (int)(w * width);
-        rect.h = (int)(h * height);
-        RwRasterSubRaster(unk2C, screen, &rect);
-        RwRasterSubRaster(unk30, unk28->unk8, &rect);
-    }
 }
 
 // 0x8010D40C
@@ -512,14 +533,13 @@ Struct_8010D524::~Struct_8010D524() {
 // 0x8010D524
 // Moves them on a frame
 void Struct_8010D524::fn_8010D524(float dt) {
-    // NON-MATCHING: first draft
     if (lbl_804E67C8 != 0) {
         Struct_800489D8* sound = lbl_804E67C8->unk64;
         if (sound != 0) {
             sound->fn_8004A318();
         }
     }
-    for (unsigned int i = 0; i < unk0; i++) {
+    for (int i = 0; i < (int)unk0; i++) {
         unk8[i]->fn_8010BE7C(dt);
     }
     unk4->fn_8010BE7C(dt);
@@ -544,8 +564,7 @@ Struct_8010BFDC* Struct_8010D524::fn_8010D5BC() {
 // 0x8010D7FC
 // Lets go of the viewports
 void Struct_8010D524::fn_8010D7FC() {
-    // NON-MATCHING: first draft
-    for (unsigned int i = 0; i < unk0; i++) {
+    for (int i = 0; i < (int)unk0; i++) {
         if (unk8[i] != 0) {
             delete unk8[i];
             unk8[i] = 0;
@@ -585,23 +604,28 @@ void Struct_8010D524::fn_8010DE64() {
     }
 }
 
+// How much of the screen is left after a part t of it
+static inline float fn_rest(float t) {
+    return 1.0f - t;
+}
+
 // 0x8010E20C
 // Splits the screen between a first group of viewports and a second one: the first takes split of
 // it (across the top if across is set, down the left side if not), and each group is cut up evenly
 // between its viewports. false if there aren't that many, or a group has none and doesn't take
 // all or none of the screen.
 bool Struct_8010D524::fn_8010E20C(bool across, unsigned int first, unsigned int second, float split) {
-    // NON-MATCHING: first draft
-    float t = fn_clamp(split, lbl_804E58B8, lbl_804E58BC);
     unsigned int total = first + second;
+    float t = fn_clamp(split, lbl_804E58B8, lbl_804E58BC);
     if (unk0 < total || (first == 0 && t > 0.0f) || (second == 0 && t < 1.0f)) {
         return false;
     }
     unk18 = 0;
     unsigned int i;
+    float step;
     if (across) {
         if (first > 1) {
-            float step = 1.0f / first;
+            step = 1.0f / first;
             for (i = 0; i < first; i++) {
                 unk8[i]->fn_setRect(i * step, 0.0f, step, t);
             }
@@ -609,18 +633,16 @@ bool Struct_8010D524::fn_8010E20C(bool across, unsigned int first, unsigned int 
             unk8[0]->fn_setRect(0.0f, 0.0f, 1.0f, t);
         }
         if (second > 1) {
-            float rest = 1.0f - t;
-            float step = 1.0f / second;
+            step = 1.0f / second;
             for (i = 0; i < second; i++) {
-                unk8[first + i]->fn_setRect(i * step, t, step, rest);
+                unk8[first + i]->fn_setRect(i * step, t, step, fn_rest(t));
             }
         } else if (second != 0) {
-            float rest = 1.0f - t;
-            unk8[first]->fn_setRect(0.0f, t, 1.0f, rest);
+            unk8[first]->fn_setRect(0.0f, t, 1.0f, fn_rest(t));
         }
     } else {
         if (first > 1) {
-            float step = 1.0f / first;
+            step = 1.0f / first;
             for (i = 0; i < first; i++) {
                 unk8[i]->fn_setRect(0.0f, i * step, t, step);
             }
@@ -628,14 +650,12 @@ bool Struct_8010D524::fn_8010E20C(bool across, unsigned int first, unsigned int 
             unk8[0]->fn_setRect(0.0f, 0.0f, t, 1.0f);
         }
         if (second > 1) {
-            float rest = 1.0f - t;
-            float step = 1.0f / second;
+            step = 1.0f / second;
             for (i = 0; i < second; i++) {
-                unk8[first + i]->fn_setRect(t, i * step, rest, step);
+                unk8[first + i]->fn_setRect(t, i * step, fn_rest(t), step);
             }
         } else if (second != 0) {
-            float rest = 1.0f - t;
-            unk8[first]->fn_setRect(t, 0.0f, rest, 1.0f);
+            unk8[first]->fn_setRect(t, 0.0f, fn_rest(t), 1.0f);
         }
     }
     for (i = 0; i < unk0; i++) {
@@ -651,32 +671,34 @@ bool Struct_8010D524::fn_8010E20C(bool across, unsigned int first, unsigned int 
 // if across is set); the viewports go all the way across it if offset is set, to the screen's
 // edge
 bool Struct_8010D524::fn_8010F608(bool across, unsigned int n, bool offset) {
-    // NON-MATCHING: first draft
     if (unk0 < n || n == 0) {
         return false;
     }
+    // the safe part of the screen is 0.844 by 0.808 of it, in the middle
+    const float left = (1.0f - 0.844f) / 2.0f;
+    const float top = (1.0f - 0.808f) / 2.0f;
     unk18 = 0;
     unsigned int i;
     if (n == 1) {
-        unk8[0]->fn_setRect(0.078f, 0.096f, 0.844f, 0.808f);
+        unk8[0]->fn_setRect(left, top, 0.844f, 0.808f);
     } else {
         float step = 1.0f / n;
         if (across) {
-            float h = step * 0.808f;
+            step *= 0.808f;
             for (i = 0; i < n; i++) {
                 if (offset) {
-                    unk8[i]->fn_setRect(0.0f, i * h + 0.096f, 1.0f, h);
+                    unk8[i]->fn_setRect(0.0f, i * step + top, 1.0f, step);
                 } else {
-                    unk8[i]->fn_setRect(0.078f, i * h + 0.096f, 0.844f, h);
+                    unk8[i]->fn_setRect(left, i * step + top, 0.844f, step);
                 }
             }
         } else {
-            float w = step * 0.844f;
+            step *= 0.844f;
             for (i = 0; i < n; i++) {
                 if (offset) {
-                    unk8[i]->fn_setRect(i * w + 0.078f, 0.0f, w, 1.0f);
+                    unk8[i]->fn_setRect(i * step + left, 0.0f, step, 1.0f);
                 } else {
-                    unk8[i]->fn_setRect(i * w + 0.078f, 0.096f, w, 0.808f);
+                    unk8[i]->fn_setRect(i * step + left, top, step, 0.808f);
                 }
             }
         }
@@ -689,39 +711,56 @@ bool Struct_8010D524::fn_8010F608(bool across, unsigned int n, bool offset) {
     return true;
 }
 
-// The viewport the first parameter picks (the current one, or the sky, if it isn't a number), and
-// the parameter after it
-static Struct_8010BFDC* fn_pick(gmThread* a_thread, int* next, bool sky) {
+// Gets the viewport the first parameter picks (the current one, or the sky, if it isn't a number),
+// and the parameter after it (false if there is none)
+static bool fn_pick(gmThread* a_thread, int* next, bool sky, Struct_8010BFDC*& view) {
     *next = 0;
     if (a_thread->ParamType(0) == GM_INT) {
-        return lbl_804E6A20->fn_get(a_thread->ParamRef((*next)++));
+        view = lbl_804E6A20->fn_get(a_thread->ParamRef((*next)++));
+    } else {
+        view = sky ? lbl_804E6A20->unk4 : lbl_804E6A20->unk18;
     }
-    return sky ? lbl_804E6A20->unk4 : lbl_804E6A20->unk18;
+    return view != 0;
 }
 
 // The string at parameter i (which is known to be one)
 static inline const char* fn_string(gmThread* a_thread, int i) {
-    return (const char*)*((gmStringObject*)GM_OBJECT(a_thread->ParamRef(i)));
+    return *((gmStringObject*)GM_OBJECT(a_thread->ParamRef(i)));
 }
 
-// Gets the number at parameter i (false if it isn't one)
-static inline bool fn_number(gmThread* a_thread, int i, float* out) {
-    if (a_thread->ParamType(i) == GM_INT) {
-        *out = (float)a_thread->ParamRef(i);
+// The script function's parameter i
+static inline gmVariable& fn_param(gmThread* a_thread, int i) {
+    return (a_thread->GetBottom() + a_thread->GetIntBase())[i];
+}
+
+// The pointer held by parameter i (which is known to be a user object)
+static inline void* fn_user(gmThread* a_thread, int i) {
+    return ((gmUserObject*)GM_OBJECT(fn_param(a_thread, i).m_value.m_ref))->m_user;
+}
+
+// Gets the number at parameter i, which is of the type given (false if it isn't a number)
+static inline bool fn_number(gmThread* a_thread, gmType type, int i, float* out) {
+    if (type == GM_INT) {
+        *out = (float)fn_param(a_thread, i).m_value.m_int;
         return true;
     }
-    if (a_thread->ParamType(i) == GM_FLOAT) {
-        *out = a_thread->Param(i).m_value.m_float;
+    if (type == GM_FLOAT) {
+        *out = fn_param(a_thread, i).m_value.m_float;
         return true;
     }
     return false;
+}
+
+// The viewports
+static inline Struct_8010D524* fn_views() {
+    return lbl_804E6A20;
 }
 
 // 0x801102DC
 // AddViewport(camera): adds a viewport that draws for the camera (an object or its name), and what
 // number it is
 int fn_801102DC(gmThread* a_thread) {
-    Struct_8010D524* const views = lbl_804E6A20;
+    Struct_8010D524* const views = fn_views();
     if (views != 0) {
         Struct_80021F3C* o;
         if (a_thread->ParamType(0) == lbl_804E6800) {
@@ -746,12 +785,13 @@ int fn_801102DC(gmThread* a_thread) {
 // 0x801103E8
 // SetSplitLayout(across, split, first, second)
 int fn_801103E8(gmThread* a_thread) {
-    if (lbl_804E6A20 != 0) {
+    Struct_8010D524* views = fn_views();
+    if (views != 0) {
         int across = a_thread->ParamInt(0, 1);
         float split = a_thread->ParamFloat(1, 0.5f);
         int first = a_thread->ParamInt(2, 1);
         int second = a_thread->ParamInt(3, 1);
-        lbl_804E6A20->fn_8010E20C(across != 0, first, second, split);
+        views->fn_8010E20C(across != 0, first, second, split);
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -760,12 +800,12 @@ int fn_801103E8(gmThread* a_thread) {
 // 0x8011054C
 // SetScreenSafeSplits(across, n, offset)
 int fn_8011054C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    if (lbl_804E6A20 != 0) {
+    Struct_8010D524* views = fn_views();
+    if (views != 0) {
         int across = a_thread->ParamInt(0, 1);
         int n = a_thread->ParamInt(1, 1);
         int offset = a_thread->ParamInt(2, 0);
-        lbl_804E6A20->fn_8010F608(across != 0, n, offset != 0);
+        views->fn_8010F608(across ? true : false, n, offset ? true : false);
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -774,9 +814,10 @@ int fn_8011054C(gmThread* a_thread) {
 // 0x80110654
 // MaximiseViewport(i)
 int fn_80110654(gmThread* a_thread) {
-    if (lbl_804E6A20 != 0) {
+    Struct_8010D524* views = fn_views();
+    if (views != 0) {
         int i = a_thread->ParamInt(0, 0);
-        lbl_804E6A20->fn_8010D894(i);
+        views->fn_8010D894(i);
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -785,8 +826,9 @@ int fn_80110654(gmThread* a_thread) {
 // 0x801106CC
 // RestoreViewports()
 int fn_801106CC(gmThread* a_thread) {
-    if (lbl_804E6A20 != 0) {
-        lbl_804E6A20->fn_8010DE64();
+    Struct_8010D524* views = fn_views();
+    if (views != 0) {
+        views->fn_8010DE64();
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -795,15 +837,14 @@ int fn_801106CC(gmThread* a_thread) {
 // 0x80110704
 // CameraGet([viewport]): the camera the viewport draws for
 int fn_80110704(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     int next;
-    Struct_8010BFDC* view = fn_pick(a_thread, &next, false);
-    if (view == 0) {
+    Struct_8010BFDC* view;
+    if (!fn_pick(a_thread, &next, false, view)) {
         return GM_EXCEPTION;
     }
     Struct_80023FF8* camera = view->fn_8010C1A0();
     if (camera != 0) {
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(camera->unk24);
+        Struct_8004729C* script = camera->unk24;
         a_thread->PushUser(script->fn_8004724C());
     }
     return GM_OK;
@@ -813,10 +854,9 @@ int fn_80110704(gmThread* a_thread) {
 // CameraPush([viewport], camera, replace, t, reset): makes the camera the one the viewport draws
 // for, going over from the last one in t (and putting the last one back where it started)
 int fn_8011087C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     int next;
-    Struct_8010BFDC* view = fn_pick(a_thread, &next, false);
-    if (view == 0) {
+    Struct_8010BFDC* view;
+    if (!fn_pick(a_thread, &next, false, view)) {
         return GM_EXCEPTION;
     }
     if (a_thread->GetNumParams() < next + 1) {
@@ -830,8 +870,9 @@ int fn_8011087C(gmThread* a_thread) {
     float t = a_thread->ParamFloat(next + 2, 0.0f);
     int reset = a_thread->ParamInt(next + 3, 0);
     if (o != 0 && (o->unk54 & 8)) {
+        Struct_80023FF8* camera = static_cast<Struct_80023FF8*>(o);
         Struct_80023FF8* last = view->fn_8010C1A0();
-        if (view->fn_8010C3A8(static_cast<Struct_80023FF8*>(o), replace != 0, t)) {
+        if (view->fn_8010C3A8(camera, replace != 0, t)) {
             if (replace != 0 && reset != 0 && last != 0) {
                 last->fn_80024E94();
             }
@@ -845,10 +886,9 @@ int fn_8011087C(gmThread* a_thread) {
 // CameraPushSafe([viewport], name, replace, t, reset): the same, for the camera called name (put
 // back where it started first)
 int fn_80110B0C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     int next;
-    Struct_8010BFDC* view = fn_pick(a_thread, &next, false);
-    if (view == 0) {
+    Struct_8010BFDC* view;
+    if (!fn_pick(a_thread, &next, false, view)) {
         return GM_EXCEPTION;
     }
     if (a_thread->ParamType(next) != GM_STRING) {
@@ -877,8 +917,8 @@ int fn_80110B0C(gmThread* a_thread) {
 // CameraPop([viewport], t): goes back to the camera before the last one over t
 int fn_80110DA4(gmThread* a_thread) {
     int next;
-    Struct_8010BFDC* view = fn_pick(a_thread, &next, false);
-    if (view == 0) {
+    Struct_8010BFDC* view;
+    if (!fn_pick(a_thread, &next, false, view)) {
         return GM_EXCEPTION;
     }
     view->fn_8010C9A0(a_thread->ParamFloat(next, 0.0f));
@@ -889,8 +929,8 @@ int fn_80110DA4(gmThread* a_thread) {
 // ResetCameraStack([viewport]): lets go of all the cameras
 int fn_80110EB4(gmThread* a_thread) {
     int next;
-    Struct_8010BFDC* view = fn_pick(a_thread, &next, false);
-    if (view == 0) {
+    Struct_8010BFDC* view;
+    if (!fn_pick(a_thread, &next, false, view)) {
         return GM_EXCEPTION;
     }
     view->fn_8010C2F0();
@@ -902,8 +942,8 @@ int fn_80110EB4(gmThread* a_thread) {
 // scripts can wait on)
 int fn_80110FF0(gmThread* a_thread) {
     int next;
-    Struct_8010BFDC* view = fn_pick(a_thread, &next, true);
-    if (view == 0) {
+    Struct_8010BFDC* view;
+    if (!fn_pick(a_thread, &next, true, view)) {
         return GM_EXCEPTION;
     }
     float t = a_thread->ParamFloat(next, 0.0f);
@@ -925,10 +965,9 @@ static inline void fn_setColour(RwRGBAReal* c, float r, float g, float b, float 
 // FadeOut([viewport], t, colour, alpha): fades the viewport to the colour (a vector of 0 to 255s,
 // and the alpha out of 255) over t, and the fade (which scripts can wait on)
 int fn_80111174(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     int next;
-    Struct_8010BFDC* view = fn_pick(a_thread, &next, true);
-    if (view == 0) {
+    Struct_8010BFDC* view;
+    if (!fn_pick(a_thread, &next, true, view)) {
         return GM_EXCEPTION;
     }
     float t = a_thread->ParamFloat(next, 0.0f);
@@ -938,15 +977,16 @@ int fn_80111174(gmThread* a_thread) {
     colour.blue = 0.0f;
     colour.alpha = 1.0f;
     if (a_thread->GetNumParams() > next + 1) {
-        if (a_thread->GetBase()[next + 1].m_type != GM_VECTOR3) {
+        if ((a_thread->GetBottom() + a_thread->GetIntBase())[next + 1].m_type != GM_VECTOR3) {
             return GM_EXCEPTION;
         }
-        Struct_80007C74* rgb = (Struct_80007C74*)a_thread->ParamUser_NoCheckTypeOrParam(next + 1);
+        Struct_80007C74* rgb = (Struct_80007C74*)fn_user(a_thread, next + 1);
         fn_setColour(&colour, 1.0f / 255.0f * rgb->x, 1.0f / 255.0f * rgb->y, 1.0f / 255.0f * rgb->z, 1.0f);
     }
     if (a_thread->GetNumParams() > next + 2) {
         float alpha = 255.0f;
-        if (fn_number(a_thread, next + 2, &alpha)) {
+        gmType type = (a_thread->GetBottom() + a_thread->GetIntBase())[next + 2].m_type;
+        if (fn_number(a_thread, type, next + 2, &alpha)) {
             colour.alpha = alpha * (1.0f / 255.0f);
         }
     }

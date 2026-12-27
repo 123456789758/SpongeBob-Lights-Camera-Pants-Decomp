@@ -2,35 +2,57 @@
 // Blending colors, CRC-32s of names and data, and setting up view frustums: perspective, box
 // (orthographic), from a set of planes, and through a polygon (a portal) from a point. The names
 // are made up.
-// NON-MATCHING: the frustum setups (63-91%: how the original works out the planes isn't found yet).
 #include "engine/math/unk_80091848.h"
+#include "engine/math/unk_80007C74.h"
 #include <math.h>
 
-// v scaled to length 1 (zero if it has no length)
-static inline Struct_80007C74 fn_normalized(const Struct_80007C74& v) {
-    float len = sqrtf(v.fn_lengthSq());
-    float x = 0.0f;
-    float y = 0.0f;
-    float z = 0.0f;
-    if (0.0f != len) {
-        float inv = 1.0f / len;
-        x = v.x * inv;
-        y = v.y * inv;
-        z = v.z * inv;
-    }
-    return Struct_80007C74(x, y, z);
+inline Struct_80007C74::Struct_80007C74() {}
+
+// The dot product of a and b
+static inline float fn_dot(Struct_80007C74& a, Struct_80007C74& b) {
+    return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-// c + v * s
-static inline Struct_80007C74 fn_scaleAdd(const Struct_80007C74& c, const Struct_80007C74& v, float s) {
-    return Struct_80007C74(v.x * s + c.x, v.y * s + c.y, v.z * s + c.z);
+// out = c + v * s
+static inline void fn_scaleAdd(Struct_80007C74* out, Struct_80007C74& c, Struct_80007C74& v,
+                               float s) {
+    out->x = v.x * s + c.x;
+    out->y = v.y * s + c.y;
+    out->z = v.z * s + c.z;
+}
+
+// out = a x b
+static inline void fn_cross(Struct_80007C74* out, Struct_80007C74& a, Struct_80007C74& b) {
+    out->x = a.y * b.z - a.z * b.y;
+    out->y = a.z * b.x - a.x * b.z;
+    out->z = a.x * b.y - a.y * b.x;
 }
 
 // Sets pl to the plane through p with normal n
-static inline void fn_setPlane(Struct_8000DCDC* pl, const Struct_80007C74& n,
-                               const Struct_80007C74& p) {
-    pl->unkC = fn_dot(n, p);
+static inline void fn_setPlane(Struct_8000DCDC* pl, const Struct_80007C74& n, Struct_80007C74& p) {
+    pl->unkC = fn_dot((Struct_80007C74&)n, p);
     pl->unk0 = n;
+}
+
+// Where the line from pos along dir meets pl: pos + dir * t; false if it runs along the plane
+static inline bool fn_intersect(float* t, const Struct_8000DCDC* pl, Struct_80007C74& pos,
+                                Struct_80007C74& dir) {
+    float dn = fn_dot((Struct_80007C74&)pl->unk0, dir);
+    if (fabsf(dn) < 1e-6f) {
+        return false;
+    }
+    *t = -((fn_dot((Struct_80007C74&)pl->unk0, pos) - pl->unkC) / dn);
+    return true;
+}
+
+// The same, with the point in out
+static inline bool fn_intersect(Struct_80007C74* out, float* t, const Struct_8000DCDC* pl,
+                                Struct_80007C74& pos, Struct_80007C74& dir) {
+    if (fn_intersect(t, pl, pos, dir)) {
+        fn_scaleAdd(out, pos, dir, *t);
+        return true;
+    }
+    return false;
 }
 
 // The CRC-32 table
@@ -69,6 +91,7 @@ unsigned int lbl_803959A0[256] = {
     0xB3667A2E, 0xC4614AB8, 0x5D681B02, 0x2A6F2B94, 0xB40BBE37, 0xC30C8EA1, 0x5A05DF1B, 0x2D02EF8D,
 };
 
+// 0x80091848
 void fn_80091848(Struct_8000E068* out, const Struct_8000E068* a, const Struct_8000E068* b, float t) {
     for (int i = 0; i < 4; i++) {
         out->bytes[i] = a->bytes[i] +
@@ -76,6 +99,7 @@ void fn_80091848(Struct_8000E068* out, const Struct_8000E068* a, const Struct_80
     }
 }
 
+// 0x80091984
 unsigned int fn_80091984(const char* name) {
     unsigned int crc = 0xFFFFFFFF;
     for (; *name != '\0'; name++) {
@@ -84,8 +108,8 @@ unsigned int fn_80091984(const char* name) {
     return ~crc;
 }
 
-unsigned int fn_800919C0(const void* data, unsigned int size) {
-    // NON-MATCHING: comparisons
+// 0x800919C0
+unsigned int fn_800919C0(const void* data, int size) {
     const unsigned char* p = (const unsigned char*)data;
     unsigned int crc = 0xFFFFFFFF;
     while (size-- != 0) {
@@ -94,10 +118,10 @@ unsigned int fn_800919C0(const void* data, unsigned int size) {
     return ~crc;
 }
 
+// 0x80091A7C
 bool Struct_80093398::fn_80091A7C(float fovX, float fovY, float near, float far,
                                   const Struct_80007C74* pos, const Struct_80007C74* fwd,
                                   const Struct_80007C74* right, const Struct_80007C74* up) {
-    // NON-MATCHING: float loads and stores, register moves, branch layout; register allocation (integer and float), stack layout (13 fewer instructions than the original)
     float w = near * (float)tan(0.5f * fovX);
     float h = near * (float)tan(0.5f * fovY);
     unk64 = *pos;
@@ -108,26 +132,50 @@ bool Struct_80093398::fn_80091A7C(float fovX, float fovY, float near, float far,
     unk98 = far;
 
     // The near and far planes
-    Struct_80007C74 center = fn_scaleAdd(unk64, unk70, unk94);
-    fn_setPlane(&unk4[0], unk70, center);
-    fn_setPlane(&unk4[1], -unk70, fn_scaleAdd(unk64, unk70, unk98));
+    Struct_80007C74 center;
+    fn_scaleAdd(&center, unk64, (Struct_80007C74&)*fwd, unk94);
+    fn_setPlane(&unk4[0], *fwd, center);
+    Struct_80007C74 p;
+    fn_scaleAdd(&p, unk64, (Struct_80007C74&)*fwd, unk98);
+    fn_setPlane(&unk4[1], -*fwd, p);
 
     // The sides, through the edges of the near plane's window
-    Struct_80007C74 p = fn_scaleAdd(center, *right, -w);
-    fn_setPlane(&unk4[2], fn_normalized(fn_cross(p - unk64, unk88)), p);
-    p = fn_scaleAdd(center, *right, w);
-    fn_setPlane(&unk4[3], fn_normalized(fn_cross(unk88, p - unk64)), p);
-    p = fn_scaleAdd(center, *up, h);
-    fn_setPlane(&unk4[4], fn_normalized(fn_cross(p - unk64, unk7C)), p);
-    p = fn_scaleAdd(center, *up, -h);
-    fn_setPlane(&unk4[5], fn_normalized(fn_cross(unk7C, p - unk64)), p);
+    Struct_80007C74 n;
+    fn_scaleAdd(&p, center, (Struct_80007C74&)*right, -w);
+    {
+        Struct_80007C74 d(p.x - unk64.x, p.y - unk64.y, p.z - unk64.z);
+        fn_cross(&n, d, unk88);
+    }
+    fn_normalize(n);
+    fn_setPlane(&unk4[2], n, p);
+    fn_scaleAdd(&p, center, (Struct_80007C74&)*right, w);
+    {
+        Struct_80007C74 d(p.x - unk64.x, p.y - unk64.y, p.z - unk64.z);
+        fn_cross(&n, unk88, d);
+    }
+    fn_normalize(n);
+    fn_setPlane(&unk4[3], n, p);
+    fn_scaleAdd(&p, center, (Struct_80007C74&)*up, h);
+    {
+        Struct_80007C74 d(p.x - unk64.x, p.y - unk64.y, p.z - unk64.z);
+        fn_cross(&n, d, unk7C);
+    }
+    fn_normalize(n);
+    fn_setPlane(&unk4[4], n, p);
+    fn_scaleAdd(&p, center, (Struct_80007C74&)*up, -h);
+    {
+        Struct_80007C74 d(p.x - unk64.x, p.y - unk64.y, p.z - unk64.z);
+        fn_cross(&n, unk7C, d);
+    }
+    fn_normalize(n);
+    fn_setPlane(&unk4[5], n, p);
     return true;
 }
 
+// 0x80092254
 bool Struct_80093398::fn_80092254(float halfW, float halfH, float near, float far,
                                   const Struct_80007C74* pos, const Struct_80007C74* fwd,
                                   const Struct_80007C74* right, const Struct_80007C74* up) {
-    // NON-MATCHING: multiply-adds fused differently, float loads and stores, float arithmetic; register allocation (integer and float), stack layout (31 fewer instructions than the original)
     unk64 = *pos;
     unk70 = *fwd;
     unk7C = *right;
@@ -136,26 +184,29 @@ bool Struct_80093398::fn_80092254(float halfW, float halfH, float near, float fa
     unk98 = far;
 
     // The near and far planes
-    Struct_80007C74 center = fn_scaleAdd(unk64, *fwd, unk94);
+    Struct_80007C74 center;
+    fn_scaleAdd(&center, unk64, (Struct_80007C74&)*fwd, unk94);
     fn_setPlane(&unk4[0], *fwd, center);
-    fn_setPlane(&unk4[1], -*fwd, fn_scaleAdd(unk64, *fwd, unk98));
+    Struct_80007C74 p;
+    fn_scaleAdd(&p, unk64, (Struct_80007C74&)*fwd, unk98);
+    fn_setPlane(&unk4[1], -*fwd, p);
 
     // The sides, facing in
-    Struct_80007C74 p = fn_scaleAdd(center, *right, -halfW);
+    fn_scaleAdd(&p, center, (Struct_80007C74&)*right, -halfW);
     fn_setPlane(&unk4[2], *right, p);
-    p = fn_scaleAdd(center, *right, halfW);
+    fn_scaleAdd(&p, center, (Struct_80007C74&)*right, halfW);
     fn_setPlane(&unk4[3], -*right, p);
-    p = fn_scaleAdd(center, *up, halfH);
+    fn_scaleAdd(&p, center, (Struct_80007C74&)*up, halfH);
     fn_setPlane(&unk4[4], -*up, p);
-    p = fn_scaleAdd(center, *up, -halfH);
+    fn_scaleAdd(&p, center, (Struct_80007C74&)*up, -halfH);
     fn_setPlane(&unk4[5], *up, p);
     return true;
 }
 
+// 0x80092544
 bool Struct_80093398::fn_80092544(const Struct_80007C74* pos, const Struct_80007C74* fwd,
                                   const Struct_80007C74* right, const Struct_80007C74* up,
-                                  const Struct_8000DCDC* planes, bool flip) {
-    // NON-MATCHING: instruction order; register allocation (integer and float), offsets or constants
+                                  Struct_8000DCDC* planes, bool flip) {
     unk64 = *pos;
     unk70 = *fwd;
     unk7C = *right;
@@ -178,11 +229,11 @@ bool Struct_80093398::fn_80092544(const Struct_80007C74* pos, const Struct_80007
     return true;
 }
 
+// 0x800927E0
 bool Struct_80093398::fn_800927E0(float near, float far, const Struct_80007C74* pos,
                                   const Struct_80007C74* fwd, const Struct_80007C74* right,
                                   const Struct_80007C74* up, const Struct_80007C74* verts,
                                   int count) {
-    // NON-MATCHING: multiply-adds fused differently, float loads and stores, register moves, float arithmetic, integer arithmetic, branch layout; register allocation (integer and float), stack layout (34 fewer instructions than the original)
     unk64 = *pos;
     unk70 = *fwd;
     unk7C = *right;
@@ -191,64 +242,91 @@ bool Struct_80093398::fn_800927E0(float near, float far, const Struct_80007C74* 
     unk98 = far;
 
     // The near and far planes
-    Struct_80007C74 center = fn_scaleAdd(unk64, unk70, unk94);
-    fn_setPlane(&unk4[0], unk70, center);
-    fn_setPlane(&unk4[1], -unk70, fn_scaleAdd(unk64, unk70, unk98));
+    Struct_80007C74 center;
+    fn_scaleAdd(&center, (Struct_80007C74&)*pos, (Struct_80007C74&)*fwd, unk94);
+    fn_setPlane(&unk4[0], *fwd, center);
+    Struct_80007C74 p;
+    fn_scaleAdd(&p, unk64, (Struct_80007C74&)*fwd, unk98);
+    fn_setPlane(&unk4[1], -*fwd, p);
 
     // The polygon's extent on the near plane, seen from pos
+    float t;
     float minX = 3.4028235e38f;
     float maxX = -3.4028235e38f;
     float minY = 3.4028235e38f;
     float maxY = -3.4028235e38f;
+    Struct_80007C74& origin = (Struct_80007C74&)*pos;
     while (count-- != 0) {
-        Struct_80007C74 d = verts[count] - *pos;
-        float dn = fn_dot(unk4[0].unk0, d);
-        if (fabsf(dn) < 1e-6f) {
+        Struct_80007C74 d(verts[count].x - origin.x, verts[count].y - origin.y,
+                          verts[count].z - origin.z);
+        Struct_80007C74 hit;
+        if (!fn_intersect(&hit, &t, &unk4[0], origin, d) || t < 0.0f) {
             return false;
         }
-        float t = -(unk4[0].fn_distance(*pos) / dn);
-        if (t < 0.0f) {
-            return false;
-        }
-        Struct_80007C74 p = d * t + *pos - center;
-        float x = fn_dot(*right, p);
+        Struct_80007C74 e;
+        e.z = hit.z - center.z;
+        e.y = hit.y - center.y;
+        e.x = hit.x - center.x;
+        float x = fn_dot((Struct_80007C74&)*right, e);
         if (x < minX) {
             minX = x;
         }
         if (x > maxX) {
             maxX = x;
         }
-        float y = fn_dot(*up, p);
-        if (y < minY) {
-            minY = y;
+        t = fn_dot((Struct_80007C74&)*up, e);
+        if (t < minY) {
+            minY = t;
         }
-        if (y > maxY) {
-            maxY = y;
+        if (t > maxY) {
+            maxY = t;
         }
     }
 
     // The sides, through the edges of that extent
-    Struct_80007C74 p = fn_scaleAdd(center, *right, minX);
-    fn_setPlane(&unk4[2], fn_normalized(fn_cross(p - unk64, unk88)), p);
-    p = fn_scaleAdd(center, *right, maxX);
-    fn_setPlane(&unk4[3], fn_normalized(fn_cross(unk88, p - unk64)), p);
-    p = fn_scaleAdd(center, *up, maxY);
-    fn_setPlane(&unk4[4], fn_normalized(fn_cross(p - unk64, unk7C)), p);
-    p = fn_scaleAdd(center, *up, minY);
-    fn_setPlane(&unk4[5], fn_normalized(fn_cross(unk7C, p - unk64)), p);
+    Struct_80007C74 n;
+    fn_scaleAdd(&p, center, (Struct_80007C74&)*right, minX);
+    {
+        Struct_80007C74 d(p.x - unk64.x, p.y - unk64.y, p.z - unk64.z);
+        fn_cross(&n, d, unk88);
+    }
+    fn_normalize(n);
+    fn_setPlane(&unk4[2], n, p);
+    fn_scaleAdd(&p, center, (Struct_80007C74&)*right, maxX);
+    {
+        Struct_80007C74 d(p.x - unk64.x, p.y - unk64.y, p.z - unk64.z);
+        fn_cross(&n, unk88, d);
+    }
+    fn_normalize(n);
+    fn_setPlane(&unk4[3], n, p);
+    fn_scaleAdd(&p, center, (Struct_80007C74&)*up, maxY);
+    {
+        Struct_80007C74 d(p.x - unk64.x, p.y - unk64.y, p.z - unk64.z);
+        fn_cross(&n, d, unk7C);
+    }
+    fn_normalize(n);
+    fn_setPlane(&unk4[4], n, p);
+    fn_scaleAdd(&p, center, (Struct_80007C74&)*up, minY);
+    {
+        Struct_80007C74 d(p.x - unk64.x, p.y - unk64.y, p.z - unk64.z);
+        fn_cross(&n, unk7C, d);
+    }
+    fn_normalize(n);
+    fn_setPlane(&unk4[5], n, p);
     return true;
 }
 
+// 0x80093160
 bool Struct_80093398::fn_80093160(const Struct_80007C74* verts, int count,
                                   const Struct_8000DCDC* plane, Struct_80093398* out) {
-    // NON-MATCHING: register moves, integer arithmetic, ours makes a call that the original inlines; register allocation (integer and float), stack layout (3 more instructions than the original)
     Struct_80007C74 clipped[12];
     // Not if the polygon faces away
     if (fn_dot(plane->unk0, verts[0] - unk64) > 0.0f) {
         return false;
     }
     // Not if it's all behind the near plane
-    Struct_8000DCDC near(unk70, unk64);
+    Struct_8000DCDC near;
+    fn_setPlane(&near, unk70, unk64);
     if (near.fn_800967E0(verts, count, 1e-6f) == 2) {
         return false;
     }
@@ -257,9 +335,9 @@ bool Struct_80093398::fn_80093160(const Struct_80007C74* verts, int count,
         *out = *this;
         return true;
     }
-    count = fn_80093398(verts, count, clipped, ~1);
-    if (count == 0) {
+    int left = fn_80093398(verts, count, clipped, ~1);
+    if (left == 0) {
         return false;
     }
-    return out->fn_800927E0(unk94, unk98, &unk64, &unk70, &unk7C, &unk88, clipped, count);
+    return out->fn_800927E0(unk94, unk98, &unk64, &unk70, &unk7C, &unk88, clipped, left);
 }

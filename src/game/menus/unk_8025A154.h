@@ -42,7 +42,6 @@ struct Struct_80260914 {
 // The tally screen's widgets
 struct Struct_8025A154_Widgets {
     Struct_8025A154_Widgets() {
-        // NON-MATCHING: first draft
         unkC8 = 0;
         unkCC = 0;
         unkD0 = 0;
@@ -76,6 +75,19 @@ struct Struct_8025A154_Widgets {
     /* 0xD4 */ Struct_800D4C4C* unkD4;   // the confetti movie
 };
 
+// The menu after the game
+struct Struct_8025A154_Menu {
+    Struct_8025A154_Menu() {
+        unk0 = 0;
+        unk4[0] = 0;
+        unk4[1] = 0;
+        unk4[2] = 0;
+    }
+
+    /* 0x00 */ Struct_80262F40* unk0;     // the menu
+    /* 0x04 */ Struct_801E8300* unk4[3];  // its items
+};
+
 // The tally screen
 class Struct_8025A154 : public Struct_8002A6E8 {
 public:
@@ -91,6 +103,8 @@ public:
 
     // A player's score, in up to three parts; returns the total
     float fn_8025A3EC(Struct_800FF250* player, float* a, float* b, float* c);
+    // The best score among the players, keeping the best one's name
+    float fn_findBest();
     // Counts a player's score up; false when it has been reached
     bool fn_8025BC54(float dt, float max, float a, float b, float c, int player, bool skip);
     // Changes the state
@@ -160,8 +174,7 @@ public:
     /* 0x110 */ Struct_801E1A2C* unk110;  // the menu's screens
     /* 0x114 */ Struct_801E1A2C* unk114;
     /* 0x118 */ int unk118;
-    /* 0x11C */ Struct_80262F40* unk11C;     // the menu
-    /* 0x120 */ Struct_801E8300* unk120[3];  // its items
+    /* 0x11C */ Struct_8025A154_Menu unk11C;
     /* 0x12C */ bool unk12C;
     /* 0x130 */ Struct_801E1A2C* unk130;  // the unlock screens
     /* 0x134 */ Struct_801E1A2C* unk134;
@@ -188,8 +201,5 @@ public:
     /* 0x17C */ bool unk17C;  // tied
     /* 0x180 */ int unk180;
 };
-
-// Links a menu's items up and down, wrapping round
-void fn_802609D4(Struct_80262F40* menu, Struct_801E8300** items, unsigned int count);
 
 #endif

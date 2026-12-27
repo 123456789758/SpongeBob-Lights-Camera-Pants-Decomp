@@ -2,34 +2,15 @@
 #define ENGINE_UNK_80062F18_H
 
 #include "engine/camera/unk_80023FF8.h"
+#include "engine/math/unk_80309484.h"
+#include "engine/camera/unk_8030B280.h"
+
 // The screen and what draws the world on it (unk_800633E8.cpp and the game's renderer). Placeholder
 // names throughout.
 
 // RenderWare (only the parts used)
 struct RwFrame;
 struct RwRaster;
-struct RwV2d {
-    float x;
-    float y;
-};
-// The camera: its frame, the rasters it draws into, its view window and offset, and the corners of
-// its view
-struct RwCamera {
-    int unk0;
-    RwFrame* unk4;
-    int unk8[(0x60 - 0x8) / 4];
-    // The rasters it draws into and its z buffer
-    RwRaster* unk60;
-    RwRaster* unk64;
-    // The view window and offset
-    RwV2d unk68;
-    int unk70[2];
-    RwV2d unk78;
-    int unk80[(0x124 - 0x80) / 4];
-    // The corners of its view (near ones, then far ones)
-    float unk124[8][3];
-};
-
 class Struct_80023FF8;
 
 // What draws the world for the cameras, and the list of those (unk_8010BC20.h)
@@ -55,14 +36,14 @@ public:
     RwRaster* fn_raster() const { return unk4; }
     RwRaster* fn_depthRaster() const { return unk8; }
 
-    RwRaster* unk4;
-    RwRaster* unk8;
+    /* 0x04 */ RwRaster* unk4;
+    /* 0x08 */ RwRaster* unk8;
     // The screen's aspect ratio and the pixels'
-    float unkC;
-    float unk10;
+    /* 0x0C */ float unkC;
+    /* 0x10 */ float unk10;
     // Whether the raster is not a plain camera one (its pixels are then square)
-    bool unk14;
-    Struct_8010D524* unk18;
+    /* 0x14 */ bool unk14;
+    /* 0x18 */ Struct_8010D524* unk18;
 };
 
 // The screen

@@ -5,7 +5,6 @@
 // scripts of its object are told about everything that happens. Also the scripts' functions for it
 // (the score, speeding it up, freezing it, making it invincible). The file name and the names in it
 // are made up.
-// NON-MATCHING: 19 functions
 #include "game/system/unk_800CB2A0.h"
 #include "game/minigames/chumbucket/surfacetension/unk_8012F5DC.h"
 #include "game/util/unk_80104D88_Matrix.h"
@@ -16,7 +15,7 @@
 #include "engine/physics/unk_80009DAC.h"
 #include "engine/physics/unk_8001EBCC.h"
 #include "engine/physics/unk_80013D40.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/camera/unk_80023FF8.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_80030B20.h"
@@ -42,27 +41,10 @@
 // The vector's default constructor, inline here as in the original
 inline Struct_80007C74::Struct_80007C74() {}
 
-// A pad's button was pressed this frame, and let go of
-static inline unsigned char fn_button(Struct_80029550* pad, unsigned char button) {
-    return pad->unkC != 0 ? pad->unkC[button] : button;
-}
-
-static inline bool fn_pressed(Struct_80029550* pad, unsigned char button) {
-    bool r = false;
-    unsigned int m = 1 << fn_button(pad, button);
-    if ((pad->unk18 & m) && !(pad->unk14 & m)) {
-        r = true;
-    }
-    return r;
-}
-
-static inline bool fn_released(Struct_80029550* pad, unsigned char button) {
-    bool r = false;
-    unsigned int m = 1 << fn_button(pad, button);
-    if (!(pad->unk18 & m) && (pad->unk14 & m)) {
-        r = true;
-    }
-    return r;
+// Whether a pad's button has just been let go of
+static inline bool fn_justReleased(const Struct_80029550* pad, int button) {
+    unsigned char i = pad->unkC != 0 ? pad->unkC[button] : button;
+    return (pad->unk18 & (1 << i)) == 0 && (pad->unk14 & (1 << i)) != 0;
 }
 
 // How far the pad's stick is along an axis (-1 to 1)
@@ -73,7 +55,10 @@ static inline float fn_stick(Struct_80029550* pad, int axis) {
 
 // The point t of the way from a to b
 static inline Struct_80007C74 fn_between(const Struct_80007C74& a, const Struct_80007C74& b, float t) {
-    return Struct_80007C74(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y), a.z + t * (b.z - a.z));
+    float x = a.x + t * (b.x - a.x);
+    float y = a.y + t * (b.y - a.y);
+    float z = a.z + t * (b.z - a.z);
+    return Struct_80007C74(x, y, z);
 }
 
 // How far a probe goes the way of v
@@ -83,10 +68,10 @@ static inline float fn_along(const Struct_800BE874_Probe& probe, const Struct_80
 
 // Sets where a matrix puts things
 static inline void fn_moveTo(Struct_80104D88_Matrix& m, const Struct_80007C74& p) {
-    m.unk0.unk30.x = p.x;
-    m.unk0.unk30.y = p.y;
-    m.unk0.unk30.z = p.z;
-    m.unk0.unkC &= ~0x20000;
+    m.unk0.pos.x = p.x;
+    m.unk0.pos.y = p.y;
+    m.unk0.pos.z = p.z;
+    m.unk0.flags &= ~0x20000;
 }
 
 // Puts the object where p is
@@ -96,17 +81,44 @@ static inline void fn_placeAt(Struct_80021F3C* o, const Struct_80007C74& p) {
     RwFrameTransform(o->unk6C, &m.unk0, 0);
 }
 
+// Where o's matrix puts it
+static inline Struct_80007C74 fn_position(Struct_80021F3C* o) {
+    Struct_80104D88_Matrix m = fn_matrix(o);
+    return Struct_80007C74(m.unk0.pos.x, m.unk0.pos.y, m.unk0.pos.z);
+}
+
+// What c collides with (a mask)
+static inline int fn_maskOf(const Struct_80009DAC* c) {
+    return c->unk5C;
+}
+
+// Makes v one long (how long it was isn't needed)
+static inline void fn_setUnit(Struct_80007C74& v) {
+    fn_normalize(v);
+}
+
+// Turns v halfway towards way
+static inline void fn_halfway(Struct_80007C74& v, const Struct_80007C74& way) {
+    v += way;
+    v *= 0.5f;
+    fn_setUnit(v);
+}
+
+// What the object o collides with
+static inline Struct_8001ED98* fn_worldOf(Struct_80021F3C* o) {
+    return o->unk50->unk58;
+}
+
 inline Struct_8012F5DC::Struct_8012F5DC() {
-    // NON-MATCHING: first draft
     unk4B4 = false;
     unk4B8 = 0;
-    unk4C0 = static_cast<Struct_80021F3C*>(0);
+    unk4C0 = 0;
     unk3BC = 0.0f;
     unk3A0 = 1;
     unk3B4 = true;
-    unk3A4 = static_cast<Struct_80021F3C*>(0);
+    unk3A4 = 0;
     unk3A8 = 0.0f;
-    unk428 = static_cast<Struct_80021F3C*>(0);
+    unk428 = 0;
     unk42C = 0.0f;
     unk424 = 0.0f;
     unk44C = 0.0f;
@@ -177,7 +189,8 @@ void Struct_8012F5DC::fn_vt0C() {
 
 // The camera of the view its pad plays in (0 if there isn't one)
 inline Struct_80023FF8* Struct_8012F5DC::fn_camera() const {
-    Struct_8010BFDC* view = lbl_804E6A20->fn_get(unk14C);
+    int pad = unk14C;
+    Struct_8010BFDC* view = fn_view(pad);
     return view != 0 ? view->fn_8010C1A0() : 0;
 }
 
@@ -185,10 +198,9 @@ inline Struct_80023FF8* Struct_8012F5DC::fn_camera() const {
 // Switches it on: finds the object that has the hole manager's part and lets it know about the
 // player, and tunes what the data gave by the rumble curves
 bool Struct_8012F5DC::fn_vt14() {
-    // NON-MATCHING: first draft
     bool r = Struct_800BE874::fn_vt14();
     Struct_80021F3C* hole = fn_object()->unk50->fn_8005E4E0(unk4BC);
-    if (hole != 0 && hole->fn_vt44() == 0x2Fu) {
+    if (hole != 0 && hole->fn_vt44() == 0x2F) {
         unk4C0 = hole->unk58;
         Struct_80127890* part = static_cast<Struct_80127890*>(hole->unk34);
         if (part != 0) {
@@ -197,9 +209,9 @@ bool Struct_8012F5DC::fn_vt14() {
     }
     unk478 *= 1.0f + fn_801379E8(0);
     unk490 *= 1.0f + fn_801379E8(1);
-    unk3D0 = (1.0f + fn_800BF968(2, false, unk150)) * 0.5f;
+    unk3D0 = (1.0f + fn_800BF968(2, false, unk150)) / 2.0f;
     unk3B8 *= 1.0f - fn_800BF968(3, false, unk150);
-    unk3AC = (1.0f + fn_800BF968(4, false, unk150)) * 0.5f;
+    unk3AC = (1.0f + fn_800BF968(4, false, unk150)) / 2.0f;
     if (unk3C4 <= 0.0f) {
         unk3C4 = 0.01f;
     }
@@ -211,16 +223,16 @@ bool Struct_8012F5DC::fn_vt14() {
 // Goes to a state: the one it leaves is told to the scripts (a wind-up that was stopped, a dash that
 // ended), the mover is stopped, and what the new state starts with is set up
 void Struct_8012F5DC::fn_8012FA80(int state) {
-    // NON-MATCHING: first draft
     if (state == unk39C) {
         return;
     }
     Struct_80021F3C* o = fn_object();
-    Struct_800331EC* mover = fn_mover();
+    Struct_8004729C* script;
+    Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
     mover->fn_vt64(0);
     mover->fn_vt98(0.0f);
     mover->fn_vt54(0);
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    script = o->unk24;
     if (unk39C == 8 && unk3D8 == 0) {
         if (script != 0 &&
             gmCallScript::BeginObject("OnWindUpInterrupted", &script->unk18, script->fn_8004724C(), true)) {
@@ -242,7 +254,7 @@ void Struct_8012F5DC::fn_8012FA80(int state) {
         mover->fn_vt64(0x409);
         if (unk148 < 0) {
             unk3A0 = 3;
-            unk3A4 = static_cast<Struct_80021F3C*>(0);
+            unk3A4 = 0;
             unk3A8 = 0.0f;
             float mid = 1.0f + -1.0f * fn_800BF968(3, false, unk150);
             mid *= 0.5f;
@@ -358,10 +370,10 @@ void Struct_8012F5DC::fn_vt2C(float dt) {
 // 0x801303DC
 // Standing about: the pad (or its own mind) walks it, the buttons make it swipe or wind up
 void Struct_8012F5DC::fn_801303DC(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
-    Struct_800331EC* mover = fn_mover();
-    Struct_8001DA18* anim = o->unk30;
+    Struct_8001DA18* anim;
+    Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
+    anim = o->unk30;
     fn_800BF8D8(&unk4C4[2]);
     if (!unk46D) {
         if (unk148 >= 0) {
@@ -371,14 +383,21 @@ void Struct_8012F5DC::fn_801303DC(float dt) {
                 float x = fn_stick(pad, 0);
                 float y = fn_stick(pad, 1);
                 if (camera != 0) {
-                    const RwMatrix* m = RwFrameGetLTM(camera->unk6C);
-                    Struct_80007C74 forward(m->unk20.x, 0.0f, m->unk20.z);
-                    Struct_80007C74 right(m->unk0.x, 0.0f, m->unk0.z);
+                    const RwMatrixTag* m = RwFrameGetLTM(camera->unk6C);
+                    Struct_80007C74 forward(m->at);
+                    Struct_80007C74 right(m->right);
                     Struct_80007C74 dir(0.0f, 0.0f, 0.0f);
-                    fn_normalize(forward);
-                    dir += forward * -y;
-                    fn_normalize(right);
-                    dir += right * -x;
+                    Struct_80007C74 flat;
+                    flat = forward;
+                    flat.y = 0.0f;
+                    fn_normalize(flat);
+                    flat *= -y;
+                    dir += flat;
+                    flat = right;
+                    flat.y = 0.0f;
+                    fn_normalize(flat);
+                    flat *= -x;
+                    dir += flat;
                     dir *= unk144;
                     float top = unk68.unkD4;
                     float speed = top * sqrtf(dir.fn_lengthSq());
@@ -396,10 +415,10 @@ void Struct_8012F5DC::fn_801303DC(float dt) {
                     } else {
                         mover->fn_vt54(0);
                     }
-                    if (fn_pressed(pad, 0x19)) {
+                    if (fn_justPressed(pad, 0x19)) {
                         fn_8012FA80(5);
                     }
-                    if (fn_pressed(pad, 0x16) || fn_pressed(pad, 0x18)) {
+                    if (fn_justPressed(pad, 0x16) || fn_justPressed(pad, 0x18)) {
                         fn_80136E00();
                     }
                 }
@@ -422,121 +441,127 @@ void Struct_8012F5DC::fn_801303DC(float dt) {
 // Walks about by itself: it picks something to go after (a bubble, or another player to swipe at),
 // turns to it, and swipes or winds up when it's near enough
 void Struct_8012F5DC::fn_80130C20(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
-    Struct_800331EC* mover = fn_mover();
+    Struct_800331EC* mover = static_cast<Struct_800331EC*>(fn_object()->unk28);
     fn_800C0580(mover);
     Struct_80007C74 pos = fn_posOf(o);
     unk3A8 += dt;
     if (unk3A0 == 3) {
-        if (!(unk3A8 < unk3D4)) {
-            unk3A8 = 0.0f;
+        if (unk3A8 < unk3D4) {
+            return;
+        }
+        unk3A8 = 0.0f;
+        unk3A0 = 1;
+        unk3A4 = 0;
+    } else if (unk3A8 > 5.0f) {
+        unk3A8 = 0.0f;
+        if (unk3A0 == 2) {
             unk3A0 = 1;
-            unk3A4 = static_cast<Struct_80021F3C*>(0);
+            unk3A4 = 0;
+        } else if (fn_randRange(0.0f, 1.0f) < unk3AC) {
+            unk3A0 = 2;
+            unk3A4 = 0;
         }
-    } else {
-        if (unk3A8 > 5.0f) {
-            unk3A8 = 0.0f;
-            if (unk3A0 == 2) {
-                unk3A0 = 1;
-                unk3A4 = static_cast<Struct_80021F3C*>(0);
-            } else if (fn_randRange(0.0f, 1.0f) < unk3AC) {
-                unk3A0 = 2;
-                unk3A4 = static_cast<Struct_80021F3C*>(0);
-            }
-        }
-        Struct_80021F3C* target = fn_getObject(unk3A4);
-        if (target == 0) {
-            Struct_80021F3C* hole = fn_getObject(unk4C0);
-            if (hole != 0 && hole->fn_vt44() == 0x2Fu) {
-                Struct_80127890* part = static_cast<Struct_80127890*>(hole->unk34);
-                if (part != 0) {
-                    if (unk3A0 == 2) {
-                        target = part->fn_80127D70(pos, o->unk58);
-                    } else {
-                        target = part->fn_8012D4A4(pos, unk484 + unk480);
-                    }
-                    if (target != 0) {
-                        unk3A4 = target->unk58;
-                    }
-                }
-            }
-        }
-        if (target != 0) {
-            Struct_80007C74 there = fn_posOf(target);
-            if (unk3A0 == 2) {
-                if (target->unk34 != 0 && !static_cast<Struct_8012F5DC*>(target->unk34)->fn_80135E44()) {
-                    unk3A4 = static_cast<Struct_80021F3C*>(0);
-                }
-            } else if (there.y > (2.0f - unk3D0) * (unk484 + unk480)) {
-                unk3A4 = static_cast<Struct_80021F3C*>(0);
-            }
-            Struct_80007C74 d = there - pos;
-            d.y = 0.0f;
-            float dist = sqrtf(d.fn_lengthSq());
-            fn_normalize(d);
-            float reach;
-            float angle;
-            if (unk3A0 == 2) {
-                reach = unk3B0;
-                angle = unk3E4;
-            } else {
-                reach = unk480;
-                angle = unk47C;
-            }
-            if (dist < reach) {
-                if (57.29578f * (float)acos(fn_dot(fn_facing(o), d)) < angle * 0.5f) {
-                    if (unk3A0 == 2) {
-                        fn_80136E00();
-                        unk3A0 = 1;
-                        unk3A4 = static_cast<Struct_80021F3C*>(0);
-                        unk3A8 = 0.0f;
-                        mover->fn_vt54(0);
-                    } else {
-                        fn_8012FA80(5);
-                    }
+    }
+    Struct_80021F3C* target = fn_getObject(unk3A4);
+    if (target == 0) {
+        Struct_80021F3C* hole = fn_getObject(unk4C0);
+        if (hole != 0 && hole->fn_vt44() == 0x2F) {
+            Struct_80127890* part = static_cast<Struct_80127890*>(hole->unk34);
+            if (part != 0) {
+                if (unk3A0 == 2) {
+                    target = part->fn_80127D70(pos, o->unk58);
                 } else {
-                    d *= dist;
-                    mover->fn_vt8C(&d);
-                    mover->fn_vt98(0.0f);
-                    mover->fn_vt54(2);
+                    target = part->fn_8012D4A4(pos, unk484 + unk480);
+                }
+                if (target != 0) {
+                    unk3A4 = target->unk58;
+                }
+            }
+        }
+    }
+    if (target != 0) {
+        Struct_80007C74 there = fn_posOf(target);
+        if (unk3A0 == 2) {
+            if (target->unk34 != 0 && !static_cast<Struct_8012F5DC*>(target->unk34)->fn_80135E44()) {
+                unk3A4 = 0;
+            }
+        } else if (there.y > (2.0f - unk3D0) * (unk484 + unk480)) {
+            unk3A4 = 0;
+        }
+        Struct_80007C74 d = there - pos;
+        d.y = 0.0f;
+        float dist = sqrtf(d.fn_lengthSq());
+        fn_normalize(d);
+        float reach;
+        float angle;
+        if (unk3A0 == 2) {
+            reach = unk3B0;
+            angle = unk3E4;
+        } else {
+            reach = unk480;
+            angle = unk47C;
+        }
+        if (dist < reach) {
+            if (57.295776f * (float)acos(fn_dot(fn_facing(o), d)) < angle / 2.0f) {
+                if (unk3A0 == 2) {
+                    fn_80136E00();
+                    unk3A0 = 1;
+                    unk3A4 = 0;
+                    unk3A8 = 0.0f;
+                    mover->fn_vt54(0);
+                } else {
+                    fn_8012FA80(5);
                 }
             } else {
                 d *= dist;
                 mover->fn_vt8C(&d);
-                mover->fn_vt98(unk144 * unk68.unkD4);
-                mover->fn_vt54(1);
+                mover->fn_vt98(0.0f);
+                mover->fn_vt54(2);
             }
+        } else {
+            d *= dist;
+            mover->fn_vt8C(&d);
+            mover->fn_vt98(unk144 * unk68.unkD4);
+            mover->fn_vt54(1);
         }
-        fn_80137A38(mover, dt);
     }
+    fn_80137A38(mover, dt);
 }
 
 // 0x80131304
 // Walking: only the animations
 void Struct_8012F5DC::fn_80131304(float dt) {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = fn_object();
-    Struct_8001DA18* anim = o->unk30;
-    Struct_800331EC* mover = fn_mover();
+    Struct_8001DA18* anim = fn_object()->unk30;
+    Struct_800331EC* mover = static_cast<Struct_800331EC*>(fn_object()->unk28);
     fn_800BF8D8(&unk4C4[2]);
     unk68.fn_8001CE00(anim);
     fn_801360FC(mover, anim);
     unk68.fn_8001CE54();
 }
 
+// Sets out to v made one long (a zero one stays zero)
+static inline void fn_setNormalized(Struct_80007C74& out, const Struct_80007C74& v) {
+    out = v;
+    float len = sqrtf(v.fn_lengthSq());
+    if (len == 0.0f) {
+        out.x = out.y = out.z = 0.0f;
+    } else {
+        out *= 1.0f / len;
+    }
+}
+
 // 0x80131374
 // Winding up for a dash: the button held (or the time it's got) says how far the dash goes. The
 // pad turns it; letting go starts the dash (or a failed one if it was started from being trapped)
 void Struct_8012F5DC::fn_80131374(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
     Struct_8001DA18* anim = o->unk30;
     Struct_800331EC* mover = fn_mover();
     unk3E0 += dt;
     if (unk46D) {
         if (unk3F4 == 6) {
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0 &&
                 gmCallScript::BeginObject("OnDashBreakoutFail", &script->unk18, script->fn_8004724C(), true)) {
                 gmCallScript::Thread()->m_user = (int)o;
@@ -554,19 +579,27 @@ void Struct_8012F5DC::fn_80131374(float dt) {
             Struct_80023FF8* camera = fn_camera();
             Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
             if (pad != 0) {
-                if (fn_released(pad, 0x16) || fn_released(pad, 0x18)) {
+                if (fn_justReleased(pad, 0x16) || fn_justReleased(pad, 0x18)) {
                     release = true;
                 } else {
                     float x = fn_stick(pad, 0);
                     float y = fn_stick(pad, 1);
                     if (camera != 0) {
-                        const RwMatrix* m = RwFrameGetLTM(camera->unk6C);
-                        Struct_80007C74 forward(m->unk20.x, 0.0f, m->unk20.z);
-                        Struct_80007C74 right(m->unk0.x, 0.0f, m->unk0.z);
-                        fn_normalize(forward);
-                        dir += forward * -y;
-                        fn_normalize(right);
-                        dir += right * -x;
+                        const RwMatrixTag* m = RwFrameGetLTM(camera->unk6C);
+                        Struct_80007C74 forward(m->at);
+                        Struct_80007C74 right(m->right);
+                        Struct_80007C74 flat;
+                        Struct_80007C74 way;
+                        flat = forward;
+                        flat.y = 0.0f;
+                        fn_setNormalized(way, flat);
+                        way *= -y;
+                        dir += way;
+                        flat = right;
+                        flat.y = 0.0f;
+                        fn_setNormalized(way, flat);
+                        way *= -x;
+                        dir += way;
                     }
                 }
             } else {
@@ -578,7 +611,7 @@ void Struct_8012F5DC::fn_80131374(float dt) {
             Struct_80007C74 pos = fn_posOf(o);
             Struct_80021F3C* target = 0;
             Struct_80021F3C* hole = fn_getObject(unk4C0);
-            if (hole != 0 && hole->fn_vt44() == 0x2Fu) {
+            if (hole != 0 && hole->fn_vt44() == 0x2F) {
                 Struct_80127890* part = static_cast<Struct_80127890*>(hole->unk34);
                 if (part != 0) {
                     target = part->fn_80127D70(pos, o->unk58);
@@ -599,7 +632,7 @@ void Struct_8012F5DC::fn_80131374(float dt) {
             unk3EC = unk3E8;
             if (unk3F4 == 6) {
                 if (t < unk488) {
-                    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                    Struct_8004729C* script = o->unk24;
                     if (script != 0 &&
                         gmCallScript::BeginObject("OnDashBreakoutFail", &script->unk18, script->fn_8004724C(), true)) {
                         gmCallScript::Thread()->m_user = (int)o;
@@ -608,7 +641,7 @@ void Struct_8012F5DC::fn_80131374(float dt) {
                     unk448 = 1;
                     unk39C = 6;
                 } else {
-                    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                    Struct_8004729C* script = o->unk24;
                     if (script != 0 &&
                         gmCallScript::BeginObject("OnDashBreakout", &script->unk18, script->fn_8004724C(), true)) {
                         gmCallScript::Thread()->m_user = (int)o;
@@ -619,7 +652,7 @@ void Struct_8012F5DC::fn_80131374(float dt) {
                     fn_8012FA80(9);
                 }
             } else {
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                Struct_8004729C* script = o->unk24;
                 if (script != 0 &&
                     gmCallScript::BeginObject("OnDashStart", &script->unk18, script->fn_8004724C(), true)) {
                     gmCallScript::Thread()->m_user = (int)o;
@@ -657,14 +690,13 @@ void Struct_8012F5DC::fn_80131374(float dt) {
 // Dashing: it goes the way it faces, faster by the dash's curve, popping what it hits, until the
 // time's up
 void Struct_8012F5DC::fn_80132400(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
     Struct_8001DA18* anim = o->unk30;
-    Struct_800331EC* mover = fn_mover();
+    Struct_800331EC* mover = static_cast<Struct_800331EC*>(fn_object()->unk28);
     unk3E0 += dt;
     if (unk3E0 > unk3FC) {
         unk3D8 = 0;
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_8004729C* script = o->unk24;
         if (script != 0 &&
             gmCallScript::BeginObject("OnDashEnd", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
@@ -673,7 +705,8 @@ void Struct_8012F5DC::fn_80132400(float dt) {
         }
         fn_8012FA80(0);
     } else {
-        unk3EC = fn_80138B58(unk3E0 / unk3FC) * (unk3E8 - 1.0f) + 1.0f;
+        float t = fn_80138B58(unk3E0 / unk3FC);
+        unk3EC = t * (unk3E8 - 1.0f) + 1.0f;
         Struct_80007C74 dir = fn_facing(o) * 10.0f;
         mover->fn_vt8C(&dir);
         mover->fn_vtB0(unk3EC * (unk4C4[12].unk0 != 0 ? unk4C4[12].unk0->unk14 : 0.0f));
@@ -691,7 +724,6 @@ void Struct_8012F5DC::fn_80132400(float dt) {
 // Falling down a hole: it's drawn down to the hole's place by the fall animation; then it sits in
 // the hole until it's pulled out (or, if it can't be hurt, climbs out at once)
 void Struct_8012F5DC::fn_8013277C(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
     Struct_8001DA18* anim = o->unk30;
     Struct_800331EC* mover = fn_mover();
@@ -706,7 +738,7 @@ void Struct_8012F5DC::fn_8013277C(float dt) {
         unk418 = fn_posOf(o);
         mover->fn_vt8C(&unk40C);
         mover->fn_vt54(2);
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_8004729C* script = o->unk24;
         if (script != 0 &&
             gmCallScript::BeginObject("OnHoleFall", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
@@ -725,10 +757,10 @@ void Struct_8012F5DC::fn_8013277C(float dt) {
                 Struct_80007C74 back = unk418 - unk40C;
                 back.y = 0.0f;
                 unk418 += back;
-                unk68.fn_8001D71C(1.0f);
+                unk68.fn_8001D71C(-1.0f);
                 unk408 = 4;
-                unk428 = static_cast<Struct_80021F3C*>(0);
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                unk428 = 0;
+                Struct_8004729C* script = o->unk24;
                 if (script != 0 &&
                     gmCallScript::BeginObject("OnHoleInvincibleRecover", &script->unk18, script->fn_8004724C(), true)) {
                     gmCallScript::Thread()->m_user = (int)o;
@@ -755,7 +787,7 @@ void Struct_8012F5DC::fn_8013277C(float dt) {
         if (unk424 >= unk490 + unk42C) {
             unk424 = 0.0f;
             unk408++;
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0 &&
                 gmCallScript::BeginObject("OnHoleFallFinish", &script->unk18, script->fn_8004724C(), true)) {
                 gmCallScript::Thread()->m_user = (int)o;
@@ -820,7 +852,7 @@ void Struct_8012F5DC::fn_80133378(float dt) {
         unk418 += unk40C;
         unk418.y = unk49C;
         o->unk2C->fn_vt20(true);
-        unk428 = static_cast<Struct_80021F3C*>(0);
+        unk428 = 0;
         break;
     }
     case 1: {
@@ -852,7 +884,6 @@ void Struct_8012F5DC::fn_80133378(float dt) {
 // Being knocked: it's pushed along the way it was hit, with the animation of a hit (or a big one if
 // the hit was by a dash), until it's slowed down
 void Struct_8012F5DC::fn_80133894(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
     Struct_8001DA18* anim = o->unk30;
     Struct_800331EC* const mover = fn_mover();
@@ -863,8 +894,7 @@ void Struct_8012F5DC::fn_80133894(float dt) {
         unk68.fn_8001CE00(anim);
         unk68.fn_8001D09C(0.0f);
         anim->Struct_8002CE84::unk24 &= ~8;
-        int hit = unk440 ? 4 : 13;
-        unk4C4[hit].fn_setWeight(1.0f);
+        unk4C4[unk440 ? 4 : 13].fn_setWeight(1.0f);
         unk68.fn_8001CE54();
         if (unk440) {
             unk430 = 1;
@@ -889,7 +919,7 @@ void Struct_8012F5DC::fn_80133894(float dt) {
         Struct_80007C74 v = *mover->fn_vt100();
         float speed = sqrtf(v.fn_lengthSq());
         unk68.fn_8001CE00(anim);
-        float t = speed / (0.5f * sqrtf(unk434.fn_lengthSq()));
+        float t = speed / (sqrtf(unk434.fn_lengthSq()) / 2.0f);
         if (t < 1.0f) {
             unk4C4[13].fn_setWeight(t);
             unk4C4[0].fn_setWeight(1.0f - t);
@@ -910,10 +940,9 @@ void Struct_8012F5DC::fn_80133894(float dt) {
 // Swiping at bubbles: it plays the swipe, pops what it's hit once the swipe's started, and is back to
 // standing when the animation's over (or the stick's pushed)
 void Struct_8012F5DC::fn_80133CE0(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
     Struct_8001DA18* anim = o->unk30;
-    Struct_800331EC* mover = fn_mover();
+    Struct_800331EC* mover = static_cast<Struct_800331EC*>(fn_object()->unk28);
     switch (unk444) {
     case 0: {
         mover->fn_vt12C();
@@ -923,7 +952,7 @@ void Struct_8012F5DC::fn_80133CE0(float dt) {
         anim->Struct_8002CE84::unk24 &= ~8;
         unk4C4[3].fn_setWeight(1.0f);
         unk68.fn_8001CE54();
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_8004729C* script = o->unk24;
         if (script != 0 &&
             gmCallScript::BeginObject("OnSwipe", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
@@ -973,7 +1002,6 @@ void Struct_8012F5DC::fn_80133CE0(float dt) {
 // Trapped in a bubble: it floats about, pressing the buttons (or, by itself, now and then) makes the
 // bubble weaker until it pops or the time's up
 void Struct_8012F5DC::fn_80134140(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
     Struct_8001DA18* anim = o->unk30;
     Struct_800331EC* mover = fn_mover();
@@ -988,7 +1016,7 @@ void Struct_8012F5DC::fn_80134140(float dt) {
         unk44C = 0.0f;
         unk458 = 0.0f;
         unk3C8 = 0.0f;
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_8004729C* script = o->unk24;
         if (script != 0 &&
             gmCallScript::BeginObject("OnTrapped", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
@@ -1001,15 +1029,16 @@ void Struct_8012F5DC::fn_80134140(float dt) {
         unk68.fn_8001CE00(anim);
         unk4C4[6].fn_setWeight(1.0f);
         unk68.fn_8001CE54();
-        float before = 0.2f * (float)sin(unk44C);
+        float rise = 0.2f * (float)sin(unk44C);
         unk44C += dt;
-        Struct_80007C74 bob(0.0f, before - 0.2f * (float)sin(unk44C), 0.0f);
+        rise -= 0.2f * (float)sin(unk44C);
+        Struct_80007C74 bob(0.0f, rise, 0.0f);
         mover->fn_vt118(&bob, false);
         if (unk44C > unk450) {
             mover->fn_vt114(true);
             unk4C4[0].fn_setWeight(1.0f);
             unk448 = 3;
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0 &&
                 gmCallScript::BeginObject("OnTrapPop", &script->unk18, script->fn_8004724C(), true)) {
                 gmCallScript::Thread()->m_user = (int)o;
@@ -1019,11 +1048,11 @@ void Struct_8012F5DC::fn_80134140(float dt) {
         if (unk148 >= 0) {
             Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
             if (pad != 0) {
-                if (fn_pressed(pad, 0x19)) {
+                if (fn_justPressed(pad, 0x19)) {
                     unk458 += 1.0f;
                     unk448 = 2;
                 }
-                if (fn_pressed(pad, 0x16) || fn_pressed(pad, 0x18)) {
+                if (fn_justPressed(pad, 0x16) || fn_justPressed(pad, 0x18)) {
                     fn_80136E00();
                 }
             }
@@ -1044,10 +1073,10 @@ void Struct_8012F5DC::fn_80134140(float dt) {
         if (unk148 >= 0) {
             Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
             if (pad != 0) {
-                if (fn_pressed(pad, 0x19)) {
+                if (fn_justPressed(pad, 0x19)) {
                     unk458 += 1.0f;
                 }
-                if (fn_pressed(pad, 0x16) || fn_pressed(pad, 0x18)) {
+                if (fn_justPressed(pad, 0x16) || fn_justPressed(pad, 0x18)) {
                     fn_80136E00();
                 }
             }
@@ -1063,7 +1092,7 @@ void Struct_8012F5DC::fn_80134140(float dt) {
             mover->fn_vt114(true);
             unk4C4[0].fn_setWeight(1.0f);
             unk448 = 3;
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0 &&
                 gmCallScript::BeginObject("OnTrapPop", &script->unk18, script->fn_8004724C(), true)) {
                 gmCallScript::Thread()->m_user = (int)o;
@@ -1127,7 +1156,7 @@ void Struct_8012F5DC::fn_80134D84(float dt) {
         unk4C4[14].fn_setWeight(1.0f);
         unk68.fn_8001CE54();
         unk460++;
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_8004729C* script = o->unk24;
         if (script != 0 &&
             gmCallScript::BeginObject("OnZapped", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
@@ -1185,7 +1214,7 @@ void Struct_8012F5DC::fn_801351C4(Struct_80007C74& from, float push) {
     if (!fn_invincible() && fn_80135E44()) {
         Struct_80021F3C* o = fn_object();
         if (o != 0) {
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0 &&
                 gmCallScript::BeginObject("OnHitByDirtyBubble", &script->unk18, script->fn_8004724C(), true)) {
                 gmCallScript::Thread()->m_user = (int)o;
@@ -1208,28 +1237,26 @@ void Struct_8012F5DC::fn_801351C4(Struct_80007C74& from, float push) {
 // Dashing into another player: the players it touches in front of it are knocked away from it and
 // told to the scripts
 void Struct_8012F5DC::fn_801355E8() {
-    // NON-MATCHING: first draft
     if (unk3D8 != 0) {
         Struct_80021F3C* o = fn_object();
         Struct_80030D80* collision = o->unk2C;
         if (collision != 0) {
             Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(o->unk50);
-            for (unsigned int i = 0; i < world->unk18C.unk4; i++) {
-                Struct_80026CAC h = world->unk18C.unk0[i];
+            for (int i = 0; i < world->unk18C.unk4; i++) {
+                Struct_80026CAC h = world->unk18C[i];
                 if (h.unk0 != o->unk58.unk0) {
-                    Struct_80021F3C* const other = fn_getObject(h);
+                    Struct_80021F3C* other = fn_findObject(h);
                     if (other != 0 && other->unk2C != 0 && fn_80031170(collision, other->unk2C)) {
                         Struct_80007C74 way = fn_facing(o);
                         Struct_80007C74 dir = fn_posOf(other) - fn_posOf(o);
                         fn_normalize(dir);
-                        if (57.29578f * (float)acos(fn_dot(way, dir)) < unk3E4 * 0.5f) {
+                        if (57.295776f * (float)acos(fn_dot(way, dir)) < unk3E4 / 2.0f) {
                             static_cast<Struct_8012F5DC*>(other->unk34)->fn_80135E0C(dir, false);
-                            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                            Struct_8004729C* script = o->unk24;
                             if (script != 0 &&
                                 gmCallScript::BeginObject("OnChargePlayer", &script->unk18, script->fn_8004724C(), true)) {
                                 gmCallScript::Thread()->m_user = (int)o;
-                                gmCallScript::AddParamUser(
-                                    static_cast<Struct_8004729C*>(other->fn_80022D64())->fn_8004724C());
+                                gmCallScript::AddParamUser(other->fn_80022D64()->fn_8004724C());
                                 gmCallScript::End();
                             }
                         }
@@ -1244,7 +1271,6 @@ void Struct_8012F5DC::fn_801355E8() {
 // Near a hole: when it isn't dashing, the holes of the hole group are looked at, and the first one
 // close enough drops it in (the state it falls in, the hole and what it's worth are kept)
 void Struct_8012F5DC::fn_80135AC8() {
-    // NON-MATCHING: first draft
     if (unk3D8 == 0) {
         Struct_80021F3C* o = fn_object();
         Struct_80007C74 pos = fn_posOf(o);
@@ -1259,8 +1285,8 @@ void Struct_8012F5DC::fn_80135AC8() {
                             unk40C = fn_posOf(hole);
                             unk428 = hole->unk58;
                             int n = 0;
-                            Struct_80021F3C* manager = fn_getObject(unk4C0);
-                            if (manager != 0 && manager->fn_vt44() == 0x2Fu) {
+                            Struct_80021F3C* const manager = fn_getObject(unk4C0);
+                            if (manager != 0 && manager->fn_vt44() == 0x2F) {
                                 Struct_80127890* part = static_cast<Struct_80127890*>(manager->unk34);
                                 if (part != 0) {
                                     n = part->fn_8012DE10(unk428, o->unk58);
@@ -1304,7 +1330,7 @@ void Struct_8012F5DC::fn_80135E84(int n) {
         unk4B8 = 0;
     }
     Struct_80021F3C* o = fn_object();
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = o->unk24;
     if (script != 0 && gmCallScript::BeginObject("OnScore", &script->unk18, script->fn_8004724C(), true)) {
         gmCallScript::Thread()->m_user = (int)o;
         gmCallScript::AddParamInt(unk4B8);
@@ -1316,26 +1342,22 @@ void Struct_8012F5DC::fn_80135E84(int n) {
 // Blends the walking animations by how fast it's going: standing turns to walking to running, and
 // the animation parts are told how long a step takes
 void Struct_8012F5DC::fn_801360FC(Struct_800331EC* mover, Struct_8001DA18* anim) {
-    // NON-MATCHING: first draft
     float speed = sqrtf(mover->fn_vtFC()->fn_lengthSq());
     if (unk3D8 != 0) {
         if (unk68.fn_8001CF74(speed, &unk4C4[12], 0)) {
             anim->fn_vt64(speed, 0x10);
         }
-    } else {
-        if (mover->fn_vt50() & 4) {
-            unk4C4[0].fn_setWeight(1.0f);
+    } else if (mover->fn_vt50() & 4) {
+        unk4C4[0].fn_setWeight(1.0f);
+    } else if (unk68.fn_8001CF74(speed, &unk4C4[0], &unk4C4[1])) {
+        if (speed > 0.001f) {
+            unk4C4[1].fn_setWeight(1.0f);
+            unk4C4[0].fn_setWeight(-1.0f);
+            anim->fn_vt64(speed, 8);
         }
-        if (unk68.fn_8001CF74(speed, &unk4C4[0], &unk4C4[1])) {
-            if (speed > 0.001f) {
-                unk4C4[1].fn_setWeight(1.0f);
-                unk4C4[0].fn_setWeight(-1.0f);
-                anim->fn_vt64(speed, 8);
-            }
-        } else if (!unk68.fn_8001CF74(speed, &unk4C4[1], &unk4C4[2]) &&
-                   unk68.fn_8001CF74(speed, &unk4C4[2], 0)) {
-            anim->fn_vt64(speed, 0x10);
-        }
+    } else if (!unk68.fn_8001CF74(speed, &unk4C4[1], &unk4C4[2]) &&
+               unk68.fn_8001CF74(speed, &unk4C4[2], 0)) {
+        anim->fn_vt64(speed, 0x10);
     }
 }
 
@@ -1404,7 +1426,7 @@ void Struct_8012F5DC::fn_vt5C(Struct_8001C9D4* s, const char* event) {
         if (play) {
             char sound[0x40];
             sprintf(sound, "%s_footstep_%d", unk40.fn_80069074(), unk7F4);
-            static_cast<Struct_80047DF8*>(fn_object()->fn_80022EF4())->fn_80047F68(Struct_8009A2A8(sound), false, 0.0f);
+            fn_object()->fn_80022EF4()->fn_80047F68(Struct_8009A2A8(sound), false, 0.0f);
             unk7F4++;
             if (unk7F4 > 3) {
                 unk7F4 = 0;
@@ -1419,7 +1441,7 @@ static inline Struct_8012F5DC* fn_scriptPlayer(gmThread* a_thread) {
     if (o == 0) {
         return 0;
     }
-    if ((unsigned int)o->fn_vt44() != 0x2E) {
+    if (o->fn_vt44() != 0x2E) {
         return 0;
     }
     return static_cast<Struct_8012F5DC*>(o->unk34);
@@ -1470,30 +1492,9 @@ int fn_8013689C(gmThread* a_thread) {
 // 0x8013698C
 // Script: speeds the player up for a time
 int fn_8013698C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(2);
-    float speed;
-    switch (a_thread->ParamType(0)) {
-    case GM_FLOAT:
-        speed = a_thread->Param(0).m_value.m_float;
-        break;
-    case GM_INT:
-        speed = (float)a_thread->Param(0).m_value.m_int;
-        break;
-    default:
-        return GM_EXCEPTION;
-    }
-    float time;
-    switch (a_thread->ParamType(1)) {
-    case GM_FLOAT:
-        time = a_thread->Param(1).m_value.m_float;
-        break;
-    case GM_INT:
-        time = (float)a_thread->Param(1).m_value.m_int;
-        break;
-    default:
-        return GM_EXCEPTION;
-    }
+    GM_CHECK_FLOAT_PARAM(speed, 0);
+    GM_CHECK_FLOAT_PARAM(time, 1);
     Struct_8012F5DC* p = fn_scriptPlayer(a_thread);
     if (p == 0) {
         return GM_EXCEPTION;
@@ -1505,19 +1506,8 @@ int fn_8013698C(gmThread* a_thread) {
 // 0x80136B04
 // Script: freezes the player for a time
 int fn_80136B04(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
-    float time;
-    switch (a_thread->ParamType(0)) {
-    case GM_FLOAT:
-        time = a_thread->Param(0).m_value.m_float;
-        break;
-    case GM_INT:
-        time = (float)a_thread->Param(0).m_value.m_int;
-        break;
-    default:
-        return GM_EXCEPTION;
-    }
+    GM_CHECK_FLOAT_PARAM(time, 0);
     Struct_8012F5DC* p = fn_scriptPlayer(a_thread);
     if (p == 0) {
         return GM_EXCEPTION;
@@ -1529,19 +1519,8 @@ int fn_80136B04(gmThread* a_thread) {
 // 0x80136C14
 // Script: makes the player invincible for a time
 int fn_80136C14(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
-    float time;
-    switch (a_thread->ParamType(0)) {
-    case GM_FLOAT:
-        time = a_thread->Param(0).m_value.m_float;
-        break;
-    case GM_INT:
-        time = (float)a_thread->Param(0).m_value.m_int;
-        break;
-    default:
-        return GM_EXCEPTION;
-    }
+    GM_CHECK_FLOAT_PARAM(time, 0);
     Struct_8012F5DC* p = fn_scriptPlayer(a_thread);
     if (p == 0) {
         return GM_EXCEPTION;
@@ -1585,7 +1564,7 @@ void fn_80136DD0(gmMachine* a_machine) {
 void Struct_8012F5DC::fn_80136E00() {
     unk3F4 = unk39C;
     Struct_80021F3C* o = fn_object();
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = o->unk24;
     if (script != 0 &&
         gmCallScript::BeginObject("OnStartWindUp", &script->unk18, script->fn_8004724C(), true)) {
         gmCallScript::Thread()->m_user = (int)o;
@@ -1601,7 +1580,7 @@ void Struct_8012F5DC::fn_80136E00() {
 // Pops the bubbles it's hit in front of itself (all round it when it's dashing), and scores them
 void Struct_8012F5DC::fn_80137088() {
     Struct_80021F3C* manager = fn_getObject(unk4C0);
-    if (manager != 0 && manager->fn_vt44() == 0x2Fu) {
+    if (manager != 0 && manager->fn_vt44() == 0x2F) {
         Struct_80127890* part = static_cast<Struct_80127890*>(manager->unk34);
         if (part != 0) {
             int n;
@@ -1612,7 +1591,7 @@ void Struct_8012F5DC::fn_80137088() {
             }
             if (n > 0) {
                 fn_80135E84(n);
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+                Struct_8004729C* script = fn_object()->unk24;
                 if (script != 0 && gmCallScript::BeginObject("OnPop", &script->unk18, script->fn_8004724C(), true)) {
                     gmCallScript::Thread()->m_user = (int)fn_object();
                     gmCallScript::End();
@@ -1632,7 +1611,7 @@ void Struct_8012F5DC::fn_8013736C() {
         }
         fn_8012FA80(4);
         Struct_80021F3C* o = fn_object();
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_8004729C* script = o->unk24;
         if (script != 0 &&
             gmCallScript::BeginObject("OnKnock", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
@@ -1640,6 +1619,11 @@ void Struct_8012F5DC::fn_8013736C() {
             gmCallScript::End();
         }
     }
+}
+
+// Dummy, not in the game: the linker stripped whatever used this string. What it did is unknown.
+static const char* dummy() {
+    return "OnStunned";
 }
 
 // 0x80137660
@@ -1679,12 +1663,7 @@ void Struct_8012F5DC::fn_80137814() {
 // 0x80137854
 // Whether it's in a bubble (or winding up to break out of one)
 bool Struct_8012F5DC::fn_80137854() {
-    // NON-MATCHING: first draft
-    bool r = false;
-    if ((unk39C == 6 && unk448 != 3) || (unk3F4 == 6 && unk39C == 8)) {
-        r = true;
-    }
-    return r;
+    return (unk39C == 6 && unk448 != 3) || (unk3F4 == 6 && unk39C == 8);
 }
 
 // 0x80137890
@@ -1737,7 +1716,7 @@ float Struct_8012F5DC::fn_801379E8(int curve) {
 // players or (when it's after a bubble) steps are left out, and it heads where one is clear and
 // closest to the way it was told to head, keeping away from dirty bubbles
 void Struct_8012F5DC::fn_80137A38(Struct_800331EC* mover, float dt) {
-    // NON-MATCHING: first draft
+    int i;
     bool full = false;
     if (unk3BC <= 0.0f || unk3B4) {
         full = true;
@@ -1745,21 +1724,20 @@ void Struct_8012F5DC::fn_80137A38(Struct_800331EC* mover, float dt) {
     if (!(mover->fn_vt50() & 1)) {
         return;
     }
-    if (dt >= 0.0f && unk334 >= 0.0f) {
-        unk334 -= dt;
+    if (dt >= 0.0f && unk310.unk24 >= 0.0f) {
+        unk310.unk24 -= dt;
     }
-    Struct_8001ED98* world = fn_object()->unk50->unk58;
+    Struct_8001ED98* world = fn_worldOf(fn_object());
     if (world == 0) {
         return;
     }
-    float room = unk320 - unk324;
-    Struct_80104D88_Matrix m = fn_matrix(fn_object());
-    Struct_80007C74 pos(m.unk0.unk30.x, m.unk0.unk30.y, m.unk0.unk30.z);
+    float room = unk310.unk10 - unk310.unk14;
+    Struct_80007C74 pos = fn_position(fn_object());
     Struct_80007C74 dir(*mover->fn_vt80());
     float length = sqrtf(dir.fn_lengthSq());
-    float ahead = unk3C0 < length - unk324 ? unk3C0 : length - unk324;
-    if (length - unk324 < room) {
-        room = length - unk324;
+    float ahead = unk3C0 < length - unk310.unk14 ? unk3C0 : length - unk310.unk14;
+    if (length - unk310.unk14 < room) {
+        room = length - unk310.unk14;
     }
     if (room <= 0.0f) {
         return;
@@ -1767,7 +1745,7 @@ void Struct_8012F5DC::fn_80137A38(Struct_800331EC* mover, float dt) {
     fn_normalize(dir);
     Struct_80021F3C* bubble = 0;
     Struct_80021F3C* manager = fn_getObject(unk4C0);
-    if (manager != 0 && manager->fn_vt44() == 0x2Fu) {
+    if (manager != 0 && manager->fn_vt44() == 0x2F) {
         Struct_80127890* part = static_cast<Struct_80127890*>(manager->unk34);
         if (part != 0) {
             bubble = part->fn_8012D9D0(pos, unk3CC);
@@ -1775,23 +1753,21 @@ void Struct_8012F5DC::fn_80137A38(Struct_800331EC* mover, float dt) {
     }
     if (bubble != 0) {
         Struct_80007C74 away = fn_normalized(pos - fn_posOf(bubble));
-        dir += away;
-        dir *= 0.5f;
-        fn_normalize(dir);
+        fn_halfway(dir, away);
     }
-    for (int i = 0; i < 16; i++) {
+    for (i = 0; i < 16; i++) {
         unk190[i].unk14 = true;
         unk190[i].unkC = fn_along(unk190[i], dir);
         unk190[i].unk10 = room;
     }
     Struct_80009DAC* body = fn_object()->unk2C->unk14;
-    int mask = body->unk5C;
+    int mask = fn_maskOf(body);
     body->unk5C = 0;
-    bool allBlocked = true;
     bool allClear = true;
+    bool allBlocked = true;
     bool near = false;
-    for (int j = 0; j < 16; j++) {
-        Struct_800BE874_Probe* probe = &unk190[j];
+    for (i = 0; i < 16; i++) {
+        Struct_800BE874_Probe* probe = &unk190[i];
         float dist = ahead;
         bool clear = true;
         Struct_80007C74 from(pos);
@@ -1800,13 +1776,15 @@ void Struct_8012F5DC::fn_80137A38(Struct_800331EC* mover, float dt) {
         probe->fn_way(&to);
         to *= room;
         to += from;
-        from.y += unk324;
-        to.y += unk324;
+        from.y += unk310.unk14;
+        to.y += unk310.unk14;
         Struct_80007C74 a(pos);
         Struct_80007C74 b;
         probe->fn_way(&b);
         b *= ahead;
-        b += pos;
+        b.x += pos.x;
+        b.y += pos.y;
+        b.z += pos.z;
         if (full) {
             Struct_80021D14* group = fn_object()->unk50->fn_8005F140("HoleGroup");
             if (group != 0) {
@@ -1836,7 +1814,7 @@ void Struct_8012F5DC::fn_80137A38(Struct_800331EC* mover, float dt) {
         bool open = true;
         if (unk3A0 == 1) {
             Struct_8000A870 hit;
-            if (world->fn_80015144(unk324, &from, &to, &hit, 6,
+            if (world->fn_80015144(unk310.unk14, &from, &to, &hit, 6,
                                    (unsigned int)fn_object()->unk60[0]) &&
                 fabsf(hit.unk0.y) < 0.5f) {
                 open = false;
@@ -1865,52 +1843,52 @@ void Struct_8012F5DC::fn_80137A38(Struct_800331EC* mover, float dt) {
     fn_object()->unk2C->unk14->unk5C = mask;
 
     if (allClear) {
-        if (dt >= 0.0f && !unk3B4 && unk334 > 0.0f) {
+        if (dt >= 0.0f && !unk3B4 && unk310.unk24 > 0.0f) {
             Struct_80007C74 want(*mover->fn_vt80());
-            unk310 = want;
-            unk31C = true;
-            Struct_80007C74 step = want - unk328;
+            unk310.unk0 = want;
+            unk310.unkC = true;
+            Struct_80007C74 step = want - unk310.unk18;
             step *= 2.0f * dt;
-            step += unk328;
+            step += unk310.unk18;
             mover->fn_vt8C(&step);
-            unk328 = step;
+            unk310.unk18 = step;
         }
         return;
     }
     int best = -1;
     if (allBlocked) {
         float bestDist = -1.0f;
-        for (int k = 0; k < 16; k++) {
-            if (unk190[k].unk10 > bestDist) {
-                best = k;
-                bestDist = unk190[k].unk10;
+        for (i = 0; i < 16; i++) {
+            if (unk190[i].unk10 > bestDist) {
+                best = i;
+                bestDist = unk190[i].unk10;
             }
         }
     } else {
         float bestDot = -1.5f;
-        for (int k = 0; k < 16; k++) {
-            if (unk190[k].unk14 && unk190[k].unkC > bestDot) {
-                best = k;
-                bestDot = unk190[k].unkC;
+        for (i = 0; i < 16; i++) {
+            if (unk190[i].unk14 && unk190[i].unkC > bestDot) {
+                best = i;
+                bestDot = unk190[i].unkC;
             }
         }
     }
     if (best >= 0) {
         Struct_80007C74 way;
         unk190[best].fn_way(&way);
-        way *= 2.0f * unk320;
-        unk310 = *mover->fn_vt80();
-        unk31C = true;
+        way *= 2.0f * unk310.unk10;
+        unk310.unk0 = *mover->fn_vt80();
+        unk310.unkC = true;
         if (dt >= 0.0f && !unk3B4) {
-            if (unk334 <= 0.0f) {
-                unk328 = unk310;
+            if (unk310.unk24 <= 0.0f) {
+                unk310.unk18 = unk310.unk0;
             }
-            unk334 = 0.5f;
-            Struct_80007C74 step = way - unk328;
+            unk310.unk24 = 0.5f;
+            Struct_80007C74 step = way - unk310.unk18;
             step *= 2.0f * dt;
-            step += unk328;
+            step += unk310.unk18;
             mover->fn_vt8C(&step);
-            unk328 = step;
+            unk310.unk18 = step;
         } else {
             mover->fn_vt8C(&way);
         }
@@ -1925,11 +1903,4 @@ float Struct_8012F5DC::fn_80138B58(float t) {
         w = unk3F0->fn_8002A578(t);
     }
     return w;
-}
-
-// 0x80138BA8
-// The animations the character part blends (and how many)
-Struct_8001C9D4* Struct_8012F5DC::fn_vt54(int* count) {
-    *count = 17;
-    return unk4C4;
 }

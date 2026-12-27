@@ -2,7 +2,6 @@
 // The level the game is played in: the world with the players' objects, the music, the texture
 // aliases (which texture a player's character uses), the movies played, and the scripts' functions
 // for them (MusicManager and SBLevel). The names are made up.
-// NON-MATCHING: 28 functions
 #include "game/system/unk_800CB2A0.h"
 #include "game/system/unk_800D4714.h"
 #include "game/system/unk_800C5BDC.h"
@@ -11,7 +10,7 @@
 #include "game/rendering/unk_801786C8.h"
 #include "game/ui/unk_801F65A4.h"
 #include "game/ui/unk_80260A60.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_80030B20.h"
 #include "engine/physics/unk_8000BE94.h"
@@ -23,6 +22,7 @@
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/util/unk_8009C08C.h"
 #include "engine/files/unk_80063AFC.h"
+#include "engine/files/unk_80064270.h"
 #include "game/players/unk_800BE874.h"
 #include "game/system/unk_800FD4DC.h"
 #include "game/unk_ids.h"
@@ -72,9 +72,7 @@ struct Struct_800C0E28_Iter {
     /* 0x00 */ Struct_800C0E28_Pair* unk0;
 };
 
-// What the engine asks for the texture a name is aliased to (unk_80063DE8.cpp)
-extern Struct_8009A2A8 (*lbl_804E67E4)(const char* name);
-// What the scripts' loops step the world on with (unk_80063DE8.cpp)
+// What the scripts' loops step the world on with (unk_80065254.cpp)
 bool fn_80067D4C();
 int fn_800653E4();
 // Whether ignoring the pad errors
@@ -107,7 +105,7 @@ static inline Struct_800CB2A0* fn_level() {
 
 // Whether a pad has a button held (the button map, if it has one, says which bit that is)
 static inline bool fn_held(Struct_80029550* pad, unsigned char button) {
-    int bit = pad->unkC != 0 ? (int)pad->unkC[button] : (int)button;
+    int bit = pad->unkC != 0 ? (int)pad->unkC[button] : button;
     return (pad->unk18 & (1 << bit)) != 0;
 }
 
@@ -266,7 +264,6 @@ Struct_8001ED98* Struct_800CB2A0::fn_vt6C() {
 // 0x800CB6B0
 // How many objects in the room or object with the given name have any of the flags
 int Struct_800CB2A0::fn_vt80(const char* name, unsigned int mask) {
-    // NON-MATCHING: first draft
     if (name == 0 || *name == '\0') {
         unk17C.fn_resize(0);
         fn_8005E50C(&unk17C, mask);
@@ -276,7 +273,8 @@ int Struct_800CB2A0::fn_vt80(const char* name, unsigned int mask) {
     if (room != 0) {
         int n = 0;
         for (unsigned int i = 0; i < room->unk34.unk4; i++) {
-            if ((room->unk34[i]->unk54 & mask) != 0) {
+            Struct_80021F3C* p = room->unk34[i];
+            if ((p->unk54 & mask) != 0) {
                 n++;
             }
         }
@@ -439,17 +437,24 @@ static void fn_800CBCCC(Struct_800477D4* s, void* data, int x) {
     level->unk174 = 0;
 }
 
+// Adds o's handle at the end of the list
+static inline void fn_addHandle(Struct_80009A94<Struct_80026CAC>& list, Struct_80021F3C* o) {
+    if (list.unk4 >= list.unk8) {
+        list.fn_80009B00(list.unk4 + 1, false);
+    }
+    list.unk0[list.unk4++] = o;
+}
+
 // 0x800CBCEC
 // Adds a player's object (the first four are kept)
 bool Struct_800CB2A0::fn_800CBCEC(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     if (o != 0) {
         fn_800CBD7C(o);
     }
     if (unk18C.unk4 >= 4) {
         return false;
     }
-    unk18C.fn_add() = o;
+    fn_addHandle(unk18C, o);
     return true;
 }
 
@@ -478,9 +483,8 @@ int Struct_800CB2A0::fn_800CBE1C(int i) {
 
 // 0x800CBE88
 bool Struct_800CB2A0::fn_800CBE88(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     fn_800CBF04(o);
-    unk19C.fn_add() = o;
+    fn_addHandle(unk19C, o);
     return true;
 }
 
@@ -573,10 +577,9 @@ void Struct_800CB2A0::fn_800CC308(bool b) {
 // Whether the pad of one of the players' objects has button held (any of them, if there's no
 // player with a pad and anyIfNone)
 bool Struct_800CB2A0::fn_800CC390(unsigned char button, bool anyIfNone) {
-    // NON-MATCHING: first draft
-    Struct_800CB2A0* const level = fn_level();
     unsigned int pads = 0;
     unsigned int objects = 0;
+    Struct_800CB2A0* const level = fn_level();
     for (int i = 0; i < level->unk18C.unk4; i++) {
         Struct_80026CAC ref = level->unk18C[i];
         Struct_80021F3C* o = fn_getObject(ref);
@@ -597,7 +600,7 @@ bool Struct_800CB2A0::fn_800CC390(unsigned char button, bool anyIfNone) {
     if (objects == 0) {
         Struct_800FFF6C* profile = lbl_804E69C0->fn_profile();
         if (profile->unk2B0.unk4 != 0) {
-            unsigned int pads = 0;
+            pads = 0;
             for (int i = 0; i < (int)profile->unk2B0.unk4; i++) {
                 int pad = lbl_804E69C0->fn_profile()->fn_player(profile->unk2B0[i])->unkA8;
                 if (pad >= 0) {
@@ -619,8 +622,7 @@ bool Struct_800CB2A0::fn_800CC390(unsigned char button, bool anyIfNone) {
 
 // 0x800CC604
 // Whether a button has been pressed (this frame) on a pad of the players
-bool Struct_800CB2A0::fn_vt70(int button, int x) {
-    // NON-MATCHING: first draft
+bool Struct_800CB2A0::fn_vt70(int button, bool x) {
     if (!x && lbl_804E69C0->unkB10 != -1 && lbl_804E69C0->fn_profile()->fn_80100E3C()) {
         for (unsigned int i = 0; i < 4; i++) {
             int pad = lbl_804E69C0->fn_profile()->fn_player(i)->unkA8;
@@ -689,7 +691,6 @@ void Struct_800CB2A0::fn_800CC930(const char* character) {
 // Has the character play role in the movie's segments (and every role played by the same character
 // as it), working out which segments are then playable
 void Struct_800CB2A0::fn_800CCA24(const char* movieName, const char* role, const char* character) {
-    // NON-MATCHING: first draft
     Struct_8009A2A8 who(character);
     if (who.fn_length() != 0) {
         // (as the movies spell it)
@@ -704,14 +705,16 @@ void Struct_800CB2A0::fn_800CCA24(const char* movieName, const char* role, const
             who = "pat";
         }
     }
+    unsigned int count;
     Struct_801027E4* movie = lbl_804E69C0->fn_80103010(movieName);
     unsigned int j;
+    bool missing;
     if (movie != 0) {
-        unsigned int count = movie->unk4.unk4;
+        count = movie->unk4.unk4;
         for (unsigned int s = 0; s < count; s++) {
             Struct_801027E4_Segment* seg = movie->fn_80102A1C(s);
             if (seg != 0) {
-                bool missing = false;
+                missing = false;
                 for (j = 0; j < 0x1A; j++) {
                     if (strcmp(fn_role(seg, j), role) == 0) {
                         fn_setPlayer(seg, j, who.unk0);
@@ -741,7 +744,7 @@ void Struct_800CB2A0::fn_800CCA24(const char* movieName, const char* role, const
 static inline const char* fn_roleCharacter(const char* movieName, const char* role) {
     Struct_801027E4* movie = lbl_804E69C0->fn_80103010(movieName);
     if (movie != 0) {
-        unsigned int count = movie->unk4.unk4;
+        unsigned int count = movie->unk4.fn_count();
         for (unsigned int s = 0; s < count; s++) {
             Struct_801027E4_Segment* seg = movie->fn_80102A1C(s);
             if (seg != 0) {
@@ -756,15 +759,19 @@ static inline const char* fn_roleCharacter(const char* movieName, const char* ro
     return "";
 }
 
+// The group the profile being used has picked
+static inline int fn_pickedGroup() {
+    return lbl_804E69C0->fn_profile()->unk2D4;
+}
+
 // 0x800CCCA4
 // The index of the character playing role (the profile's picked one if role is 0) in the movies
 // of the current difficulty (-1 if none)
 int Struct_800CB2A0::fn_800CCCA4(const char* role) {
-    // NON-MATCHING: first draft
-    int pick = lbl_804E69C0->fn_profile()->unk2D4;
+    int pick = fn_pickedGroup();
     if (pick >= 0 && pick < fn_800C5D10()) {
         const char* name = role == 0 ? fn_800C5CFC(pick)->unk0 : role;
-        int difficulty = lbl_804E69C0->unk8CC.unk80;
+        int difficulty = lbl_804E69C0->unk8CC.fn_difficulty();
         Struct_8009A2A8 who("");
         if (difficulty == 0) {
             who = fn_roleCharacter("bronze", name);
@@ -794,32 +801,22 @@ int Struct_800CB2A0::fn_800CCCA4(const char* role) {
     return -1;
 }
 
-// What the roles of a movie's segment are played by, as "role=character,role=character"
-static void fn_rolesString(Struct_801027E4_Segment* seg, Struct_8009A2A8& out) {
-    for (unsigned int j = 0; j < 0x1A; j++) {
-        const char* role = fn_role(seg, j);
-        if (*role != '\0') {
-            if (out.fn_length() != 0) {
-                out += ",";
-            }
-            out += fn_role(seg, j);
-            out += "=";
-            out += fn_player(seg, j);
-        }
-    }
+// The script of an object
+static inline Struct_8004729C* fn_script(Struct_80021F3C* o) {
+    return o->unk24;
 }
 
 // 0x800CD0A4
 // Tells the script of the object the movie is played on to play a segment on its own
 void Struct_800CB2A0::fn_800CD0A4(const char* segment) {
-    // NON-MATCHING: first draft
     if (unk228 == 0) {
         return;
     }
-    Struct_80021F3C* hud = fn_getObject(unk224);
+    Struct_80021F3C* hud = fn_findObject(unk224);
     if (hud == 0) {
         return;
     }
+    // What the roles are played by, as "role=character,role=character"
     Struct_8009A2A8 roles("");
     if (unk228 != 0) {
         Struct_801027E4_Segment* seg = unk228->fn_8010296C(segment);
@@ -827,12 +824,22 @@ void Struct_800CB2A0::fn_800CD0A4(const char* segment) {
             if (!seg->unkD9) {
                 return;
             }
-            fn_rolesString(seg, roles);
+            for (unsigned int j = 0; j < 0x1A; j++) {
+                const char* role = fn_role(seg, j);
+                if (*role != '\0') {
+                    if (roles.fn_length() != 0) {
+                        roles += ",";
+                    }
+                    roles += fn_role(seg, j);
+                    roles += "=";
+                    roles += fn_player(seg, j);
+                }
+            }
         } else {
             return;
         }
     }
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(hud->unk24);
+    Struct_8004729C* script = fn_script(hud);
     if (script != 0) {
         if (gmCallScript::BeginObject("CallbackPlaySegmentStandAlone", &script->unk18,
                                       script->fn_8004724C(), true)) {
@@ -847,14 +854,13 @@ void Struct_800CB2A0::fn_800CD0A4(const char* segment) {
 // 0x800CD4A4
 // Tells it to play the whole movie
 void Struct_800CB2A0::fn_800CD4A4() {
-    // NON-MATCHING: first draft
     Struct_801027E4* movie = unk228;
     if (movie == 0) {
         return;
     }
-    Struct_80021F3C* hud = fn_getObject(unk224);
+    Struct_80021F3C* hud = fn_findObject(unk224);
     if (hud != 0 && movie->fn_80102A40() && hud->unk24 != 0) {
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(hud->unk24);
+        Struct_8004729C* script = hud->unk24;
         if (gmCallScript::BeginObject("CallbackPlayMovie", &script->unk18, script->fn_8004724C(),
                                       true)) {
             gmCallScript::Thread()->m_user = (int)hud;
@@ -867,14 +873,14 @@ void Struct_800CB2A0::fn_800CD4A4() {
 // 0x800CD74C
 // Tells it the data of the i'th segment (its name and its roles) as it plays it
 void Struct_800CB2A0::fn_800CD74C(int i) {
-    // NON-MATCHING: first draft
     if (unk228 == 0) {
         return;
     }
-    Struct_80021F3C* hud = fn_getObject(unk224);
+    Struct_80021F3C* hud = fn_findObject(unk224);
     if (hud == 0) {
         return;
     }
+    // What the roles are played by, as "role=character,role=character"
     Struct_8009A2A8 roles("");
     if (unk228 != 0) {
         Struct_801027E4_Segment* seg = unk228->fn_80102A1C(i);
@@ -882,8 +888,18 @@ void Struct_800CB2A0::fn_800CD74C(int i) {
             if (!seg->unkD9) {
                 return;
             }
-            fn_rolesString(seg, roles);
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(hud->unk24);
+            for (unsigned int j = 0; j < 0x1A; j++) {
+                const char* role = fn_role(seg, j);
+                if (*role != '\0') {
+                    if (roles.fn_length() != 0) {
+                        roles += ",";
+                    }
+                    roles += fn_role(seg, j);
+                    roles += "=";
+                    roles += fn_player(seg, j);
+                }
+            }
+            Struct_8004729C* script = fn_script(hud);
             if (script != 0) {
                 if (gmCallScript::BeginObject("CallbackMoviePlayDataTransfer", &script->unk18,
                                               script->fn_8004724C(), true)) {
@@ -899,38 +915,74 @@ void Struct_800CB2A0::fn_800CD74C(int i) {
     }
 }
 
+// The object of the i'th handle of a (0 if it's been freed)
+static inline Struct_80021F3C* fn_objectAt(const Struct_80009A94<Struct_80026CAC>& a, int i) {
+    Struct_80026CAC ref = a[i];
+    return fn_getObject(ref);
+}
+
 // 0x800CDB58
 // Puts the players' objects in the order of the profile's players, giving each the pad and the
 // ... of its player
 void Struct_800CB2A0::fn_800CDB58() {
-    // NON-MATCHING: first draft
     Struct_80021F3C* found[4];
     unsigned int i;
     for (i = 0; i < 4; i++) {
         found[i] = 0;
     }
     for (i = 0; i < unk18C.unk4; i++) {
-        Struct_80026CAC ref = unk18C.unk0[i];
-        found[i] = fn_getObject(ref);
+        found[i] = fn_objectAt(unk18C, i);
     }
     unk18C.fn_resize(0);
     for (i = 0; i < 4; i++) {
         for (int k = 0; k < 4; k++) {
             Struct_80021F3C* o = found[k];
-            if (o != 0 && stricmp(o->unk48.unk0, lbl_804E69C0->fn_profile()->fn_player(i)->unk0) == 0) {
-                Struct_800BE874* part = static_cast<Struct_800BE874*>(o->unk34);
-                if (part != 0) {
-                    part->unk148 = lbl_804E69C0->fn_profile()->fn_player(i)->unkA8;
-                    part->unk150 = lbl_804E69C0->fn_profile()->fn_player(i)->unkA0;
+            if (o != 0) {
+                const char* name = o->unk48.unk0;
+                if (stricmp(name, lbl_804E69C0->fn_profile()->fn_player(i)->unk0) == 0) {
+                    Struct_800BE874* part = static_cast<Struct_800BE874*>(o->unk34);
+                    if (part != 0) {
+                        part->unk148 = lbl_804E69C0->fn_profile()->fn_player(i)->unkA8;
+                        part->unk150 = lbl_804E69C0->fn_profile()->fn_player(i)->unkA0;
+                    }
+                    fn_800CBCEC(o);
+                    break;
                 }
-                fn_800CBCEC(o);
-                break;
             }
         }
     }
     while (unk18C.unk4 < 4) {
         fn_800CBCEC(0);
     }
+}
+
+// Where in the HUD's view (0 to 1 across, and down) a point is, as the camera with the given
+// number sees it (false if it's behind it)
+static bool fn_worldToScreen(int camera, const Struct_80007C74* pos, float* out) {
+    Struct_8010BFDC* cam = fn_view(camera);
+    float scale[2] = {0.0f, 0.0f};
+    if (!fn_8010CE68(cam, pos, out, scale)) {
+        return false;
+    }
+    if (out[2] < 0.0f) {
+        return false;
+    }
+    float vx, vy, vw, vh;
+    float sw, sh;
+    Struct_801F65A4* view = fn_801F66E8();
+    view->fn_801F74E0(&vx, &vy, &vw, &vh);
+    view->fn_801F7504(&sw, &sh);
+    out[0] = -out[0] / out[2] / scale[0] / 2.0f + 0.5f;
+    out[1] = -out[1] / out[2] / scale[1] / 2.0f + 0.5f;
+    if (cam != 0) {
+        float cx, cy, cw, ch;
+        fn_8010C17C(cam, &cx, &cy, &cw, &ch);
+        out[0] = out[0] * cw + cx;
+        out[1] = out[1] * ch + cy;
+    }
+    out[0] = out[0] * (sw / vw) - vx / vw;
+    out[1] = out[1] * (sh / vh) - vy / vh;
+    return true;
 }
 
 // 0x800CDE80
@@ -1017,9 +1069,7 @@ static bool fn_spawnPlayers(Struct_800CB2A0* level, const int* slots, int mode, 
         char tmp[32];
         char name[32];
         sprintf(tmp, "TMP_Player_%s_%d", lbl_804E69C0->fn_profile()->fn_player(slots[i])->unk0, i);
-        if (result != 0) {
-            result[i] = slots[i] + '0';
-        }
+        result[i] = slots[i] + '0';
         Struct_80022270* data = level->fn_8005EB00(tmp);
         if (data != 0) {
             strcpy(name, lbl_804E69C0->fn_profile()->fn_player(slots[i])->unk0);
@@ -1037,7 +1087,6 @@ static bool fn_spawnPlayers(Struct_800CB2A0* level, const int* slots, int mode, 
 // is in which place (mode 1 makes none, -1 puts each player in its own place, -2 puts them where
 // their pads are and the rest at random, else at random, or from first on in order if it's over 0)
 static int fn_800CE2F4(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_INT_PARAM(mode, 0);
     GM_INT_PARAM(first, 1, 0);
     Struct_800CB2A0* level = fn_level();
@@ -1066,8 +1115,8 @@ static int fn_800CE2F4(gmThread* a_thread) {
             for (int i = 0; i < 4; i++) {
                 int pad = lbl_804E69C0->fn_profile()->fn_player(i)->unkA8;
                 if (pad > -1) {
-                    left[i] = 0;
                     place[pad] = i;
+                    left[i] = 0;
                 }
             }
             for (int i = 0; i < 4; i++) {
@@ -1120,8 +1169,7 @@ static int fn_800CE2F4(gmThread* a_thread) {
 // LoadAndConfigureTiedPlayers(): makes the players' objects of the profile's players, in the
 // order of its ties, and gives back which is in which place
 static int fn_800CEB14(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    Struct_800CB2A0* level = fn_level();
+    Struct_800CB2A0* level = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
     char result[5] = {0};
     if (level != 0) {
         if (level->unk1C0) {
@@ -1146,11 +1194,21 @@ static int fn_800CEB14(gmThread* a_thread) {
     return GM_OK;
 }
 
+// Frees the players' objects made before (through a copy of their list)
+static void fn_freePlayers(Struct_800CB2A0* level) {
+    Struct_80009A94<Struct_80026CAC> old(level->unk18C);
+    for (unsigned int i = 0; i < old.unk4; i++) {
+        Struct_80021F3C* o = fn_getObject(old.unk0[i]);
+        if (o != 0) {
+            o->fn_vt20();
+        }
+    }
+}
+
 // 0x800CED1C
 // ReConfigurePlayers(places): makes the players' objects again, with the player in each place as
 // the 4 digits of places say, and waits for them to load
 static int fn_800CED1C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_8009C0AC timer1;
     Struct_8009C0AC timer2;
     GM_CHECK_NUM_PARAMS(1);
@@ -1170,17 +1228,9 @@ static int fn_800CED1C(gmThread* a_thread) {
         }
     }
     level->unk1C1 = false;
-    // The objects made before are freed
-    {
-        Struct_80009A94<Struct_80026CAC> old(level->unk18C);
-        for (unsigned int i = 0; i < old.unk4; i++) {
-            Struct_80021F3C* o = fn_getObject(old.unk0[i]);
-            if (o != 0) {
-                o->fn_vt20();
-            }
-        }
-    }
-    if (!fn_spawnPlayers(level, order, 0, 0)) {
+    fn_freePlayers(level);
+    char made[5];
+    if (!fn_spawnPlayers(level, order, 0, made)) {
         return GM_EXCEPTION;
     }
     level->fn_800CDB58();
@@ -1204,37 +1254,46 @@ static int fn_800CED1C(gmThread* a_thread) {
     return GM_OK;
 }
 
+// Adds the aliases a player's own textures make
+static void fn_addAliases(Struct_800CB2A0* level, Struct_80021F3C* o) {
+    Struct_800CF10C_List list;
+    static_cast<Struct_800BE874*>(o->unk34)->fn_800C0E28(&list, level->unk1B8);
+    for (Struct_800C0E28_Iter n(list); n.fn_valid(); ++n) {
+        Struct_800D1738_Value value;
+        value.unk0 = n->unk4;
+        value.unk4 = false;
+        level->unk1AC.fn_insert(n->unk0, value);
+    }
+}
+
+// Loads the textures of the aliases that aren't aliases of aliases
+static void fn_loadAliases(const Struct_800CAF40<Struct_800D1738_Value>& aliases) {
+    fn_80068914(true);
+    for (Struct_800CAF40_Iter<Struct_800D1738_Value> it(aliases); it.fn_valid(); ++it) {
+        if (!it->unk4.unk4) {
+            fn_loadTexture(it->unk4.unk0.unk0);
+        }
+    }
+    fn_80068914(false);
+}
+
 // 0x800CF10C
 // LoadTextureAliasXML(path): loads the texture aliases, adds the ones the players' own textures
 // make and loads the textures that aren't aliases of aliases
 static int fn_800CF10C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_STRING_PARAM(path, 0);
     Struct_800CB2A0* level = fn_level();
     if (level != 0) {
         level->fn_800CBFB8(path);
-        for (unsigned int i = 0; i < level->unk18C.unk4; i++) {
-            Struct_80026CAC ref = level->unk18C.unk0[i];
+        for (int i = 0; i < level->unk18C.unk4; i++) {
+            Struct_80026CAC ref = level->unk18C[i];
             Struct_80021F3C* o = fn_getObject(ref);
             if (o != 0 && o->unk34 != 0) {
-                Struct_800CF10C_List list;
-                static_cast<Struct_800BE874*>(o->unk34)->fn_800C0E28(&list, level->unk1B8);
-                for (Struct_800C0E28_Iter n(list); n.fn_valid(); ++n) {
-                    Struct_800D1738_Value value;
-                    value.unk0 = n->unk4;
-                    value.unk4 = false;
-                    level->unk1AC.fn_insert(n->unk0, value);
-                }
+                fn_addAliases(level, o);
             }
         }
-        fn_80068914(true);
-        for (Struct_800CAF40_Iter<Struct_800D1738_Value> it(level->unk1AC); it.fn_valid(); ++it) {
-            if (!it->unk4.unk4) {
-                fn_loadTexture(it->unk4.unk0.unk0);
-            }
-        }
-        fn_80068914(false);
+        fn_loadAliases(level->unk1AC);
     }
     return GM_OK;
 }
@@ -1242,9 +1301,8 @@ static int fn_800CF10C(gmThread* a_thread) {
 // 0x800CF37C
 // UnLoadTextureAliases(): lets go of the textures the aliases loaded, and forgets the aliases
 static int fn_800CF37C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(0);
-    Struct_800CB2A0* level = fn_level();
+    Struct_800CB2A0* level = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
     if (level != 0) {
         for (Struct_800CAF40_Iter<Struct_800D1738_Value> it(level->unk1AC); it.fn_valid(); ++it) {
             if (!it->unk4.unk4) {
@@ -1262,10 +1320,9 @@ static int fn_800CF37C(gmThread* a_thread) {
 // 0x800CF474
 // PlayersAreLoaded(): whether the players' objects have been made and have loaded
 static int fn_800CF474(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(0);
-    Struct_800CB2A0* level = fn_level();
     int loaded = 0;
+    Struct_800CB2A0* level = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
     if (level != 0 && level->unk1C1) {
         loaded = 1;
         for (int i = 0; i < 4; i++) {
@@ -1296,10 +1353,9 @@ static int fn_800CF5B0(gmThread* a_thread) {
 // 0x800CF644
 // GetPlayer(i): the script object of the i'th player's object
 static int fn_800CF644(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(i, 0);
-    Struct_800CB2A0* level = fn_level();
+    Struct_800CB2A0* level = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
     if (level != 0) {
         if (i >= (int)level->unk18C.unk4) {
             return GM_OK;
@@ -1307,7 +1363,7 @@ static int fn_800CF644(gmThread* a_thread) {
         Struct_80026CAC ref = level->unk18C.unk0[i];
         Struct_80021F3C* o = fn_getObject(ref);
         if (o != 0 && o->unk24 != 0) {
-            a_thread->PushUser(static_cast<Struct_8004729C*>(o->unk24)->fn_8004724C());
+            a_thread->PushUser(o->unk24->fn_8004724C());
         }
     }
     return GM_OK;
@@ -1316,17 +1372,16 @@ static int fn_800CF644(gmThread* a_thread) {
 // 0x800CF76C
 // GetPlayerByName(name): the script object of the player's object with the given name
 static int fn_800CF76C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_STRING_PARAM(name, 0);
-    Struct_800CB2A0* level = fn_level();
+    Struct_800CB2A0* level = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
     if (level != 0) {
         for (int i = 0; i < 4; i++) {
             Struct_80026CAC ref = level->unk18C[i];
-            Struct_80021F3C* o = fn_getObject(ref);
+            Struct_80021F3C* o = fn_findObject(ref);
             if (o != 0 && strcmp(name, o->unk48.unk0) == 0) {
                 if (o->unk24 != 0) {
-                    a_thread->PushUser(static_cast<Struct_8004729C*>(o->unk24)->fn_8004724C());
+                    a_thread->PushUser(o->unk24->fn_8004724C());
                 }
                 break;
             }
@@ -1338,10 +1393,9 @@ static int fn_800CF76C(gmThread* a_thread) {
 // 0x800CF8AC
 // GetProgressiveScore(object): the score the player of the object has built up
 static int fn_800CF8AC(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_USER_PARAM(Struct_80021F3C*, lbl_804E6800, o, 0);
-    Struct_800CB2A0* level = fn_level();
+    Struct_800CB2A0* level = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
     if (level != 0) {
         for (int i = 0; i < 4; i++) {
             Struct_80026CAC ref = level->unk18C[i];
@@ -1363,10 +1417,9 @@ static int fn_800CF8AC(gmThread* a_thread) {
 // 0x800CFA90
 // GetDifficulty(object): the player's of the object
 static int fn_800CFA90(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_USER_PARAM(Struct_80021F3C*, lbl_804E6800, o, 0);
-    Struct_800CB2A0* level = fn_level();
+    Struct_800CB2A0* level = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
     if (level != 0) {
         for (int i = 0; i < 4; i++) {
             Struct_80026CAC ref = level->unk18C[i];
@@ -1381,41 +1434,12 @@ static int fn_800CFA90(gmThread* a_thread) {
     return GM_OK;
 }
 
-// Where in the HUD's view (0 to 1 across, and down) a point is, as the camera cam sees it (false
-// if it's behind it)
-static bool fn_worldToScreen(Struct_8010BFDC* cam, const Struct_80007C74* pos, float* out) {
-    float scale[2] = {0.0f, 0.0f};
-    if (!fn_8010CE68(cam, pos, out, scale)) {
-        return false;
-    }
-    if (out[2] < 0.0f) {
-        return false;
-    }
-    float vx, vy, vw, vh;
-    float sw, sh;
-    Struct_801F65A4* view = fn_801F66E8();
-    view->fn_801F74E0(&vx, &vy, &vw, &vh);
-    view->fn_801F7504(&sw, &sh);
-    out[0] = ((-out[0] / out[2]) / scale[0]) * 0.5f + 0.5f;
-    out[1] = ((-out[1] / out[2]) / scale[1]) * 0.5f + 0.5f;
-    if (cam != 0) {
-        float cx, cy, cw, ch;
-        fn_8010C17C(cam, &cx, &cy, &cw, &ch);
-        out[0] = out[0] * cw + cx;
-        out[1] = out[1] * ch + cy;
-    }
-    out[0] = out[0] * (sw / vw) - vx / vw;
-    out[1] = out[1] * (sh / vh) - vy / vh;
-    return true;
-}
-
 // 0x800CFC0C
 // IsWithinScreenSafe(position, camera): whether a point (a vector's or an object's) is seen
 // inside the screen
 static int fn_800CFC0C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_800CB2A0* level = fn_level();
-    Struct_80061FC8* screen = reinterpret_cast<Struct_80061FC8*>(fn_800213F0(lbl_804E674C));
+    Struct_80061FC8* screen = fn_800213F0(lbl_804E674C);
     Struct_8002A6E8* hud = screen->fn_8006202C("HUD");
     if (level != 0 && hud != 0) {
         GM_CHECK_NUM_PARAMS(1);
@@ -1426,7 +1450,7 @@ static int fn_800CFC0C(gmThread* a_thread) {
         } else {
             GM_CHECK_USER_PARAM(Struct_80021F3C*, lbl_804E6800, o, 0);
             //! @bug: o isn't checked for 0 (see fn_800CFF98)
-            pos = RwFrameGetLTM(o->unk6C)->unk30;
+            pos = RwFrameGetLTM(o->unk6C)->pos;
         }
         int camera = 0;
         if (a_thread->GetNumParams() > 1) {
@@ -1434,12 +1458,12 @@ static int fn_800CFC0C(gmThread* a_thread) {
             camera = n;
         }
         float at[3];
-        if (fn_worldToScreen(lbl_804E6A20->fn_get(camera), &pos, at) && at[0] >= 0.0f &&
+        if (fn_worldToScreen(camera, &pos, at) && at[0] >= 0.0f &&
             at[0] <= 1.0f && at[1] >= 0.0f && at[1] <= 1.0f) {
             a_thread->PushInt(1);
-        } else {
-            a_thread->PushInt(0);
+            return GM_OK;
         }
+        a_thread->PushInt(0);
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -1449,7 +1473,6 @@ static int fn_800CFC0C(gmThread* a_thread) {
 // GetScreenPos(position, camera): where on the screen (0 to 1 across and down, as an array of
 // 2) a point is seen
 static int fn_800CFF98(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_800CB2A0* level = fn_level();
     if (level != 0) {
         GM_CHECK_NUM_PARAMS(1);
@@ -1464,7 +1487,7 @@ static int fn_800CFF98(gmThread* a_thread) {
             //! conveyer's OnJammed script waits for the camera shake's track to load, then asks
             //! where the jammed rock is on the screen. If the rock was pulled out with the lever
             //! (or broken) and destroyed during that wait, it's gone by now.
-            pos = RwFrameGetLTM(o->unk6C)->unk30;
+            pos = RwFrameGetLTM(o->unk6C)->pos;
         }
         int camera = 0;
         if (a_thread->GetNumParams() > 1) {
@@ -1472,7 +1495,7 @@ static int fn_800CFF98(gmThread* a_thread) {
             camera = n;
         }
         float at[3];
-        if (fn_worldToScreen(lbl_804E6A20->fn_get(camera), &pos, at)) {
+        if (fn_worldToScreen(camera, &pos, at)) {
             gmUserArray* array = gmUserArray_Create(a_thread->GetMachine(), 2);
             a_thread->PushNewUser(array, GM_ARRAY);
             gmVariable x;
@@ -1493,18 +1516,18 @@ static int fn_800CFF98(gmThread* a_thread) {
 // SetProgressiveScore(object, score): sets the score the player of the object has built up, held
 // to the most the level's tuning lets it be
 static int fn_800D0330(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(2);
     GM_CHECK_USER_PARAM(Struct_80021F3C*, lbl_804E6800, o, 0);
     GM_CHECK_FLOAT_PARAM(score, 1);
-    Struct_800CB2A0* level = fn_level();
+    Struct_800CB2A0* level = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
     if (level != 0) {
         Struct_80102F18* const data = lbl_804E69C0;
+        int i;
         int mode = data->unkB10;
         if (level->unk21C || mode == 2) {
             return GM_OK;
         }
-        for (int i = 0; i < 4; i++) {
+        for (i = 0; i < 4; i++) {
             Struct_80026CAC ref = level->unk18C[i];
             Struct_80021F3C* player = fn_getObject(ref);
             if (player != 0 && player == o) {
@@ -1512,7 +1535,8 @@ static int fn_800D0330(gmThread* a_thread) {
                 if (tuning != 0) {
                     if (mode == 1) {
                         float old = lbl_804E69C0->fn_profile()->fn_player(i)->fn_800FF250("");
-                        score = (score - old) * tuning->unk8[0];
+                        score -= old;
+                        score *= tuning->unk8[0];
                         if (score > tuning->unk20) {
                             score = tuning->unk20;
                         }
@@ -1536,11 +1560,10 @@ static int fn_800D0330(gmThread* a_thread) {
 // SetLastGameScore(object, score): sets the score the player of the object got last game, and the
 // level's best if it's better
 static int fn_800D05C4(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(2);
     GM_CHECK_USER_PARAM(Struct_80021F3C*, lbl_804E6800, o, 0);
     GM_CHECK_FLOAT_PARAM(score, 1);
-    Struct_800CB2A0* level = fn_level();
+    Struct_800CB2A0* level = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
     if (level != 0) {
         for (int i = 0; i < 4; i++) {
             Struct_80026CAC ref = level->unk18C[i];
@@ -1585,21 +1608,38 @@ static int fn_800D0824(gmThread* a_thread) {
     return GM_OK;
 }
 
+// Adds the segment to the movie (if there is such a movie), playable
+static inline void fn_addSegment(const char* movieName, const char* name) {
+    Struct_801027E4* movie = lbl_804E69C0->fn_80103010(movieName);
+    if (movie != 0) {
+        movie->fn_801027E4(name);
+        Struct_801027E4_Segment* seg = movie->fn_8010296C(name);
+        seg->unkD9 = true;
+    }
+}
+
 // 0x800D0898
 // AddSegmentToMovie(movie, segment): adds a segment to a movie, playable as it has no roles
 static int fn_800D0898(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(2);
     GM_CHECK_STRING_PARAM(movieName, 0);
     GM_CHECK_STRING_PARAM(segmentName, 1);
     if (fn_level() != 0) {
-        Struct_801027E4* movie = lbl_804E69C0->fn_80103010(movieName);
-        if (movie != 0) {
-            movie->fn_801027E4(segmentName);
-            movie->fn_8010296C(segmentName)->unkD9 = true;
-        }
+        fn_addSegment(movieName, segmentName);
     }
     return GM_OK;
+}
+
+// Puts the role, played by the character, in the first place the segment has none
+static inline void fn_addRole(Struct_801027E4_Segment* seg, const char* role, const char* character) {
+    for (unsigned int j = 0; j < 0x1A; j++) {
+        if (strcmp(fn_role(seg, j), role) != 0 &&
+            *fn_role(seg, j) == '\0') {
+            seg->unk6A[j] = seg->unkD4->fn_801021C8(role);
+            seg->unk9E[j] = seg->unkD4->fn_801021C8(character);
+            break;
+        }
+    }
 }
 
 // 0x800D095C
@@ -1607,7 +1647,6 @@ static int fn_800D0898(gmThread* a_thread) {
 // the character, in the first place it has none (and says it isn't playable until they're all
 // played)
 static int fn_800D095C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(4);
     GM_CHECK_STRING_PARAM(movieName, 0);
     GM_CHECK_STRING_PARAM(segmentName, 1);
@@ -1618,14 +1657,7 @@ static int fn_800D095C(gmThread* a_thread) {
         if (movie != 0) {
             Struct_801027E4_Segment* seg = movie->fn_8010296C(segmentName);
             if (seg != 0) {
-                for (unsigned int j = 0; j < 0x1A; j++) {
-                    if (strcmp(fn_role(seg, j), role) != 0 &&
-                        *fn_role(seg, j) == '\0') {
-                        seg->unk6A[j] = seg->unkD4->fn_801021C8(role);
-                        seg->unk9E[j] = seg->unkD4->fn_801021C8(character);
-                        break;
-                    }
-                }
+                fn_addRole(seg, role, character);
                 seg->unkD9 = false;
             }
         }

@@ -2,19 +2,17 @@
 // The time: the clock in ticks, a timer, the date and time now, formatting a date (like strftime)
 // and counting its days, then the rebalancing of a balanced (AVL) tree's nodes. The names are made
 // up.
-// NON-MATCHING: 8 of 12 functions still differ slightly (fn_8009C188's register choices in the hour and
-// day-of-year cases, the four AVL rebalancing functions' registers and blocks: the target keeps the
-// parameter in r3 and returns the rotated node through a moved copy, and the deletion's recursion
-// unrolls with its registers numbered the other way).
 #include "engine/util/unk_8009C08C.h"
 #include "dolphin/os.h"
 #include <stdio.h>
 #include <string.h>
 
+// 0x8009C08C
 long long fn_8009C08C() {
     return OSGetTime();
 }
 
+// 0x8009C0AC
 Struct_8009C0AC::Struct_8009C0AC() {
     float rate = (long long)OS_TIMER_CLOCK;
     if (rate > 0.0f) {
@@ -24,11 +22,18 @@ Struct_8009C0AC::Struct_8009C0AC() {
     }
 }
 
+// 0x8009C120
 bool fn_8009C120(Struct_8009C120* d) {
-    // NON-MATCHING: register allocation, stack layout
     OSCalendarTime t;
     OSTicksToCalendarTime(fn_8009C08C(), &t);
-    *d = Struct_8009C120(t.year, t.mon, t.mday, t.hour, t.min, t.sec);
+    Struct_8009C120 now;
+    now.unk0 = t.year;
+    now.unk4 = t.mon;
+    now.unk8 = t.mday;
+    now.unkC = t.hour;
+    now.unk10 = t.min;
+    now.unk14 = t.sec;
+    *d = now;
     return true;
 }
 
@@ -47,8 +52,8 @@ static inline int fn_weekday(const Struct_8009C120* d) {
 // The days in each month (February's without the leap day)
 static const int lbl_80385624[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
-char* fn_8009C188(const Struct_8009C120* d, const char* format, char* out) {
-    // NON-MATCHING: instruction order; register allocation, stack layout
+// 0x8009C188
+char* fn_8009C188(Struct_8009C120* d, const char* format, char* out) {
     const char* days[7] = {"Monday", "Tuesday", "Wednesday", "Thursday",
                            "Friday", "Saturday", "Sunday"};
     const char* months[12] = {"January", "February", "March",     "April",   "May",      "June",
@@ -98,12 +103,8 @@ char* fn_8009C188(const Struct_8009C120* d, const char* format, char* out) {
                 }
                 break;
             case 'I': {
-                int h = d->unkC;
-                bool twelve = false;
-                if (h == 0 || h == 12) {
-                    twelve = true;
-                }
-                int hour = twelve ? 12 : h % 12;
+                // Midnight and noon are both 12 on a 12-hour clock
+                int hour = d->unkC == 0 || d->unkC == 12 ? 12 : d->unkC % 12;
                 sprintf(s, "%02d", hour);
                 while (*s != '\0') {
                     s++;
@@ -183,6 +184,7 @@ static inline bool fn_isLeap(int year) {
     return true;
 }
 
+// 0x8009C810
 unsigned int fn_8009C810(const Struct_8009C120* d) {
     int y = d->unk0 - 1;
     unsigned int days = y * 365 + y / 4 - y / 100 + y / 400;
@@ -224,12 +226,10 @@ static inline Struct_8009C980* fn_rotateRight(Struct_8009C980* p) {
     return n;
 }
 
+// 0x8009C980
 Struct_8009C980* fn_8009C980(Struct_8009C980* p, int* changed) {
-    // NON-MATCHING: branch layout (1 more instruction than the original)
     Struct_8009C980* l = p->unk4;
     switch (l->unk0) {
-    case 1:
-        return p;
     case 0:
         l->unk0 = 1;
         p->unk0 = 1;
@@ -262,12 +262,10 @@ Struct_8009C980* fn_8009C980(Struct_8009C980* p, int* changed) {
     return p;
 }
 
+// 0x8009CA74
 Struct_8009C980* fn_8009CA74(Struct_8009C980* p, int* changed) {
-    // NON-MATCHING: branch layout (2 more instructions than the original)
     Struct_8009C980* r = p->unk8;
     switch (r->unk0) {
-    case 1:
-        return p;
     case 2:
         r->unk0 = 1;
         p->unk0 = 1;
@@ -300,109 +298,106 @@ Struct_8009C980* fn_8009CA74(Struct_8009C980* p, int* changed) {
     return p;
 }
 
+// 0x8009CB60
 Struct_8009C980* fn_8009CB60(Struct_8009C980* p, int* changed) {
-    // NON-MATCHING: register moves, loads and stores; register allocation (2 fewer instructions than the original)
     Struct_8009C980* r = p->unk8;
     *changed = 1;
     switch (p->unk0) {
-    case 1:
-        break;
     case 0:
         p->unk0 = 1;
-        return p;
+        break;
     case 2:
         if (r->unk0 == 2) {
             r->unk0 = 1;
             p->unk0 = 1;
-            return fn_rotateLeft(p);
-        }
-        if (r->unk0 == 1) {
+            p = fn_rotateLeft(p);
+        } else if (r->unk0 == 1) {
             p->unk0 = 2;
             r->unk0 = 0;
             p = fn_rotateLeft(p);
             *changed = 0;
-            return p;
+        } else {
+            switch (r->unk4->unk0) {
+            case 0:
+                p->unk0 = 1;
+                r->unk0 = 2;
+                break;
+            case 2:
+                p->unk0 = 0;
+                r->unk0 = 1;
+                break;
+            case 1:
+                p->unk0 = 1;
+                r->unk0 = 1;
+                break;
+            }
+            r->unk4->unk0 = 1;
+            p->unk8 = fn_rotateRight(r);
+            p = fn_rotateLeft(p);
         }
-        Struct_8009C980* rl = r->unk4;
-        switch (rl->unk0) {
-        case 0:
-            p->unk0 = 1;
-            r->unk0 = 2;
-            break;
-        case 2:
-            p->unk0 = 0;
-            r->unk0 = 1;
-            break;
-        case 1:
-            p->unk0 = 1;
-            r->unk0 = 1;
-            break;
-        }
-        rl->unk0 = 1;
-        p->unk8 = fn_rotateRight(r);
-        return fn_rotateLeft(p);
+        break;
+    default:
+        p->unk0 = 2;
+        *changed = 0;
+        break;
     }
-    p->unk0 = 2;
-    *changed = 0;
     return p;
 }
 
+// 0x8009CC9C
 Struct_8009C980* fn_8009CC9C(Struct_8009C980* p, int* changed) {
-    // NON-MATCHING: register moves, loads and stores; register allocation (2 fewer instructions than the original)
     Struct_8009C980* l = p->unk4;
     *changed = 1;
     switch (p->unk0) {
-    case 1:
-        break;
     case 2:
         p->unk0 = 1;
-        return p;
+        break;
     case 0:
         if (l->unk0 == 0) {
             l->unk0 = 1;
             p->unk0 = 1;
-            return fn_rotateRight(p);
-        }
-        if (l->unk0 == 1) {
+            p = fn_rotateRight(p);
+        } else if (l->unk0 == 1) {
             p->unk0 = 0;
             l->unk0 = 2;
             p = fn_rotateRight(p);
             *changed = 0;
-            return p;
+        } else {
+            switch (l->unk8->unk0) {
+            case 2:
+                p->unk0 = 1;
+                l->unk0 = 0;
+                break;
+            case 0:
+                p->unk0 = 2;
+                l->unk0 = 1;
+                break;
+            case 1:
+                p->unk0 = 1;
+                l->unk0 = 1;
+                break;
+            }
+            l->unk8->unk0 = 1;
+            p->unk4 = fn_rotateLeft(l);
+            p = fn_rotateRight(p);
         }
-        Struct_8009C980* lr = l->unk8;
-        switch (lr->unk0) {
-        case 2:
-            p->unk0 = 1;
-            l->unk0 = 0;
-            break;
-        case 0:
-            p->unk0 = 2;
-            l->unk0 = 1;
-            break;
-        case 1:
-            p->unk0 = 1;
-            l->unk0 = 1;
-            break;
-        }
-        lr->unk0 = 1;
-        p->unk4 = fn_rotateLeft(l);
-        return fn_rotateRight(p);
+        break;
+    default:
+        p->unk0 = 0;
+        *changed = 0;
+        break;
     }
-    p->unk0 = 0;
-    *changed = 0;
     return p;
 }
 
+// 0x8009CDCC
 int fn_8009CDCC(Struct_8009C980** del, Struct_8009C980** link, int* changed) {
-    // NON-MATCHING: instruction order; register allocation
     *changed = 1;
-    Struct_8009C980* n = *link;
-    if (n == 0) {
+    if (*link == 0) {
         return false;
     }
-    if (n->unk8 != 0) {
-        if (!fn_8009CDCC(del, &n->unk8, changed)) {
+    if ((*link)->unk8 != 0) {
+        if (!fn_8009CDCC(del, &(*link)->unk8, changed)) {
             return false;
         }
         if (*changed == 1) {
@@ -410,6 +405,7 @@ int fn_8009CDCC(Struct_8009C980** del, Struct_8009C980** link, int* changed) {
         }
         return true;
     }
+    Struct_8009C980* n = *link;
     *link = n->unk4;
     n->unk4 = (*del)->unk4;
     n->unk8 = (*del)->unk8;
@@ -418,15 +414,14 @@ int fn_8009CDCC(Struct_8009C980** del, Struct_8009C980** link, int* changed) {
     return true;
 }
 
+// 0x8009D0B0
 int fn_8009D0B0(Struct_8009C980** del, Struct_8009C980** link, int* changed) {
-    // NON-MATCHING: instruction order; register allocation
     *changed = 1;
-    Struct_8009C980* n = *link;
-    if (n == 0) {
+    if (*link == 0) {
         return false;
     }
-    if (n->unk4 != 0) {
-        if (!fn_8009D0B0(del, &n->unk4, changed)) {
+    if ((*link)->unk4 != 0) {
+        if (!fn_8009D0B0(del, &(*link)->unk4, changed)) {
             return false;
         }
         if (*changed == 1) {
@@ -434,6 +429,7 @@ int fn_8009D0B0(Struct_8009C980** del, Struct_8009C980** link, int* changed) {
         }
         return true;
     }
+    Struct_8009C980* n = *link;
     *link = n->unk8;
     n->unk4 = (*del)->unk4;
     n->unk8 = (*del)->unk8;
@@ -441,6 +437,3 @@ int fn_8009D0B0(Struct_8009C980** del, Struct_8009C980** link, int* changed) {
     *del = n;
     return true;
 }
-
-// Zero to start with
-Struct_8009D394 lbl_804E68F0(0.0f, 0.0f);

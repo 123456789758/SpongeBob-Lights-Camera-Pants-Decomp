@@ -5,12 +5,12 @@
 // a mesh, and draws the effect when its bounding sphere is in view. Then the scripts' functions for
 // it (IFxMeshSetOneShot, IFxP2PSetWidthStart, IFxP2PSetWidthEnd, IFxP2PSetParams). The names are
 // made up.
-// NON-MATCHING: the factory's ctor-result register, and the stack frame and register allocation in fn_80043930 (about 99.6% overall).
 #include "engine/objects/parts/unk_80042FC0.h"
 #include "game/effects/unk_800A6384.h"
 #include "game/rendering/unk_80175B84.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
 #include "engine/memory/unk_8009597C.h"
+#include "engine/world/unk_8005C3B0.h"
 #include <math.h>
 #include <string.h>
 #include "gmThread.h"
@@ -20,7 +20,7 @@
 struct RwCamera;
 
 extern "C" {
-RwV3d* RwV3dTransformPoint(RwV3d* out, const RwV3d* p, const RwMatrix* m);
+RwV3d* RwV3dTransformPoint(RwV3d* out, const RwV3d* p, const RwMatrixTag* m);
 int RwCameraFrustumTestSphere(const RwCamera* camera, const Struct_80042090_Sphere* sphere);
 float fn_80309598(float x);
 }
@@ -39,30 +39,31 @@ extern bool lbl_804E6751;
 
 // What the object's data gives the part
 struct Struct_800432BC_Init {
-    int unk0;
+    /* 0x00 */ int unk0;
     // The effect's resource, and whether it's shown
-    const char* unk4;
-    unsigned char unk8;
+    /* 0x04 */ const char* unk4;
+    /* 0x08 */ unsigned char unk8;
     // Its type, then for a beam the names of the objects at its ends and where on them, and for
     // a mesh whether it plays once
-    int unkC;
+    /* 0x0C */ int unkC;
     union {
-        struct {
-            const char* unk10;
-            const char* unk14;
-            RwV3d unk18;
-            RwV3d unk24;
+        /* 0x10 */ struct {
+            /* 0x00 */ const char* unk10;
+            /* 0x04 */ const char* unk14;
+            /* 0x08 */ RwV3d unk18;
+            /* 0x14 */ RwV3d unk24;
         } beam;
-        struct {
-            bool unk10;
-            float unk14;
+        /* 0x10 */ struct {
+            /* 0x00 */ bool unk10;
+            /* 0x04 */ float unk14;
         } mesh;
     };
 };
 
+// 0x800431AC
 Struct_80042090* fn_800431AC(Struct_80021F3C* o, Struct_80024768* data) {
-    // NON-MATCHING: register moves; register allocation (1 more instruction than the original)
-    Struct_80043244* p = new (fn_800959F4(sizeof(Struct_80043244), 0)) Struct_80043244(0);
+    Struct_80043244* p = (Struct_80043244*)fn_800959F4(sizeof(Struct_80043244), 0);
+    new (p) Struct_80043244(0);
     if (!p->fn_800432BC(o, data)) {
         p->~Struct_80043244();
         fn_80095A24(p);
@@ -71,6 +72,7 @@ Struct_80042090* fn_800431AC(Struct_80021F3C* o, Struct_80024768* data) {
     return p;
 }
 
+// 0x80043244
 Struct_80043244::Struct_80043244(Struct_80021F3C* o) : Struct_80042090(o, 4) {
     unk3C = -1;
     unk40 = 0;
@@ -79,13 +81,15 @@ Struct_80043244::Struct_80043244(Struct_80021F3C* o) : Struct_80042090(o, 4) {
     unk5C = 0;
 }
 
+// 0x800432BC
 bool Struct_80043244::fn_800432BC(Struct_80021F3C* o, Struct_80024768* data) {
     const Struct_800432BC_Init* d = reinterpret_cast<const Struct_800432BC_Init*>(data);
     fn_vt10(o);
     unk2C_80 = d->unk8 != 0;
     unk3C = o->fn_80064600(d->unk4);
     if (d->unkC == 1) {
-        Struct_800432BC_Beam* beam = new (fn_800959F4(sizeof(Struct_800432BC_Beam), 0)) Struct_800432BC_Beam;
+        Struct_800432BC_Beam* beam = (Struct_800432BC_Beam*)fn_800959F4(sizeof(Struct_800432BC_Beam), 0);
+        new (beam) Struct_800432BC_Beam;
         beam->unkC = d->beam.unk18;
         beam->unk18 = d->beam.unk24;
         beam->unk24 = d->beam.unk10;
@@ -98,7 +102,8 @@ bool Struct_80043244::fn_800432BC(Struct_80021F3C* o, Struct_80024768* data) {
         }
         unk5C = beam;
     } else if (d->unkC == 2) {
-        Struct_800432BC_Mesh* mesh = new (fn_800959F4(sizeof(Struct_800432BC_Mesh), 0)) Struct_800432BC_Mesh;
+        Struct_800432BC_Mesh* mesh = (Struct_800432BC_Mesh*)fn_800959F4(sizeof(Struct_800432BC_Mesh), 0);
+        new (mesh) Struct_800432BC_Mesh;
         mesh->unk4 = d->mesh.unk10;
         mesh->unk8 = d->mesh.unk14;
         unk5C = mesh;
@@ -108,6 +113,7 @@ bool Struct_80043244::fn_800432BC(Struct_80021F3C* o, Struct_80024768* data) {
     return true;
 }
 
+// 0x80043454
 void Struct_80043244::fn_vt0C() {
     if (unk5C != 0) {
         fn_80095A24(unk5C);
@@ -116,6 +122,7 @@ void Struct_80043244::fn_vt0C() {
     fn_80095A24(this);
 }
 
+// 0x800434AC
 void Struct_80043244::fn_vt2C(float dt) {
     if (lbl_804E6751) {
         return;
@@ -153,6 +160,7 @@ static inline int fn_inFrustum(const Struct_80093398* f, const Struct_80042090_S
     return 1;
 }
 
+// 0x80043580
 bool Struct_80043244::fn_vt44() {
     if (unk40 != 0 && unk2C_80) {
         bool seen = false;
@@ -172,6 +180,7 @@ bool Struct_80043244::fn_vt44() {
     return true;
 }
 
+// 0x800436C4
 bool Struct_80043244::fn_vt14() {
     if (unk40 == 0) {
         Struct_800A62A4* resource =
@@ -220,6 +229,7 @@ bool Struct_80043244::fn_vt14() {
     return true;
 }
 
+// 0x80043890
 void Struct_80043244::fn_vt18() {
     if (unk40 != 0) {
         if (unk40->fn_vt10() == 2) {
@@ -235,11 +245,13 @@ void Struct_80043244::fn_vt18() {
 }
 
 // Moves value on to a key's value (taking the key out once it's there)
-static inline float fn_moveTo(Struct_80009A94<Struct_80043FD0_Key>& keys, unsigned int& i, float value, float dt) {
+static inline void fn_moveTo(Struct_80009A94<Struct_80043FD0_Key>& keys, unsigned int& i, float& value, float dt) {
     const Struct_80043FD0_Key& k = keys.unk0[i];
-    float to = k.unk0;
-    float now = dt * k.unk4 + value;
-    if ((value < to && now >= to) || (value > to && now <= to)) {
+    float to;
+    float from = value;
+    to = k.unk0;
+    float now = dt * k.unk4 + from;
+    if ((from < to && now >= to) || (from > to && now <= to)) {
         now = to;
         unsigned int n = keys.unk4;
         unsigned int at = i--;
@@ -248,11 +260,11 @@ static inline float fn_moveTo(Struct_80009A94<Struct_80043FD0_Key>& keys, unsign
             keys.unk4--;
         }
     }
-    return now;
+    value = now;
 }
 
+// 0x80043930
 bool Struct_80043244::fn_80043930(float dt) {
-    // NON-MATCHING: float loads and stores; float register allocation, stack layout (3 more instructions than the original)
     unk44 += dt;
     if (unk40->fn_vt10() == 1) {
         Struct_800432BC_Beam* data = static_cast<Struct_800432BC_Beam*>(unk5C);
@@ -272,34 +284,34 @@ bool Struct_80043244::fn_80043930(float dt) {
         mid.x = 0.5f * (b.x - a.x) + a.x;
         mid.y = 0.5f * (b.y - a.y) + a.y;
         mid.z = 0.5f * (b.z - a.z) + a.z;
-        float length = sqrtf((Struct_80007C74(a) - b).fn_lengthSq());
+        float length = fn_distance(a, b);
         fn_800AD704(Struct_80023F8C::unk4->unk6C, &mid);
         unk4C.unk0 = mid;
         unk4C.unkC = 0.5f * length;
         for (unsigned int i = 0; i < unk60.unk4; i++) {
             switch (unk60.unk0[i].unk8) {
             case 1:
-                beam->unk6C = fn_moveTo(unk60, i, beam->unk6C, dt);
+                fn_moveTo(unk60, i, beam->unk6C, dt);
                 break;
             case 2:
-                beam->unk70 = fn_moveTo(unk60, i, beam->unk70, dt);
+                fn_moveTo(unk60, i, beam->unk70, dt);
                 break;
             }
         }
     } else if (unk40->fn_vt10() == 2) {
         Struct_800432BC_Mesh* data = static_cast<Struct_800432BC_Mesh*>(unk5C);
         Struct_800A6F80* mesh = static_cast<Struct_800A6F80*>(unk40);
-        RwMatrix* m = RwFrameGetLTM(Struct_80023F8C::unk4->unk6C);
-        float x = m->unk0.z * m->unk0.z + m->unk0.x * m->unk0.x + m->unk0.y * m->unk0.y;
-        float y = m->unk10.z * m->unk10.z + m->unk10.x * m->unk10.x + m->unk10.y * m->unk10.y;
-        float z = m->unk20.z * m->unk20.z + m->unk20.x * m->unk20.x + m->unk20.y * m->unk20.y;
+        RwMatrixTag* m = RwFrameGetLTM(Struct_80023F8C::unk4->unk6C);
+        float x = m->right.x * m->right.x + m->right.y * m->right.y + m->right.z * m->right.z;
+        float y = m->up.x * m->up.x + m->up.y * m->up.y + m->up.z * m->up.z;
+        float z = m->at.x * m->at.x + m->at.y * m->at.y + m->at.z * m->at.z;
         float largest = x > y ? x : y;
         largest = largest > z ? largest : z;
         float scale = fn_80309598(largest);
         unk4C.unkC = scale * mesh->unkC.radius;
-        unk4C.unk0.x = m->unk30.x;
-        unk4C.unk0.y = m->unk30.y;
-        unk4C.unk0.z = m->unk30.z;
+        unk4C.unk0.x = m->pos.x;
+        unk4C.unk0.y = m->pos.y;
+        unk4C.unk0.z = m->pos.z;
         if (data->unk4 && unk44 >= mesh->fn_800A6F80()) {
             // Played once: the world frees the object
             Struct_8005DF84* world = Struct_80023F8C::unk4->unk50;
@@ -314,16 +326,18 @@ bool Struct_80043244::fn_80043930(float dt) {
     return true;
 }
 
-void Struct_80043244::fn_vt4C(bool on, const unsigned char* rgba) {
+// 0x80043F2C
+void Struct_80043244::fn_vt4C(bool on, unsigned char* rgba) {
     if (unk40 != 0 && unk40->fn_vt10() == 2) {
         Struct_80042090::fn_vt4C(on, rgba);
         RpClump* clump = static_cast<Struct_800A6F80*>(unk40)->unk8;
         if (clump != 0) {
-            RpClumpForAllAtomics(clump, fn_800AE6AC, on ? const_cast<unsigned char*>(rgba) : 0);
+            RpClumpForAllAtomics(clump, fn_800AE6AC, on ? rgba : 0);
         }
     }
 }
 
+// 0x80043FD0
 void Struct_80043244::fn_80043FD0(float width, float time) {
     if (unk40->fn_vt10() == 1) {
         Struct_800A76D8* beam = static_cast<Struct_800A76D8*>(unk40);
@@ -334,6 +348,7 @@ void Struct_80043244::fn_80043FD0(float width, float time) {
     }
 }
 
+// 0x8004409C
 void Struct_80043244::fn_8004409C(const char* from, const char* to, const RwV3d* a, const RwV3d* b) {
     if (unk40->fn_vt10() == 1) {
         Struct_800432BC_Beam* beam = static_cast<Struct_800432BC_Beam*>(unk5C);
@@ -360,14 +375,15 @@ void Struct_80043244::fn_8004409C(const char* from, const char* to, const RwV3d*
 // The object's effect part (0 if it has none)
 static inline Struct_80043244* fn_effectPart(Struct_80021F3C* o) {
     if (o != 0) {
-        Struct_80042090* r = reinterpret_cast<Struct_80042090*>(o->unk38);
+        Struct_80042090* r = o->unk38;
         if (r != 0 && r->fn_vt40() == 3) {
-            return static_cast<Struct_80043244*>(reinterpret_cast<Struct_80042090*>(o->unk38));
+            return static_cast<Struct_80043244*>(o->unk38);
         }
     }
     return 0;
 }
 
+// 0x800441C0
 // IFxMeshSetOneShot(on = 1): whether the mesh plays once (then the object's freed)
 int fn_800441C0(gmThread* a_thread) {
     Struct_80043244* p = fn_effectPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
@@ -384,6 +400,7 @@ int fn_800441C0(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x800442CC
 // IFxP2PSetWidthStart(width, time): changes the beam's width at its start over time
 int fn_800442CC(gmThread* a_thread) {
     Struct_80043244* p = fn_effectPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
@@ -397,6 +414,7 @@ int fn_800442CC(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x800444C0
 // IFxP2PSetWidthEnd(width, time): changes the beam's width at its end over time
 int fn_800444C0(gmThread* a_thread) {
     Struct_80043244* p = fn_effectPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
@@ -410,6 +428,7 @@ int fn_800444C0(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x800446B4
 // IFxP2PSetParams(from, to, a, b): sets the beam's ends (the objects named, at a and b on them)
 int fn_800446B4(gmThread* a_thread) {
     Struct_80043244* p = fn_effectPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
@@ -432,6 +451,7 @@ gmFunctionEntry lbl_80393E28[] = {
     {"IFxP2PSetParams", fn_800446B4},
 };
 
+// 0x800448C8
 void fn_800448C8(gmMachine* a_machine, int a_type) {
     a_machine->RegisterTypeLibrary(a_type, lbl_80393E28, 4);
 }

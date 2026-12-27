@@ -59,6 +59,6 @@ void Struct_8022586C::fn_80225A34() {
 
 // 0x80225A74
 // Its mode part
-Struct_8002CE84* Struct_8022586C::fn_80225A74() {
-    return unk34;
+Struct_8022A220* Struct_8022586C::fn_80225A74() {
+    return static_cast<Struct_8022A220*>(unk34);
 }

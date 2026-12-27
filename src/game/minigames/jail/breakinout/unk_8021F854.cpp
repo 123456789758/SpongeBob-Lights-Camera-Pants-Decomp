@@ -1,7 +1,6 @@
 // Breakin' Out: The computer player: it collects inmates and takes them to the springpads, dodges
 // the watch lights, keeps away from the other players and dashes at them, with its skill setting
 // how often it gets things right. The file name and the names in it are made up.
-// NON-MATCHING: 21 functions
 
 #include "game/system/unk_800CB2A0.h"
 #include "game/minigames/jail/breakinout/unk_8021F854.h"
@@ -71,7 +70,6 @@ Struct_80026CAC fn_8022537C(const Struct_80009A94<Struct_80026CAC>& list, Struct
 
 // The object handle is for, looked up by a copy of it (0 if that's been freed)
 static inline Struct_80021F3C* fn_derefObject(const Struct_80026CAC& handle) {
-    // NON-MATCHING: first draft
     Struct_80026CAC h(handle);
     Struct_80021F3C* o = fn_getObject(h);
     if (o != 0) {
@@ -82,7 +80,6 @@ static inline Struct_80021F3C* fn_derefObject(const Struct_80026CAC& handle) {
 
 // The player handle is for (0 if it's gone)
 static inline Struct_802263E0* fn_player(const Struct_80026CAC& handle) {
-    // NON-MATCHING: first draft
     Struct_80026CAC h(handle);
     Struct_80021F3C* o = fn_getObject(h);
     if (o != 0) {
@@ -91,21 +88,65 @@ static inline Struct_802263E0* fn_player(const Struct_80026CAC& handle) {
     return 0;
 }
 
+// The same, looked up by handle itself
+static inline Struct_80021F3C* fn_object(const Struct_80026CAC& handle) {
+    Struct_80021F3C* o = fn_getObject(handle);
+    if (o != 0) {
+        return o;
+    }
+    return 0;
+}
+
+static inline float fn_flatDistanceSq(const Struct_80007C74& a, const Struct_80007C74& b) {
+    float dx = a.x - b.x;
+    float dz = a.z - b.z;
+    return dx * dx + dz * dz;
+}
+
+// The springpads' manager
+static inline Struct_802350B4* fn_docks(const Struct_8021F870* ai) {
+    return ai->fn_8021FDF8()->fn_802403B4()->fn_80225E2C();
+}
+
+// Whether its player is near a dock
+static inline bool fn_nearDock(const Struct_8021F870* ai) {
+    return ai->fn_8021FDF8()->unk424;
+}
+
+// Sets out to the unit vector along d
+static inline void fn_direction(Struct_80007C74& out, const Struct_80007C74& d) {
+    out = d;
+    fn_normalize(out);
+}
+
+static inline void fn_turn(Struct_80007C74& v, float angle) {
+    Struct_80007C74 turned;
+    fn_8018D430(&turned, &v, angle);
+    v = turned;
+}
+
+// The manager that keeps the watch lights
+static inline Struct_80225C48* fn_lights(const Struct_8021F870* ai) {
+    return fn_docks(ai)->fn_80236630();
+}
+
+// The object's collision body
+static inline Struct_80009DAC* fn_body(Struct_80021F3C* o) {
+    return o->unk2C->unk14;
+}
+
 // The position of an object's frame
 static inline Struct_80007C74& fn_position(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
-    return reinterpret_cast<Struct_80007C74&>(o->unk6C->unk10.unk30);
+    return reinterpret_cast<Struct_80007C74&>(o->unk6C->unk10.pos);
 }
 
 // How many inmates a player's carrying (with the ones on their way in)
 static inline unsigned int fn_carried(const Struct_802384A8* part) {
-    // NON-MATCHING: first draft
     return part->unk454.unk4 + part->unk464.unk4;
 }
 
 // Which side of the plane p is on: 1 in front, 2 behind, 0 on it
 static inline int fn_side(const Struct_8000DCDC& plane, const Struct_80007C74& p) {
-    // NON-MATCHING: first draft
     float d = plane.fn_distance(p);
     if (d > 1e-6f) {
         return 1;
@@ -118,10 +159,41 @@ static inline int fn_side(const Struct_8000DCDC& plane, const Struct_80007C74& p
 
 // The distance between two points along the ground
 static inline float fn_flatDistance(const Struct_80007C74& a, const Struct_80007C74& b) {
-    // NON-MATCHING: first draft
     float dz = a.z - b.z;
     float dx = a.x - b.x;
     return sqrtf(dx * dx + dz * dz);
+}
+
+// Sets out to a point
+static inline void fn_set(Struct_80007C74& out, float x, float y, float z) {
+    out.x = x;
+    out.y = y;
+    out.z = z;
+}
+
+// Sets out to a + b
+static inline void fn_setSum(Struct_80007C74& out, const Struct_80007C74& a, const Struct_80007C74& b) {
+    fn_set(out, a.x + b.x, a.y + b.y, a.z + b.z);
+}
+
+// Sets out to a - b
+static inline void fn_setDifference(Struct_80007C74& out, const Struct_80007C74& a, const Struct_80007C74& b) {
+    fn_set(out, a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+// Sets out to the way from an object to a point
+static inline void fn_setWayFrom(Struct_80007C74& out, Struct_80021F3C* o, const Struct_80007C74& at) {
+    fn_setDifference(out, at, fn_position(o));
+}
+
+// Sets out to the point that's a way on from another
+static inline void fn_setMoved(Struct_80007C74& out, const Struct_80007C74& from, const Struct_80007C74& way) {
+    fn_setSum(out, from, way);
+}
+
+// How long a vector is on the ground
+static inline float fn_flatLength(const Struct_80007C74& v) {
+    return sqrtf(v.x * v.x + v.z * v.z);
 }
 
 float lbl_804E5F38 = 3.0f;
@@ -173,11 +245,11 @@ Struct_8021F870::~Struct_8021F870() {
 // 0x8021F9D4
 // Sets up the list of its opponents
 void Struct_8021F870::fn_8021F9D4() {
-    // NON-MATCHING: first draft
     fn_80224B4C();
-    Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
-    unkBC.fn_resize(world->unk18C.unk4);
-    memcpy(unkBC.unk0, world->unk18C.unk0, unkBC.unk4 * sizeof(Struct_80026CAC));
+    const Struct_80009A94<Struct_80026CAC>& players =
+        static_cast<Struct_800CB2A0*>(lbl_804E67C8)->fn_players();
+    unkBC.fn_resize(players.unk4);
+    memcpy(unkBC.unk0, players.unk0, unkBC.unk4 * sizeof(Struct_80026CAC));
     unkBC.fn_remove(fn_8021FDA4()->unk58);
 }
 
@@ -224,8 +296,7 @@ Struct_802384A8* Struct_8021F870::fn_8021FDF8() const {
 // 0x8021FE50
 // How fast it moves (0.8 to 1 of full speed, by its skill)
 float Struct_8021F870::fn_8021FE50() {
-    // NON-MATCHING: first draft
-    float speed = fn_80224E18() * 0.2f + 0.8f;
+    float speed = fn_lerp(0.8f, 1.0f, fn_80224E18());
     return sqrtf(unk34.fn_lengthSq()) > 0.0f ? speed : 0.0f;
 }
 
@@ -241,10 +312,9 @@ const Struct_80007C74* Struct_8021F870::fn_8021FF94() {
 // 0x8021FFD4
 // Tells all the computer players that a round has started
 void Struct_8021F870::fn_8021FFD4() {
-    // NON-MATCHING: first draft
     Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
-    for (unsigned int i = 0; i < world->unk18C.unk4; i++) {
-        Struct_802263E0* o = fn_player(world->unk18C.unk0[i]);
+    for (int i = 0; i < world->fn_players().fn_count(); i++) {
+        Struct_802263E0* o = fn_player(world->fn_players()[i]);
         if (o != 0 && o->fn_80226554() != 0 && o->fn_80226554()->unk8B0 != 0) {
             o->fn_80226554()->unk8B0->fn_8022017C();
         }
@@ -254,10 +324,9 @@ void Struct_8021F870::fn_8021FFD4() {
 // 0x802200A8
 // Tells all the computer players that a round has ended
 void Struct_8021F870::fn_802200A8() {
-    // NON-MATCHING: first draft
     Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
-    for (unsigned int i = 0; i < world->unk18C.unk4; i++) {
-        Struct_802263E0* o = fn_player(world->unk18C.unk0[i]);
+    for (int i = 0; i < world->fn_players().fn_count(); i++) {
+        Struct_802263E0* o = fn_player(world->fn_players()[i]);
         if (o != 0 && o->fn_80226554() != 0 && o->fn_80226554()->unk8B0 != 0) {
             o->fn_80226554()->unk8B0->fn_80220188();
         }
@@ -296,8 +365,7 @@ void Struct_8021F870::fn_802201D8() {
 
 // 0x80220210
 // Whether it may walk
-bool Struct_8021F870::fn_80220210() {
-    // NON-MATCHING: first draft
+bool Struct_8021F870::fn_80220210() const {
     if (fn_8021FDF8()->fn_8023A3C0() || fn_8021FDF8()->unk39C == 2) {
         return false;
     }
@@ -306,30 +374,29 @@ bool Struct_8021F870::fn_80220210() {
 
 // 0x80220304
 // Whether it has given way in the last second
-bool Struct_8021F870::fn_80220304() {
+bool Struct_8021F870::fn_80220304() const {
     return fn_8022052C() < 1.0f;
 }
 
 // 0x80220334
 // When two computer players are on top of each other, holds back the one that gave way longest ago
 void Struct_8021F870::fn_80220334() {
-    // NON-MATCHING: first draft
     if (fn_8022052C() < 1.0f) {
         fn_80224CD0(1.0f);
         return;
     }
     Struct_802384A8* part = static_cast<Struct_802263E0*>(fn_8021FDA4())->fn_80226554();
-    float r = part->unk320 + part->unk324;
+    float r = part->unk310.unk10 + part->unk310.unk14;
     Struct_80007C74 pos;
     pos = *fn_80221A60();
-    r *= r;
+    float r2 = r * r;
     Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
-    for (unsigned int i = 0; i < world->unk18C.unk4; i++) {
-        Struct_802263E0* o = fn_player(world->unk18C.unk0[i]);
+    for (int i = 0; i < world->fn_players().fn_count(); i++) {
+        Struct_802263E0* o = fn_player(world->fn_players()[i]);
         if (o != 0 && o->fn_80226554() != 0 && o->fn_80226554()->unk8B0 != 0) {
             Struct_8021F870* other = o->fn_80226554()->unk8B0;
             if (other != this && !(other->fn_8022052C() < 1.0f) &&
-                fn_8019B578(&other->unkB8, &pos) < r) {
+                fn_8019B578(&other->unkB8, &pos) < r2) {
                 if (fn_8022052C() > other->fn_8022052C()) {
                     fn_8022053C(other);
                 } else {
@@ -342,7 +409,7 @@ void Struct_8021F870::fn_80220334() {
 
 // 0x8022052C
 // The time since it last gave way
-float Struct_8021F870::fn_8022052C() {
+float Struct_8021F870::fn_8022052C() const {
     return unk18 - unk20;
 }
 
@@ -396,13 +463,14 @@ void Struct_8021F870::fn_802206C0() {
 // 0x80220754
 // Takes its inmates to a springpad
 void Struct_8021F870::fn_80220754(float dt) {
-    // NON-MATCHING: first draft
     if (fn_carried(fn_8021FDF8()) == 0) {
         fn_80224B4C();
         return;
     }
+    float best;
+    Struct_80026CAC next;
     Struct_80026CAC target = unk64;
-    Struct_80021F3C* t = fn_derefObject(target);
+    Struct_80021F3C* t = fn_object(target);
     bool drop = false;
     if (unk10 - unk18 > 0.0f) {
         if (t != 0 && static_cast<Struct_80226574*>(t)->fn_802267B4()->unk28 == 0) {
@@ -411,7 +479,7 @@ void Struct_8021F870::fn_80220754(float dt) {
             return;
         }
     }
-    if (!fn_80224EAC(dt, 0.83f, 0.83f, 0.2f, 1)) {
+    if (!fn_80224EAC(dt, 0.33f + 0.5f, 0.33f + 0.5f, 0.2f, 1)) {
         drop = true;
     }
     if (!drop) {
@@ -430,14 +498,13 @@ void Struct_8021F870::fn_80220754(float dt) {
     if (!drop) {
         if (fn_carried(fn_8021FDF8()) < unk78) {
             if (fn_8021FDF8()->unk444.unk4 != 0 && fn_80224070() < 0.35f) {
-                float best = 0.0f;
+                best = 0.0f;
                 fn_80223E74(&best);
                 if (best < 200.0f && fn_80224B4C()) {
                     return;
                 }
             }
         }
-        Struct_80026CAC next;
         if (fn_80224D84()) {
             Struct_80225C48* manager = fn_8021FDF8()->fn_802403B4();
             unsigned int n = manager->unk80.unk4;
@@ -456,7 +523,6 @@ void Struct_8021F870::fn_80220754(float dt) {
 // 0x80220C14
 // Goes to collect an inmate
 void Struct_8021F870::fn_80220C14(float dt) {
-    // NON-MATCHING: first draft
     if (fn_8021FDF8()->unk444.unk4 == 0) {
         fn_80224BE8(2);
         return;
@@ -474,13 +540,13 @@ void Struct_8021F870::fn_80220C14(float dt) {
         if (fn_802210C8(t)) {
             unk34 = Struct_80007C74(0.0f, 0.0f, 0.0f);
             if (fn_8021FDF8()->fn_80239B54() &&
-                fn_8021FDF8()->fn_802403B4()->fn_80225E2C()->fn_80235C6C(t) &&
+                fn_docks(this)->fn_80235C6C(t) &&
                 fn_80224DD4(0.2f, true)) {
                 fn_802215D4();
             }
         }
     }
-    if (!(unk10 - unk18 > 0.0f) && fn_80224EAC(dt, 0.83f, 0.83f, 0.2f, 2)) {
+    if (!(unk10 - unk18 > 0.0f) && fn_80224EAC(dt, 0.33f + 0.5f, 0.33f + 0.5f, 0.2f, 2)) {
         unk10 = 0.33f + unk18 + fn_randRange(0.0f, 0.05f);
         Struct_80026CAC h = fn_80223E74(0);
         Struct_80021F3C* t = fn_getObject(h);
@@ -490,7 +556,7 @@ void Struct_8021F870::fn_80220C14(float dt) {
         } else {
             fn_80221324(fn_position(t));
         }
-        if (!fn_8021FDF8()->fn_802403B4()->fn_80225E2C()->fn_80235C6C(t) &&
+        if (!fn_docks(this)->fn_80235C6C(t) &&
             fn_8021FDF8()->unk454.unk4 != 0) {
             fn_80224BE8(2);
         }
@@ -500,13 +566,9 @@ void Struct_8021F870::fn_80220C14(float dt) {
 // 0x802210C8
 // Whether the dock its player is near is the one o is at
 bool Struct_8021F870::fn_802210C8(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
-    if (fn_8021FDF8()->unk424) {
-        float r = fn_8021FDF8()->fn_802403B4()->fn_80225E2C()->fn_80236638();
-        Struct_802384A8* part = fn_8021FDF8();
-        float dz = fn_position(o).z - part->unk410.unk0.z;
-        float dx = fn_position(o).x - part->unk410.unk0.x;
-        return dx * dx + dz * dz < r;
+    if (fn_nearDock(this)) {
+        float r = fn_docks(this)->fn_80236638();
+        return fn_flatDistanceSq(fn_position(o), fn_8021FDF8()->unk410.unk0) < r;
     }
     return false;
 }
@@ -517,7 +579,7 @@ void Struct_8021F870::fn_80221224(Struct_80021F3C* o) {
     if (static_cast<Struct_80226574*>(o)->fn_802267B4()->unk28 == 0) {
         fn_80221324(fn_position(o));
     } else {
-        Struct_802350B4* manager = fn_8021FDF8()->fn_802403B4()->fn_80225E2C();
+        Struct_802350B4* manager = fn_docks(this);
         Struct_80007C74 p = manager->fn_802357DC(&fn_position(o));
         p.x -= 1.3f * fn_80223E04();
         fn_80221324(p);
@@ -527,11 +589,10 @@ void Struct_8021F870::fn_80221224(Struct_80021F3C* o) {
 // 0x80221324
 // Heads for a point, dashing at what's in the way if it may
 void Struct_8021F870::fn_80221324(const Struct_80007C74& target) {
-    // NON-MATCHING: first draft
     Struct_80009A94<Struct_80009DAC*> ignore;
     fn_8019C94C(&ignore, fn_8021FDA4()->unk58);
     Struct_800146B8* world = lbl_804E67C8->unk58;
-    Struct_80009DAC* c = fn_8021FDA4()->unk2C->unk14;
+    Struct_80009DAC* c = fn_body(fn_8021FDA4());
     Struct_8000A870 hit;
     if (fn_80221920() && fn_80224DAC() &&
         world->fn_80015AE0(c->fn_center(), &target, c->fn_extent(), &hit, &ignore)) {
@@ -565,7 +626,7 @@ void Struct_8021F870::fn_802215F4(Struct_80021F3C* o) {
         target = fn_position(o);
         unk6C = o->unk58;
     } else {
-        target = Struct_80007C74(fn_8021FDF8()->fn_802403B4()->fn_80225E2C()->fn_80235F74());
+        target = Struct_80007C74(fn_docks(this)->fn_80235F74());
         unk6C.unk0 = 0;
     }
     unk4C = target - *fn_80221A60();
@@ -610,7 +671,6 @@ void Struct_8021F870::fn_80221ABC(bool) {
 // 0x80221AF4
 // Deals with the watch lights its player is in: sidesteps, runs to another player or dashes away
 void Struct_8021F870::fn_80221AF4(float dt) {
-    // NON-MATCHING: first draft
     if (!fn_80224EAC(dt, 1.2f, 3.4028235e38f, 0.0f, 3)) {
         if (unk8 == 1) {
             unk8 = 0;
@@ -618,24 +678,24 @@ void Struct_8021F870::fn_80221AF4(float dt) {
         }
         return;
     }
+    float best;
+    Struct_80026CAC h;
     Struct_802384A8* part = fn_8021FDF8();
-    Struct_80021F3C* target = fn_derefObject(part->unk42C.unk0[0]);
+    Struct_80026CAC first = part->unk42C.unk0[0];
+    Struct_80021F3C* target = fn_object(first);
     if (!fn_80224EAC(dt, 0.5f, 3.4028235e38f, 0.0f, 4)) {
-        float m = fmod(unk18 - unk30, 3.0);
         bool flip = false;
-        if (m > 1.5f) {
+        if ((float)fmod(unk18 - unk30, 3.0) > 1.5f) {
             flip = true;
         }
         fn_802226E8(target, flip);
         return;
     }
-    unk58 = fn_position(target) - fn_position(fn_8021FDA4());
-    fn_normalize(unk58);
-    float best = 3.4028235e38f;
-    Struct_80026CAC h =
-        fn_802253C8<Struct_8021F870*>(unkBC, this, fn_80224150, fn_801B2214, 0, 0, &best);
-    Struct_8023009C* light = static_cast<Struct_80225A94*>(target)->fn_80225C28();
+    fn_direction(unk58, fn_position(target) - fn_position(fn_8021FDA4()));
+    best = 3.4028235e38f;
+    h = fn_802253C8<Struct_8021F870*>(unkBC, this, fn_80224150, fn_801B2214, 0, 0, &best);
     bool weak = false;
+    Struct_8023009C* light = static_cast<Struct_80225A94*>(target)->fn_80225C28();
     if (light->unk80 / light->unkBC.unk40 <= 1.05f) {
         weak = true;
     }
@@ -644,8 +704,7 @@ void Struct_8021F870::fn_80221AF4(float dt) {
         fn_802215F4(0);
     } else {
         Struct_80021F3C* o = fn_getObject(h);
-        unk4C = fn_position(o) - fn_position(fn_8021FDA4());
-        fn_normalize(unk4C);
+        fn_direction(unk4C, fn_position(o) - fn_position(fn_8021FDA4()));
         unk4C *= 3.0f;
     }
 }
@@ -653,7 +712,6 @@ void Struct_8021F870::fn_80221AF4(float dt) {
 // 0x80222220
 // Dodges the watch lights and keeps away from the players
 void Struct_8021F870::fn_80222220(float dt) {
-    // NON-MATCHING: first draft
     if (fn_8021FDF8()->unk42C.unk4 != 0) {
         fn_80221AF4(dt);
         return;
@@ -664,9 +722,8 @@ void Struct_8021F870::fn_80222220(float dt) {
         return;
     }
     bool retreat = true;
-    Struct_80225C48* manager = static_cast<Struct_80225C48*>(
-        fn_8021FDF8()->fn_802403B4()->fn_80225E2C()->fn_80236630());
-    Struct_80026CAC h = fn_8022537C(manager->unk70, &fn_position(fn_8021FDA4()), 0, 0);
+    const Struct_80009A94<Struct_80026CAC>& list = fn_lights(this)->unk70;
+    Struct_80026CAC h = fn_8022537C(list, &fn_position(fn_8021FDA4()), 0, 0);
     Struct_80021F3C* t = fn_derefObject(h);
     if (unkC - unk18 > 0.0f) {
         float d = fn_flatDistance(fn_position(t), fn_position(fn_8021FDA4()));
@@ -695,19 +752,33 @@ void Struct_8021F870::fn_80222220(float dt) {
     }
 }
 
+// Where its player is
+static inline Struct_80007C74& fn_myPosition(const Struct_8021F870* ai) {
+    return fn_position(ai->fn_8021FDA4());
+}
+
+// How fast a light is moving
+static inline float fn_speedOf(const Struct_80021F3C* light) {
+    return fn_length(static_cast<const Struct_80225A94*>(light)->fn_80225C28()->unk44);
+}
+
+// Makes v the given length
+static inline void fn_setLength(Struct_80007C74& v, float length) {
+    fn_normalize(v);
+    v *= length;
+}
+
 // 0x802226E8
 // Sidesteps a watch light that's going to reach it (flip goes the other way); whether it has to
-bool Struct_8021F870::fn_802226E8(Struct_80021F3C* light, bool flip) {
-    // NON-MATCHING: first draft
-    Struct_80007C74 me(fn_position(fn_8021FDA4()));
-    Struct_80225A94* b = static_cast<Struct_80225A94*>(light);
-    float r = b->fn_80225C28()->fn_802301EC();
-    if (b->fn_80225C28()->unk44.fn_lengthSq() > 0.05f) {
+bool Struct_8021F870::fn_802226E8(const Struct_80021F3C* light, bool flip) {
+    Struct_80007C74 me(fn_myPosition(this));
+    float r = static_cast<const Struct_80225A94*>(light)->fn_80225C28()->fn_802301EC();
+    if (static_cast<const Struct_80225A94*>(light)->fn_80225C28()->unk44.fn_lengthSq() > 0.05f) {
         r += fn_80223E04();
     }
     float radius = lbl_804E5F38 < r ? lbl_804E5F38 : r;
-    Struct_80007C74 from(fn_position(light));
-    const Struct_80007C74& step = b->fn_80225C28()->unk44 * 0.35f;
+    Struct_80007C74 from(light->unk6C->unk10.pos);
+    const Struct_80007C74& step = static_cast<const Struct_80225A94*>(light)->fn_80225C28()->unk44 * 0.35f;
     Struct_80007C74 to = from + step * 1.5f;
     float r2 = fn_802301E4(fn_8021FDA4()->unk2C->unk14);
     Struct_80007C74 v = fn_8022511C(
@@ -715,32 +786,27 @@ bool Struct_8021F870::fn_802226E8(Struct_80021F3C* light, bool flip) {
     from.y = me.y;
     to.y = me.y;
     v.y = me.y;
-    if (fn_800126A8(reinterpret_cast<const Struct_800059D4*>(&fn_position(light)),
+    if (fn_800126A8(reinterpret_cast<const Struct_800059D4*>(&light->unk6C->unk10.pos),
                     reinterpret_cast<const Struct_800059D4*>(&to),
                     reinterpret_cast<const Struct_800059D4*>(&me),
                     reinterpret_cast<const Struct_800059D4*>(&v), radius, r2)) {
         unk8 = 1;
-        if (sqrtf(b->fn_80225C28()->unk44.fn_lengthSq()) > 1.0f &&
-            fn_dot(b->fn_80225C28()->unk44, me - from) > 0.0f) {
+        if (fn_speedOf(light) > 1.0f &&
+            fn_dot(static_cast<const Struct_80225A94*>(light)->fn_80225C28()->unk44, me - from) > 0.0f) {
             float angle = 1.5707964f;
             unk4C = to - from;
             if (flip) {
                 angle = -angle;
             }
             if (fn_8018D2C8(unk4C.x, unk4C.z, me.x - from.x, me.z - from.z) < 0.0f) {
-                Struct_80007C74 turned;
-                fn_8018D430(&turned, &unk4C, angle);
-                unk4C = turned;
+                fn_turn(unk4C, angle);
             } else {
-                Struct_80007C74 turned;
-                fn_8018D430(&turned, &unk4C, -angle);
-                unk4C = turned;
+                fn_turn(unk4C, -angle);
             }
         } else {
             unk4C = me - from;
         }
-        fn_normalize(unk4C);
-        unk4C *= 3.0f;
+        fn_setLength(unk4C, 3.0f);
         fn_80223864();
         return true;
     }
@@ -750,17 +816,18 @@ bool Struct_8021F870::fn_802226E8(Struct_80021F3C* light, bool flip) {
 // 0x80222DA0
 // Moves away from a player in its way, to the side
 void Struct_8021F870::fn_80222DA0() {
-    // NON-MATCHING: first draft
-    Struct_80007C74 me(fn_position(fn_8021FDA4()));
+    Struct_80007C74 me(fn_position(fn_derefObject(unkB8)));
     Struct_80026CAC h = fn_80225330(unkBC, &me, fn_80224A5C, this);
     if (h.unk0 != 0) {
         Struct_80021F3C* o = fn_getObject(h);
-        Struct_80007C74 d = me - fn_position(o);
-        float flat = sqrtf(d.x * d.x + d.z * d.z);
-        if (flat < fn_8021FDF8()->fn_8023C89C() * 2.0f + 2.0f) {
+        Struct_80007C74 d;
+        fn_setWayFrom(d, o, me);
+        float flat = fn_flatLength(d);
+        if (flat < fn_lerp(2.0f, 4.0f, fn_8021FDF8()->fn_8023C89C())) {
             fn_normalize(d);
-            Struct_80007C74 p = me + d;
-            Struct_80007C74 at(o->unk6C->unk10.unk20);
+            Struct_80007C74 p;
+            fn_setMoved(p, me, d);
+            Struct_80007C74 at(o->unk6C->unk10.at);
             fn_normalize(at);
             Struct_8000DCDC plane(Struct_80007C74(-at.z, 0.0f, at.x), fn_position(o));
             if (plane.fn_distance(p) < 2.0f * fn_80223E04()) {
@@ -799,14 +866,12 @@ void Struct_8021F870::fn_802234B4(const Struct_80026CAC* h) {
 // 0x80223864
 // Turns its dodge so that it doesn't walk out of the manager
 void Struct_8021F870::fn_80223864() {
-    // NON-MATCHING: first draft
     if (!fn_isZero(unk4C)) {
         Struct_80007C74 me(fn_position(fn_8021FDA4()));
-        float ox = unk4C.x;
-        float oz = unk4C.z;
+        Struct_80007C74 old = unk4C;
         float k = 1.0f + fn_80223E04();
         Struct_80007C74 to = me + unk4C * k;
-        Struct_802350B4* manager = fn_8021FDF8()->fn_802403B4()->fn_80225E2C();
+        Struct_802350B4* manager = fn_docks(this);
         if (to.x < manager->unkE0 + 1.2f) {
             unk4C.x = 0.0f;
         } else if (to.x > manager->unkE4 - 1.2f) {
@@ -822,7 +887,7 @@ void Struct_8021F870::fn_80223864() {
             unk4C.z = 0.0f;
         }
         if (unk4C.fn_lengthSq() < 0.01f) {
-            if (fabsf(ox) < fabsf(oz)) {
+            if (fabsf(old.x) < fabsf(old.z)) {
                 if (me.x < 0.5f * (manager->unkE0 + manager->unkE4)) {
                     unk4C.x = 1.0f;
                 } else {
@@ -865,22 +930,20 @@ Struct_80026CAC Struct_8021F870::fn_80223E74(float* best) {
 // 0x80224070
 // How far along the manager its player is (0 to 1)
 float Struct_8021F870::fn_80224070() const {
-    // NON-MATCHING: first draft
-    Struct_802350B4* manager = fn_8021FDF8()->fn_802403B4()->fn_80225E2C();
+    Struct_802350B4* manager = fn_docks(this);
     return (fn_position(fn_8021FDA4()).x - manager->unkE0) / (manager->unkE4 - manager->unkE0);
 }
 
 // 0x80224150
 // Scores a player to run to with the light behind it: nearer and more ahead is better
 float fn_80224150(const Struct_80026CAC* h, Struct_8021F870* ai) {
-    // NON-MATCHING: first draft
     Struct_802263E0* o = fn_player(*h);
     if (o->fn_80226554()->unk42C.unk4 != 0) {
         return 200.0f;
     }
-    Struct_80007C74 d = fn_position(ai->fn_8021FDA4()) - fn_position(o);
-    float ahead = fn_dot(d, ai->unk58);
-    ahead /= sqrtf(d.fn_lengthSq());
+    Struct_80007C74 d;
+    fn_setDifference(d, fn_position(ai->fn_8021FDA4()), fn_position(o));
+    float ahead = fn_dot(d, ai->unk58) / sqrtf(d.fn_lengthSq());
     float behind = 0.5f * (1.0f - ahead);
     float score = (1.0f + behind) * sqrtf(d.x * d.x + d.z * d.z);
     return score * score;
@@ -889,8 +952,8 @@ float fn_80224150(const Struct_80026CAC* h, Struct_8021F870* ai) {
 // 0x80224458
 // Scores a springpad: nearer is better, ones that can be used first
 float fn_80224458(const Struct_80026CAC* h, Struct_8021F870* ai) {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = fn_derefObject(*h);
+    Struct_80026CAC target = *h;
+    Struct_80021F3C* o = fn_object(target);
     Struct_80021F3C* me = ai->fn_8021FDA4();
     float d = fn_flatDistance(fn_position(o), fn_position(me));
     if (!static_cast<Struct_80226574*>(o)->fn_802267B4()->fn_80243AE0()) {
@@ -905,15 +968,15 @@ float fn_80224458(const Struct_80026CAC* h, Struct_8021F870* ai) {
 // 0x802246C8
 // Scores an inmate: nearer is better, ones no other player is near first
 float fn_802246C8(const Struct_80026CAC* h, Struct_8021F870* ai) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_getObject(*h);
     Struct_80021F3C* me = ai->fn_8021FDA4();
     float d = fn_flatDistance(fn_position(o), fn_position(me));
     Struct_80026CAC h2 = fn_8022537C(ai->unkBC, &fn_position(o), 0, 0);
-    if (fn_flatDistance(fn_position(fn_getObject(h2)), fn_position(o)) < 1.5f) {
+    Struct_80021F3C* near = fn_getObject(h2);
+    if (fn_flatDistance(fn_position(near), fn_position(o)) < 1.5f) {
         return 400.0f + d;
     }
-    if (!ai->fn_8021FDF8()->fn_802403B4()->fn_80225E2C()->fn_80235C6C(o)) {
+    if (!fn_docks(ai)->fn_80235C6C(o)) {
         return 200.0f + d;
     }
     return d;
@@ -1011,8 +1074,12 @@ float Struct_8021F870::fn_80224E18() {
 // 0x80224EAC
 // Whether it acts in this half of the i'th wave (or it's been too long since it did)
 bool Struct_8021F870::fn_80224EAC(float dt, float period, float offTime, float chance, int i) {
-    // NON-MATCHING: first draft
-    int half = (float)fmod(unk18, 2.0f * period) < period ? 0 : 1;
+    int half;
+    if ((float)fmod(unk18, 2.0f * period) < period) {
+        half = 0;
+    } else {
+        half = 1;
+    }
     if (unk7C[i].unk4 != half) {
         unk7C[i].unk4 = half;
         unk7C[i].unk8 = fn_80224DD4(chance, true);
@@ -1028,10 +1095,8 @@ bool Struct_8021F870::fn_80224EAC(float dt, float period, float offTime, float c
 // 0x80225024
 // Takes over the player
 void Struct_8021F870::fn_80225024(const Struct_80026CAC* h) {
-    // NON-MATCHING: first draft
     unkB8 = *h;
-    float skill = fn_80224E18();
-    unk1C = fn_randRange(0.0f, skill * 0.7f + 0.5f);
+    unk1C = fn_randRange(0.0f, fn_lerp(0.5f, 1.2f, fn_80224E18()));
 }
 
 // 0x8022511C
@@ -1042,7 +1107,7 @@ Struct_80007C74 fn_8022511C(float t, Struct_80021F3C* o, Struct_800331EC* mover)
         p = fn_position(o);
         if (mover != 0) {
             float speed = mover->fn_vtAC();
-            Struct_80007C74 at(o->unk6C->unk10.unk20);
+            Struct_80007C74 at(o->unk6C->unk10.at);
             fn_normalize(at);
             p += at * speed * t;
         }

@@ -1,10 +1,10 @@
-#ifndef GAME_UNK_80117940_H
-#define GAME_UNK_80117940_H
+#ifndef GAME_UNK_80117AE0_H
+#define GAME_UNK_80117AE0_H
 
 #include "game/players/unk_800BE874.h"
 #include "game/util/unk_80104D88_Matrix.h"
 
-// Rubble Rabble: The characters' behaviour part (unk_80117940.cpp): what it's made from, what its
+// Rubble Rabble: The characters' behaviour part (unk_80117AE0.cpp): what it's made from, what its
 // states keep, the part itself and its script function. Placeholder names throughout.
 
 class gmMachine;
@@ -27,7 +27,6 @@ struct Struct_80117B64_Data : public Struct_800BEBE8_Data {
 // What the states of the characters' behaviour part keep
 struct Struct_80117AE0_States {
     Struct_80117AE0_States() {
-        // NON-MATCHING: first draft
         unk0 = 0;
         unk4 = 0;
         unk8[0] = unk8[1] = unk8[2] = unk8[3];
@@ -59,8 +58,7 @@ struct Struct_80117AE0_States {
 // conveyer's object, the middle of the markers, and how far from it the character can go
 struct Struct_80117AE0_Places {
     Struct_80117AE0_Places() {
-        // NON-MATCHING: first draft
-        unkC = (Struct_80021F3C*)0;
+        unkC = 0;
     }
 
     /* 0x00 */ const char* unk0;
@@ -74,7 +72,6 @@ struct Struct_80117AE0_Places {
 // How the character is going
 struct Struct_80117AE0_Motion {
     Struct_80117AE0_Motion() {
-        // NON-MATCHING: first draft
         unk0 = 0.0f;
         unk4.z = unk4.y = unk4.x = 0.0f;
         unk10 = false;
@@ -93,10 +90,9 @@ struct Struct_80117AE0_Motion {
 // the rock it's after, the rock's object, and how long it stays after one
 struct Struct_80117AE0_Computer {
     Struct_80117AE0_Computer() {
-        // NON-MATCHING: first draft
         unk0 = 0.0f;
         unk4 = 0.0f;
-        unk8 = (Struct_80021F3C*)0;
+        unk8 = 0;
     }
 
     /* 0x00 */ float unk0;
@@ -119,8 +115,12 @@ public:
     virtual void fn_vt0C();
     // Steps it on by dt
     virtual void fn_vt2C(float dt);
+    // 0x8011B578
     // Its animations (and how many)
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 9;
+        return unk410;
+    }
 
     // Puts it in a state (0 pad, 1 scripted, 2 swing, 3 choke, 4 lever), taking the one it was in out
     void fn_80117F58(int state);
@@ -132,7 +132,7 @@ public:
     void fn_801196F4();
     void fn_80119D24();
     // Sets the animations up
-    void fn_8011A060();
+    virtual void fn_vt58();
     void fn_8011A1A4(Struct_800331EC* mover, Struct_8001DA18* effects);
     // Sorts out which of the two characters yields
     void fn_8011A3C4();
@@ -150,9 +150,6 @@ public:
 
 // Makes the behaviour part for o from its data
 Struct_80117AE0* fn_80117B64(Struct_80021F3C* o, Struct_80022270* data);
-
-// Splits text at each sep (and adds the pieces to out)
-void fn_80117940(Struct_8009A2A8 text, Struct_8004C728* out, const char* sep);
 
 // Makes the scripts' function for the characters known to the machine
 void fn_8011B534(gmMachine* a_machine);

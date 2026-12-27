@@ -1,7 +1,6 @@
 // Rock, Paper, Scissors: The manager part, which runs the states of the game: the bracket, the
 // countdown, judging the hands, and the script functions. The file name and the names in it are
 // made up.
-// NON-MATCHING: 4 functions
 
 #include "game/minigames/tiebreakers/rockpaperscissors/unk_8021AF54.h"
 #include "engine/unk_types.h"
@@ -14,12 +13,9 @@
 #include "game/unk_ids.h"
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/memory/unk_8009597C.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "gmCallScript.h"
 #include "gmVector3Lib.h"
-
-// The whirlpool's list of items grows here (the rest of the whirlpool is in unk_80218D18.cpp)
-template struct Struct_80009A94<Struct_80219850*>;
 
 // The manager's script functions
 int fn_8021DAE4(gmThread* a_thread);
@@ -123,7 +119,7 @@ void Struct_8021AF54::fn_vt2C(float dt) {
             if (players.unk4 == 4) {
                 bool all = true;
                 for (int i = 0; i < (int)players.unk4; i++) {
-                    if (fn_getObject(players[i]) == 0) {
+                    if (fn_findObject(players[i]) == 0) {
                         all = false;
                         break;
                     }
@@ -164,15 +160,13 @@ void Struct_8021AF54::fn_vt18() {
 // Calls a function of its object's script, if it has one, with the objects given
 void Struct_8021AF54::fn_8021BA84(const Struct_8009A2A8& name, Struct_80021F3C* a,
                                   Struct_80021F3C* b) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+    Struct_8004729C* script = fn_object()->unk24;
     if (gmCallScript::BeginObject(name.unk0, &script->unk18, script->fn_8004724C())) {
         if (a != 0) {
-            gmCallScript::AddParamUser(
-                static_cast<Struct_8004729C*>(a->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(a->fn_80022D64()->fn_8004724C());
         }
         if (b != 0) {
-            gmCallScript::AddParamUser(
-                static_cast<Struct_8004729C*>(b->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(b->fn_80022D64()->fn_8004724C());
         }
         gmCallScript::Thread()->m_user = (int)fn_object();
         gmCallScript::End();
@@ -182,7 +176,7 @@ void Struct_8021AF54::fn_8021BA84(const Struct_8009A2A8& name, Struct_80021F3C* 
 // 0x8021BD68
 // Calls a function of its object's script, if it has one, with the number
 void Struct_8021AF54::fn_8021BD68(const Struct_8009A2A8& name, int n) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+    Struct_8004729C* script = fn_object()->unk24;
     if (gmCallScript::BeginObject(name.unk0, &script->unk18, script->fn_8004724C())) {
         gmCallScript::AddParamInt(n);
         gmCallScript::Thread()->m_user = (int)fn_object();
@@ -193,7 +187,7 @@ void Struct_8021AF54::fn_8021BD68(const Struct_8009A2A8& name, int n) {
 // 0x8021BFC0
 // The i'th player's part (0 if it has been freed)
 Struct_8021E170* Struct_8021AF54::fn_8021BFC0(int i) {
-    Struct_80021F3C* o = fn_getObject(unk48.unk0[i]);
+    Struct_80021F3C* o = fn_findObject(unk48.unk0[i]);
     if (!o) {
         return 0;
     }
@@ -261,14 +255,12 @@ int Struct_8021AF54::fn_8021C158(Struct_80021F3C* o) {
 
 // The handle of the world's i'th player
 static inline Struct_80026CAC fn_player(Struct_80021F3C* o, int i) {
-    // NON-MATCHING: first draft
-    return static_cast<Struct_800CB2A0*>(o->unk50)->unk18C.unk0[i];
+    return static_cast<Struct_800CB2A0*>(o->unk50)->unk18C[i];
 }
 
 // 0x8021C1D4
 // Sets up the players, the bracket and the rounds that win a stage
 void Struct_8021AF54::fn_8021C1D4() {
-    // NON-MATCHING: first draft
     Struct_8021AC88* obj = fn_object();
     if (lbl_804E69C0->fn_80103EB0("mg_0099")) {
         for (int i = 0; i < 4; i++) {
@@ -279,9 +271,9 @@ void Struct_8021AF54::fn_8021C1D4() {
         for (int i = 0; i < (int)chars.unk4; i++) {
             unk48.fn_80009A94(fn_player(obj, i));
             Struct_8021E170* p =
-                static_cast<Struct_8021E170*>(fn_getObject(fn_player(obj, i))->unk34);
-            p->fn_8021EEF8(chars.unk0[i]);
-            p->unk148 = lbl_804E69C0->fn_profile()->fn_player(chars.unk0[i])->unkA8;
+                static_cast<Struct_8021E170*>(fn_findObject(fn_player(obj, i))->unk34);
+            p->fn_8021EEF8(chars[i]);
+            p->unk148 = lbl_804E69C0->fn_profile()->fn_player(chars[i])->unkA8;
         }
     }
     if (unk48.unk4 == 2) {
@@ -293,8 +285,8 @@ void Struct_8021AF54::fn_8021C1D4() {
         unk70.fn_80009A94(Struct_8021AF54_Match(2, 3));
         unk70.fn_80009A94(Struct_8021AF54_Match(-1, -1));
     }
-    Struct_800FFF6C* profile = lbl_804E69C0->fn_profile();
-    unk64 = obj->unk70[profile->unk2D8 - 1 == profile->unk2D4 ? 1 : 0];
+    Struct_800FFF6C& profile = lbl_804E69C0->unk38[lbl_804E69C0->unkB10];
+    unk64 = obj->unk70[profile.unk2D4 == profile.unk2D8 - 1 ? 1 : 0];
     unk58 = 0;
     unk5C = 1;
 }
@@ -402,7 +394,7 @@ void Struct_8021AF54::fn_8021CAC8() {
     while (rounds > p->fn_8021EFA4()) {
         p->fn_8021EF94();
     }
-    fn_8021BA84("OnAIStageSkip", fn_getObject(unk48.unk0[winner]), 0);
+    fn_8021BA84("OnAIStageSkip", fn_findObject(unk48.unk0[winner]), 0);
     p1->fn_vt0C("Idle", true, 0.0f);
     p2->fn_vt0C("Idle", true, 0.0f);
     fn_vt0C("None", true, 0.0f);
@@ -412,9 +404,8 @@ void Struct_8021AF54::fn_8021CAC8() {
 // 0x8021CDA4
 // SplashScreen: calls the stage's players out
 void Struct_8021AF54::fn_8021CDA4() {
-    // NON-MATCHING: first draft
-    fn_8021BA84("OnStageBegin", fn_getObject(unk48.unk0[unk58]),
-                fn_getObject(unk48.unk0[unk5C]));
+    fn_8021BA84("OnStageBegin", fn_findObject(unk48.unk0[unk58]),
+                fn_findObject(unk48.unk0[unk5C]));
 }
 
 // 0x8021CE6C
@@ -425,13 +416,12 @@ void Struct_8021AF54::fn_8021CE6C(float dt) {
 // 0x8021CE70
 // Starts a round
 void Struct_8021AF54::fn_8021CE70() {
-    // NON-MATCHING: first draft
     Struct_8021E170* p1 = fn_8021BFC0(unk58);
     Struct_8021E170* p2 = fn_8021BFC0(unk5C);
     p1->fn_vt0C("Idle", true, 0.0f);
     p2->fn_vt0C("Idle", true, 0.0f);
-    fn_8021BA84("OnRoundBegin", fn_getObject(unk48.unk0[unk58]),
-                fn_getObject(unk48.unk0[unk5C]));
+    fn_8021BA84("OnRoundBegin", fn_findObject(unk48.unk0[unk58]),
+                fn_findObject(unk48.unk0[unk5C]));
     p1->unk420 = true;
     p2->unk420 = false;
 }
@@ -672,13 +662,9 @@ int fn_8021DCC4(gmThread* a_thread) {
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(i, 0);
     if (i == 0) {
-        a_thread->PushUser(static_cast<Struct_8004729C*>(
-                               fn_getObject(m->unk48.unk0[m->unk58])->unk24)
-                               ->fn_8004724C());
+        a_thread->PushUser(fn_findObject(m->unk48.unk0[m->unk58])->unk24->fn_8004724C());
     } else if (i == 1) {
-        a_thread->PushUser(static_cast<Struct_8004729C*>(
-                               fn_getObject(m->unk48.unk0[m->unk5C])->unk24)
-                               ->fn_8004724C());
+        a_thread->PushUser(fn_findObject(m->unk48.unk0[m->unk5C])->unk24->fn_8004724C());
     } else {
         return GM_EXCEPTION;
     }
@@ -700,10 +686,14 @@ int fn_8021DE9C(gmThread* a_thread) {
     return GM_OK;
 }
 
+// Whether player i has just pressed the continue button
+static inline bool fn_pressedContinue(Struct_8021AF54* m, unsigned int i) {
+    return m->fn_8021BFC0(i)->fn_8021EFAC();
+}
+
 // 0x8021DEEC
 // Script: whether a player has just pressed the continue button
 int fn_8021DEEC(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o == 0) {
         return GM_EXCEPTION;
@@ -713,7 +703,7 @@ int fn_8021DEEC(gmThread* a_thread) {
         return GM_EXCEPTION;
     }
     for (int i = 0; i < (int)m->unk48.unk4; i++) {
-        if (m->fn_8021BFC0(i)->fn_8021EFAC()) {
+        if (fn_pressedContinue(m, i)) {
             a_thread->PushInt(1);
             return GM_OK;
         }

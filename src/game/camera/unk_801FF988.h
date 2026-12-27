@@ -23,7 +23,6 @@ struct Struct_801FF988_Data {
 // A camera moving along a track
 class Struct_801FF988 : public Struct_8004CF80, public Struct_8006C9A0 {
 public:
-    // NON-MATCHING: first draft
     Struct_801FF988() {
         unk88 = 0.0f;
         unk8C = false;

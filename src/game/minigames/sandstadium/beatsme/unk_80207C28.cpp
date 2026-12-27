@@ -1,7 +1,6 @@
 // Beats Me: A player's part of the beat match: it takes the events its track passes, decides when
 // to press for them (the computer presses a bit early or late), and keeps the last few presses. The
 // file name and the names in it are made up.
-// NON-MATCHING: 4 functions
 
 #include "game/minigames/sandstadium/beatsme/unk_80207C28.h"
 #include "game/camera/unk_80200FD0.h"
@@ -23,7 +22,6 @@ static float lbl_804E5EA4 = 1.0f;
 Struct_80207C28::Struct_80207C28()
     : unk28(false), unk2C(-100.0f), unk30(false)
 {
-    // NON-MATCHING: first draft
     unk14 = 0;
     unk4 = 0;
     unk8 = 0.0f;
@@ -82,17 +80,13 @@ void Struct_80207C28::fn_80207D28(float dt)
 void Struct_80207C28::fn_80207DC8()
 {
     if (unk28) {
-        if (unk4C.unk0 != 0 && unk4C.unk4->unk0 != unk20.unk0) {
+        if (unk4C.unk0 != 0 && unk4C.unk4->value.unk0 != unk20.unk0) {
             unk4C.fn_clear();
         }
         if (unk4C.fn_count() > 5) {
             unk4C.fn_popFront();
         }
-        Struct_80207C28_Node* n = (Struct_80207C28_Node*)fn_800959F4(sizeof(Struct_80207C28_Node), 0);
-        new (n) Struct_80207C28_Node;
-        n->unk0 = unk20.unk0;
-        n->unk4 = unk20.unk4;
-        unk4C.fn_pushBack(n);
+        unk4C.fn_pushBack(unk20);
     }
     unk28 = false;
     unk14++;
@@ -149,6 +143,12 @@ void Struct_80207C28::fn_vt08(Struct_80209784* e)
     }
 }
 
+// The smaller of a and b
+static inline float fn_min(const float& a, const float& b)
+{
+    return a < b ? a : b;
+}
+
 // The larger of a and b
 static inline float fn_max(const float& a, const float& b)
 {
@@ -174,7 +174,7 @@ void Struct_80207C28::fn_80208204(bool b)
             unk34.unk0 = -fabsf(unk34.unk0);
         }
         Struct_80209CBC* partner = fn_80208B64();
-        float size = partner->unk78;
+        float size = partner->fn_beatsPerBar();
         float len = partner->fn_8020C0E0();
         len *= size;
         float x = fn_80208BD0()->fn_8020E62C();
@@ -186,7 +186,6 @@ void Struct_80207C28::fn_80208204(bool b)
 // 0x802083B4
 void Struct_80207C28::fn_802083B4(bool b)
 {
-    // NON-MATCHING: first draft
     if (b) {
         unk14 = 0;
         fn_80208204(true);
@@ -214,16 +213,18 @@ void Struct_80207C28::fn_802085E0()
 // 0x80208654
 float Struct_80207C28::fn_80208654(Struct_80209784* e, Struct_80207C28_Offset* offset)
 {
-    // NON-MATCHING: first draft
     Struct_80209014* track = fn_80208BD0() != 0 ? fn_80208BD0()->fn_8020E014() : 0;
     float time = track->unk0.unk0;
-    return (e->unk4 - (time + fn_80208A84(e->unk0))) + offset->unk0;
+    float d = e->unk4 - (time + fn_80208A84(e->unk0));
+    return d + offset->unk0;
 }
+
+// The most that the presses in a row, or the time since the last, weigh
+static const float lbl_804EA040 = 5.0f;
 
 // 0x802086E8
 void Struct_80207C28::fn_802086E8(Struct_80209784* e, float delay)
 {
-    // NON-MATCHING: first draft
     if (e == 0 || e == unk1C) {
         return;
     }
@@ -240,9 +241,10 @@ void Struct_80207C28::fn_802086E8(Struct_80209784* e, float delay)
     if (fn_80208BD0() != 0 && !fn_80208BD0()->unk7F4) {
         float chance = fn_80208BD0()->fn_8020F758();
         float since = 3.40282347e+38f;
+        Struct_80207C28_Beat* last;
         int count = 0;
         if (unk4C.unk0 != 0) {
-            Struct_80207C28_Node* last = unk4C.unk4;
+            last = &unk4C.unk4->value;
             if (last->unk0 == e->unk0) {
                 count = unk4C.fn_count();
             }
@@ -253,15 +255,15 @@ void Struct_80207C28::fn_802086E8(Struct_80209784* e, float delay)
         }
         float n = 1.0f;
         if (count > 0) {
-            float more = (float)count + n;
+            float more = n + (float)count;
             n = n > more ? n : more;
         }
         if (since > 0.0f) {
-            float s = 5.0f < since ? 5.0f : since;
+            float s = fn_min(lbl_804EA040, since);
             n = n > s ? n : s;
         }
         if (n > 1.0f) {
-            chance = powf(chance, 5.0f < n ? 5.0f : n);
+            chance = powf(chance, fn_min(lbl_804EA040, n));
         }
         if (fn_randRange(0.05f, 1.0f) < chance) {
             unk30 = true;

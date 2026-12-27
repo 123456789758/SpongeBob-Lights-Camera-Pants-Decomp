@@ -62,7 +62,7 @@ public:
     gmUserObject* fn_801E59C4();
     void fn_801E5A14();
     // Sets the matrix the screens are drawn with
-    void fn_801E4E30(const RwMatrix* m);
+    void fn_801E4E30(const RwMatrixTag* m);
     // Moves a screen to another manager
     bool fn_801E5770(const Struct_8009A2A8& name, Struct_801E47AC* other);
     // 0x801E82D4

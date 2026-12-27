@@ -19,7 +19,6 @@ Struct_801E00A8* fn_801DFFE4(Struct_80021F3C* o, Struct_80022270* data);
 class Struct_801E00A8 : public Struct_8002CE84 {
 public:
     Struct_801E00A8() : Struct_8002CE84(0, 4, 0) {
-        // NON-MATCHING: first draft
         unk34 = false;
         unk38 = 1.0f;
         unk28.unk0 = 0;

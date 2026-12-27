@@ -11,9 +11,9 @@ struct Struct_80031F20;
 
 // How a part's data says it's updated (the rooms it's updated in, and how often)
 struct Struct_8003272C {
-    int unk0;
-    int unk4;
-    bool unk8;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ int unk4;
+    /* 0x08 */ bool unk8;
 };
 
 // The part's rotation and position, which are copied member by member
@@ -46,40 +46,53 @@ struct Struct_80031DC8_Pos : public RwV3d {
 class Struct_80031DC8 : public Struct_8002CE84, public Struct_8006C9A0 {
 public:
     Struct_80031DC8();
+    // 0x80032F0C
     virtual ~Struct_80031DC8() {}
     // Steps it on by dt
     virtual void fn_vt2C(float dt);
     // Releases it
     virtual void fn_vt0C();
+    // 0x80032F8C
     // Its kind
     virtual int fn_vt4C() { return 0; }
+    // 0x80032F94
     // Its flags
     virtual int fn_vt50() { return unk38; }
+    // 0x80032F9C
     virtual void fn_vt54(unsigned int f) { unk38 = f; }
+    // 0x80032FA4
     virtual void fn_vt58(unsigned int f) { unk38 &= ~f; }
+    // 0x80032FB4
     virtual bool fn_vt5C(unsigned int f) { return (unk38 & f) == f; }
+    // 0x80032FCC
     virtual unsigned int fn_vt60() { return unk3C; }
+    // 0x80032FD4
     virtual void fn_vt64(unsigned int f) { unk3C = f; }
+    // 0x80032FDC
     virtual void fn_vt68(unsigned int f) { unk3C |= f; }
+    // 0x80032FEC
     virtual void fn_vt6C(unsigned int f) { unk3C &= ~f; }
+    // 0x80032FFC
     virtual bool fn_vt70(unsigned int f) { return (unk3C & f) == f; }
+    // 0x80033014
     // Its rotation and position
     virtual Struct_80031DC8_Quat fn_vt74() { return unk40; }
+    // 0x80033038
     virtual Struct_80031DC8_Pos fn_vt78() { return unk50; }
     // Sets how it's updated
-    virtual void fn_vt7C(const Struct_8003272C* x);
+    virtual void fn_vt7C(Struct_8003272C* x);
 
-    unsigned int unk38;
-    unsigned int unk3C;
-    Struct_80031DC8_Quat unk40;
-    Struct_80031DC8_Pos unk50;
+    /* 0x38 */ unsigned int unk38;
+    /* 0x3C */ unsigned int unk3C;
+    /* 0x40 */ Struct_80031DC8_Quat unk40;
+    /* 0x50 */ Struct_80031DC8_Pos unk50;
     // The root movement and turn its animation last gave it
-    RwV3d unk5C;
-    RtQuat unk68;
+    /* 0x5C */ RwV3d unk5C;
+    /* 0x68 */ RtQuat unk68;
     // Its jitter (0 when it isn't shaking)
-    Struct_80031F20* unk78;
-    bool unk7C;
-    bool unk7D;
+    /* 0x78 */ Struct_80031F20* unk78;
+    /* 0x7C */ bool unk7C;
+    /* 0x7D */ bool unk7D;
 };
 
 // Whether o has a movement part of the given kind (any if 0)

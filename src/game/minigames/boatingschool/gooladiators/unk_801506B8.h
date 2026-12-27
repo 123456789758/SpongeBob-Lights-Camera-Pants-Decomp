@@ -109,7 +109,7 @@ public:
     // Switches it on: finds the table and the goo
     virtual bool fn_vt14();
     // It has no properties
-    virtual bool fn_vt38(const char* name, const char* value);
+    virtual int fn_vt38(const char* name, const char* value);
     // Releases it
     virtual void fn_vt0C();
     virtual void fn_vt18();

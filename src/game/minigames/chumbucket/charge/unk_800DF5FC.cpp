@@ -2,14 +2,13 @@
 // checkpoints, steered by a pad or by itself. Its states are walking about, held by a script, being
 // charged and discharging at a checkpoint. Then the charger's scripts' functions (Charge_*) and
 // their registering. The file name and the names in it are made up.
-// NON-MATCHING: 8 functions
 #include "game/minigames/chumbucket/charge/unk_800DF5FC.h"
 #include "game/rendering/unk_8010BC20.h"
 #include "game/system/unk_800CB2A0.h"
 #include "game/minigames/chumbucket/charge/unk_802B6AFC.h"
 #include "game/unk_ids.h"
 #include "engine/math/unk_80007C74.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/animation/unk_8001C9D4.h"
@@ -32,45 +31,33 @@ inline Struct_80007C74::Struct_80007C74() {}
 // Takes p, a place in o's parent's frame, to the world (if it has a parent)
 static inline void fn_toWorld(Struct_80021F3C* o, Struct_80007C74& p) {
     if (o->fn_80022E30()->fn_parent() != 0) {
-        RwMatrix* m = &o->fn_80022E30()->fn_parent()->fn_80023F9C()->unk6C->unk10;
-        float x = m->unk30.x + (p.z * m->unk20.x + (p.x * m->unk0.x + p.y * m->unk10.x));
-        float y = m->unk30.y + (p.z * m->unk20.y + (p.x * m->unk0.y + p.y * m->unk10.y));
-        float z = m->unk30.z + (p.z * m->unk20.z + (p.x * m->unk0.z + p.y * m->unk10.z));
+        RwMatrixTag* m = &o->fn_80022E30()->fn_parent()->fn_80023F9C()->unk6C->unk10;
+        float x = m->pos.x + (p.z * m->at.x + (p.x * m->right.x + p.y * m->up.x));
+        float y = m->pos.y + (p.z * m->at.y + (p.x * m->right.y + p.y * m->up.y));
+        float z = m->pos.z + (p.z * m->at.z + (p.x * m->right.z + p.y * m->up.z));
         p.x = x;
         p.y = y;
         p.z = z;
     }
 }
 
+// Where o's frame puts it (in its parent's frame, if it has one)
+static inline Struct_80007C74 fn_placeOf(Struct_80021F3C* o) {
+    Struct_80007C74 p(o->unk6C->unk10.pos);
+    return p;
+}
+
 // Where o is in the world: its frame's place, taken through its parent's frame if it has one
 static inline Struct_80007C74 fn_worldPos(Struct_80021F3C* o) {
-    Struct_80007C74 p(o->unk6C->unk10.unk30);
+    Struct_80007C74 p(o->unk6C->unk10.pos);
     fn_toWorld(o, p);
     return p;
 }
 
-// The vector made one long (nothing if it has no length)
-static inline Struct_80007C74 fn_unit(const Struct_80007C74& v) {
-    float len = sqrtf(v.fn_lengthSq());
-    if (len == 0.0f) {
-        return Struct_80007C74(0.0f, 0.0f, 0.0f);
-    }
-    return v * (1.0f / len);
-}
-
 // Whether the button (mapped) is held
-static inline bool fn_isHeld(const Struct_80029550* pad, unsigned char button) {
-    return pad->unk18 & (1 << fn_mapped(pad, button));
-}
-
-// Whether the button (mapped) has just been pressed
-static inline bool fn_isPressed(const Struct_80029550* pad, unsigned char button) {
-    unsigned int bit = 1 << fn_mapped(pad, button);
-    bool pressed = false;
-    if ((pad->unk18 & bit) && !(pad->unk14 & bit)) {
-        pressed = true;
-    }
-    return pressed;
+static inline bool fn_isHeld(const Struct_80029550* pad, int button) {
+    int i = pad->unkC != 0 ? pad->unkC[button] : button;
+    return (pad->unk18 & (1 << i)) != 0;
 }
 
 // The speed the animation moves at, and how long it is (0 if it isn't there)
@@ -82,16 +69,21 @@ static inline float fn_animLength(const Struct_8001C9D4& a) {
 }
 
 // Scales the axes of m
-static inline void fn_scaleAxes(RwMatrix& m, const Struct_80007C74& scale) {
-    m.unk0.x *= scale.x;
-    m.unk0.y *= scale.x;
-    m.unk0.z *= scale.x;
-    m.unk10.x *= scale.y;
-    m.unk10.y *= scale.y;
-    m.unk10.z *= scale.y;
-    m.unk20.x *= scale.z;
-    m.unk20.y *= scale.z;
-    m.unk20.z *= scale.z;
+static inline void fn_scaleAxes(RwMatrixTag& m, const Struct_80007C74& scale) {
+    m.right.x *= scale.x;
+    m.right.y *= scale.x;
+    m.right.z *= scale.x;
+    m.up.x *= scale.y;
+    m.up.y *= scale.y;
+    m.up.z *= scale.y;
+    m.at.x *= scale.z;
+    m.at.y *= scale.z;
+    m.at.z *= scale.z;
+}
+
+// The script of o
+static inline Struct_8004729C* fn_scriptOf(Struct_80021F3C* o) {
+    return o->unk24;
 }
 
 // 0x800DF5FC
@@ -106,7 +98,7 @@ Struct_800DF6D0* fn_800DF6D0(Struct_80021F3C* o, Struct_800DF6D0_Data* data) {
     part->fn_vt10(o);
     part->fn_800BEBE8(data, true);
     part->unk564 = data->unkC8;
-    part->unk568 = (const char*)data->unkC4;
+    part->unk568 = data->unkC4;
     part->unk574.unk0 = data->unkCC;
     part->unk574.unk4 = data->unkD0;
     part->unk53C = data->unkD4;
@@ -130,7 +122,6 @@ void Struct_800DF6D0::fn_vt0C() {
 // Switches it on: finds the checkpoints and the chargers (by name and number), and the object
 // that's after it
 bool Struct_800DF6D0::fn_vt14() {
-    // NON-MATCHING: first draft
     bool result = Struct_800BE874::fn_vt14();
     int i;
     for (i = 1; i <= unk564; i++) {
@@ -158,7 +149,8 @@ bool Struct_800DF6D0::fn_vt14() {
             unk574.unk8.fn_add() = o;
         }
     }
-    unk570 = fn_owner()->unk50->fn_8005E4E0(unk56C);
+    Struct_80021F3C* chaser = fn_owner()->unk50->fn_8005E4E0(unk56C);
+    unk570 = chaser;
     return result;
 }
 
@@ -202,12 +194,12 @@ void Struct_800DF6D0::fn_800DFC44(int state) {
         switch (unk520) {
         case 2:
             if (state != 1) {
-                unk524.unk0 = (Struct_80021F3C*)0;
+                unk524.unk0 = 0;
             }
             break;
         case 3: {
             if (state != 1) {
-                unk534.unk0 = (Struct_80021F3C*)0;
+                unk534.unk0 = 0;
             }
             Struct_800331EC* mover = static_cast<Struct_800331EC*>(fn_owner()->unk28);
             mover->fn_vt64(0x409);
@@ -284,27 +276,34 @@ void Struct_800DF6D0::fn_vt2C(float dt) {
 // The idle state: steered by its pad along and across where the camera looks (a button uses the
 // checkpoint next to it), or by itself
 void Struct_800DF6D0::fn_800DFFE8(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_owner();
-    Struct_8001DA18* anim = o->unk30;
+    Struct_8001DA18* anim;
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
+    anim = o->unk30;
     fn_800BF8D8(&unk39C[2]);
     if (unk148 >= 0) {
-        Struct_8010BFDC* view = lbl_804E6A20->fn_get(unk14C);
+        Struct_8010BFDC* view = fn_view(unk14C);
         Struct_80023FF8* camera = view != 0 ? view->fn_8010C1A0() : 0;
         Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
         if (pad != 0) {
             float side = pad->fn_80029FFC(0) / 127.0f;
             float forward = pad->fn_80029FFC(1) / 127.0f;
             if (camera != 0) {
-                RwMatrix* ltm = RwFrameGetLTM(camera->unk6C);
-                Struct_80007C74 at(ltm->unk20.x, 0.0f, ltm->unk20.z);
-                Struct_80007C74 right(ltm->unk0.x, 0.0f, ltm->unk0.z);
+                RwMatrixTag* ltm = RwFrameGetLTM(camera->unk6C);
+                Struct_80007C74 at(ltm->at);
+                Struct_80007C74 right(ltm->right);
                 Struct_80007C74 dir(0.0f, 0.0f, 0.0f);
-                Struct_80007C74 ahead = fn_unit(at);
-                dir += ahead * -forward;
-                Struct_80007C74 across = fn_unit(right);
-                dir += across * -side;
+                Struct_80007C74 flat;
+                flat = at;
+                flat.y = 0.0f;
+                fn_normalize(flat);
+                flat *= -forward;
+                dir += flat;
+                flat = right;
+                flat.y = 0.0f;
+                fn_normalize(flat);
+                flat *= -side;
+                dir += flat;
                 dir *= unk144;
                 float scale = unk68.unkD4;
                 float speed = scale * sqrtf(dir.fn_lengthSq());
@@ -324,7 +323,7 @@ void Struct_800DF6D0::fn_800DFFE8(float dt) {
                     mover->fn_vt54(0);
                 }
             }
-            if (fn_isPressed(pad, 0x12) && unk520 != 2) {
+            if (fn_justPressed(pad, 0x12) && unk520 != 2) {
                 fn_800E26EC();
             }
         } else {
@@ -362,8 +361,8 @@ void Struct_800DF6D0::fn_800E07D4() {
 // Tells the script of o that other has touched it
 void Struct_800DF6D0::fn_800E083C(Struct_80021F3C* o, Struct_80021F3C* other) {
     if (o != 0) {
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
-        Struct_8004729C* otherScript = static_cast<Struct_8004729C*>(other->unk24);
+        Struct_8004729C* script = o->unk24;
+        Struct_8004729C* otherScript = other->unk24;
         if (script != 0 && otherScript != 0) {
             if (gmCallScript::BeginObject("OnCharge", &script->unk18, script->fn_8004724C(),
                                           true)) {
@@ -380,8 +379,7 @@ void Struct_800DF6D0::fn_800E083C(Struct_80021F3C* o, Struct_80021F3C* other) {
 // by itself once it's run down), then takes its charge until it's full. Once it's charged with the
 // button it walks off the charger.
 void Struct_800DF6D0::fn_800E0AB4(float dt) {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* owner = fn_owner();
+    Struct_80021F3C* const owner = fn_owner();
     Struct_8001DA18* anim = owner->unk30;
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(owner->unk28);
     Struct_80021F3C* charger = fn_getObject(unk524.unk0);
@@ -392,7 +390,7 @@ void Struct_800DF6D0::fn_800E0AB4(float dt) {
                 if (unk530) {
                     // Away from it, backwards
                     Struct_80031DC8_Matrix m = charger->unk6C->unk10;
-                    Struct_80007C74 dir(m.unk20);
+                    Struct_80007C74 dir(m.at);
                     dir *= -1.0f;
                     mover->fn_vt8C(&dir);
                     mover->fn_vt98(unk144);
@@ -409,15 +407,15 @@ void Struct_800DF6D0::fn_800E0AB4(float dt) {
                     Struct_80031DC8_Matrix faced = charger->unk6C->unk10;
                     fn_80094B58((Struct_80007BC8*)&faced, 0);
                     Struct_80031DC8_Matrix mine = owner->unk6C->unk10;
-                    Struct_80007C74 pos(mine.unk30);
-                    Struct_80007C74 push(faced.unk30);
+                    Struct_80007C74 pos(mine.pos);
+                    Struct_80007C74 push(faced.pos);
                     Struct_80007C74 scale;
                     fn_80094F10(&mine, &scale);
-                    faced.unk30.x = pos.x;
-                    faced.unk30.y = pos.y;
-                    faced.unk30.z = pos.z;
+                    faced.pos.x = pos.x;
+                    faced.pos.y = pos.y;
+                    faced.pos.z = pos.z;
                     fn_scaleAxes(faced, scale);
-                    faced.unkC &= ~0x20000;
+                    faced.flags &= ~0x20000;
                     RwFrameTransform(owner->unk6C, &faced, 0);
                     push -= pos;
                     mover->fn_vt118(&push, false);
@@ -453,15 +451,15 @@ void Struct_800DF6D0::fn_800E0AB4(float dt) {
             Struct_80031DC8_Matrix faced = charger->unk6C->unk10;
             fn_80094B58((Struct_80007BC8*)&faced, 0);
             Struct_80031DC8_Matrix mine = owner->unk6C->unk10;
-            Struct_80007C74 pos(mine.unk30);
-            Struct_80007C74 push(faced.unk30);
+            Struct_80007C74 pos(mine.pos);
+            Struct_80007C74 push(faced.pos);
             Struct_80007C74 scale;
             fn_80094F10(&mine, &scale);
-            faced.unk30.x = pos.x;
-            faced.unk30.y = pos.y;
-            faced.unk30.z = pos.z;
+            faced.pos.x = pos.x;
+            faced.pos.y = pos.y;
+            faced.pos.z = pos.z;
             fn_scaleAxes(faced, scale);
-            faced.unkC &= ~0x20000;
+            faced.flags &= ~0x20000;
             RwFrameTransform(owner->unk6C, &faced, 0);
             push -= pos;
             mover->fn_vt118(&push, false);
@@ -487,11 +485,10 @@ void Struct_800DF6D0::fn_800E0AB4(float dt) {
 // The discharging state: turns to the checkpoint, attacks it (telling its script half way
 // through, and taking it), and goes back to idling once the attack's done
 void Struct_800DF6D0::fn_800E13B4() {
-    // NON-MATCHING: first draft
     Struct_80021F3C* owner = fn_owner();
     Struct_8001DA18* anim = owner->unk30;
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(owner->unk28);
-    Struct_80021F3C* target = fn_getObject(unk534.unk0);
+    Struct_80021F3C* target = fn_findObject(unk534.unk0);
     if (target == 0) {
         unk534.unk4 = -1;
     }
@@ -505,7 +502,9 @@ void Struct_800DF6D0::fn_800E13B4() {
         unk68.fn_8001CE00(anim);
         unk39C[3].unkC = 1.0f;
         unk68.fn_8001CE54();
-        Struct_80007C74 at(target->unk6C->unk10.unk30);
+        // (The original stores the offset twice)
+        Struct_80007C74 at(target->unk6C->unk10.pos);
+        at = target->unk6C->unk10.pos;
         fn_toWorld(target, at);
         mover->fn_vt8C(&at);
         mover->fn_vt54(2);
@@ -519,7 +518,7 @@ void Struct_800DF6D0::fn_800E13B4() {
         if (mover->fn_vt50() == 0) {
             unk534.unk4 = 2;
         } else {
-            Struct_80007C74 at(target->unk6C->unk10.unk30);
+            Struct_80007C74 at(target->unk6C->unk10.pos);
             fn_toWorld(target, at);
             mover->fn_vt8C(&at);
             mover->fn_vt54(2);
@@ -533,8 +532,8 @@ void Struct_800DF6D0::fn_800E13B4() {
         unk68.fn_8001CE54();
         if (unk39C[4].fn_phase() > 0.5f) {
             unk534.unk4 = 3;
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(target->unk24);
-            Struct_8004729C* ownerScript = static_cast<Struct_8004729C*>(owner->unk24);
+            Struct_8004729C* script = fn_scriptOf(target);
+            Struct_8004729C* ownerScript = fn_scriptOf(owner);
             if (script != 0 && ownerScript != 0) {
                 if (gmCallScript::BeginObject("OnDischarge", &script->unk18, script->fn_8004724C(),
                                               false)) {
@@ -543,7 +542,7 @@ void Struct_800DF6D0::fn_800E13B4() {
                     gmCallScript::End();
                 }
             }
-            if (target->fn_vt44() == 0x90u) {
+            if (target->fn_vt44() == 0x90) {
                 fn_802B70D8(target->unk34, owner);
                 // Leaves it alone for a while
                 for (unsigned int i = 0; i < unk540.unk4; i++) {
@@ -575,41 +574,49 @@ void Struct_800DF6D0::fn_800E13B4() {
     }
 }
 
+// The name of o
+static inline const char* fn_nameOf(const Struct_80021F3C* o) {
+    return o->unk48.unk0;
+}
+
+// The speed, scaled by what p's charge gives it
+static inline float fn_scaled(Struct_800BE874* p, float speed, float charge) {
+    return speed * p->fn_800BF968(3, false, charge);
+}
+
 // 0x800E1B34
 // Where it goes by itself: while it's charged, to the checkpoint that's the best to take (one
 // that isn't its own, near the middle of its own ones; taken ones, and even more the ones of a
 // player with a pad, are worth less, as are the ones it's just been to), using it once it's there.
 // With no charge, to the nearest charger that no other one is going to.
 void Struct_800DF6D0::fn_800E1B34(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* owner = fn_owner();
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(owner->unk28);
-    const char* name = owner->unk48.unk0;
-    Struct_80007C74 pos(owner->unk6C->unk10.unk30);
+    const char* name = fn_nameOf(owner);
+    Struct_80007C74 pos(owner->unk6C->unk10.pos);
     mover->fn_vt64(0x400);
-    mover->fn_vt98(fn_animSpeed(unk39C[2]) * fn_800BF968(3, false, unk150));
+    mover->fn_vt98(fn_scaled(this, fn_animSpeed(unk39C[2]), unk150));
     if (unk51C > 0.000001f) {
         if (unk540.unk4 != 0) {
             // The middle of the checkpoints it has (or where it is)
-            float middleX = 0.0f;
-            float middleZ = 0.0f;
+            Struct_80007C74 middle(0.0f, 0.0f, 0.0f);
             int count = 0;
             for (unsigned int i = 0; i < unk540.unk4; i++) {
                 Struct_80021F3C* o = fn_getObject(unk540.unk0[i]);
-                if (o != 0 && o->fn_vt44() == 0x90u && strcmp(fn_802B7220(o->unk34), name) == 0) {
+                if (o != 0 && o->fn_vt44() == 0x90 && strcmp(fn_802B7220(o->unk34), name) == 0) {
                     Struct_80007C74 at = fn_worldPos(o);
-                    middleX += at.x;
-                    middleZ += at.z;
+                    middle.x += at.x;
+                    middle.z += at.z;
                     count++;
                 }
             }
             if (count != 0) {
                 float scale = 1.0f / (float)count;
-                middleX *= scale;
-                middleZ *= scale;
+                middle.x *= scale;
+                middle.z *= scale;
             } else {
-                middleX = owner->unk6C->unk10.unk30.x;
-                middleZ = owner->unk6C->unk10.unk30.z;
+                middle.x = owner->unk6C->unk10.pos.x;
+                middle.z = owner->unk6C->unk10.pos.z;
             }
             // The best of the others
             Struct_80021F3C* found = 0;
@@ -618,12 +625,13 @@ void Struct_800DF6D0::fn_800E1B34(float dt) {
             Struct_80007C74 target;
             for (unsigned int i = 0; i < unk540.unk4; i++) {
                 unk550.unk0[i] -= dt;
-                Struct_80021F3C* o = fn_getObject(unk540.unk0[i]);
-                if (o != 0 && o->fn_vt44() == 0x90u) {
+                Struct_80021F3C* o = fn_findObject(unk540.unk0[i]);
+                if (o != 0 && o->fn_vt44() == 0x90) {
                     Struct_8002CE84* checkpoint = o->unk34;
                     if (strcmp(fn_802B7220(checkpoint), name) != 0) {
                         Struct_80007C74 at = fn_worldPos(o);
-                        Struct_80007C74 fromMiddle(at.x - middleX, 0.0f, at.z - middleZ);
+                        Struct_80007C74 fromMiddle = at - middle;
+                        fromMiddle.y = 0.0f;
                         float cost = sqrtf(fromMiddle.fn_lengthSq());
                         if (*fn_802B7220(checkpoint) != 0) {
                             cost += 100.0f * (1.0f - fn_800BF968(4, false, unk150));
@@ -666,19 +674,19 @@ void Struct_800DF6D0::fn_800E1B34(float dt) {
         float best = 1000.0f;
         Struct_80007C74 target;
         for (unsigned int i = 0; i < unk574.unk8.unk4; i++) {
-            Struct_80021F3C* o = fn_getObject(unk574.unk8.unk0[i]);
+            Struct_80021F3C* o = fn_findObject(unk574.unk8.unk0[i]);
             if (o != 0) {
-                Struct_80007C74 at(o->unk6C->unk10.unk30);
+                Struct_80007C74 at(o->unk6C->unk10.pos);
                 Struct_80007C74 d = pos - at;
                 float dist = sqrtf(d.fn_lengthSq());
                 if (dist < best) {
                     Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(owner->unk50);
-                    unsigned int players = world->unk18C.unk4;
-                    unsigned int j;
+                    int j;
+                    unsigned int players = world->fn_players().fn_count();
                     for (j = 0; j < players; j++) {
-                        Struct_80026CAC h = world->unk18C.unk0[j];
+                        Struct_80026CAC h = world->fn_players()[j];
                         Struct_80021F3C* other = fn_getObject(h);
-                        if (other != 0 && other != owner && other->fn_vt44() == 0x30u) {
+                        if (other != 0 && other != owner && other->fn_vt44() == 0x30) {
                             Struct_800DF6D0* part = static_cast<Struct_800DF6D0*>(other->unk34);
                             if (part != 0 && fn_getObject(part->unk524.unk0) == o) {
                                 break;
@@ -730,18 +738,18 @@ void Struct_800DF6D0::fn_800E25B0(Struct_800331EC* mover, Struct_8001DA18* anim)
 // Tells the script of the closest of the checkpoints (if it's close enough) that it's
 // charged
 void Struct_800DF6D0::fn_800E26EC() {
-    // NON-MATCHING: first draft
     if (unk51C > 0.000001f) {
-        float nearest = unk53C;
         Struct_80021F3C* found = 0;
-        float ownerX = fn_owner()->unk6C->unk10.unk30.x;
-        float ownerZ = fn_owner()->unk6C->unk10.unk30.z;
+        Struct_80007C74 pos = fn_placeOf(fn_owner());
+        float nearest = unk53C;
         for (unsigned int i = 0; i < unk540.unk4; i++) {
-            Struct_80021F3C* o = fn_getObject(unk540.unk0[i]);
+            Struct_80021F3C* o = fn_findObject(unk540.unk0[i]);
             if (o != 0) {
-                Struct_80007C74 at = fn_worldPos(o);
-                Struct_80007C74 d(at.x - ownerX, 0.0f, at.z - ownerZ);
-                float dist = sqrtf(d.fn_lengthSq());
+                Struct_80007C74 at(o->unk6C->unk10.pos);
+                fn_toWorld(o, at);
+                at -= pos;
+                at.y = 0.0f;
+                float dist = at.fn_length();
                 if (dist < nearest) {
                     nearest = dist;
                     found = o;
@@ -749,8 +757,8 @@ void Struct_800DF6D0::fn_800E26EC() {
             }
         }
         if (found != 0) {
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(found->unk24);
-            Struct_8004729C* ownerScript = static_cast<Struct_8004729C*>(fn_owner()->unk24);
+            Struct_8004729C* script = fn_scriptOf(found);
+            Struct_8004729C* ownerScript = fn_scriptOf(fn_owner());
             if (script != 0 && ownerScript != 0) {
                 if (gmCallScript::BeginObject("OnInteract", &script->unk18, script->fn_8004724C(),
                                               true)) {
@@ -766,21 +774,21 @@ void Struct_800DF6D0::fn_800E26EC() {
 // 0x800E2BE0
 // Pushes the object away from the first of the checkpoints that it's too close to
 void Struct_800DF6D0::fn_800E2BE0() {
-    // NON-MATCHING: first draft
     Struct_80021F3C* owner = fn_owner();
     Struct_80031DC8_Matrix m = owner->unk6C->unk10;
-    float ownerX = m.unk30.x;
-    float ownerZ = m.unk30.z;
+    Struct_80007C74 pos(m.pos);
     for (unsigned int i = 0; i < unk540.unk4; i++) {
         Struct_80021F3C* o = fn_getObject(unk540.unk0[i]);
         if (o != 0) {
             Struct_80007C74 at = fn_worldPos(o);
-            Struct_80007C74 d(at.x - ownerX, 0.0f, at.z - ownerZ);
-            float dist = sqrtf(d.fn_lengthSq());
+            Struct_80007C74 offset = at - pos;
+            offset.y = 0.0f;
+            Struct_80007C74 dir = offset;
+            float dist = sqrtf(offset.fn_lengthSq());
             if (dist < 0.4f && dist > 0.000001f) {
                 float inv = 1.0f / dist;
-                d *= inv;
-                Struct_80007C74 push = d * -(0.4f - dist);
+                dir *= inv;
+                Struct_80007C74 push = dir * -(0.4f - dist);
                 static_cast<Struct_800331EC*>(owner->unk28)->fn_vt118(&push, false);
                 return;
             }
@@ -789,13 +797,11 @@ void Struct_800DF6D0::fn_800E2BE0() {
 }
 
 // The charger's part for the object a script's function was called on (0 if it isn't a charger)
-static inline Struct_800DF6D0* fn_chargerPart(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+static inline Struct_800DF6D0* fn_chargerPart(Struct_80021F3C* o) {
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x30u) {
+    if (o->fn_vt44() != 0x30) {
         return 0;
     }
     return static_cast<Struct_800DF6D0*>(o->unk34);
@@ -806,7 +812,7 @@ static inline Struct_800DF6D0* fn_chargerPart(gmThread* a_thread) {
 int fn_800E2F40(gmThread* a_thread) {
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_STRING_PARAM(name, 0);
-    Struct_800DF6D0* part = fn_chargerPart(a_thread);
+    Struct_800DF6D0* part = fn_chargerPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
     if (part == 0) {
         return GM_EXCEPTION;
     }
@@ -818,7 +824,7 @@ int fn_800E2F40(gmThread* a_thread) {
             return GM_EXCEPTION;
         }
     } else {
-        part->unk524.unk0 = (Struct_80021F3C*)0;
+        part->unk524.unk0 = 0;
         if (part->unk520 == 2) {
             part->fn_800DFC44(0);
         }
@@ -831,7 +837,7 @@ int fn_800E2F40(gmThread* a_thread) {
 int fn_800E30AC(gmThread* a_thread) {
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_FLOAT_PARAM(amount, 0);
-    Struct_800DF6D0* part = fn_chargerPart(a_thread);
+    Struct_800DF6D0* part = fn_chargerPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
     if (part == 0) {
         return GM_EXCEPTION;
     }
@@ -847,7 +853,7 @@ int fn_800E30AC(gmThread* a_thread) {
 // 0x800E31E8
 // Gets how much the charger is charged
 int fn_800E31E8(gmThread* a_thread) {
-    Struct_800DF6D0* part = fn_chargerPart(a_thread);
+    Struct_800DF6D0* part = fn_chargerPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
     if (part == 0) {
         return GM_EXCEPTION;
     }
@@ -860,7 +866,7 @@ int fn_800E31E8(gmThread* a_thread) {
 int fn_800E32B4(gmThread* a_thread) {
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_STRING_PARAM(name, 0);
-    Struct_800DF6D0* part = fn_chargerPart(a_thread);
+    Struct_800DF6D0* part = fn_chargerPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
     if (part == 0) {
         return GM_EXCEPTION;
     }
@@ -882,7 +888,7 @@ int fn_800E32B4(gmThread* a_thread) {
 int fn_800E3404(gmThread* a_thread) {
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_STRING_PARAM(name, 0);
-    Struct_800DF6D0* part = fn_chargerPart(a_thread);
+    Struct_800DF6D0* part = fn_chargerPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
     if (part == 0) {
         return GM_EXCEPTION;
     }
@@ -910,10 +916,10 @@ int fn_800E3404(gmThread* a_thread) {
 // Has a script take the charger over (if on), or gives it back: to being charged or discharging
 // (if what it was doing that at is still there), or walking about
 int fn_800E35A4(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(on, 0);
-    Struct_800DF6D0* part = fn_chargerPart(a_thread);
+    Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+    Struct_800DF6D0* part = fn_chargerPart(o);
     if (part == 0) {
         return GM_EXCEPTION;
     }
@@ -943,11 +949,4 @@ gmFunctionEntry lbl_8039B370[6] = {
 // Registers them on the objects' type
 void fn_800E3708(gmMachine* machine) {
     machine->RegisterTypeLibrary(lbl_804E6800, lbl_8039B370, 6);
-}
-
-// 0x800E3830
-// Its animations
-Struct_8001C9D4* Struct_800DF6D0::fn_vt54(int* count) {
-    *count = 8;
-    return unk39C;
 }

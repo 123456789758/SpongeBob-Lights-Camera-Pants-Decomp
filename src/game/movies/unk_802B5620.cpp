@@ -6,7 +6,7 @@
 #include "game/menus/unk_802B4950.h"
 #include "game/menus/unk_80179FA4.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/input/unk_8006FB30.h"
 
@@ -21,7 +21,7 @@ static inline bool fn_pressed(const Struct_80029550* pad, int action)
 // Lists the trailers' files (it's inlined into fn_vt0C, so the linker dropped it)
 void Struct_802B5620::fn_addTrailers()
 {
-    unk2C.fn_8004C8C4(0);
+    unk2C.fn_resize(0);
     unk2C.fn_add("trailer_cs.fmv");
     unk2C.fn_add("trailer_ttgjc.fmv");
     unk2C.fn_add("trailer_nu.fmv");
@@ -135,8 +135,7 @@ int fn_802B5C30(gmThread* a_thread)
     GM_CHECK_INT_PARAM(index, 0);
     Struct_80179FA4* screen = (Struct_80179FA4*)fn_800213F0(lbl_804E674C);
     if (screen != 0) {
-        Struct_802B5620* module =
-            (Struct_802B5620*)(void*)screen->fn_8006202C("TrailerModule");
+        Struct_802B5620* module = (Struct_802B5620*)screen->fn_8006202C("TrailerModule");
         if (module != 0 && screen->fn_vt2C(10)) {
             module->fn_802B5B44();
             if (module->fn_play(index)) {

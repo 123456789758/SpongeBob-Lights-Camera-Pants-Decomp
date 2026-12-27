@@ -1,6 +1,5 @@
 // Loot Scootin': The ingot carrier's script functions, its object type and the posing of its arms.
 // The file name and the names in it are made up.
-// NON-MATCHING: 2 functions
 
 #include "game/minigames/bonus/lootscootin/unk_802695B0.h"
 #include "game/minigames/bonus/lootscootin/unk_80263950.h"
@@ -18,8 +17,8 @@
 #include <new>
 
 extern "C" {
-RwMatrix* RwMatrixTranslate(RwMatrix* m, const RwV3d* v, int combine);
-RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+RwMatrixTag* RwMatrixTranslate(RwMatrixTag* m, const RwV3d* v, int combine);
+RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 }
 
 #pragma explicit_zero_data on
@@ -62,25 +61,34 @@ Struct_80263950* Struct_802695B0::fn_80269728() const {
 // Poses the arms before the object is drawn
 void fn_80269730(Struct_80042090* render) {
     if (render == 0 || render->Struct_80023F8C::unk4 == 0 ||
-        render->Struct_80023F8C::unk4->fn_vt44() != 0x82U) {
+        render->Struct_80023F8C::unk4->fn_vt44() != 0x82) {
         return;
     }
     static_cast<Struct_802695B0*>(render->Struct_80023F8C::unk4)->fn_80269A70();
 }
 
+// o's bone that its data names in the property name (-1 if there isn't one)
+static inline int fn_scriptBone(Struct_802695B0* o, const Struct_8009A2A8& name) {
+    const char* none = "";
+    return o->fn_80022E30()->fn_8002D820(o->unk24->fn_800476D4(name.unk0, none));
+}
+
+// The script of o
+static inline const Struct_8004729C* fn_scriptOf(const Struct_802695B0* o) {
+    return o->unk24;
+}
+
 // 0x8026978C
 void Struct_802695B0::fn_vt10() {
-    // NON-MATCHING: first draft
     Struct_80021F3C::fn_vt10();
     Struct_80263950* part = static_cast<Struct_80263950*>(unk34);
     unk94 = fn_80022E30()->fn_8002D820(part->unk718.unk48);
     unk98 = fn_80022E30()->fn_8002D820(part->unk718.unk4C);
     int i;
-    if (static_cast<Struct_8004729C*>(unk24)->fn_80047610("m_useExtendedBoneDefinitions", lbl_804E6070) != 0) {
-        const Struct_8004729C* script = static_cast<Struct_8004729C*>(unk24);
-        const char* none = "";
+    if (unk24->fn_80047610("m_useExtendedBoneDefinitions", lbl_804E6070) != 0) {
+        const Struct_8004729C* script = fn_scriptOf(this);
         for (unsigned int side = 0; side < 2; side++) {
-            for (i = 0;;) {
+            for (int i = 0;;) {
                 Struct_8009A2A8 name;
                 if (side == 0) {
                     name.fn_8009B4D8("m_leftArmBone%d", i);
@@ -88,8 +96,7 @@ void Struct_802695B0::fn_vt10() {
                     name.fn_8009B4D8("m_rightArmBone%d", i);
                 }
                 if (script->unk18.Get(lbl_804E6770, name.unk0).m_type != GM_NULL) {
-                    int bone = fn_80022E30()->fn_8002D820(
-                        static_cast<Struct_8004729C*>(unk24)->fn_800476D4(name.unk0, none));
+                    int bone = fn_scriptBone(this, name);
                     if (bone >= 0) {
                         unk9C[side].fn_80009A94(bone);
                     }
@@ -168,20 +175,19 @@ void Struct_802695B0::fn_80269D30(const Struct_80009A94<int>* arm, float angle) 
 // 0x80269DA8
 void Struct_802695B0::fn_80269DA8(const Struct_80009A94<int>* arm, const Struct_80007C74& pivot,
                                   float angle) {
-    // NON-MATCHING: first draft
     Struct_80104D88_Matrix turn;
     turn.fn_identity();
     float s = sinf(angle);
     float c = cosf(angle);
-    turn.unk0.unk10.y = c;
-    turn.unk0.unk10.z = s;
-    turn.unk0.unk20.y = -s;
-    turn.unk0.unk20.z = c;
+    turn.unk0.up.y = c;
+    turn.unk0.up.z = s;
+    turn.unk0.at.z = c;
+    turn.unk0.at.y = -s;
     for (unsigned int i = 0; i < arm->unk4; i++) {
         int bone = arm->unk0[i];
         if (bone >= 0) {
-            RwMatrix* m = reinterpret_cast<RwMatrix*>(&fn_8032C22C(unk30->Struct_8001BF64::unk4)[bone]);
-            Struct_80007C74 pos(m->unk30);
+            RwMatrixTag* m = reinterpret_cast<RwMatrixTag*>(&fn_8032C22C(unk30->Struct_8001BF64::unk4)[bone]);
+            Struct_80007C74 pos(m->pos);
             Struct_80007C74 rel = pos - pivot;
             fn_8019BD48(&turn.unk0, &rel);
             Struct_80007C74 move = (pivot + rel) - pos;
@@ -190,10 +196,4 @@ void Struct_802695B0::fn_80269DA8(const Struct_80009A94<int>* arm, const Struct_
             RwMatrixOptimize(m, 0);
         }
     }
-}
-
-// 0x80269F94
-// The ingot carrier's object type (unk_802695B0.cpp's, but its code is here)
-unsigned int Struct_802695B0::fn_vt44() {
-    return 0x82;
 }

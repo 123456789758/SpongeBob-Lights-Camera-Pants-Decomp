@@ -45,6 +45,8 @@ public:
     Struct_80021F3C* fn_8014E8E0() const;
     Struct_801506B8* fn_8014E92C();
     Struct_801506B8* fn_riderPart();
+    // Whether its target is a rider
+    bool fn_hasRider() const { return fn_8014E844() != 0; }
     // Sets its target (and starts hooking)
     void fn_8014E9DC(const Struct_80026CAC* h);
     // Starts the state, and moves it on

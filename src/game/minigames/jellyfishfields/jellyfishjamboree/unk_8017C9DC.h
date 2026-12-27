@@ -3,6 +3,8 @@
 
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/animation/unk_8001C9D4.h"
+#include "game/system/unk_800DA790.h"
+#include "gmCallScript.h"
 
 // Jellyfish Jamboree: The mode part of the jellyfish extractor's object (unk_8017C9DC.cpp).
 // Placeholder names throughout.
@@ -42,7 +44,7 @@ public:
     // Picks the jellyfish to deal with
     void fn_8017D48C();
     // Whether grabbing now would meet the jellyfish
-    bool fn_8017D70C(Struct_80021F3C* j);
+    bool fn_8017D70C(Struct_80021F3C* j) const;
     // Goes back to idle
     void fn_8017DA14();
     // Turns towards a jellyfish, and grabs it when it's about to pass
@@ -56,7 +58,7 @@ public:
     // Whether a jellyfish ahead is within range (squared)
     bool fn_8017E12C(Struct_80021F3C* j, float range);
     float fn_8017E180();
-    float fn_8017E1A4();
+    float fn_8017E1A4() const;
     // Reads its values from its script
     void fn_8017E1CC();
     // Measures where the arm's end is from the object
@@ -66,7 +68,7 @@ public:
     // Plays the grab (true once it's far enough on)
     bool fn_8017E7DC(float dt);
     float fn_8017E898();
-    float fn_8017E8A0();
+    float fn_8017E8A0() const;
     // Keeps the jellyfish in the jar at the arm's end
     void fn_8017E8A8();
     // Where the arm's bone is
@@ -110,5 +112,23 @@ public:
 
 // Makes the extractor's part for o
 Struct_8002CE84* fn_8017CBFC(Struct_80021F3C* o, Struct_80022270* data);
+
+// 0x8017EE1C
+// Calls a script function of o with another object
+inline void fn_8017EE1C(const Struct_80021F3C* o, const char* name, const Struct_80021F3C* other) {
+    if (fn_beginScript(o, name)) {
+        gmCallScript::AddParamUser(other->unk24->fn_8004724C());
+        gmCallScript::End();
+    }
+}
+
+// 0x8017F09C
+// Calls a script function of o with a number
+inline void fn_8017F09C(const Struct_80021F3C* o, const char* name, const int& n) {
+    if (fn_beginScript(o, name)) {
+        gmCallScript::AddParamInt(n);
+        gmCallScript::End();
+    }
+}
 
 #endif

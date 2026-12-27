@@ -63,14 +63,14 @@ struct Struct_80104D88_Slot {
 // going and how long it takes, how high it arcs, how it spins, and who's to catch it
 struct Struct_80105F8C {
     Struct_80105F8C() {
-        unk0 = (Struct_80021F3C*)0;
+        unk0 = 0;
         unk1C.x = 0.0f;
         unk1C.y = 0.0f;
         unk1C.z = 0.0f;
         unk28 = 0.0f;
         unk34 = 0.0f;
         unk38 = 1.0f;
-        unk3C = (Struct_80021F3C*)0;
+        unk3C = 0;
         unk40 = 0;
         unk44 = false;
         unk48 = 0;

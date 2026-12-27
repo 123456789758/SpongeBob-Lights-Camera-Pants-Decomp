@@ -39,7 +39,12 @@ struct Struct_80172180_Data : public Struct_80022270 {
 
 // A seat: the name of its object and where it is
 struct Struct_80172180_Seat {
-    Struct_80172180_Seat(const char* name);
+    // A seat is at the origin until its object is found
+    Struct_80172180_Seat(const char* name) {
+        unk0 = name;
+        unk10.fn_set(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        unk10.fn_setFlags(0);
+    }
 
     /* 0x00 */ const char* unk0;
     /* 0x10 */ Struct_80104D88_Matrix unk10;

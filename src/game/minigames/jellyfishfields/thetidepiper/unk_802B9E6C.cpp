@@ -3,7 +3,6 @@
 #include "game/minigames/jellyfishfields/thetidepiper/unk_802B9E6C.h"
 #include "game/minigames/jellyfishfields/thetidepiper/unk_802B8354.h"
 #include "game/system/unk_800DA9D0.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/input/unk_80029550.h"
 
 // 0x802B9E6C

@@ -6,55 +6,81 @@
 
 // A rumble curve: how long it lasts, and its keys (a time and a strength each)
 struct Struct_8002A578_Key {
-    float unk0;
-    float unk4;
+    /* 0x00 */ float unk0;
+    /* 0x04 */ float unk4;
 };
 
 class Struct_8002A578 {
 public:
+    // The time of the i'th key
+    const float& fn_time(int i) const { return unk4[i].unk0; }
+    // The key before t, by a binary search (the last if t is before the first or after the last,
+    // -1 if it isn't found)
+    int fn_findKey(float t) const {
+        int lo = 0;
+        int hi = unk4.unk4 - 1;
+        if (t < fn_time(0)) {
+            return hi;
+        }
+        if (t > fn_time(hi)) {
+            return hi;
+        }
+        while (hi >= lo) {
+            int mid = (lo + hi) >> 1;
+            if (fn_time(mid) <= t && t <= fn_time(mid + 1)) {
+                return mid;
+            }
+            if (t < fn_time(mid)) {
+                hi = mid - 1;
+            } else {
+                lo = mid + 1;
+            }
+        }
+        return -1;
+    }
+    // 0x8002A578
     // The strength at time t (the curve loops)
-    float fn_8002A578(float t);
-
-    float unk0;
-    Struct_80009A94<Struct_8002A578_Key> unk4;
-};
-
-// The key before t, by a binary search (the last if t is before the first or after the last, -1
-// if it isn't found)
-inline int fn_findKey(const Struct_80009A94<Struct_8002A578_Key>& k, float t) {
-    int lo = 0;
-    int hi = k.unk4 - 1;
-    if (t < k[0].unk0) {
-        return hi;
-    }
-    if (t > k[hi].unk0) {
-        return hi;
-    }
-    while (hi >= lo) {
-        int mid = (lo + hi) >> 1;
-        if (k[mid].unk0 <= t && t <= k[mid + 1].unk0) {
-            return mid;
-        }
-        if (t < k[mid].unk0) {
-            hi = mid - 1;
+    float fn_8002A578(float t) {
+        t = fmod(t, unk0);
+        int i = fn_findKey(t);
+        int j = i + 1;
+        float into;
+        float span;
+        if (j == (int)unk4.unk4) {
+            // Round from the last key to the first
+            j = 0;
+            if (t <= fn_time(0)) {
+                into = t + (unk0 - fn_time(i));
+                span = (unk0 - fn_time(i)) + fn_time(i);
+            } else {
+                into = t - fn_time(i);
+                span = (unk0 - fn_time(i)) + fn_time(i);
+            }
         } else {
-            lo = mid + 1;
+            into = t - fn_time(i);
+            span = fn_time(j) - fn_time(i);
         }
+        float f = 0.0f == span ? 1.0f : into / span;
+        const Struct_8002A578_Key* keys = unk4.unk0;
+        const Struct_8002A578_Key& next = keys[j];
+        return fn_lerp(keys[i].unk4, next.unk4, f);
     }
-    return -1;
-}
+
+    /* 0x00 */ float unk0;
+    /* 0x04 */ Struct_80009A94<Struct_8002A578_Key> unk4;
+};
 
 // A recorded change of the buttons: the buttons held, and when
 struct Struct_80029550_Record {
-    unsigned int unk0;
-    float unk4;
+    /* 0x00 */ unsigned int unk0;
+    /* 0x04 */ float unk4;
 };
 
 // A rumble motor: the curve it's playing and how far in it is
 struct Struct_80029550_Motor {
-    Struct_8002A578* unk0;
-    float unk4;
-    int unk8;
+    /* 0x00 */ Struct_8002A578* unk0;
+    /* 0x04 */ float unk4;
+    /* 0x08 */ int unk8;
 };
 
 // A controller pad (unk_80029550.cpp): its buttons (and their pressures), sticks, a cursor the
@@ -93,30 +119,29 @@ public:
     void fn_8002A2BC(float dt);
 
     // The cursor and its speed
-    float unk0;
-    float unk4;
-    float unk8;
+    /* 0x00 */ float unk0[2];
+    /* 0x08 */ float unk8;
     // The button map (0 for none)
-    unsigned char* unkC;
-    int unk10;
+    /* 0x0C */ const unsigned char* unkC;
+    /* 0x10 */ int unk10;
     // The buttons held last frame and this frame, and the latched ones
-    unsigned int unk14;
-    unsigned int unk18;
-    unsigned int unk1C;
-    unsigned char unk20[19];
-    signed char unk33[8];
-    unsigned int unk3C;
+    /* 0x14 */ unsigned int unk14;
+    /* 0x18 */ unsigned int unk18;
+    /* 0x1C */ unsigned int unk1C;
+    /* 0x20 */ unsigned char unk20[19];
+    /* 0x33 */ signed char unk33[8];
+    /* 0x3C */ unsigned int unk3C;
     // The rumble strengths, and how fast they fade
-    float unk40[2];
-    float unk48[2];
+    /* 0x40 */ float unk40[2];
+    /* 0x48 */ float unk48[2];
     // Playing back and recording
-    bool unk50;
-    bool unk51;
-    int unk54;
-    unsigned int unk58;
-    Struct_80009A94<Struct_80029550_Record> unk5C;
-    Struct_8009C0AC unk70;
-    Struct_80029550_Motor unk90[2];
+    /* 0x50 */ bool unk50;
+    /* 0x51 */ bool unk51;
+    /* 0x54 */ int unk54;
+    /* 0x58 */ unsigned int unk58;
+    /* 0x5C */ Struct_80009A94<Struct_80029550_Record> unk5C;
+    /* 0x70 */ Struct_8009C0AC unk70;
+    /* 0x90 */ Struct_80029550_Motor unk90[2];
 };
 
 // The bit button has on pad (through pad's map, if it has one)

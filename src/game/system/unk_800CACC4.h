@@ -9,6 +9,12 @@
 // A count of how many times each name was added (unk_800CACC4.cpp), and the table by name that it
 // and the level keep their entries in. Placeholder names throughout.
 
+// Room for a T from the engine heap
+template <class T>
+inline T* fn_alloc() {
+    return (T*)fn_800959F4(sizeof(T), 0);
+}
+
 // A table by name, as the engine's others (a chained hash table, each chain kept sorted): the
 // entries' values are V
 template <class V>
@@ -17,18 +23,18 @@ public:
     struct Entry {
         /* 0x00 */ Struct_8009A2A8 unk0;
         /* 0x04 */ V unk4;
-        /* 0x0C */ Entry* unkC;
+        Entry* unkC;
     };
 
     // Makes an empty table with size chains
     Struct_800CAF40(int size);
     ~Struct_800CAF40();
+    // Empties the table
+    void fn_clear();
     // The value for a name (0 if there's none)
     V* fn_find(const Struct_8009A2A8& name);
     // Adds a value for a name (false if it has one already)
     bool fn_insert(const Struct_8009A2A8& name, const V& v);
-    // Empties the table
-    void fn_clear();
 
     /* 0x00 */ Entry** unk0;
     /* 0x04 */ unsigned int unk4;
@@ -41,7 +47,11 @@ class Struct_800CAF40_Iter {
 public:
     typedef typename Struct_800CAF40<V>::Entry Entry;
 
-    Struct_800CAF40_Iter(const Struct_800CAF40<V>& table) : unk0(table), unk4(0), unk8(0) {
+    Struct_800CAF40_Iter(const Struct_800CAF40<V>& table) : unk0(table), unk8(0) { fn_first(); }
+    // Goes to the table's first entry
+    void fn_first() {
+        unk4 = 0;
+        unk8 = 0;
         fn_nextChain();
     }
     bool fn_valid() const { return unk8 != 0; }
@@ -66,6 +76,7 @@ public:
 
 // The table's functions
 
+// 0x800C274C, 0x800CAF40, 0x800D1738
 template <class V>
 Struct_800CAF40<V>::Struct_800CAF40(int size) {
     unk8 = size;
@@ -76,12 +87,14 @@ Struct_800CAF40<V>::Struct_800CAF40(int size) {
     unk4 = 0;
 }
 
+// 0x800C27BC, 0x800CAFB0, 0x800D17A8
 template <class V>
 Struct_800CAF40<V>::~Struct_800CAF40() {
     fn_clear();
     delete[] unk0;
 }
 
+// 0x800C2814, 0x800CB008, 0x800D1800
 template <class V>
 V* Struct_800CAF40<V>::fn_find(const Struct_8009A2A8& name) {
     Entry** p = &unk0[(unk8 - 1) & fn_hash(name.unk0)];
@@ -97,6 +110,7 @@ V* Struct_800CAF40<V>::fn_find(const Struct_8009A2A8& name) {
     return 0;
 }
 
+// 0x800C28CC, 0x800CB0C0, 0x800D18B8
 template <class V>
 bool Struct_800CAF40<V>::fn_insert(const Struct_8009A2A8& name, const V& v) {
     Entry** p = &unk0[(unk8 - 1) & fn_hash(name.unk0)];
@@ -109,7 +123,7 @@ bool Struct_800CAF40<V>::fn_insert(const Struct_8009A2A8& name, const V& v) {
             break;
         }
     }
-    Entry* e = new (fn_800959F4(sizeof(Entry), 0)) Entry;
+    Entry* e = new (fn_alloc<Entry>()) Entry;
     e->unk0 = name;
     e->unk4 = v;
     e->unkC = *p;
@@ -118,6 +132,7 @@ bool Struct_800CAF40<V>::fn_insert(const Struct_8009A2A8& name, const V& v) {
     return true;
 }
 
+// 0x800C2B18, 0x800CB1F8, 0x800D19E0
 template <class V>
 void Struct_800CAF40<V>::fn_clear() {
     for (int i = unk8; i-- != 0;) {

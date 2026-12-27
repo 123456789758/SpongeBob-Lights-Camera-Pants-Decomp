@@ -63,7 +63,7 @@ public:
     virtual bool fn_vt18();
     // Steps it on by dt, draws it and releases it
     virtual bool fn_vt1C(float dt);
-    virtual bool fn_vt20(RwMatrix* m);
+    virtual bool fn_vt20(RwMatrixTag* m);
     virtual bool fn_vt24();
     // Whether everything it needs has loaded
     virtual bool fn_vt28();
@@ -107,8 +107,11 @@ public:
     gmUserObject* fn_801E2C3C();
     void fn_801E2C8C();
 
-    // Its alpha (defined in unk_801E8300.cpp)
-    float fn_801EB130() const;
+    // 0x801EB130
+    // Its alpha
+    float fn_801EB130() const {
+        return unk50;
+    }
 
     /* 0x04 */ Struct_801EAE78 unk4;  // its widgets
     /* 0x14 */ gmUserObject* unk14;  // its script object

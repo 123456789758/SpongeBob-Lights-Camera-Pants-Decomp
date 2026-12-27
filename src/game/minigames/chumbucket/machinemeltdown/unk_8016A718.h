@@ -17,11 +17,10 @@ class gmThread;
 class Struct_8016A718 : public Struct_8002CE84 {
 public:
     Struct_8016A718() : Struct_8002CE84(0, 4, 0) {
-        // NON-MATCHING: first draft
         unk38 = -1;
-        unk3C[0] = unk3C[1] = (Struct_80021F3C*)0;
+        unk3C[0] = unk3C[1] = 0;
         unk44 = 0;
-        unk48 = (float)rand() / 32767.0f * 10.0f + 0.0f;
+        unk48 = fn_randRange(0.0f, 10.0f);
     }
     virtual ~Struct_8016A718();
     // Releases it

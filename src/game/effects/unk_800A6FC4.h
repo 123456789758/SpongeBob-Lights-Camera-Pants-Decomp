@@ -26,12 +26,6 @@ struct Struct_800A7DC4 : public RwV3d {
         z = v.z;
         return *this;
     }
-    Struct_800A7DC4& operator+=(const Struct_80007C74& v) {
-        x += v.x;
-        y += v.y;
-        z += v.z;
-        return *this;
-    }
 };
 
 // The lightning effect
@@ -40,7 +34,8 @@ public:
     Struct_800A76D8();
     virtual ~Struct_800A76D8();
     virtual Struct_800A62A4* fn_vt0C();
-    virtual int fn_vt10();
+    // 0x800A9004
+    virtual int fn_vt10() { return 1; }
     virtual void fn_vt14(float dt);
     virtual void fn_vt18();
     virtual bool fn_vt1C(RwStream* stream, bool b);
@@ -86,7 +81,7 @@ public:
     /* 0x84 */ RwRGBA unk84;
     /* 0x88 */ RwRGBA unk88;
     // The axes the points are jittered along
-    /* 0x8C */ RwMatrix unk8C;
+    /* 0x8C */ RwMatrixTag unk8C;
     /* 0xCC */ RwTexture* unkCC;
     // How it's blended
     /* 0xD0 */ int unkD0;

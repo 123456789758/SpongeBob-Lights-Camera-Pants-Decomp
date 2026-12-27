@@ -9,16 +9,16 @@
 
 // What a path mode is made from
 struct Struct_800533E0 {
-    int unk0;
+    /* 0x00 */ int unk0;
     // The path's name
-    const char* unk4;
+    /* 0x04 */ const char* unk4;
     // The distance it keeps from the objects, and the least and most
-    float unk8;
-    float unkC;
-    float unk10;
+    /* 0x08 */ float unk8;
+    /* 0x0C */ float unkC;
+    /* 0x10 */ float unk10;
     // How long it takes to catch the objects up, and how fast it slides
-    float unk14;
-    float unk18;
+    /* 0x14 */ float unk14;
+    /* 0x18 */ float unk18;
 };
 
 class Struct_80053500 : public Struct_8004CF80 {
@@ -31,26 +31,33 @@ public:
         unk90 = 0.1f;
         unk94 = 5.0f;
     }
+    // 0x80054110
     virtual ~Struct_80053500() {}
+    // Sets the distance it keeps from the objects, and the least and most
+    void fn_setDistances(float want, float min, float max) {
+        unk80 = want;
+        unk84 = min;
+        unk88 = max;
+    }
     virtual void fn_vt2C(float dt);
     // Sets a property ("Spline", "SetSplineSmooth", the distances, "TargetLerpTime" or
     // "SlideSpeed") from text
-    virtual bool fn_vt38(const char* name, const char* value);
+    virtual int fn_vt38(const char* name, const char* value);
 
     // The path's name, and the path
-    Struct_8009A2A8 unk74;
-    Struct_80026CAC unk78;
+    /* 0x74 */ Struct_8009A2A8 unk74;
+    /* 0x78 */ Struct_80026CAC unk78;
     // Where on the path it is
-    float unk7C;
+    /* 0x7C */ float unk7C;
     // The distance it keeps from the objects, and the least and most
-    float unk80;
-    float unk84;
-    float unk88;
+    /* 0x80 */ float unk80;
+    /* 0x84 */ float unk84;
+    /* 0x88 */ float unk88;
     // How fast it's sliding along the path, how long it takes to catch the objects up, and how
     // fast it slides
-    float unk8C;
-    float unk90;
-    float unk94;
+    /* 0x8C */ float unk8C;
+    /* 0x90 */ float unk90;
+    /* 0x94 */ float unk94;
 };
 
 Struct_8004CF80* fn_800533E0(Struct_80023FF8* camera, Struct_80024768* data);

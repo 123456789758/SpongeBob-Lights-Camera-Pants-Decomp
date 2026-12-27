@@ -2,7 +2,6 @@
 // The game's screen: the level being played with the HUD, the effects, the pause menu and the tally
 // over it, and which of them are shown and stepped in each of the screen's states. The names are
 // made up.
-// NON-MATCHING: 1 function
 #include "game/system/unk_800D3630.h"
 #include "game/ui/unk_800D4A20.h"
 #include "game/ui/unk_801F65A4.h"
@@ -15,7 +14,7 @@
 #include "game/system/unk_800DAB78.h"
 #include "game/system/unk_800FD4DC.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_8006FB30.h"
 #include "engine/sound/unk_80047788.h"
 #include "engine/world/unk_8005C3B0.h"
@@ -147,11 +146,15 @@ void Struct_800D3630::fn_vt30(Struct_8002A6E8* hud) {
     }
 }
 
+// The pad of the i'th player of the profile picked
+static inline int fn_playerPad(int i) {
+    return lbl_804E69C0->fn_profile()->fn_player(i)->unkA8;
+}
+
 // 0x800D3C40
 // Steps the screen on: loading (2) goes on to playing (3) when the level is loaded, playing waits
 // for a player to press start to pause (6), and the tally (7) shows the HUD while it's on
 bool Struct_800D3630::fn_vt10(float dt) {
-    // NON-MATCHING: first draft
     if (unk20 == 2) {
         if (!unk10->unk18 && unk10->unk1C != 0 && unk10->unk1C->unk38.unk4 == 0) {
             Struct_801F8B5C* loading = static_cast<Struct_801F8B5C*>(fn_8006202C("SBLoadingModule"));
@@ -174,11 +177,11 @@ bool Struct_800D3630::fn_vt10(float dt) {
             unk38 = false;
         }
         if (!fn_801FC768()) {
-            const char* levelName = reinterpret_cast<const char*>(level->unk14->unkC);
+            const char* levelName = level->unk14->unkC;
             bool anyPad = false;
             if (fn_800C8C24(levelName) && !lbl_804E69C0->fn_80103EB0(levelName)) {
                 for (int i = 0; i < 4; i++) {
-                    int pad = lbl_804E69C0->fn_profile()->fn_player(i)->unkA8;
+                    int pad = fn_playerPad(i);
                     if (pad >= 0) {
                         anyPad = true;
                         Struct_80029550* p = lbl_804E675C->fn_vt0C(pad, -1);

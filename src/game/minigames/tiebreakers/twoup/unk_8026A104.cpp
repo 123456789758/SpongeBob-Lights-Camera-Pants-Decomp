@@ -1,14 +1,13 @@
 // Two Up: The manager: the mode part of its object, a state machine that runs the rounds of three
 // players choosing combinations. With its scripts' functions. The file name and the names in it are
 // made up.
-// NON-MATCHING: 8 functions
 #include "game/minigames/tiebreakers/twoup/unk_8026A104.h"
 #include "game/minigames/tiebreakers/twoup/unk_8026C7D4.h"
 #include "game/minigames/bonus/lootscootin/unk_802695B0.h"
 #include "game/system/unk_800CB2A0.h"
 #include "game/system/unk_800FD4DC.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/memory/unk_8009597C.h"
@@ -18,17 +17,15 @@
 
 // One of the players of the level o is in
 static inline Struct_80026CAC fn_levelPlayer(const Struct_80021F3C* o, unsigned int i) {
-    // NON-MATCHING: first draft
     return static_cast<Struct_800CB2A0*>(o->unk50)->unk18C.unk0[i];
 }
 
 // Whether all three players have picked a combination
 static inline bool fn_allChosen(Struct_8026A104* m) {
-    // NON-MATCHING: first draft
     Struct_8026C7D4* p0 = m->fn_8026AD6C(0);
     Struct_8026C7D4* p1 = m->fn_8026AD6C(1);
     Struct_8026C7D4* p2 = m->fn_8026AD6C(2);
-    if (p0->unk4E0 != -1 && p1->unk4E0 != -1 && p2->unk4E0 != -1) {
+    if (p0->fn_combination() != -1 && p1->fn_combination() != -1 && p2->fn_combination() != -1) {
         return true;
     }
     return false;
@@ -36,7 +33,6 @@ static inline bool fn_allChosen(Struct_8026A104* m) {
 
 // Whether all three players are done choosing
 static inline bool fn_allDone(Struct_8026A104* m) {
-    // NON-MATCHING: first draft
     Struct_8026C7D4* p0 = m->fn_8026AD6C(0);
     Struct_8026C7D4* p1 = m->fn_8026AD6C(1);
     Struct_8026C7D4* p2 = m->fn_8026AD6C(2);
@@ -49,6 +45,12 @@ static inline bool fn_allDone(Struct_8026A104* m) {
 // The i'th of a list of handles
 static inline const Struct_80026CAC& fn_at(const Struct_80009A94<Struct_80026CAC>& list, unsigned int i) {
     return list.unk0[i];
+}
+
+// The object of the i'th of a list of handles
+static inline Struct_80021F3C* fn_objectAt(const Struct_80009A94<Struct_80026CAC>& list, unsigned int i) {
+    fn_findObject(list.unk0[i]);  // looked up once more than needed (the result isn't used)
+    return fn_getObject(list.unk0[i]);
 }
 
 // 0x8026A104
@@ -113,19 +115,17 @@ void Struct_8026A104::fn_vt0C() {
 // 0x8026A7E0
 // Waits for the players, then runs the states and the players
 void Struct_8026A104::fn_vt2C(float dt) {
-    // NON-MATCHING: first draft
     Struct_8026A104_Object* obj = fn_object();
     if (!unk44) {
         if (lbl_804E69C0->fn_80103EB0("mg_0098")) {
             Struct_80009A94<Struct_80026CAC> players = static_cast<Struct_800CB2A0*>(obj->unk50)->unk18C;
             if (players.unk4 >= 3) {
                 bool ready = true;
-                if (fn_getObject(players.unk0[0]) == 0) {
-                    ready = false;
-                } else if (fn_getObject(players.unk0[1]) == 0) {
-                    ready = false;
-                } else if (fn_getObject(players.unk0[2]) == 0) {
-                    ready = false;
+                for (int i = 0; i < 3; i++) {
+                    if (fn_findObject(players.unk0[i]) == 0) {
+                        ready = false;
+                        break;
+                    }
                 }
                 if (ready) {
                     unk44 = true;
@@ -162,19 +162,16 @@ void Struct_8026A104::fn_vt18() {
 // Calls the script function name on the manager's object, passing the objects given
 void Struct_8026A104::fn_8026AA20(const Struct_8009A2A8& name, Struct_80021F3C* a,
                                   Struct_80021F3C* b, Struct_80021F3C* c) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+    Struct_8004729C* script = fn_object()->unk24;
     if (gmCallScript::BeginObject(name.unk0, &script->unk18, script->fn_8004724C())) {
         if (a != 0) {
-            gmCallScript::AddParamUser(
-                static_cast<Struct_8004729C*>(a->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(a->fn_80022D64()->fn_8004724C());
         }
         if (b != 0) {
-            gmCallScript::AddParamUser(
-                static_cast<Struct_8004729C*>(b->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(b->fn_80022D64()->fn_8004724C());
         }
         if (c != 0) {
-            gmCallScript::AddParamUser(
-                static_cast<Struct_8004729C*>(c->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(c->fn_80022D64()->fn_8004724C());
         }
         gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
         gmCallScript::End();
@@ -183,7 +180,7 @@ void Struct_8026A104::fn_8026AA20(const Struct_8009A2A8& name, Struct_80021F3C* 
 
 // 0x8026AD6C
 Struct_8026C7D4* Struct_8026A104::fn_8026AD6C(int i) {
-    Struct_80021F3C* o = fn_getObject(fn_at(unk48, i));
+    Struct_80021F3C* o = fn_findObject(fn_at(unk48, i));
     if (!o) {
         return 0;
     } else {
@@ -191,45 +188,50 @@ Struct_8026C7D4* Struct_8026A104::fn_8026AD6C(int i) {
     }
 }
 
-// 0x8026ADC0
-int Struct_8026A104::fn_8026ADC0() {
-    int k = 0;
-    if (unk64 == 0) {
+// Picks a combination for a player, gives it in k and notes that it's been picked
+static inline void fn_pickCombination(Struct_8026A104* m, int& k) {
+    k = 0;
+    if (m->unk64 == 0) {
         k = rand() % 3;
-    } else if (unk64 == 1) {
+    } else if (m->unk64 == 1) {
         if (rand() % 2 == 0) {
-            if (!unk60[0]) {
+            if (!m->unk60[0]) {
                 k = 0;
             } else {
                 k = 1;
             }
-        } else if (!unk60[2]) {
+        } else if (!m->unk60[2]) {
             k = 2;
         } else {
             k = 1;
         }
-    } else if (!unk60[0]) {
+    } else if (!m->unk60[0]) {
         k = 0;
-    } else if (!unk60[1]) {
+    } else if (!m->unk60[1]) {
         k = 1;
-    } else if (!unk60[2]) {
+    } else if (!m->unk60[2]) {
         k = 2;
     }
-    unk60[k] = true;
-    unk64++;
+    m->unk60[k] = true;
+    m->unk64++;
+}
+
+// 0x8026ADC0
+int Struct_8026A104::fn_8026ADC0() {
+    int k;
+    fn_pickCombination(this, k);
     return k;
 }
 
 // 0x8026AEC4
 // Puts the players in their seats and tells the script
 void Struct_8026A104::fn_8026AEC4() {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = Struct_80023F8C::unk4;
     if (lbl_804E69C0->fn_80103EB0("mg_0098")) {
         for (int i = 0; i < 3; i++) {
             unk48.fn_80009A94(fn_levelPlayer(o, i));
         }
-        fn_getObject(fn_levelPlayer(o, 3))->unk38->unk2C_80 = false;
+        fn_levelPlayer(o, 3).fn_get()->unk38->unk2C_80 = false;
         for (int i = 0; i < (int)unk48.unk4; i++) {
             Struct_8026C7D4* player = fn_8026AD6C(i);
             player->fn_machine().fn_vt0C("Idle", true, 0.0f);
@@ -240,7 +242,7 @@ void Struct_8026A104::fn_8026AEC4() {
         for (int i = 0; i < (int)seats.unk4; i++) {
             unk48.fn_80009A94(fn_levelPlayer(o, i));
             Struct_8026C7D4* player =
-                static_cast<Struct_8026C7D4*>(fn_getObject(fn_levelPlayer(o, i))->unk34);
+                static_cast<Struct_8026C7D4*>(fn_findObject(fn_levelPlayer(o, i))->unk34);
             player->fn_8026D368(seats[i]);
             player->unk148 = lbl_804E69C0->fn_profile()->fn_player(seats[i])->unkA8;
             player->fn_machine().fn_vt0C("Idle", true, 0.0f);
@@ -264,25 +266,24 @@ void Struct_8026A104::fn_8026B288() {
 // 0x8026B3CC
 // Scores the round: the game's over when a player has won three
 void Struct_8026A104::fn_8026B3CC(int winning) {
-    // NON-MATCHING: first draft
     int winner = -1;
     for (int i = 0; i < (int)unk48.unk4; i++) {
         Struct_8026C7D4* p = fn_8026AD6C(i);
         if (winning == p->unk4E0) {
-            p->fn_setResult(0);
             winner = i;
+            p->fn_setResult(0);
         } else {
             p->fn_setResult(1);
         }
     }
     for (int i = 0; i < (int)unk48.unk4; i++) {
         if (fn_8026AD6C(i)->unk4E8 == 3) {
-            fn_8026AA20("OnGameFinished", fn_getObject(fn_at(unk48, i)), 0, 0);
+            fn_8026AA20("OnGameFinished", fn_objectAt(unk48, i), 0, 0);
             fn_machine().fn_vt0C("None", true, 0.0f);
             return;
         }
     }
-    fn_8026AA20("OnRoundPlayerWin", fn_getObject(fn_at(unk48, winner)), 0, 0);
+    fn_8026AA20("OnRoundPlayerWin", fn_objectAt(unk48, winner), 0, 0);
 }
 
 // 0x8026B660
@@ -309,7 +310,6 @@ void Struct_8026A104::fn_8026B660() {
 
 // 0x8026B8E4
 void Struct_8026A104::fn_8026B8E4() {
-    // NON-MATCHING: first draft
     int most = -1;
     int best = -1;
     for (int i = 0; i < (int)unk48.unk4; i++) {
@@ -319,16 +319,15 @@ void Struct_8026A104::fn_8026B8E4() {
             best = i;
         }
     }
-    fn_8026AA20("OnAIStageSkip", fn_getObject(fn_at(unk48, best)), 0, 0);
-    fn_8026AA20("OnGameFinished", fn_getObject(fn_at(unk48, best)), 0, 0);
+    fn_8026AA20("OnAIStageSkip", fn_objectAt(unk48, best), 0, 0);
+    fn_8026AA20("OnGameFinished", fn_objectAt(unk48, best), 0, 0);
     fn_machine().fn_vt0C("None", true, 0.0f);
 }
 
 // 0x8026BAC0
 void Struct_8026A104::fn_8026BAC0() {
-    // NON-MATCHING: first draft
-    fn_8026AA20("OnRoundBegin", fn_getObject(fn_at(unk48, 0)), fn_getObject(fn_at(unk48, 1)),
-                fn_getObject(fn_at(unk48, 2)));
+    fn_8026AA20("OnRoundBegin", fn_objectAt(unk48, 0), fn_objectAt(unk48, 1),
+                fn_objectAt(unk48, 2));
     for (int i = 0; i < (int)unk48.unk4; i++) {
         fn_8026AD6C(i)->fn_machine().fn_vt0C("Round", true, 0.0f);
     }
@@ -338,20 +337,21 @@ void Struct_8026A104::fn_8026BAC0() {
 // 0x8026BC4C
 // Ends the round when everyone's done; when time runs out, picks for those who haven't
 void Struct_8026A104::fn_8026BC4C(float dt) {
-    // NON-MATCHING: first draft
-    Struct_8026A104_Object* o = fn_object();
+    Struct_80021F3C* o = fn_object();
     if (fn_allChosen(this)) {
         if (fn_allDone(this)) {
             fn_machine().fn_vt0C("RoundEnd", true, 0.0f);
             return;
         }
     }
-    if (unk58 >= o->unk70) {
+    if (unk58 >= static_cast<Struct_8026A104_Object*>(o)->unk70) {
         if (!fn_allChosen(this)) {
             for (int i = 0; i < (int)unk48.unk4; i++) {
                 Struct_8026C7D4* p = fn_8026AD6C(i);
                 if (p->unk4E0 == -1) {
-                    p->fn_8026D9A0(fn_8026ADC0());
+                    int k;
+                    fn_pickCombination(this, k);
+                    p->fn_8026D9A0(k);
                 }
             }
         }
@@ -378,11 +378,11 @@ void Struct_8026A104::fn_8026C240() {
 // 0x8026C24C
 // Waits for a button (or a while) and starts the next round
 void Struct_8026A104::fn_8026C24C(float dt) {
-    // NON-MATCHING: first draft
+    Struct_8026A104_Object* const o = fn_object();
     Struct_8026C7D4* p0 = fn_8026AD6C(0);
     Struct_8026C7D4* p1 = fn_8026AD6C(1);
     Struct_8026C7D4* p2 = fn_8026AD6C(2);
-    if (unk5C >= fn_object()->unk74) {
+    if (unk5C >= o->unk74) {
         fn_8026B288();
     } else {
         if (!p0->fn_vt48() && !p1->fn_vt48() && !p2->fn_vt48()) {
@@ -445,7 +445,6 @@ int fn_8026C54C(gmThread* a_thread) {
 // 0x8026C5E8
 // TU_Manager_GetPlayerObject(i)
 int fn_8026C5E8(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o == 0) {
         return GM_EXCEPTION;
@@ -459,8 +458,8 @@ int fn_8026C5E8(gmThread* a_thread) {
     if (i < 0 || i > 2) {
         return GM_EXCEPTION;
     }
-    Struct_80021F3C* player = fn_getObject(part->unk48.unk0[i]);
-    a_thread->PushUser(static_cast<Struct_8004729C*>(player->unk24)->fn_8004724C());
+    Struct_80021F3C* player = fn_objectAt(part->unk48, i);
+    a_thread->PushUser(player->unk24->fn_8004724C());
     return GM_OK;
 }
 

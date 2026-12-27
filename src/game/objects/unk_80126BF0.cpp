@@ -20,7 +20,6 @@ struct Struct_80126E24_Data : public Struct_80022270 {
 
 // The blend's part of an object of type 0x40
 static inline Struct_80126BF0* fn_blendPart(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     if (o != 0 && o->fn_vt44() == 0x40) {
         return static_cast<Struct_80126BF0*>(o->unk34);
     }

@@ -12,7 +12,7 @@
 #include "engine/util/unk_8009C08C.h"
 #include <new>
 
-// The stick the climber's given when no pad moves it (unk_8009C08C.cpp)
+// The stick the climber's given when no pad moves it (unk_8009D394.cpp)
 
 // 0x800B81F8
 // Made as an object with a rope part, with no names yet

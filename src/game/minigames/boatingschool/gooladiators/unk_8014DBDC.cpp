@@ -29,7 +29,7 @@ Struct_8014DBDC::~Struct_8014DBDC() {
 // 0x8014DCD8
 // Sets it up in world from data, and gives it its part
 bool Struct_8014DBDC::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
-    Struct_800B73C8::fn_vt24(world, data);
+    Struct_800B608C::fn_vt24(world, data);
     Struct_8015099C_Data* d = reinterpret_cast<Struct_8015099C_Data*>(data);
     unk80 = d->unkC8;
     unk84 = d->unkCC;

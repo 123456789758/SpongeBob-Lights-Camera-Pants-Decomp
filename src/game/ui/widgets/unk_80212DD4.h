@@ -16,7 +16,7 @@ public:
     // Steps it on by dt
     virtual bool fn_vt14(float dt);
     // Draws it
-    virtual bool fn_vt18(RwMatrix* m, unsigned int depth);
+    virtual bool fn_vt18(RwMatrixTag* m, unsigned int depth);
     // Releases it
     virtual bool fn_vt1C();
     // Copies it onto dst

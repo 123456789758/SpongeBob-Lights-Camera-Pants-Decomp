@@ -12,9 +12,12 @@ class gmThread;
 // A rock on the conveyer: the object, how fast it's going, how big it is, how much it's turned
 // randomly, how long until it scores, whether it's jammed and whether it's on the belt
 struct Struct_8011FA64_Rock {
-    Struct_8011FA64_Rock() : unk4(0.0f, 0.0f, 0.0f), unk10(0.5f) {
-        // NON-MATCHING: first draft
-        unk0 = (Struct_80021F3C*)0;
+    Struct_8011FA64_Rock() {
+        unk10 = 0.5f;
+        unk4.x = 0.0f;
+        unk4.y = 0.0f;
+        unk4.z = 0.0f;
+        unk0 = 0;
         unk1C = false;
         unk1D = false;
         unk14 = 0.0f;
@@ -52,9 +55,8 @@ struct Struct_8011C0A4_Data {
 // What the conveyer goes by: its players, the places it works with, and how fast things go on it
 struct Struct_8011C0A4_Settings {
     Struct_8011C0A4_Settings() {
-        // NON-MATCHING: first draft
         unk0 = 0;
-        unk4[0] = unk4[1] = (Struct_80021F3C*)0;
+        unk4[0] = unk4[1] = 0;
         unkC = unk10 = unk14 = unk18 = unk1C = 0;
         unk24 = unk20 = unk28 = unk2C = unk30 = 1.0f;
         unk3C = 0.1f;

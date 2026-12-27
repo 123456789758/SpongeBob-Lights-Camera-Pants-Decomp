@@ -6,99 +6,38 @@
 #include "engine/objects/parts/unk_8002A6E8.h"
 #include "engine/rendering/unk_80062F18.h"
 #include "engine/unk_types.h"
+#include "engine/math/unk_80309484.h"
+#include "engine/rendering/unk_80342E30.h"
+#include "engine/rendering/unk_80342FBC.h"
 
-// RenderWare's particle emitters (only the parts used): where each part of an emitter is is found
-// through its class's property table
+class Struct_800BA4D4;
 struct RpAtomic;
 class gmMachine;
 struct RpClump;
 
-struct RpPrtStdEmitterClass {
-    /* 0x00 */ int unk0[4];
-    /* 0x10 */ void* unk10;
-};
-
-struct RpPrtStdEmitter {
-    /* 0x00 */ int unk0[3];
-    /* 0x0C */ RpPrtStdEmitterClass* unkC;
-    /* 0x10 */ int unk10;
-    // How many particles it can have
-    /* 0x14 */ int unk14;
-};
-
-// An emitter's standard settings
-struct RpPrtStdEmitterStandard {
-    /* 0x00 */ int unk0;
-    // How many particles it can have
-    /* 0x04 */ int unk4;
-    /* 0x08 */ int unk8[2];
-    // The force on the particles
-    /* 0x10 */ RwV3d unk10;
-    /* 0x1C */ int unk1C[3];
-    /* 0x28 */ RwV3d unk28;
-    /* 0x34 */ float unk34;
-    /* 0x38 */ float unk38;
-    /* 0x3C */ int unk3C[2];
-    /* 0x44 */ int unk44;
-    /* 0x48 */ int unk48;
-    /* 0x4C */ float unk4C;
-    /* 0x50 */ float unk50;
-    /* 0x54 */ float unk54;
-    /* 0x58 */ float unk58;
-};
-
 // The sizes of an emitter's particles: when they start and when they end, each with how much it
 // varies
-struct RpPrtStdEmitterPrtSize {
+struct Struct_80342E30_Size {
     /* 0x00 */ RwV2d unk0;
     /* 0x08 */ RwV2d unk8;
     /* 0x10 */ RwV2d unk10;
     /* 0x18 */ RwV2d unk18;
 };
 
-// An emitter's particle tank
-struct RpPrtStdEmitterPTank {
-    /* 0x00 */ int unk0[3];
-    // How many particles it can have
-    /* 0x0C */ int unkC;
-    /* 0x10 */ int unk10[2];
-    /* 0x18 */ RpAtomic* unk18;
-};
-
-// What a particle tank's atomic keeps: which of its parts have changed, how it's blended, and the
-// size of its particles when they're all the same
-struct RpPTankData {
-    /* 0x00 */ int unk0[16];
-    /* 0x40 */ int unk40;
-    /* 0x44 */ int unk44[24];
-    /* 0xA4 */ int unkA4;
-    /* 0xA8 */ int unkA8;
-    /* 0xAC */ int unkAC;
-    /* 0xB0 */ int unkB0[2];
-    /* 0xB8 */ RwV2d unkB8;
-};
-
 extern "C" {
 RpClump* RpClumpForAllAtomics(RpClump* clump, RpAtomic* (*cb)(RpAtomic* atomic, void* data), void* data);
 // The atomic's emitter (0 if it has none), and where a property is in an emitter (-1 if it isn't)
-RpPrtStdEmitter* fn_80342E30(RpAtomic* atomic);
-int fn_8033E8E8(void* props, int id);
+Struct_80342E30* RpPrtStdAtomicGetEmitter(RpAtomic* atomic);
+int RpPrtStdPropTabGetPropOffset(void* props, int id);
 extern int _rpPTankAtomicDataOffset;
 }
 
 // An emitter's standard settings, its particle tank, and what the tank's atomic keeps
-inline RpPrtStdEmitterStandard* fn_emitterStandard(RpPrtStdEmitter* e) {
-    // NON-MATCHING: first draft
-    return (RpPrtStdEmitterStandard*)((char*)e + fn_8033E8E8(e->unkC->unk10, 1));
-}
-inline RpPrtStdEmitterPTank* fn_emitterPTank(RpPrtStdEmitter* e) {
-    // NON-MATCHING: first draft
-    return (RpPrtStdEmitterPTank*)((char*)e + fn_8033E8E8(e->unkC->unk10, 6));
-}
-inline RpPTankData* fn_ptankData(RpAtomic* ptank) {
-    // NON-MATCHING: first draft
-    return *(RpPTankData**)((char*)ptank + _rpPTankAtomicDataOffset);
-}
+#define fn_emitterStandard(e) \
+    ((Struct_80342E30_Standard*)((char*)(e) + RpPrtStdPropTabGetPropOffset((e)->unkC->unk10, 1)))
+#define fn_emitterPTank(e) \
+    ((Struct_80342E30_PTank*)((char*)(e) + RpPrtStdPropTabGetPropOffset((e)->unkC->unk10, 6)))
+#define fn_ptankData(ptank) (*(RpPTankAtomicExtPrv**)((char*)(ptank) + _rpPTankAtomicDataOffset))
 
 // The part the scrolling text object has: it moves the text on each step and tells the script
 // when it's done (its step is in unk_800B852C.cpp). The names are made up.
@@ -132,7 +71,11 @@ public:
     virtual bool fn_vt24(Struct_8005DF84* world, Struct_80022270* data);
     // Finds the object it follows, and sets the emitters up
     virtual void fn_vt0C();
-    virtual unsigned int fn_vt44();
+    // 0x800BA4CC
+    // The particle follower's type
+    virtual unsigned int fn_vt44() {
+        return 0x27;
+    }
 
     // The emitters' settings (copied from the data)
     /* 0x70 */ float unk70;
@@ -156,7 +99,7 @@ public:
     /* 0xAC */ float unkAC;
     // The name of the object it follows, and that object
     /* 0xB0 */ const char* unkB0;
-    /* 0xB4 */ Struct_80021F3C* unkB4;
+    /* 0xB4 */ Struct_800BA4D4* unkB4;
 };
 
 // The particle effect part of the object (made by fn_800B9AE0): it keeps the clump's emitters and the
@@ -170,7 +113,7 @@ public:
     // Gets it ready (puts the emitters where the object is, and warms them up)
     virtual bool fn_vt44();
 
-    /* 0x68 */ Struct_80009A94<RpPrtStdEmitter*> unk68;
+    /* 0x68 */ Struct_80009A94<Struct_80342E30*> unk68;
     /* 0x78 */ Struct_800B962C* unk78;
 };
 
@@ -181,7 +124,7 @@ void fn_800B9BF4(Struct_800B9AE0* part);
 
 // The callbacks that go through the particle effect's atomics: collect the emitters' particle tanks
 // (into a Struct_80009A94<RpAtomic*>), make the frames' matrices orthonormal again, and collect the
-// emitters (into a Struct_80009A94<RpPrtStdEmitter*>)
+// emitters (into a Struct_80009A94<Struct_80342E30*>)
 RpAtomic* fn_800BA010(RpAtomic* atomic, void* data);
 RpAtomic* fn_800BA0AC(RpAtomic* atomic, void* data);
 RpAtomic* fn_800BA104(RpAtomic* atomic, void* data);

@@ -24,9 +24,8 @@ struct Struct_80120E1C_Data : public Struct_800BEBE8_Data {
 // How the player's part is set up
 struct Struct_80120E1C_Settings {
     Struct_80120E1C_Settings() {
-        // NON-MATCHING: first draft
         unk0 = 0;
-        unk4 = (Struct_80021F3C*)0;
+        unk4 = 0;
         unk8 = 4.0f;
     }
     // The name of the manager's object, and its handle; how close it keeps to the other player
@@ -38,9 +37,8 @@ struct Struct_80120E1C_Settings {
 // The repair the player's part is at
 struct Struct_80120D98_Repair {
     Struct_80120D98_Repair() {
-        // NON-MATCHING: first draft
-        unk0 = (Struct_80021F3C*)0;
-        unk4 = (Struct_80021F3C*)0;
+        unk0 = 0;
+        unk4 = 0;
         unk8 = 0;
         unkC = 0;
         unk10 = 0.5f;
@@ -75,10 +73,9 @@ struct Struct_80120D98_Repair {
 // What the player without a pad is after
 struct Struct_80120D98_Goal {
     Struct_80120D98_Goal() {
-        // NON-MATCHING: first draft
-        unk0 = (Struct_80021F3C*)0;
-        unk4 = (Struct_80021F3C*)0;
-        unk8 = (Struct_80021F3C*)0;
+        unk0 = 0;
+        unk4 = 0;
+        unk8 = 0;
         unkC = 0.0f;
     }
     // What it heads for, what the other player is heading for and what it repairs
@@ -94,7 +91,6 @@ struct Struct_80120D98_Goal {
 class Struct_80120D98 : public Struct_800BE874 {
 public:
     Struct_80120D98() {
-        // NON-MATCHING: first draft
         unk684 = 0;
         unk688.x = 0.0f;
         unk688.y = 0.0f;
@@ -108,8 +104,12 @@ public:
     // Releases it
     virtual void fn_vt0C();
     virtual void fn_vt18();
+    // 0x80125654
     // Its animations (and how many)
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 15;
+        return unk39C;
+    }
     // Names the animations
     virtual void fn_vt58();
 
@@ -132,7 +132,6 @@ public:
 
     // Changes what it is doing (unk684)
     void fn_setState(int state) {
-        // NON-MATCHING: first draft
         if (unk684 != state) {
             switch (unk684) {
             case 1: {
@@ -163,9 +162,8 @@ public:
     }
     // Forgets what it repairs
     void fn_resetRepair() {
-        // NON-MATCHING: first draft
-        unk6A0.unk0 = (Struct_80021F3C*)0;
-        unk6A0.unk4 = (Struct_80021F3C*)0;
+        unk6A0.unk0 = 0;
+        unk6A0.unk4 = 0;
         unk6A0.unk8 = 0;
         unk6A0.unkC = 0;
         unk6A0.unk10 = 0.5f;

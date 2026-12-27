@@ -17,27 +17,27 @@ struct Struct_8009C120 {
         unk14 = second;
     }
 
-    int unk0;
-    int unk4;
-    int unk8;
-    int unkC;
-    int unk10;
-    int unk14;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ int unk4;
+    /* 0x08 */ int unk8;
+    /* 0x0C */ int unkC;
+    /* 0x10 */ int unk10;
+    /* 0x14 */ int unk14;
 };
 
 // The date and time now
 bool fn_8009C120(Struct_8009C120* d);
 // Formats d (like strftime) into out
-char* fn_8009C188(const Struct_8009C120* d, const char* format, char* out);
+char* fn_8009C188(Struct_8009C120* d, const char* format, char* out);
 // The days from the start of the calendar to d
 unsigned int fn_8009C810(const Struct_8009C120* d);
 
 // A node of a balanced (AVL) tree: its balance (0 left heavy, 1 even, 2 right heavy) and its
 // children
 struct Struct_8009C980 {
-    int unk0;
-    Struct_8009C980* unk4;
-    Struct_8009C980* unk8;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ Struct_8009C980* unk4;
+    /* 0x08 */ Struct_8009C980* unk8;
 };
 
 // Rebalances p after its left (right) side grew, or after its left (right) side shrank; changed is
@@ -61,11 +61,11 @@ public:
     float fn_elapsed() { return unk0 * (fn_8009C08C() - unk10); }
 
     // Seconds per tick
-    float unk0;
+    /* 0x00 */ float unk0;
     // When it was last read, and when it started
-    long long unk8;
-    long long unk10;
-    int unk18[2];
+    /* 0x08 */ long long unk8;
+    /* 0x10 */ long long unk10;
+    /* 0x18 */ int unk18[2];
 };
 
 inline void Struct_8009C0AC::fn_restart() {
@@ -93,11 +93,11 @@ struct Struct_8009D394 {
     }
     Struct_8009D394(const Struct_8009D394& v) : unk0(v.unk0), unk4(v.unk4) {}
 
-    float unk0;
-    float unk4;
+    /* 0x00 */ float unk0;
+    /* 0x04 */ float unk4;
 };
 
-// The zero pair
+// The zero pair (unk_8009D394.cpp)
 extern Struct_8009D394 lbl_804E68F0;
 
 #endif

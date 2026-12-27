@@ -2,7 +2,6 @@
 // a number for the 0x4E object the 0x4B object points at, shows the render part when the number is
 // high enough, and starts that object's part playing. The file name and the names in it are made
 // up.
-// NON-MATCHING: 1 function
 #include "game/minigames/boatingschool/gooladiators/unk_8015C524.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8016B468.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8015CA78.h"
@@ -93,11 +92,11 @@ bool Struct_8015C524::fn_8015C73C() {
 // 0x8015C7C8
 // Its animation's length, scaled to f
 float Struct_8015C524::fn_8015C7C8(float f) {
-    // NON-MATCHING: first draft
     Struct_8016B468* p = fn_8015C8B8();
     if (p != 0) {
         float speed = p->fn_8016C650(1.0f);
-        return p->fn_8016C5F8() * (f / speed);
+        float length = p->fn_8016C5F8();
+        return length * (f / speed);
     }
     return 0.0f;
 }
@@ -151,7 +150,7 @@ void Struct_8015C524::fn_8015C944(bool b) {
 // The part of o, an object of type 0x4E (0 if there's no object)
 Struct_8016B468* fn_8015CA24(Struct_80021F3C* o) {
     if (o != 0) {
-        return static_cast<Struct_8016B468*>(fn_8016CFF8(o));
+        return fn_8016CFF8(o);
     }
     return 0;
 }

@@ -2,7 +2,6 @@
 // The team manager's script functions that ask whether the two tray players can swap roles and
 // swap them, and the screen: it makes, orders, lays out, steps, draws and fades its widgets and
 // holds the resources they use. The names are made up.
-// NON-MATCHING: 5 functions
 #include "game/ui/unk_801E1008.h"
 #include "game/minigames/krustykrab/thebouncers/unk_801DFD70.h"
 #include "game/minigames/krustykrab/thebouncers/unk_801DC55C.h"
@@ -26,13 +25,14 @@
 // unk_80020014.cpp
 extern char* lbl_804E6728;
 
+#pragma explicit_zero_data on
 float lbl_804E5DE8 = 0.0f;
 float lbl_804E5DEC = 1.0f;
+#pragma explicit_zero_data off
 
 // Puts w in at index (at the end if that's past it)
 static inline void fn_insertWidget(Struct_801EAE78& widgets, Struct_801E8300* w, unsigned int index)
 {
-    // NON-MATCHING: first draft
     if (index >= widgets.unk4) {
         widgets.fn_add(w);
     } else {
@@ -46,7 +46,7 @@ static inline void fn_insertWidget(Struct_801EAE78& widgets, Struct_801E8300* w,
     }
 }
 
-// unk_80020014.cpp
+// unk_8002096C.cpp
 extern int lbl_804E674C;
 // unk_801EB138.cpp
 extern gmType lbl_804E6A6C;
@@ -113,11 +113,10 @@ bool Struct_801E1A2C::fn_vt1C(float dt)
 
 // 0x801E132C
 // Lays the widgets out and draws the visible ones
-bool Struct_801E1A2C::fn_vt20(RwMatrix* m)
+bool Struct_801E1A2C::fn_vt20(RwMatrixTag* m)
 {
-    // NON-MATCHING: first draft
     bool ok = true;
-    unsigned int n = unk4.unk4;
+    unsigned int n = unk4.fn_count();
     if (unk68 && n != 0) {
         fn_801E2608();
         for (unsigned int i = 0; i < n; i++) {
@@ -365,8 +364,7 @@ int Struct_801E1A2C::fn_801E1EF4(const Struct_8009A2A8& name) const
 // Steps the fade on by dt
 void Struct_801E1A2C::fn_vt30(float dt)
 {
-    // NON-MATCHING: first draft
-    if (unk58 == 0.0f) {
+    if (!unk58) {
         return;
     }
     unk50 += unk58 * dt;
@@ -446,13 +444,12 @@ void Struct_801E1A2C::fn_801E220C(Struct_801E8300* w)
 // Whether everything it needs has loaded
 bool Struct_801E1A2C::fn_vt28()
 {
-    // NON-MATCHING: first draft
     if (unk3C != 1) {
         unk40 = unk3C;
         fn_801E2C34(1);
     }
     for (int i = 0; i < (int)unk4.unk4; i++) {
-        Struct_801E8300* w = unk4.unk0[i];
+        Struct_801E8300* w = unk4[i];
         if (!w->unk6F && !w->fn_vt34()) {
             unk6A = false;
             return false;
@@ -503,13 +500,42 @@ static inline void fn_anchorOffset(const Struct_801E8300* p, float& x, float& y)
     if (column == 2) {
         x -= p->unk40.unk0;
     } else if (column == 1) {
-        x -= p->unk40.unk0 * 0.5f;
+        x -= p->unk40.unk0 / 2.0f;
     }
     int row = p->unk68 % 3;
     if (row == 2) {
         y -= p->unk40.unk4;
     } else if (row == 1) {
-        y -= p->unk40.unk4 * 0.5f;
+        y -= p->unk40.unk4 / 2.0f;
+    }
+}
+
+// Where a widget stands from its parent: from the parent's anchor point if it's fixed to it, and
+// turned with it
+static inline void fn_follow(const Struct_801E8300* w, float& px, float& py, float aspect, float invAspect)
+{
+    Struct_801F_Size at(0.0f, 0.0f);
+    Struct_801F_Size size(0.0f, 0.0f);
+    Struct_801E8300* p = w->unk8;
+    if (w->unk73) {
+        fn_anchorOffset(p, at.unk0, at.unk4);
+        size.unk0 = p->unk40.unk0 * w->unk34;
+        size.unk4 = p->unk40.unk4 * w->unk38;
+    }
+    px = w->unk24 + (at.unk0 + size.unk0);
+    py = w->unk28 + (at.unk4 + size.unk4);
+    if (w->unk72) {
+        float s;
+        float c;
+        float angle = p->unk3C;
+        s = sin(angle);
+        c = cos(angle);
+        float x = px;
+        px = p->unk2C + (x * c - invAspect * (py * s));
+        py = p->unk30 + (aspect * (x * s) + py * c);
+    } else {
+        px = p->unk2C + px;
+        py = p->unk30 + py;
     }
 }
 
@@ -518,7 +544,6 @@ static inline void fn_anchorOffset(const Struct_801E8300* p, float& x, float& y)
 // the others where they are (from their parent, if they're fixed to it)
 void Struct_801E1A2C::fn_801E2608()
 {
-    // NON-MATCHING: first draft
     float height = 0.0f;
     int n = 0;
     for (unsigned int i = 0; i < unk4.unk4; i++) {
@@ -532,8 +557,8 @@ void Struct_801E1A2C::fn_801E2608()
         height += (n - 1) * unk4C;
     }
 
-    float x;
     float y;
+    float x;
     switch (unk48) {
     case 1:
     case 4:
@@ -543,7 +568,7 @@ void Struct_801E1A2C::fn_801E2608()
         break;
     case 2:
     case 5:
-    case 8:
+    case 8: {
         float a = 0.5f;
         if (unk48 == 2) {
             a = 0.0f;
@@ -553,6 +578,7 @@ void Struct_801E1A2C::fn_801E2608()
         x = a;
         y = 1.0f - height;
         break;
+    }
     default:
         x = 0.5f;
         if (unk48 == 0) {
@@ -586,30 +612,9 @@ void Struct_801E1A2C::fn_801E2608()
                 y += h + unk4C;
             }
         } else if (w->fn_vt48() && w->unk71) {
-            float ax = 0.0f;
-            float ay = 0.0f;
-            float sx = 0.0f;
-            float sy = 0.0f;
-            Struct_801E8300* p = w->unk8;
-            if (w->unk73) {
-                fn_anchorOffset(p, ax, ay);
-                sx = p->unk40.unk0 * w->unk34;
-                sy = p->unk40.unk4 * w->unk38;
-            }
-            float px = w->unk24 + (ax + sx);
-            float py = w->unk28 + (ay + sy);
-            if (w->unk72) {
-                float angle = p->unk3C;
-                float s = sin(angle);
-                float c = cos(angle);
-                float ry = aspect * (px * s) + py * c;
-                float rx = px * c - invAspect * (py * s);
-                px = p->unk2C + rx;
-                py = p->unk30 + ry;
-            } else {
-                px = p->unk2C + px;
-                py = p->unk30 + py;
-            }
+            float px;
+            float py;
+            fn_follow(w, px, py, aspect, invAspect);
             w->unk2C = px;
             w->unk30 = py;
         } else {
@@ -623,7 +628,6 @@ void Struct_801E1A2C::fn_801E2608()
 // Starts a fade: 1 in, 2 out
 void Struct_801E1A2C::fn_vt0C(int mode)
 {
-    // NON-MATCHING: first draft
     fn_801E2C34(2);
     unk64 = mode;
     switch (unk64) {
@@ -636,6 +640,8 @@ void Struct_801E1A2C::fn_vt0C(int mode)
         unk50 = 1.0f;
         unk58 = 0.0f;
         fn_801E1FD8(0.0f, 0.2f);
+        break;
+    case 3:
         break;
     }
 }

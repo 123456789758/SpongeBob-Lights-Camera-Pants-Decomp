@@ -9,9 +9,8 @@
 
 // A key of a camera track: where the camera is, how it's turned and its field of view
 struct Struct_80201490_Key {
-    // 0x802013D0
-    Struct_80201490_Key() {}
-    /* 0x00 */ int unk0;  // not 0: the camera jumps to it
+    Struct_80201490_Key();
+    /* 0x00 */ unsigned int unk0;  // not 0: the camera jumps to it
     /* 0x04 */ float unk4;  // its time
     /* 0x08 */ RwV3d unk8;
     /* 0x14 */ RtQuat unk14;

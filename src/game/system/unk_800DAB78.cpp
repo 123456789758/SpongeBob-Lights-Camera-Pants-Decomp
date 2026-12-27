@@ -2,10 +2,10 @@
 // The game's entry point: main starts the engine, then loops over the game's states (a level, the
 // menus, the minigames), loading each one and running its frames until it ends; and which state to
 // run next. The names are made up.
-// NON-MATCHING: 1 function
 #include "game/system/unk_800DA9D0.h"
 #include "game/system/unk_800DAB78.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/text/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/math/unk_80093884.h"
 #include "engine/memory/unk_8009597C.h"
 #include "engine/util/unk_8009C08C.h"
@@ -24,7 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-// unk_800A0260.cpp, unk_80054EDC.cpp and unk_80063DE8.cpp: the engine's other
+// unk_800A0260.cpp, unk_80054EDC.cpp and unk_80065254.cpp: the engine's other
 // start-up and per-frame functions
 void fn_800A0260();
 void fn_800A0294();
@@ -35,11 +35,11 @@ bool fn_80067D4C();
 
 // RenderWare (only the parts used)
 extern "C" {
-RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 RwCamera* RwCameraClear(RwCamera* camera, RwRGBA* colour, int clearMode);
 RwCamera* RwCameraShowRaster(RwCamera* camera, void* dev, unsigned int flags);
 }
-// The camera (unk_80020014.cpp)
+// The camera (unk_8002096C.cpp)
 extern RwCamera* lbl_804E6754;
 
 // Registers the libraries (unk_8006933C.cpp)
@@ -52,9 +52,6 @@ bool lbl_804E69F4;
 int lbl_804E69F8;
 int lbl_804E69FC;
 
-// The colour the screen is cleared to when a state ends
-const RwRGBA lbl_804EC158 = {0, 0, 0, 0};
-
 // The button assignments for the four pads
 const unsigned char lbl_80387560[0x7C] = {
     0x09, 0x0A, 0x0B, 0x0C, 0x00, 0x04, 0x03, 0x01, 0x0D, 0x0E, 0x06, 0x05, 0x06, 0x00, 0x04, 0x06,
@@ -66,7 +63,6 @@ const unsigned char lbl_80387560[0x7C] = {
     0x00, 0x03, 0x01, 0x00, 0x03, 0x01, 0x00, 0x00, 0x00, 0x03, 0x01, 0x00, 0x03, 0x01, 0x09, 0x0A,
     0x0B, 0x0C, 0x00, 0x03, 0x01, 0x04, 0x00, 0x01, 0x03, 0x00, 0x01, 0x03,
 };
-const int lbl_803875DC[4] = {0, 0, 0, 0};
 
 // 0x800DAB78
 // The level to run
@@ -90,23 +86,59 @@ void fn_800DAB98(int state) {
     lbl_804E69FC = state;
 }
 
-// A seed for the random numbers from the date and time
+// The files of the PlayStation 2's modules, and the arguments they're started with. Nothing uses
+// it here, but its strings are still in the game. Only the strings are known: the table they're
+// written as is a guess
+struct Struct_800DABB0_Module {
+    /* 0x00 */ const char* unk0;
+    /* 0x04 */ const char* unk4;
+};
+static const Struct_800DABB0_Module lbl_modules[] = {
+    {"libsd.irx", ""},
+    {"his.irx", ""},
+    {"sio2man.irx", ""},
+    {"mtapman.irx", ""},
+    {"padman.irx", "thpri=50,56"},
+    {"mcman.irx", ""},
+    {"mcserv.irx", ""},
+};
+
+// A seed for the random numbers from a date and time: the sum of its six numbers
 static inline unsigned int fn_seed(const Struct_8009C120& d) {
-    return d.unk0 + d.unk4 + d.unk8 + d.unkC + d.unk10 + d.unk14;
+    const int* p = (const int*)&d;
+    unsigned int seed = 0;
+    for (int i = 0; i < 6; i++) {
+        seed += p[i];
+    }
+    return seed;
+}
+
+// Clears the screen to black
+static inline void fn_clearScreen() {
+    if (lbl_804E6754 != 0) {
+        RwCamera* camera = lbl_804E6754;
+        RwRGBA clear = {0, 0, 0, 0};
+        clear.alpha = 0xFF;
+        for (unsigned int i = 0; i < 3; i++) {
+            RwCameraClear(camera, &clear, 1);
+            RwCameraShowRaster(camera, 0, 0);
+        }
+    }
 }
 
 // 0x800DABB0
 // Starts everything up, runs the game's states one after another until one asks to quit, and shuts
 // everything down
 int main() {
-    // NON-MATCHING: first draft
     char product[16] = "";
     fn_800B05AC();
     lbl_804E6808 = fn_800DA6FC;
     bool first = true;
     lbl_804E69F8 = 0;
     int bytes = lbl_804E6A10 * 4 + lbl_804E6A0C * ((lbl_804E6A08 << 5) + 0x24);
-    bytes = (bytes + 0x2C0) * 3 + 0x10000 - 20989;
+    // The room for each of the save's streams: three times the above (and 0x2C0), 0xAE00 more, and
+    // sizeof(int) - 1 to round up to the words counted below
+    bytes = (bytes + 0x2C0) * 3 + 0xAE00 + sizeof(int) - 1;
     fn_800D47F0()->fn_800D4714((bytes / 4 + 1) * 4 + 0xF00);
     fn_80020014();
 
@@ -136,10 +168,10 @@ int main() {
                 }
             }
         }
-        lbl_804E675C->fn_vt18(0, (int)lbl_80387560, 0);
-        lbl_804E675C->fn_vt18(1, (int)lbl_80387560, 0);
-        lbl_804E675C->fn_vt18(2, (int)lbl_80387560, 0);
-        lbl_804E675C->fn_vt18(3, (int)lbl_80387560, 0);
+        lbl_804E675C->fn_vt18(0, lbl_80387560, 0);
+        lbl_804E675C->fn_vt18(1, lbl_80387560, 0);
+        lbl_804E675C->fn_vt18(2, lbl_80387560, 0);
+        lbl_804E675C->fn_vt18(3, lbl_80387560, 0);
         lbl_804E675C->fn_vt10(0, true);
         lbl_804E675C->fn_vt10(1, true);
         lbl_804E675C->fn_vt10(2, true);
@@ -220,15 +252,7 @@ int main() {
             fn_80054EE8();
             free(block);
         }
-        if (lbl_804E6754 != 0) {
-            RwCamera* camera = lbl_804E6754;
-            RwRGBA clear = lbl_804EC158;
-            clear.alpha = 0xFF;
-            for (unsigned int i = 0; i < 3; i++) {
-                RwCameraClear(camera, &clear, 1);
-                RwCameraShowRaster(camera, 0, 0);
-            }
-        }
+        fn_clearScreen();
         fn_800C5388().fn_800C5428();
         fn_800C75C4();
         fn_8006DF34("boot.str");

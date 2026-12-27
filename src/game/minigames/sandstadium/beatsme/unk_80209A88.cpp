@@ -43,7 +43,7 @@ bool Struct_80209A88::fn_vt34()
 void Struct_80209A88::fn_vt0C()
 {
     Struct_800B73C8::fn_vt0C();
-    static_cast<Struct_8020DAE8*>(fn_80209C90())->fn_8020EED0();
+    fn_80209C90()->fn_8020EED0();
 }
 
 // 0x80209BF4
@@ -67,15 +67,13 @@ static void fn_80209C34(Struct_80042090* part)
     static_cast<Struct_80209A88*>(part->Struct_80023F8C::unk4)->fn_80209C98();
 }
 
-// The player's two accessors. The original has them after fn_80209C34, in a file of their own with
-// the rest of the player object: the beat match calls them, so it can't have seen their bodies.
+// 0x80209C90
+Struct_8020DAE8* Struct_80209A88::fn_80209C90()
+{
+    return static_cast<Struct_8020DAE8*>(unk34);
+}
+
 // 0x80209C98
 void Struct_80209A88::fn_80209C98()
 {
-}
-
-// 0x80209C90
-Struct_8002CE84* Struct_80209A88::fn_80209C90()
-{
-    return unk34;
 }

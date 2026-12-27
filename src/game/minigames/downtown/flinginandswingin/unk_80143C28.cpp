@@ -4,13 +4,12 @@
 // Respawn, AnchorHold, AnchorHoldTwoPlayers, Freefall, SlingshotWait, Slingshot), telling the
 // script as it goes. Also the script functions that freeze and respawn the pair. The file name and
 // the names in it are made up.
-// NON-MATCHING: 19 functions
 #include "game/objects/unk_800DC2D4.h"
 #include "game/minigames/downtown/flinginandswingin/unk_80143C28.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8014DEFC.h"
 #include "engine/physics/unk_80007BC8.h"
 #include "engine/math/unk_80007C74.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/animation/unk_8001C9D4.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
 #include "engine/objects/parts/unk_800446B4.h"
@@ -35,29 +34,42 @@
 #include "game/minigames/downtown/flinginandswingin/unk_8013A62C.h"
 
 extern "C" {
-RwMatrix* RwFrameGetLTM(RwFrame* frame);
-RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrix* m, int combine);
+RwMatrixTag* RwFrameGetLTM(RwFrame* frame);
+RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrixTag* m, int combine);
 }
 
 inline Struct_80007C74::Struct_80007C74() {}
 
 // The matrix that doesn't move or turn anything
-static inline const RwMatrix& fn_noMatrix() {
-    return reinterpret_cast<const RwMatrix&>(lbl_804BFEA0);
+static inline const RwMatrixTag& fn_noMatrix() {
+    return lbl_804BFEA0;
 }
 
 // Moves m by v along its own axes
-static inline void fn_moveBy(RwMatrix& m, const Struct_80007C74& v) {
-    m.unk30.x += m.unk0.x * v.x + m.unk10.x * v.y + m.unk20.x * v.z;
-    m.unk30.y += m.unk0.y * v.x + m.unk10.y * v.y + m.unk20.y * v.z;
-    m.unk30.z += m.unk0.z * v.x + m.unk10.z * v.y + m.unk20.z * v.z;
+static inline void fn_moveBy(RwMatrixTag& m, const Struct_80007C74& v) {
+    m.pos.x += m.right.x * v.x + m.up.x * v.y + m.at.x * v.z;
+    m.pos.y += m.right.y * v.x + m.up.y * v.y + m.at.y * v.z;
+    m.pos.z += m.right.z * v.x + m.up.z * v.y + m.at.z * v.z;
 }
 
 // Puts m at p
-static inline void fn_setPlace(RwMatrix& m, const Struct_80007C74& p) {
-    m.unk30.x = p.x;
-    m.unk30.y = p.y;
-    m.unk30.z = p.z;
+static inline void fn_setPlace(RwMatrixTag& m, const Struct_80007C74& p) {
+    m.pos.x = p.x;
+    m.pos.y = p.y;
+    m.pos.z = p.z;
+}
+
+// Makes m o's transform (the frame's matrix has to be worked out again)
+static inline void fn_place(Struct_80021F3C* o, Struct_80031DC8_Matrix& m) {
+    m.flags &= ~0x20000;
+    RwFrameTransform(o->unk6C, &m, 0);
+}
+
+// Puts o at p
+static inline void fn_moveTo(Struct_80021F3C* o, Struct_80007C74 p) {
+    Struct_80031DC8_Matrix m = o->fn_matrix();
+    fn_setPlace(m, p);
+    fn_place(o, m);
 }
 
 // The state a player was in before it switched
@@ -74,9 +86,9 @@ static inline Struct_8013B844* fn_player(const Struct_80026CAC& h) {
     return static_cast<Struct_8013B844*>(Struct_8013B844::fn_partOf(h));
 }
 
-// Is this zone the first one?
-static inline bool fn_isFirstZone(const Struct_8009A2A8& zone) {
-    return strcmp(zone.fn_80069074(), "Zone1") == 0;
+// Compares the zone's name with the first zone's
+static inline int fn_compareZone(const Struct_8009A2A8& zone) {
+    return strcmp(zone.fn_80069074(), "Zone1");
 }
 
 // The part of a player that holds the line (0 if it's gone)
@@ -96,6 +108,18 @@ static inline int fn_lastFree(Struct_80143C28* c) {
     float first = c->fn_part(0)->unk5A8;
     float second = c->fn_part(1)->unk5A8;
     return first < second ? 0 : 1;
+}
+
+// How many of the two players are holding an anchor
+static inline int fn_countHeld(Struct_80143C28* c) {
+    int held = 0;
+    if (c->fn_part(0)->fn_8013CF78()) {
+        held = 1;
+    }
+    if (c->fn_part(1)->fn_8013CF78()) {
+        held += 1;
+    }
+    return held;
 }
 
 // 0x80143C28
@@ -258,13 +282,13 @@ void Struct_80143C28::fn_vt0C(const Struct_8009A2A8& name, bool b, float delay) 
 bool Struct_80143C28::fn_vt14() {
     Struct_80143C28_Object* o = fn_object();
     RwFrame* a = o->unk50->fn_8005E4E0(o->unkF8)->unk6C;
-    unk114.x = a->unk10.unk30.x;
-    unk114.y = a->unk10.unk30.y;
-    unk114.z = a->unk10.unk30.z;
+    unk114.x = a->unk10.pos.x;
+    unk114.y = a->unk10.pos.y;
+    unk114.z = a->unk10.pos.z;
     RwFrame* b = o->unk50->fn_8005E4E0(o->unkFC)->unk6C;
-    unk120.x = b->unk10.unk30.x;
-    unk120.y = b->unk10.unk30.y;
-    unk120.z = b->unk10.unk30.z;
+    unk120.x = b->unk10.pos.x;
+    unk120.y = b->unk10.pos.y;
+    unk120.z = b->unk10.pos.z;
     return true;
 }
 
@@ -275,13 +299,13 @@ void Struct_80143C28::fn_vt18() {
 // 0x80144CA0
 // Calls the script's function (On...) of its object, with up to two objects
 void Struct_80143C28::fn_80144CA0(const Struct_8009A2A8& name, Struct_80021F3C* a, Struct_80021F3C* b, bool delay) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->fn_80022D64());
+    Struct_8004729C* script = fn_object()->fn_80022D64();
     if (gmCallScript::BeginObject(name.fn_80069074(), &script->unk18, script->fn_8004724C(), delay)) {
         if (a != 0) {
-            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(a->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(a->fn_80022D64()->fn_8004724C());
         }
         if (b != 0) {
-            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(b->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(b->fn_80022D64()->fn_8004724C());
         }
         gmCallScript::Thread()->m_user = (int)fn_object();
         gmCallScript::End();
@@ -310,7 +334,10 @@ Struct_80007C74 Struct_80143C28::fn_80144FC4(int i) {
 // 0x80145238
 // Which player o is (0 or 1)
 int Struct_80143C28::fn_80145238(Struct_80021F3C* o) {
-    return unk54 == o ? 0 : 1;
+    if (unk54 == o) {
+        return 0;
+    }
+    return 1;
 }
 
 // 0x80145268
@@ -339,7 +366,6 @@ void Struct_80143C28::fn_80145314(const float* stick) {
 // 0x80145328
 // A player takes hold of an anchor: the anchor is told, and the pair goes on by how many hold
 void Struct_80143C28::fn_80145328(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     int i = fn_80145238(o);
     Struct_8013A62C* anchor = fn_player(fn_handle(i))->fn_8013CEA4(1);
     anchor->fn_8013AF08("OnPlayerAttachment", fn_getObject(fn_handle(i)), false, true);
@@ -350,13 +376,7 @@ void Struct_80143C28::fn_80145328(Struct_80021F3C* o) {
     } else {
         unkDC = 0;
     }
-    int held = 0;
-    if (fn_player(unk54)->fn_8013CF78()) {
-        held = 1;
-    }
-    if (fn_player(unk58)->fn_8013CF78()) {
-        held += 1;
-    }
+    int held = fn_countHeld(this);
     if (held == 1) {
         if (fn_8012586C(fn_lastState(fn_player(fn_handle(i))), "AnchorRespawn")) {
             unk98 = lbl_804C0F60;
@@ -373,15 +393,8 @@ void Struct_80143C28::fn_80145328(Struct_80021F3C* o) {
 // A player lets go of an anchor: if none is held any more the pair falls (or is slung), else the
 // one still holding swings
 void Struct_80143C28::fn_80145750(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     int i = fn_80145238(o);
-    int held = 0;
-    if (fn_player(unk54)->fn_8013CF78()) {
-        held = 1;
-    }
-    if (fn_player(unk58)->fn_8013CF78()) {
-        held += 1;
-    }
+    int held = fn_countHeld(this);
     if (held == 0) {
         if (fn_player(fn_handle(i))->fn_8013D0B8()) {
             fn_part(0)->fn_vt0C("Slingshot", true, 0.0f);
@@ -421,11 +434,10 @@ bool Struct_80143C28::fn_80145D24() {
 // 0x80145D58
 // The angle the line must have to point from the anchor held to the one h is
 float Struct_80143C28::fn_80145D58(const Struct_80026CAC& h) {
-    // NON-MATCHING: first draft
     int i = fn_player(unk54)->fn_8013CF78() ? 0 : 1;
     Struct_8013A62C* target = static_cast<Struct_8013A62C*>(fn_getObject(h)->unk34);
-    Struct_80007C74 dir = fn_normalized(target->fn_8013B1EC() -
-                          fn_player(fn_handle(i))->fn_8013CEA4(1)->fn_8013B1EC());
+    Struct_8013A62C* from = fn_player(fn_handle(i))->fn_8013CEA4(1);
+    Struct_80007C74 dir = fn_normalized(target->fn_8013B1EC() - from->fn_8013B1EC());
     if (dir.x < 0.0f) {
         return -(float)acos(fn_dot(dir, Struct_80007C74(0.0f, -1.0f, 0.0f)));
     }
@@ -435,10 +447,9 @@ float Struct_80143C28::fn_80145D58(const Struct_80026CAC& h) {
 // 0x80146000
 // Which way the line points (down, turned by its angle)
 Struct_80007C74 Struct_80143C28::fn_80146000() {
-    // NON-MATCHING: first draft
-    Struct_80007C74 dir = lbl_804C0F60;
-    float s = sin(unkB4);
-    float c = cos(unkB4);
+    Struct_80007C74 dir(lbl_804C0F60);
+    float s = sinf(unkB4);
+    float c = cosf(unkB4);
     dir.x = s;
     dir.y = -c;
     fn_normalize(dir);
@@ -512,21 +523,28 @@ float Struct_80143C28::fn_801463C0() {
     return 0.0f;
 }
 
+// Where m puts things
+static inline Struct_80007C74 fn_placeOf(const RwMatrixTag* m) {
+    Struct_80007C74 p;
+    p.x = m->pos.x;
+    p.y = m->pos.y;
+    p.z = m->pos.z;
+    return p;
+}
+
 // 0x80146474
 // Where the line's middle is
 Struct_80007C74 Struct_80143C28::fn_80146474() {
-    // NON-MATCHING: first draft
-    RwMatrix* ltm = RwFrameGetLTM(fn_object()->unk6C);
-    return Struct_80007C74(ltm->unk30.x, ltm->unk30.y, ltm->unk30.z);
+    Struct_80007C74 p = fn_placeOf(RwFrameGetLTM(fn_object()->unk6C));
+    return p;
 }
 
 // 0x801464C0
 // How far the middle is from the first player's end, and the line's reach
 float Struct_80143C28::fn_801464C0() {
-    // NON-MATCHING: first draft
     Struct_80143C28_Object* o = fn_object();
-    RwMatrix* ltm = RwFrameGetLTM(o->unk6C);
-    Struct_80007C74 p(ltm->unk30.x, ltm->unk30.y, ltm->unk30.z);
+    RwMatrixTag* ltm = RwFrameGetLTM(o->unk6C);
+    Struct_80007C74 p(ltm->pos);
     return o->unkF4 + sqrtf((fn_80144FC4(0) - p).fn_lengthSq());
 }
 
@@ -534,7 +552,6 @@ float Struct_80143C28::fn_801464C0() {
 // Turns the line over when player i takes hold from the other side, and sets the swing up for
 // the speed it comes in with
 void Struct_80143C28::fn_80146660(int i) {
-    // NON-MATCHING: first draft
     Struct_80143C28_Object* o = fn_object();
     if ((i == 0 && unkC0) || (i == 1 && !unkC0)) {
         unkC0 = !unkC0;
@@ -545,7 +562,8 @@ void Struct_80143C28::fn_80146660(int i) {
         }
     }
     Struct_80007C74 dir = fn_80146000();
-    Struct_80007C74 vel = unk98 + -fn_cross(dir, Struct_80007C74(0.0f, 0.0f, 1.0f)) * unkA4;
+    Struct_80007C74 swing = -fn_cross(dir, Struct_80007C74(0.0f, 0.0f, 1.0f)) * unkA4;
+    Struct_80007C74 vel = swing + unk98;
     fn_resetSwing();
     unkA4 = fn_dot(vel, -fn_cross(dir, Struct_80007C74(0.0f, 0.0f, 1.0f)));
     unkA4 = fn_clamp(unkA4, -o->unkB8, o->unkB8);
@@ -555,7 +573,6 @@ void Struct_80143C28::fn_80146660(int i) {
 // Turns the line over when player i takes hold from the other side, and (a player's stick pushed
 // right where the line is) sets the swing's speed
 void Struct_80143C28::fn_80146968(int i) {
-    // NON-MATCHING: first draft
     Struct_80143C28_Object* o = fn_object();
     if ((i == 0 && !unkC0) || (i == 1 && unkC0)) {
         unkC0 = !unkC0;
@@ -567,7 +584,8 @@ void Struct_80143C28::fn_80146968(int i) {
     }
     fn_resetSwing();
     if (fn_player(fn_handle(i))->fn_vt48()) {
-        Struct_80029550* pad = lbl_804E675C->fn_vt0C(fn_player(fn_handle(i))->unk148, 4);
+        Struct_8006FB30* input = lbl_804E675C;
+        Struct_80029550* pad = input->fn_vt0C(fn_player(fn_handle(i))->unk148, 4);
         if (pad != 0 && pad->fn_80029FFC(0) / 127.0f <= o->unkBC && fabsf(unkB4) > o->unkC8 &&
             fabsf(unkB4) < o->unkCC) {
             float t = (fabsf(unkB4) - o->unkC8) / (o->unkCC - o->unkC8);
@@ -580,19 +598,20 @@ void Struct_80143C28::fn_80146968(int i) {
     }
 }
 
+// Whether the stick v is pushed far enough to count
+static inline bool fn_isPushed(const Struct_80143C28_Object* o, const float* v) {
+    return v[0] >= o->unkAC || v[0] <= -o->unkAC || v[1] >= o->unkB0 || v[1] <= -o->unkB0;
+}
+
 // 0x80146BE8
 // The swing's physics: it speeds up where the stick pushes and slows down on its own, the
 // damping stronger against the push and near the ends
 void Struct_80143C28::fn_80146BE8(float dt) {
-    // NON-MATCHING: first draft
     Struct_80143C28_Object* o = fn_object();
-    bool pushed = false;
     unkC1 = false;
     unk70 += dt;
     unk78 = unk74;
-    if (unk68 >= o->unkAC || unk68 <= -o->unkAC || unk6C >= o->unkB0 || unk6C <= -o->unkB0) {
-        pushed = true;
-    }
+    bool pushed = fn_isPushed(o, &unk68);
     if (pushed) {
         unk70 = 0.0f;
     }
@@ -620,16 +639,16 @@ void Struct_80143C28::fn_80146BE8(float dt) {
         if (pushed) {
             if (unkA4 < 0.0f) {
                 if (unk74 < 0.0f) {
-                    unkA4 = -((o->unk90 * dt) - unkA4);
+                    unkA4 -= o->unk90 * dt;
                 } else if (unk74 > 0.0f) {
-                    unkA4 = (o->unk94 * dt) + unkA4;
+                    unkA4 += o->unk94 * dt;
                     unkC1 = true;
                 }
             } else if (unkA4 > 0.0f) {
                 if (unk74 > 0.0f) {
-                    unkA4 = (o->unk90 * dt) + unkA4;
+                    unkA4 += o->unk90 * dt;
                 } else if (unk74 < 0.0f) {
-                    unkA4 = -((o->unk94 * dt) - unkA4);
+                    unkA4 -= o->unk94 * dt;
                     unkC1 = true;
                 }
             }
@@ -637,12 +656,12 @@ void Struct_80143C28::fn_80146BE8(float dt) {
         if (unkB4 < -o->unkA4 || unkB4 > o->unkA4) {
             float v = unkA4;
             if (v > 0.01f) {
-                unkA4 = -((dt * (v * o->unkA8)) - v);
+                unkA4 -= dt * (v * o->unkA8);
                 if (unkA4 < 0.01f) {
                     unkA4 = 0.01f;
                 }
             } else if (v < -0.01f) {
-                unkA4 = (dt * (o->unkA8 * fabsf(v))) + v;
+                unkA4 += dt * (o->unkA8 * fabsf(v));
                 if (unkA4 > -0.01f) {
                     unkA4 = -0.01f;
                 }
@@ -651,17 +670,15 @@ void Struct_80143C28::fn_80146BE8(float dt) {
         if (unk70 > o->unk98 || unk74 == 0.0f) {
             float v = unkA4;
             if (v > 0.01f) {
-                unkA4 = -((o->unk9C * dt) - v);
-                float w = unkA4;
-                unkA4 = -((dt * (w * o->unkA0)) - w);
+                unkA4 -= o->unk9C * dt;
+                unkA4 -= dt * (unkA4 * o->unkA0);
                 if (unkA4 < 0.01f) {
                     unkA4 = 0.01f;
                 }
                 unkC1 = true;
             } else if (v < -0.01f) {
-                unkA4 = (o->unk9C * dt) + v;
-                float w = unkA4;
-                unkA4 = (dt * (o->unkA0 * fabsf(w))) + w;
+                unkA4 += o->unk9C * dt;
+                unkA4 += dt * (o->unkA0 * fabsf(unkA4));
                 if (unkA4 > -0.01f) {
                     unkA4 = -0.01f;
                 }
@@ -702,11 +719,10 @@ void Struct_80143C28::fn_80146BE8(float dt) {
 // The pair lets go: they fly off along the line with the speed the swing had (and a bit more),
 // the speed kept in check for the lower player
 void Struct_80143C28::fn_80147260() {
-    // NON-MATCHING: first draft
     Struct_80007C74 dir = fn_80146000();
     unk98 = -fn_cross(dir, Struct_80007C74(0.0f, 0.0f, 1.0f)) * unkA4 * 1.5f;
     unk98 += dir * sqrtf(unk98.fn_lengthSq());
-    Struct_8013B844* p = fn_part(fn_part(0)->unk5A4 >= fn_part(1)->unk5A4 ? 1 : 0);
+    Struct_8013B844* p = fn_part(fn_lastHeld(this));
     if (p->unk5A0 < 0.5f) {
         float speed = sqrtf(unk98.fn_lengthSq());
         if (speed > 10.0f) {
@@ -747,17 +763,12 @@ void Struct_80143C28::fn_80147914(float dt) {
     Struct_80007C74 pos = fn_80146474();
     Struct_80007C74 step = unk98 * dt;
     pos += step;
-    o = fn_object();
-    Struct_80031DC8_Matrix m = o->fn_matrix();
-    fn_setPlace(m, pos);
-    m.unkC &= ~0x20000;
-    RwFrameTransform(o->unk6C, &m, 0);
+    fn_moveTo(fn_object(), pos);
 }
 
 // 0x80147B10
 // The swing in the slingshot's wait
 void Struct_80143C28::fn_80147B10(float dt) {
-    // NON-MATCHING: first draft
     Struct_80143C28_Object* const o = fn_object();
     unkC1 = false;
     unkAC = unkA8;
@@ -771,7 +782,8 @@ void Struct_80143C28::fn_80147B10(float dt) {
         unkBC = unkB4;
     }
     Struct_80007C74 dir = fn_80146000();
-    unkA4 += o->unk8C * fn_dot(dir, Struct_80007C74(1.0f, 0.0f, 0.0f)) * dt;
+    float push = o->unk8C * fn_dot(dir, Struct_80007C74(1.0f, 0.0f, 0.0f));
+    unkA4 += push * dt;
     if (unkA4 > 0.01f) {
         unkA4 = -((o->unk9C * dt) - unkA4);
         unkA4 *= o->unkA0;
@@ -802,11 +814,7 @@ void Struct_80143C28::fn_80147E14(float dt) {
     Struct_80007C74 pos = fn_80146474();
     Struct_80007C74 step = unk98 * dt;
     pos += step;
-    Struct_80143C28_Object* o = fn_object();
-    Struct_80031DC8_Matrix m = o->fn_matrix();
-    fn_setPlace(m, pos);
-    m.unkC &= ~0x20000;
-    RwFrameTransform(o->unk6C, &m, 0);
+    fn_moveTo(fn_object(), pos);
 }
 
 // 0x80147F58
@@ -822,7 +830,7 @@ void Struct_80143C28::fn_80147F58(float dt) {
                 unkC8 = true;
             }
             if (unkFC == 0) {
-                unkFC = static_cast<Struct_80047DF8*>(o->fn_80022EF4())->fn_80047F68("linkage_brake_loop", false, 0.0f);
+                unkFC = o->fn_80022EF4()->fn_80047F68("linkage_brake_loop", false, 0.0f);
                 Struct_800477D4* effect = unkFC;
                 if (effect != 0) {
                     effect->fn_whenDone(fn_80047788, &unkFC);
@@ -879,7 +887,6 @@ void Struct_80143C28::fn_80148410(float dt) {
 // Puts the line where the pair respawns: at the anchor (the one the higher player had last, the
 // other's if it had none, or the one the script gave), turned to hang from it
 void Struct_80143C28::fn_80148414() {
-    // NON-MATCHING: first draft
     Struct_80143C28_Object* o = fn_object();
     Struct_800DC534* mover = static_cast<Struct_800DC534*>(o->unk28);
     Struct_80021F3C* target;
@@ -887,7 +894,9 @@ void Struct_80143C28::fn_80148414() {
     fn_resetSwing();
     unkB4 = 0.0f;
     if (unk4C) {
-        target = fn_getObject(o->unk100);
+        // fn_getObject written out (the original keeps no copy of what it finds)
+        const Struct_80026ADC& slot = lbl_803ABC94.unk0[o->unk100.unk0s.unk2];
+        target = slot.unk4 == o->unk100.unk0s.unk0 ? slot.unk0 : 0;
         pos = static_cast<Struct_8013A62C*>(target->unk34)->fn_8013B1EC();
         unk50 = 0;
         unk4C = false;
@@ -910,17 +919,17 @@ void Struct_80143C28::fn_80148414() {
         }
         Struct_80031DC8_Matrix turned = fn_noMatrix();
         fn_turnZ(turned, 1.5707963705062866f);
-        turned.unkC &= ~0x20000;
+        turned.flags &= ~0x20000;
         RwFrameTransform(o->unk6C, &turned, 0);
     }
     pos.y -= fn_801464C0();
     Struct_80143C28_Object* line = fn_object();
     float height = pos.y - o->unk84;
     Struct_80031DC8_Matrix m = line->fn_matrix();
-    m.unk30.x = pos.x;
-    m.unk30.y = height;
-    m.unk30.z = pos.z;
-    m.unkC &= ~0x20000;
+    m.pos.x = pos.x;
+    m.pos.y = height;
+    m.pos.z = pos.z;
+    m.flags &= ~0x20000;
     RwFrameTransform(line->unk6C, &m, 0);
     mover->fn_vt84(&pos);
     mover->fn_vt64(0x202);
@@ -969,7 +978,6 @@ void Struct_80143C28::fn_80148D5C() {
 // 0x80148DB4
 // One player holds an anchor: the line swings from it and hangs the other player
 void Struct_80143C28::fn_80148DB4(float dt) {
-    // NON-MATCHING: first draft
     Struct_80143C28_Object* o = fn_object();
     fn_80146BE8(dt);
     int i = fn_player(unk54)->fn_8013CF78() ? 0 : 1;
@@ -983,7 +991,7 @@ void Struct_80143C28::fn_80148DB4(float dt) {
     Struct_80007C74 anchor = fn_player(fn_handle(i))->fn_8013CEA4(1)->fn_8013B1EC();
     fn_setPlace(m, anchor);
     fn_800953D0(&m, &local);
-    m.unkC &= ~0x20000;
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
     fn_80147F58(dt);
 }
@@ -999,8 +1007,8 @@ void Struct_80143C28::fn_801491A8(float dt) {
 // 0x801491AC
 // Remembers where the fall begins
 void Struct_80143C28::fn_801491AC() {
-    RwMatrix* ltm = RwFrameGetLTM(fn_object()->unk6C);
-    unkCC = Struct_80007C74(ltm->unk30);
+    RwMatrixTag* ltm = RwFrameGetLTM(fn_object()->unk6C);
+    unkCC = Struct_80007C74(ltm->pos);
     unk104 = unk98.y;
     unk10C = 8.0f;
     unk108 = 8.0f;
@@ -1017,23 +1025,22 @@ void Struct_80143C28::fn_80149214() {
 // The line falls and swings out; the effect of the fling is kept in step with the speed up and
 // down, and when the pair has left the box (or fallen far enough, or is out of sight) they crash
 void Struct_80143C28::fn_8014926C(float dt) {
-    // NON-MATCHING: first draft
     Struct_80143C28_Object* o = fn_object();
     fn_80147914(dt);
-    RwMatrix* ltm = RwFrameGetLTM(o->unk6C);
-    float x = ltm->unk30.x;
-    float y = ltm->unk30.y;
-    float z = ltm->unk30.z;
+    RwMatrixTag* ltm = RwFrameGetLTM(fn_object()->unk6C);
+    float x = ltm->pos.x;
+    float y = ltm->pos.y;
+    float z = ltm->pos.z;
     Struct_80031DC8_Matrix m = fn_noMatrix();
     fn_turnZ(m, 1.5707964f + unkB4);
-    m.unk30.x = x;
-    m.unk30.y = y;
-    m.unk30.z = z;
-    m.unkC &= ~0x20000;
+    m.pos.x = x;
+    m.pos.y = y;
+    m.pos.z = z;
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
     if (unk98.y >= 1.5f) {
         float t = fn_clamp(unk98.y / unk104, 0.0f, 1.0f);
-        unk10C = (1.0f - t) * (24.0f - unk108) + unk108;
+        unk10C = fn_lerp(unk108, 24.0f, 1.0f - t);
         unk110 = true;
         unk100 = true;
     } else if (unk98.y <= -1.5f || !unk110) {
@@ -1042,8 +1049,7 @@ void Struct_80143C28::fn_8014926C(float dt) {
             unk110 = false;
         }
         float t = fn_clamp(fabsf(unk98.y) / 30.0f, 0.0f, 1.0f);
-        float low = 0.0f;
-        unk10C = t * (low - unk108) + unk108;
+        unk10C = fn_lerp(unk108, 0.0f, t);
         unk100 = true;
     } else {
         unk100 = false;
@@ -1051,7 +1057,7 @@ void Struct_80143C28::fn_8014926C(float dt) {
     }
     if (unk100 && unk10C != 0.0f) {
         if (unkFC == 0) {
-            unkFC = static_cast<Struct_80047DF8*>(o->fn_80022EF4())->fn_80047F68("linkage_fling_loop", false, 0.0f);
+            unkFC = o->fn_80022EF4()->fn_80047F68("linkage_fling_loop", false, 0.0f);
             Struct_800477D4* effect = unkFC;
             if (effect != 0) {
                 effect->fn_whenDone(fn_80047788, &unkFC);
@@ -1076,10 +1082,9 @@ void Struct_80143C28::fn_8014926C(float dt) {
 // 0x801498B8
 // Starts the stretch of the peg's animation (its name depends on the zone)
 void Struct_80143C28::fn_801498B8() {
-    // NON-MATCHING: first draft
     Struct_80143C28_Object* o = fn_object();
     Struct_8009A2A8 zone(o->unk60[0]->unk2C->unk8);
-    Struct_8009A2A8 anim(fn_isFirstZone(zone) ? "peg_stretch1" : "peg_stretch2");
+    Struct_8009A2A8 anim(fn_compareZone(zone) == 0 ? "peg_stretch1" : "peg_stretch2");
     o->unk50->unk64->fn_80048FD4(anim, false, 0.0f);
 }
 
@@ -1090,7 +1095,6 @@ void Struct_80143C28::fn_80149958() {
 // 0x8014995C
 // The slingshot's wait: the line swings from the player that pulls, the other hangs from it
 void Struct_80143C28::fn_8014995C(float dt) {
-    // NON-MATCHING: first draft
     Struct_80143C28_Object* o = fn_object();
     fn_80147B10(dt);
     Struct_80007C74 end = fn_80144FC4(unk130);
@@ -1103,7 +1107,7 @@ void Struct_80143C28::fn_8014995C(float dt) {
     Struct_80007C74 anchor = fn_player(fn_handle(unk130))->fn_8013CEA4(1)->fn_8013B468();
     fn_setPlace(m, anchor);
     fn_800953D0(&m, &local);
-    m.unkC &= ~0x20000;
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
     fn_80147F58(dt);
 }
@@ -1111,7 +1115,6 @@ void Struct_80143C28::fn_8014995C(float dt) {
 // 0x80149CF8
 // Sets the speed the pair is slung with, and starts the peg's animation (it retracts)
 void Struct_80143C28::fn_80149CF8() {
-    // NON-MATCHING: first draft
     Struct_80143C28_Object* o = fn_object();
     unk98 = Struct_80007C74(0.0f, 30.585f, 0.0f);
     unkA4 = 0.0f;
@@ -1120,7 +1123,7 @@ void Struct_80143C28::fn_80149CF8() {
     unk10C = 8.0f;
     unk108 = 8.0f;
     Struct_8009A2A8 zone(o->unk60[0]->unk2C->unk8);
-    Struct_8009A2A8 anim(fn_isFirstZone(zone) ? "peg_retract1" : "peg_retract2");
+    Struct_8009A2A8 anim(fn_compareZone(zone) == 0 ? "peg_retract1" : "peg_retract2");
     o->unk50->unk64->fn_80048FD4(anim, false, 0.0f);
 }
 
@@ -1134,23 +1137,22 @@ void Struct_80143C28::fn_80149DCC() {
 // The pair is slung up: it falls with the speed it has, the effect following the speed, until it
 // has stopped rising; then it's over and both wait for an anchor again
 void Struct_80143C28::fn_80149E24(float dt) {
-    // NON-MATCHING: first draft
     Struct_80143C28_Object* o = fn_object();
     fn_80147E14(dt);
-    RwMatrix* ltm = RwFrameGetLTM(o->unk6C);
-    float x = ltm->unk30.x;
-    float y = ltm->unk30.y;
-    float z = ltm->unk30.z;
+    RwMatrixTag* ltm = RwFrameGetLTM(fn_object()->unk6C);
+    float x = ltm->pos.x;
+    float y = ltm->pos.y;
+    float z = ltm->pos.z;
     Struct_80031DC8_Matrix m = fn_noMatrix();
     fn_turnZ(m, 1.5707964f + unkB4);
-    m.unk30.x = x;
-    m.unk30.y = y;
-    m.unk30.z = z;
-    m.unkC &= ~0x20000;
+    m.pos.x = x;
+    m.pos.y = y;
+    m.pos.z = z;
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
     if (unk98.y >= 1.5f) {
         float t = fn_clamp(unk98.y / unk104, 0.0f, 1.0f);
-        unk10C = (1.0f - t) * (24.0f - unk108) + unk108;
+        unk10C = fn_lerp(unk108, 24.0f, 1.0f - t);
         unk100 = true;
     } else {
         unk100 = false;
@@ -1158,7 +1160,7 @@ void Struct_80143C28::fn_80149E24(float dt) {
     }
     if (unk100 && unk10C != 0.0f) {
         if (unkFC == 0) {
-            unkFC = static_cast<Struct_80047DF8*>(o->fn_80022EF4())->fn_80047F68("linkage_fling_loop", false, 0.0f);
+            unkFC = o->fn_80022EF4()->fn_80047F68("linkage_fling_loop", false, 0.0f);
             Struct_800477D4* effect = unkFC;
             if (effect != 0) {
                 effect->fn_whenDone(fn_80047788, &unkFC);
@@ -1225,10 +1227,18 @@ int fn_8014A564(gmThread* a_thread) {
     return GM_OK;
 }
 
+// The state the connection's in (the "None" state if it hasn't one)
+static inline Struct_80125D00_State* fn_state(Struct_80143C28* p) {
+    Struct_80125D00_State* s = p->unk10;
+    if (s == 0) {
+        s = p->unk8->fn_801258F4("None");
+    }
+    return s;
+}
+
 // 0x8014A720
 // The script function that ends the respawn delay
 int fn_8014A720(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o == 0) {
         return GM_EXCEPTION;
@@ -1237,11 +1247,7 @@ int fn_8014A720(gmThread* a_thread) {
     if (c == 0) {
         return GM_EXCEPTION;
     }
-    Struct_80125D00_State* s = c->unk10;
-    if (s == 0) {
-        s = c->unk8->fn_801258F4("None");
-    }
-    if (fn_80125898(s, "RespawnDelay")) {
+    if (fn_80125898(fn_state(c), "RespawnDelay")) {
         return GM_EXCEPTION;
     }
     c->fn_vt0C("Respawn", true, 0.0f);

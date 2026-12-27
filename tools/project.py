@@ -2115,6 +2115,11 @@ def calculate_progress(config: ProjectConfig) -> None:
         total_units = measures.get("total_units", 0)
         complete_units = measures.get("complete_units", 0)
 
+        # The report averages with single precision floats, so it can end up slightly below 100% even
+        # when all of the code matches.
+        if total_code > 0 and matched_code == total_code:
+            fuzzy_match_percent = 100.0
+
         # Formats a progress percentage as a string, and prevents partial matches from being rounded to 0.00% or 100.00%.
         def format_percent(value: float) -> str:
             if value > 0.0 and value < 100.0:

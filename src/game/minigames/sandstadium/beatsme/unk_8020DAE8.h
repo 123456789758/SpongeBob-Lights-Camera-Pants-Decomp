@@ -2,18 +2,29 @@
 #define GAME_UNK_8020DAE8_H
 
 #include "game/players/unk_800BE874.h"
+#include "engine/objects/parts/unk_800446B4.h"
 #include "game/minigames/sandstadium/beatsme/unk_80208D18.h"
 #include "game/minigames/sandstadium/beatsme/unk_80207C28.h"
 #include "game/minigames/sandstadium/beatsme/unk_80209A88.h"
 #include "game/minigames/sandstadium/beatsme/unk_80209CBC.h"
-#include <new>
+#include "game/minigames/sandstadium/beatsme/unk_8020FA18.h"
+#include "engine/util/unk_80207C28_List.h"
 
 class gmMachine;
+struct Struct_8020F96C;
 class Struct_800477D4;
 
 // Beats Me: The band members' behaviour part (unk_8020DAE8.cpp): a player of the beat match, who
 // plays instrument animations for the hits, keeps the notes near the time it's on and poses towards
 // the others when they're to play together. The names are made up.
+
+// unk_800BE874.cpp: "m_startPos"
+extern const char* const lbl_804E8258;
+
+// The number under name among o's script's properties (def if there's none)
+static inline int fn_property(const Struct_80021F3C* o, const char* name, const int& def) {
+    return o->unk24->fn_80047610(name, def);
+}
 
 // What it's made from (the object type's data)
 struct Struct_8020DAE8_Data : public Struct_800BEBE8_Data {
@@ -23,88 +34,6 @@ struct Struct_8020DAE8_Data : public Struct_800BEBE8_Data {
     /* 0xD0 */ float unkD0;
     /* 0xD4 */ const char* unkD4;  // the director object's name
     /* 0xD8 */ bool unkD8;         // whether a player plays it
-};
-
-// How far ahead the hit of one kind is (worked out the first time)
-struct Struct_8020FA18 {
-    Struct_8020FA18();
-
-    /* 0x00 */ float unk0;
-    /* 0x04 */ bool unk4;
-};
-
-// A note that's been passed, in the list of them
-struct Struct_8020DAE8_Node {
-
-    /* 0x00 */ Struct_80209784* unk0;
-    /* 0x04 */ Struct_8020DAE8_Node* unk4;  // the one before
-    /* 0x08 */ Struct_8020DAE8_Node* unk8;  // the one after
-};
-
-// The notes passed (the first and the last)
-struct Struct_8020DAE8_List {
-    // Inline; only used by the player
-    Struct_8020DAE8_List() : unk0(0), unk4(0) {}
-    // Inline, in the player's destructor
-    ~Struct_8020DAE8_List() { fn_clear(); }
-    // Inline; frees them all
-    void fn_clear() {
-        Struct_8020DAE8_Node* n = unk0;
-        while (n != 0) {
-            Struct_8020DAE8_Node* next = n->unk8;
-            n->~Struct_8020DAE8_Node();
-            fn_80095A24(n);
-            n = next;
-        }
-        unk4 = 0;
-        unk0 = 0;
-    }
-    // Inline; adds a note at the end
-    void fn_pushBack(Struct_80209784* e) {
-        Struct_8020DAE8_Node* n = (Struct_8020DAE8_Node*)fn_800959F4(sizeof(Struct_8020DAE8_Node), 0);
-        new (n) Struct_8020DAE8_Node;
-        n->unk0 = e;
-        if (unk4 == 0) {
-            unk4 = n;
-            unk0 = n;
-            n->unk8 = 0;
-            n->unk4 = 0;
-        } else {
-            unk4->unk8 = n;
-            n->unk4 = unk4;
-            n->unk8 = 0;
-            unk4 = n;
-        }
-    }
-    // Inline; frees the oldest
-    void fn_popFront() {
-        if (unk4 != 0) {
-            if (unk4 == unk0) {
-                unk4->~Struct_8020DAE8_Node();
-                fn_80095A24(unk4);
-                unk0 = 0;
-                unk4 = 0;
-            } else {
-                Struct_8020DAE8_Node* n = unk0;
-                unk0 = n->unk8;
-                unk0->unk4 = 0;
-                n->~Struct_8020DAE8_Node();
-                fn_80095A24(n);
-            }
-        }
-    }
-
-    /* 0x00 */ Struct_8020DAE8_Node* unk0;
-    /* 0x04 */ Struct_8020DAE8_Node* unk4;
-};
-
-// Whom it's turning to
-struct Struct_8020DAE8_Turn {
-    // Inline; only used by the player
-    Struct_8020DAE8_Turn() : unk4(false) {}
-
-    /* 0x00 */ int unk0;   // the players' bits
-    /* 0x04 */ bool unk4;  // whether it's turning
 };
 
 // The band member
@@ -119,8 +48,12 @@ public:
     virtual void fn_vt18();
     // Steps it on by dt
     virtual void fn_vt2C(float dt);
+    // 0x802101D0
     // Its animations (and how many)
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 0x15;
+        return unk3A0;
+    }
     // Sets up its animations
     virtual void fn_vt58();
     // Takes the events its animations pass
@@ -129,6 +62,18 @@ public:
     virtual void fn_vt08(Struct_80209784* e);
     virtual void fn_vt0C(Struct_80209784* e);
 
+    // Gives it its turns for the round
+    void fn_setTurns(int turns) {
+        unk7DC = turns;
+        unk7E0 = 0;
+    }
+    // Its player's number (asked of the scripts the first time)
+    int fn_playerNumber() {
+        if (unk81C < 0) {
+            unk81C = fn_property(fn_object(), lbl_804E8258, -1);
+        }
+        return unk81C;
+    }
     // The phrase the beat match is on
     Struct_80209014* fn_8020E014();
     // Starts and stops playing a phrase
@@ -196,7 +141,7 @@ public:
     /* 0x7B4 */ float unk7B4;
     /* 0x7B8 */ bool unk7B8;
     /* 0x7BC */ Struct_80009A94<Struct_80026CAC> unk7BC;  // the players it turns to
-    /* 0x7CC */ Struct_8020DAE8_Turn unk7CC;              // whom it's turning to
+    /* 0x7CC */ Struct_8020FA18<int> unk7CC;               // whom it's turning to
     /* 0x7D4 */ bool unk7D4;
     /* 0x7D5 */ bool unk7D5;  // its area is highlighted
     /* 0x7D8 */ float unk7D8;  // how fast it plays
@@ -210,13 +155,13 @@ public:
     /* 0x7F8 */ int unk7F8;          // how often it's touched the instrument
     /* 0x7FC */ bool unk7FC;         // playing a phrase
     /* 0x800 */ int unk800;            // the players' bits
-    /* 0x804 */ Struct_8020FA18 unk804[3];
+    /* 0x804 */ Struct_8020FA18<float> unk804[3];  // how far ahead the hit of each kind is
     /* 0x81C */ int unk81C;  // the player's number (-1 until found)
     /* 0x820 */ Struct_80009A94<Struct_80209784*> unk820;  // notes hit
-    /* 0x830 */ Struct_8020DAE8_List unk830;               // notes passed
+    /* 0x830 */ Struct_80207C28_List<Struct_80209784*> unk830;  // notes passed
     /* 0x838 */ float unk838;
     /* 0x83C */ float unk83C;
-    /* 0x840 */ Struct_80009A94<Struct_80209784*> unk840[2];
+    /* 0x840 */ Struct_80009A94<Struct_8020F96C*> unk840[2];  // never used, so what they hold is unknown
 };
 
 // Makes a band member for o
@@ -226,10 +171,5 @@ Struct_8020DAE8* fn_8020DDA8(Struct_80021F3C* o, Struct_8020DAE8_Data* data);
 
 // Registers the band member's script functions
 void fn_8020F93C(gmMachine* m);
-
-// Calls a function of o's script, if it has one, with the values
-void fn_8020FA24(const Struct_80021F3C* o, const char* name, const int& a);
-void fn_8020FC90(const Struct_80021F3C* o, const char* name, const bool& a, const bool& b);
-void fn_8020FF58(const Struct_80021F3C* o, const char* name, const bool& a);
 
 #endif

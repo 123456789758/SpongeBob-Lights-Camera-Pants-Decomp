@@ -16,7 +16,7 @@ struct Struct_801B81FC {
     // Starts getting up to speed again
     void fn_801B8228();
     // Turns m on by dt, at *speed from now on if it's given
-    void fn_801B8234(float dt, RwMatrix* m, const float* speed);
+    void fn_801B8234(float dt, RwMatrixTag* m, const float* speed);
 
     /* 0x00 */ Struct_80007C74 unk0;  // the axis
     /* 0x0C */ float unkC;            // the time it has been turning
@@ -25,10 +25,11 @@ struct Struct_801B81FC {
 };
 
 // Turns m as far towards `to` from `from` as `step` allows (true once it's there); `axis` is used
-// when they point opposite ways
-bool fn_801B82DC(RwMatrix* m, Struct_80007C74* from, Struct_80007C74* to, Struct_80007C74* axis,
-                 float step);
+// when they point opposite ways. It writes to the caller's vectors: both are normalized in place
+// (`to` too, though it's declared const), and `to` is replaced when they're opposite
+bool fn_801B82DC(RwMatrixTag* m, Struct_80007C74* from, const Struct_80007C74* to,
+                 const Struct_80007C74* axis, float step);
 // Turns m about Y towards dir, by up to step (true once it's there)
-bool fn_801B8720(RwMatrix* m, const Struct_80007C74* dir, float step);
+bool fn_801B8720(RwMatrixTag* m, const Struct_80007C74* dir, float step);
 
 #endif

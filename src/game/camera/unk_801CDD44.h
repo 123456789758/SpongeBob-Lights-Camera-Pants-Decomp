@@ -32,37 +32,34 @@ class Struct_801CDF34 : public Struct_8004CF80 {
 public:
     // (inlined in its maker: it has no address of its own)
     Struct_801CDF34() {
-        // NON-MATCHING: first draft
-        unkD0.unkC = 0;
+        unkD0.flags = 0;
         unk74 = 0.8f;
         unk78 = 0.7f;
         unk7C = 10.0f;
         unk80 = 50.0f;
-        unk8C = 0.0f;
-        unk88 = 0.0f;
-        unk84 = 0.0f;
+        unk84.x = unk84.y = unk84.z = 0.0f;
         unk90 = 0.4f;
         unk94 = 2.0f;
         unk98 = 0.2f;
         unk9C.unk0 = Struct_80007C74(0.0f, 0.0f, 1.0f);
         unk9C.unkC = 0.0f;
         // The identity
-        unkD0.unk0.x = 1.0f;
-        unkD0.unk10.x = 0.0f;
-        unkD0.unk20.x = 0.0f;
-        unkD0.unk30.x = 0.0f;
-        unkD0.unk0.y = 0.0f;
-        unkD0.unk10.y = 1.0f;
-        unkD0.unk20.y = 0.0f;
-        unkD0.unk30.y = 0.0f;
-        unkD0.unk0.z = 0.0f;
-        unkD0.unk10.z = 0.0f;
-        unkD0.unk20.z = 1.0f;
-        unkD0.unk30.z = 0.0f;
-        unkD0.unkC = 0;
-        unkD0.unk1C = 0;
-        unkD0.unk2C = 0;
-        unkD0.unk3C = 0;
+        unkD0.right.x = 1.0f;
+        unkD0.up.x = 0.0f;
+        unkD0.at.x = 0.0f;
+        unkD0.pos.x = 0.0f;
+        unkD0.right.y = 0.0f;
+        unkD0.up.y = 1.0f;
+        unkD0.at.y = 0.0f;
+        unkD0.pos.y = 0.0f;
+        unkD0.right.z = 0.0f;
+        unkD0.up.z = 0.0f;
+        unkD0.at.z = 1.0f;
+        unkD0.pos.z = 0.0f;
+        unkD0.flags = 0;
+        unkD0.pad1 = 0;
+        unkD0.pad2 = 0;
+        unkD0.pad3 = 0;
         unk110 = -3.4028235e38f;
         unk114 = 3.4028235e38f;
     }
@@ -82,9 +79,7 @@ public:
     /* 0x78 */ float unk78;  // and up
     /* 0x7C */ float unk7C;  // the nearest distance to the objects
     /* 0x80 */ float unk80;  // the farthest
-    /* 0x84 */ float unk84;  // the offset across, up and along
-    /* 0x88 */ float unk88;
-    /* 0x8C */ float unk8C;
+    /* 0x84 */ Struct_80007C74 unk84;  // the offset across, up and along
     /* 0x90 */ float unk90;  // how long moving takes
     /* 0x94 */ float unk94;  // how long moving back takes
     /* 0x98 */ float unk98;  // and forward
@@ -137,7 +132,7 @@ public:
     virtual bool fn_vt10_Shadow();
     virtual void fn_vt14_Shadow(Struct_80007C74* pos);
     virtual Struct_8006E550* fn_vt18_Shadow();
-    virtual RwMatrix* fn_vt1C_Shadow();
+    virtual RwMatrixTag* fn_vt1C_Shadow();
     virtual void fn_vt20_Shadow(float* x, float* y);
     virtual void fn_vt24_Shadow(RwCamera* camera);
 

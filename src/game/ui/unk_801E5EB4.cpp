@@ -3,7 +3,6 @@
 // ones for the HUD module (its overlay, splits screen and error message) and the ones of the
 // manager's script type (screens, layout files, resolution and the game's menu modules). The names
 // are made up.
-// NON-MATCHING: 3 functions
 #include "game/ui/unk_801E2EF4.h"
 #include "game/ui/unk_801E47AC.h"
 #include "game/ui/unk_801F65A4.h"
@@ -16,7 +15,7 @@
 #include "game/ui/unk_80260A60.h"
 #include "game/ui/widgets/unk_801F377C.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/sound/unk_8004C728.h"
 #include "engine/memory/unk_8009597C.h"
 #include "gmThread.h"
@@ -29,8 +28,9 @@ extern "C" int stricmp(const char* a, const char* b);
 
 gmType lbl_804E6A60;
 gmType lbl_804E6A64;
-bool lbl_804E6A58;  // whether messages are on
+extern bool lbl_804E6A58;  // whether messages are on (unk_801E47AC.cpp)
 
+#pragma explicit_zero_data on
 // the limits of the script functions' flags
 int lbl_804E5DF8 = 0;
 int lbl_804E5DFC = 1;
@@ -38,11 +38,11 @@ int lbl_804E5E00 = 0;
 int lbl_804E5E04 = 1;
 int lbl_804E5E08 = 0;
 int lbl_804E5E0C = 1;
+#pragma explicit_zero_data off
 
 // A script function's flag, kept between lo and hi
 static inline int fn_clampParam(const int& v, const int& lo, const int& hi)
 {
-    // NON-MATCHING: first draft
     if (v < lo) {
         return lo;
     }
@@ -53,11 +53,8 @@ static inline int fn_clampParam(const int& v, const int& lo, const int& hi)
 }
 
 // The game's system
-static inline Struct_8017990C* fn_game()
-{
-    return static_cast<Struct_8017990C*>(
-        reinterpret_cast<Struct_80061FC8*>(fn_800213F0(lbl_804E674C)));
-}
+#define fn_game()                                                                                                      \
+    static_cast<Struct_8017990C*>(reinterpret_cast<Struct_80061FC8*>(fn_800213F0(lbl_804E674C)))
 
 // The HUD module (0 if there isn't one)
 static inline Struct_801F65A4* fn_hud()
@@ -249,12 +246,11 @@ int fn_801E65EC(gmThread* a_thread)
 // SetOverLayPadErrorMessage(message)
 int fn_801E66EC(gmThread* a_thread)
 {
-    // NON-MATCHING: first draft
     Struct_801F65A4* gui = fn_hud();
     if (gui == 0) {
         return GM_EXCEPTION;
     }
-    Struct_80260A60* overlay = gui->unkE0;
+    Struct_80260A60* overlay = gui->fn_overlay();
     if (overlay == 0) {
         return GM_EXCEPTION;
     }
@@ -567,7 +563,6 @@ int fn_801E7A10(gmThread* a_thread)
 // module.ShowFSMModule(layout): the module
 int fn_801E7B34(gmThread* a_thread)
 {
-    // NON-MATCHING: first draft
     Struct_801E47AC* gui = (Struct_801E47AC*)a_thread->ThisUserCheckType(lbl_804E6A64);
     if (gui != 0) {
         GM_CHECK_NUM_PARAMS(1);
@@ -616,7 +611,6 @@ int fn_801E7CDC(gmThread* a_thread)
 // module.ShowCharSelectModule([flag]): the module
 int fn_801E7E1C(gmThread* a_thread)
 {
-    // NON-MATCHING: first draft
     Struct_801E47AC* gui = (Struct_801E47AC*)a_thread->ThisUserCheckType(lbl_804E6A64);
     if (gui != 0) {
         GM_CHECK_NUM_PARAMS(0);
@@ -738,8 +732,8 @@ void fn_801E8214(gmMachine* a_machine)
 {
     a_machine->RegisterLibrary(lbl_8039EB70, 14);
     a_machine->RegisterLibrary(lbl_8039EBE0, 18, "SBHUDisplayModule");
-    lbl_804E6A60 = a_machine->CreateUserType("displayModule");
-    lbl_804E6A64 = lbl_804E6A60;
+    lbl_804E6A64 = a_machine->CreateUserType("displayModule");
+    lbl_804E6A60 = lbl_804E6A64;
     a_machine->RegisterTypeLibrary(lbl_804E6A60, lbl_8039EBE0, 18);
     a_machine->RegisterUserCallbacks(lbl_804E6A60, fn_801E81E4, fn_801E81E8, 0);
     fn_801E4734(a_machine);

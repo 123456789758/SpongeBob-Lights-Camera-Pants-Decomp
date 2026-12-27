@@ -1,6 +1,5 @@
 // The file name is made up (the original's isn't known).
 // The box's segment and sweep tests (unk_80009DAC.h). The names are made up.
-// NON-MATCHING: all 4 functions match.
 #include "engine/physics/unk_80009DAC.h"
 #include "engine/physics/unk_8000A5E0.h"
 
@@ -36,6 +35,7 @@ static inline void fn_lerp(Struct_80007C74* out, const Struct_80007C74* a, const
 #define NORMAL ((Struct_800059D4*)&hit->unk0)
 #define POINT ((Struct_800059D4*)&hit->unkC)
 
+// 0x8000A870
 bool Struct_8000A5E0::fn_8000A5BC(const Struct_80007C74* p0, const Struct_80007C74* p1,
                                   Struct_8000A870* hit) {
     if (fn_80007680(CENTER, EXTENT, (const Struct_800059D4*)p0, (const Struct_800059D4*)p1,
@@ -49,6 +49,7 @@ bool Struct_8000A5E0::fn_8000A5BC(const Struct_80007C74* p0, const Struct_80007C
     return false;
 }
 
+// 0x8000A948
 bool Struct_8000A5E0::fn_8000A5C4(const Struct_80007C74* p0, const Struct_80007C74* p1,
                                   Struct_8000A870* hit, float radius) {
     Struct_800059D4 d(p1->x - p0->x, p1->y - p0->y, p1->z - p0->z);
@@ -62,6 +63,7 @@ bool Struct_8000A5E0::fn_8000A5C4(const Struct_80007C74* p0, const Struct_80007C
     return false;
 }
 
+// 0x8000AA40
 bool Struct_8000A5E0::fn_8000A5CC(const Struct_80007C74* p0, const Struct_80007C74* p1,
                                   const Struct_80007C74* extent, Struct_8000A870* hit) {
     if (fn_80005FA8((const Struct_800059D4*)p0, (const Struct_800059D4*)p1,
@@ -76,6 +78,7 @@ bool Struct_8000A5E0::fn_8000A5CC(const Struct_80007C74* p0, const Struct_80007C
     return false;
 }
 
+// 0x8000AB20
 void Struct_8000A5E0::fn_8000A5DC(void* arg) {
     lbl_804E6708(&unk30, &unk3C, arg, this);
 }

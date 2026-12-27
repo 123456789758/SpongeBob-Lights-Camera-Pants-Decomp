@@ -25,16 +25,20 @@ public:
         unk107 = false;
         unk100 = 1.0f;
     }
+    // 0x800402DC
     virtual ~Struct_8003D0B4() {}
     virtual void fn_vt2C(float dt);
     virtual void fn_vt0C();
+    // 0x800402B0
     virtual int fn_vt4C() { return 1; }
+    // 0x800402B8
     // Its spin
     virtual Struct_80007C74 fn_vt80() { return unk80; }
     // Spins it (degrees a second), blending in over time
     virtual void fn_vt84(float time, const Struct_80007C74* spin);
     // Turns it to a rotation (degrees) over time
     virtual void fn_vt88(float time, float ease, const Struct_80007C74* angles);
+    // 0x800402D4
     // Its velocity
     virtual const Struct_80007C74* fn_vt8C() { return &unkD0; }
     // Sets its velocity, blending in over time
@@ -52,36 +56,36 @@ public:
     void fn_8003D610(float time, const Struct_80007C74* target);
 
     // Its spin (radians a second), the one it's blending from, and how long that takes
-    Struct_80007C74 unk80;
-    Struct_80007C74 unk8C;
-    float unk98;
-    float unk9C;
+    /* 0x80 */ Struct_80007C74 unk80;
+    /* 0x8C */ Struct_80007C74 unk8C;
+    /* 0x98 */ float unk98;
+    /* 0x9C */ float unk9C;
     // How long since it was straightened up
-    float unkA0;
+    /* 0xA0 */ float unkA0;
     // The rotation it's turning from and to, how far through, how long, and how it eases
-    RtQuat unkA4;
-    RtQuat unkB4;
-    float unkC4;
-    float unkC8;
-    float unkCC;
+    /* 0xA4 */ RtQuat unkA4;
+    /* 0xB4 */ RtQuat unkB4;
+    /* 0xC4 */ float unkC4;
+    /* 0xC8 */ float unkC8;
+    /* 0xCC */ float unkCC;
     // Its velocity, the one it's blending from, and how long that takes
-    Struct_80007C74 unkD0;
-    Struct_80007C74 unkDC;
-    float unkE8;
-    float unkEC;
+    /* 0xD0 */ Struct_80007C74 unkD0;
+    /* 0xDC */ Struct_80007C74 unkDC;
+    /* 0xE8 */ float unkE8;
+    /* 0xEC */ float unkEC;
     // Its acceleration
-    Struct_80007C74 unkF0;
+    /* 0xF0 */ Struct_80007C74 unkF0;
     // How much a bounce takes off, and the speed lost
-    float unkFC;
-    float unk100;
+    /* 0xFC */ float unkFC;
+    /* 0x100 */ float unk100;
     // Whether it's moving, spinning, speeding up and bouncing, and turning to look at a point or
     // to a rotation
-    bool unk104;
-    bool unk105;
-    bool unk106;
-    bool unk107;
-    bool unk108;
-    bool unk109;
+    /* 0x104 */ bool unk104;
+    /* 0x105 */ bool unk105;
+    /* 0x106 */ bool unk106;
+    /* 0x107 */ bool unk107;
+    /* 0x108 */ bool unk108;
+    /* 0x109 */ bool unk109;
 };
 
 // A quaternion from angles about x, y and z

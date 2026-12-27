@@ -2,7 +2,6 @@
 // sets of its bones apart as its pants fill, hangs an object on itself and points it, runs a
 // particle effect for a while after it's used, and remembers how far it moved. The file name and
 // the names in it are made up.
-// NON-MATCHING: 4 functions
 
 #include "game/minigames/goolagoon/inflatablepants/unk_801B8A2C.h"
 #include "game/players/unk_800B608C.h"
@@ -22,8 +21,8 @@
 #include "engine/math/unk_80093884.h"
 
 extern "C" {
-RwMatrix* RwMatrixTranslate(RwMatrix* m, const RwV3d* v, int combine);
-RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+RwMatrixTag* RwMatrixTranslate(RwMatrixTag* m, const RwV3d* v, int combine);
+RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 }
 
 // The callback before it is drawn
@@ -31,43 +30,16 @@ void fn_801B8FF8(Struct_80042090* part);
 
 // 0x80007C74 (the out-of-line copy)
 inline Struct_80007C74::Struct_80007C74() {
-    // NON-MATCHING: first draft
 }
 
 // Whether the controller has its attachments
 static inline bool fn_ready(const Struct_8001CAB8* c) {
-    // NON-MATCHING: first draft
     return c->unkCC && c->unkCD;
 }
 
-// Slides the bones first to last of h by v
-static inline void fn_slideBones(RpHAnimHierarchy* h, int first, int last, const Struct_80007C74& v) {
-    if (first >= 0 && last > first) {
-        for (int i = first; i <= last; i++) {
-            RwMatrix* m = reinterpret_cast<RwMatrix*>(fn_8032C22C(h)) + i;
-            RwMatrixTranslate(m, reinterpret_cast<const RwV3d*>(&v), 2);
-            RwMatrixOptimize(m, 0);
-        }
-    }
-}
-
-// The same, mirrored
-static inline void fn_slideMirrored(RpHAnimHierarchy* h, int first, int last, const Struct_80007C74& v) {
-    if (first >= 0 && last > first) {
-        Struct_80007C74 mirrored(-v.x, v.y, v.z);
-        for (int i = first; i <= last; i++) {
-            RwMatrix* m = reinterpret_cast<RwMatrix*>(fn_8032C22C(h)) + i;
-            RwMatrixTranslate(m, reinterpret_cast<const RwV3d*>(&mirrored), 2);
-            RwMatrixOptimize(m, 0);
-        }
-    }
-}
-
 // 0x801B8A2C
-Struct_801B8A2C::Struct_801B8A2C(const Struct_80026CAC& h) : Struct_800B73C8(h, 0) {
-    // NON-MATCHING: first draft
+Struct_801B8A2C::Struct_801B8A2C(const Struct_80026CAC& h) : Struct_800B73C8(h, 0), unkD8(false) {
     unk98 = -1;
-    unk94.unk0 = 0;
     unk9C = -1;
     unkA0 = -1;
     unkA4 = -1;
@@ -164,11 +136,11 @@ void Struct_801B8A2C::fn_vt10() {
     }
     Struct_80021F3C* o = unk50->fn_vt48(unkF0.unk18, 0, unk48.unk0, true);
     if (o != 0) {
-        RwMatrix m = o->fn_matrix();
-        m.unk30.x = 0.0f;
-        m.unk30.y = 0.1f;
-        m.unk30.z = 0.0f;
-        m.unkC &= ~0x20000;
+        RwMatrixTag m = o->fn_matrix();
+        m.pos.x = 0.0f;
+        m.pos.y = 0.1f;
+        m.pos.z = 0.0f;
+        m.flags &= ~0x20000;
         RwFrameTransform(o->unk6C, &m, 0);
         unk94 = o->unk58;
     }
@@ -177,7 +149,7 @@ void Struct_801B8A2C::fn_vt10() {
 // 0x801B8FB0
 void Struct_801B8A2C::fn_vt28() {
     Struct_80021F3C::fn_vt28();
-    unkB4 = unk6C->unk10.unk30;
+    unkB4 = unk6C->unk10.pos;
 }
 
 // 0x801B8FF8
@@ -200,12 +172,16 @@ void Struct_801B8A2C::fn_801B905C(float f) {
     unk84 = false;
 }
 
+// Its bones
+static inline RpHAnimHierarchy* fn_hierarchy(const Struct_8001DA18* c) {
+    return c->Struct_8001BF64::unk4;
+}
+
 // 0x801B906C
 // Slides the two sides' bones apart by how far it's open, once a step
 void Struct_801B8A2C::fn_801B906C() {
-    // NON-MATCHING: first draft
     if (!unk84) {
-        Struct_80007C74 pos(unk6C->unk10.unk30);
+        Struct_80007C74 pos(unk6C->unk10.pos);
         if (unkD8) {
             unkC0 = pos - unkCC;
         }
@@ -216,10 +192,28 @@ void Struct_801B8A2C::fn_801B906C() {
         unk114.fn_801D780C(f, this, reinterpret_cast<Struct_801D780C_Anim*>(fn_801B9054()->unk670));
         Struct_80007C74 slide(unkF0.unk0 * f, unkF0.unk4 * f, unkF0.unk8 * f);
         if (f > 0.0f && unk30 != 0) {
-            RpHAnimHierarchy* h = unk30->Struct_8001BF64::unk4;
+            RpHAnimHierarchy* h = fn_hierarchy(unk30);
             if (h != 0) {
-                fn_slideBones(h, unk98, unk9C, slide);
-                fn_slideMirrored(h, unkA0, unkA4, slide);
+                // Slide one side's bones by it, then the other side's the mirrored way
+                int first = unk98;
+                int last = unk9C;
+                if (first >= 0 && last > first) {
+                    for (int i = first; i <= last; i++) {
+                        RwMatrixTag* m = reinterpret_cast<RwMatrixTag*>(fn_8032C22C(h)) + i;
+                        RwMatrixTranslate(m, reinterpret_cast<const RwV3d*>(&slide), 2);
+                        RwMatrixOptimize(m, 0);
+                    }
+                }
+                first = unkA0;
+                last = unkA4;
+                if (first >= 0 && last > first) {
+                    Struct_80007C74 mirrored(-slide.x, slide.y, slide.z);
+                    for (int i = first; i <= last; i++) {
+                        RwMatrixTag* m = reinterpret_cast<RwMatrixTag*>(fn_8032C22C(h)) + i;
+                        RwMatrixTranslate(m, reinterpret_cast<const RwV3d*>(&mirrored), 2);
+                        RwMatrixOptimize(m, 0);
+                    }
+                }
             }
         }
     }
@@ -245,7 +239,6 @@ void Struct_801B8A2C::fn_801B9280() {
 
 // 0x801B92B4
 void Struct_801B8A2C::fn_801B92B4(float dt) {
-    // NON-MATCHING: first draft
     if (unk8C) {
         if (unk90 < unkF0.unkC) {
             unk90 += dt;
@@ -258,28 +251,43 @@ void Struct_801B8A2C::fn_801B92B4(float dt) {
     }
     bool on = unk90 > 0.0f;
     Struct_80021F3C* o = fn_getObject(unk94);
-    if (o != 0 && o->unk38 != 0 && o->unk38->fn_vt40() == 4) {
-        reinterpret_cast<Struct_80044C10*>(o->unk38)->fn_800454D4(on);
+    if (o != 0) {
+        if (o->unk38 != 0 && o->unk38->fn_vt40() == 4) {
+            reinterpret_cast<Struct_80044C10*>(o->unk38)->fn_800454D4(on);
+        }
+        // (nothing's done with this test, but it's there)
+        if (on) {
+            return;
+        }
     }
 }
 
+// A matrix on the stack: its flags are cleared when it's made
+struct Struct_801B8A2C_Matrix : public RwMatrixTag {
+    Struct_801B8A2C_Matrix() { flags = 0; }
+    Struct_801B8A2C_Matrix& operator=(const RwMatrixTag& m) {
+        *reinterpret_cast<Struct_800331EC_Copy*>(this) = reinterpret_cast<const Struct_800331EC_Copy&>(m);
+        return *this;
+    }
+};
+
 // 0x801B93A8
-void Struct_801B8A2C::fn_801B93A8(const Struct_80007C74* dir, Struct_80007C74* up) {
-    // NON-MATCHING: first draft
+void Struct_801B8A2C::fn_801B93A8(const Struct_80007C74* dir, Struct_80007C74 up) {
     Struct_80021F3C* o = fn_getObject(unk94);
     if (o != 0) {
         if (o->unk38 != 0) {
             o->unk38->unk2C_80 = 1;
         }
         unk8C = true;
-        RwMatrix m = unk6C->unk10;
+        Struct_801B8A2C_Matrix m;
+        m = unk6C->unk10;
         fn_80094840(&m);
         Struct_80007C74 d = *dir;
         fn_8019BD48(&m, &d);
         fn_normalize(&d);
         fn_normalize(up);
-        d = fn_cross(*up, d);
+        d = fn_cross(up, d);
         fn_normalize(&d);
-        fn_8019C114(o, d, *up);
+        fn_8019C114(o, d, up);
     }
 }

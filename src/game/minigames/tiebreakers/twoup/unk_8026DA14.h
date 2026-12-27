@@ -15,8 +15,7 @@ public:
     Struct_8026DA14(const Struct_80026CAC& h);
     virtual ~Struct_8026DA14();
     virtual bool fn_vt24(Struct_8005DF84* world, Struct_80022270* data);
-    // 0x8026DB20
-    virtual void fn_vt0C() { Struct_80021F3C::fn_vt0C(); }
+    virtual void fn_vt0C();
     // 0x8026DB40
     virtual unsigned int fn_vt44() { return 0x7A; }
 

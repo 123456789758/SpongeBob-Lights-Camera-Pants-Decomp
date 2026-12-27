@@ -40,7 +40,7 @@ public:
     // Makes its collision world
     virtual Struct_8001ED98* fn_vt6C();
     // Whether a button has been pressed, and whether it can be played
-    virtual bool fn_vt70(int button, int x);
+    virtual bool fn_vt70(int button, bool x);
     virtual int fn_vt74();
     // How many of the objects in the room or object with the given name have any of the flags
     virtual int fn_vt80(const char* name, unsigned int mask);

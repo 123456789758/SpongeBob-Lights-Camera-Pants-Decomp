@@ -3,6 +3,7 @@
 
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/physics/unk_8000C478.h"
+#include "game/objects/unk_800DC2D4.h"
 
 // Breakin' Out: The police claw's mode part (unk_802267DC.cpp). Placeholder names throughout.
 
@@ -19,8 +20,9 @@ public:
     virtual void fn_vt18();
 
     // The claw's object
-    // NON-MATCHING: first draft
     Struct_80021F3C* fn_owner() { return Struct_80023F8C::unk4; }
+    // Its mover
+    Struct_800DC534* fn_mover() { return static_cast<Struct_800DC534*>(fn_owner()->unk28); }
 
     // Turns the two hands to angle (one each way), and one of them
     void fn_80226EE4(float angle);
@@ -32,6 +34,8 @@ public:
     bool fn_802271BC(const Struct_80026CAC& h);
     // Pauses and unpauses
     void fn_8022734C(bool pause);
+    // Whether it still has its player
+    bool fn_hasPlayer();
     // Lets go of the player, and also goes back to idling
     void fn_802273DC();
     void fn_80227420();

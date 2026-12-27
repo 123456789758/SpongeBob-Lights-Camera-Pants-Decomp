@@ -17,7 +17,6 @@ class gmThread;
 class Struct_8027FFDC : public Struct_8002CE84 {
 public:
     Struct_8027FFDC() : Struct_8002CE84(0, 4, 0) {
-        // NON-MATCHING: first draft
         unk5C = lbl_804C0F60;
         unk68 = lbl_804C0F60;
         unk74 = 0.0f;

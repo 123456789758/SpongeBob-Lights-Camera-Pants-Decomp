@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // The flip book widget, a sprite that animates through the cells of its texture. The names are made
 // up.
-// NON-MATCHING: 2 functions
 #include "game/ui/widgets/unk_8026DB58.h"
 #include "engine/objects/unk_8002780C.h"
 
@@ -57,11 +56,9 @@ void Struct_8026DB58::fn_8026DCF0(int frame, float time)
 // Takes the step showing a frame out of the sequence
 void Struct_8026DB58::fn_8026DDA0(int frame)
 {
-    // NON-MATCHING: first draft
     if (fn_hasSteps() && frame < unkBC) {
         for (unsigned int i = 0; i < unkD0.unk4; i++) {
-            Struct_8026DDA0* step = unkD0.unk0[i];
-            if (step != 0 && frame == step->unk0) {
+            if (unkD0[i] != 0 && frame == unkD0[i]->unk0) {
                 unkD0.fn_eraseOrdered(i);
                 unkE0--;
                 break;
@@ -74,28 +71,32 @@ void Struct_8026DB58::fn_8026DDA0(int frame)
 // Works out the frames the first time, then steps the animation on
 bool Struct_8026DB58::fn_vt14(float dt)
 {
-    // NON-MATCHING: first draft
     if (unkF4) {
         return Struct_801F4F98::fn_vt14(dt);
     }
     if (unkE4 != 0) {
         if (unkC0) {
+            int x, y;
+            float height = unk90.unk4;
             float width = unk90.unk0;
             float cell = unkB8;
-            float height = unk90.unk4;
             if (cell < width && cell < height) {
-                int columns = width / cell;
-                int rows = height / cell;
-                float du = cell / width;
-                float dv = cell / height;
+                int rows, columns;
+                float dv, du;
+                columns = width / cell;
+                rows = height / cell;
+                du = cell / width;
+                dv = cell / height;
                 unkBC = columns * rows;
-                for (int y = 0; y < rows; y++) {
-                    for (int x = 0; x < columns; x++) {
+                for (y = 0; y < rows; y++) {
+                    float v0 = y * dv;
+                    float v1 = (y + 1) * dv;
+                    for (x = 0; x < columns; x++) {
                         Struct_8026DE68* f = new Struct_8026DE68;
-                        f->unk0 = (float)x * du;
-                        f->unk4 = (float)y * dv;
-                        f->unk8 = (float)(x + 1) * du;
-                        f->unkC = (float)(y + 1) * dv;
+                        f->unk0 = x * du;
+                        f->unk4 = v0;
+                        f->unk8 = (x + 1) * du;
+                        f->unkC = v1;
                         unkA8.fn_80009A94(f);
                     }
                 }
@@ -146,7 +147,7 @@ bool Struct_8026DB58::fn_vt14(float dt)
 
 // 0x8026E27C
 // Draws it at its scale once the frames are worked out
-bool Struct_8026DB58::fn_vt18(RwMatrix* m, unsigned int depth)
+bool Struct_8026DB58::fn_vt18(RwMatrixTag* m, unsigned int depth)
 {
     if (unkE4 != 0 && !unkC0) {
         float cell = unkB8;
@@ -236,11 +237,4 @@ void Struct_8026DB58::fn_8026E588(int index)
         fn_showFrame(unkC8);
         unkC4 = unkCC;
     }
-}
-
-// 0x8026E81C
-// The flip book's type
-int Struct_8026DB58::fn_vt2C()
-{
-    return 8;
 }

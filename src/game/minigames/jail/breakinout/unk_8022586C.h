@@ -7,6 +7,8 @@
 // Breakin' Out: The object type that keeps a mode part made from its data (another unit makes the
 // part) and plays the animation its data names (unk_8022586C.cpp). The names are made up.
 
+class Struct_8022A220;
+
 // What the object is made from: the name of its animation
 struct Struct_8022586C_Data : public Struct_80027AC4 {
     /* 0x78 */ const char* unk78;
@@ -23,7 +25,7 @@ public:
     // Plays its animation
     void fn_80225A34();
     // Its mode part
-    Struct_8002CE84* fn_80225A74();
+    Struct_8022A220* fn_80225A74();
     // 0x80225A7C
     // Its type
     virtual unsigned int fn_vt44() { return 0x74; }

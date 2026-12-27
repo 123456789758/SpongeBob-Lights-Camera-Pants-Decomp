@@ -4,15 +4,13 @@
 // says it can't), and is kept out of walls by sweeping a sphere through the collision world, sliding
 // round what it hits. When it blends in from another mode it can swing round the object instead of
 // cutting across. The names are made up.
-// NON-MATCHING: 2 functions. fn_vt2C matches except for which registers hold the camera, the room
-// and a few floats (and one data symbol name); fn_80051B94 differs in one float register.
 #include "engine/camera/unk_8004FA34.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_80030B20.h"
 #include "engine/sound/unk_80047788.h"
 #include "game/rendering/unk_8010BC20.h"
 #include "engine/memory/unk_8009597C.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -23,17 +21,18 @@ inline Struct_80007C74::Struct_80007C74() {}
 extern Struct_8005DF84* lbl_804E67C8;
 
 // Makes a look-at matrix: from pos at target, with up as up
-extern "C" void fn_800AD910(RwMatrix* m, const Struct_80007C74* pos, const Struct_80007C74* target,
+extern "C" void fn_800AD910(RwMatrixTag* m, const Struct_80007C74* pos, const Struct_80007C74* target,
                             const RwV3d* up);
 // The scale of a matrix's axes
-void fn_80094F10(const RwMatrix* m, Struct_80007C74* scale);
-extern "C" RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+void fn_80094F10(const RwMatrixTag* m, Struct_80007C74* scale);
+extern "C" RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 
-// A matrix's position (as RenderWare's RwMatrixGetPos)
-inline Struct_80007C74* fn_matrixPos(RwMatrix* m) {
-    return reinterpret_cast<Struct_80007C74*>(&m->unk30);
+// A matrix's position
+inline Struct_80007C74* fn_matrixPos(RwMatrixTag* m) {
+    return reinterpret_cast<Struct_80007C74*>(&m->pos);
 }
 
+// 0x8004FBA0
 Struct_8004CF80* fn_8004FBA0(Struct_80023FF8* camera, Struct_80024768* data) {
     Struct_8004FC24* mode = new (fn_800959F4(sizeof(Struct_8004FC24), 0)) Struct_8004FC24;
     mode->fn_vt10(camera);
@@ -41,36 +40,31 @@ Struct_8004CF80* fn_8004FBA0(Struct_80023FF8* camera, Struct_80024768* data) {
 }
 
 // How far behind the object (in its heights) the camera stays for a height (in its heights) above it
-static float fn_80051938(float h) {
-    if (h > 1.75f) {
-        return 0.5999999f * (float)sin(1.5707964f * ((3.0f - h) / 1.25f)) + 3.0f;
-    }
-    return 2.6f + (float)sin(1.5707964f * ((h - 0.7f) / 1.05f));
+static float fn_80051938(float h);
+
+// The collision world
+static inline Struct_8001ED98* fn_worldOf(Struct_80023FF8* camera) {
+    return camera->unk50->unk58;
 }
 
-// Takes out of a the objects that are in b
-inline Struct_80009A94<Struct_80009DAC*>& fn_80051F7C(Struct_80009A94<Struct_80009DAC*>& a,
-                                                      const Struct_80009A94<Struct_80009DAC*>& b) {
-    for (unsigned int i = 0; i < b.unk4; i++) {
-        unsigned int j = a.fn_find(b.unk0[i]);
-        if (j != -1) {
-            a.fn_eraseOrdered(j);
-        }
-    }
-    return a;
+// Sets v's parts
+static inline void fn_set(Struct_80007C74& v, float x, float y, float z) {
+    v.x = x;
+    v.y = y;
+    v.z = z;
 }
 
+// 0x8004FC24
 void Struct_8004FC24::fn_vt2C(float dt) {
-    // NON-MATCHING: multiply-adds fused differently, float loads and stores, register moves, float arithmetic, branch layout; register allocation (integer and float) (1 fewer instruction than the original)
     Struct_8004CF80::fn_vt2C(dt);
-    Struct_80023FF8* camera = fn_camera();
+    Struct_80023FF8* camera = static_cast<Struct_80023FF8*>(Struct_80023F8C::unk4);
     Struct_80029550* pad = lbl_804E675C->fn_vt0C(0, 4);
     Struct_80021F3C* player = fn_80052200(camera, 0);
     if (player != 0) {
         Struct_80007C74 up(0.0f, 1.0f, 0.0f);
         Struct_80007C74 target;
-        const RwMatrix* m = &player->unk6C->unk10;
-        Struct_8001ED98* world = fn_camera()->unk50->unk58;
+        Struct_8001ED98* world = fn_worldOf(fn_camera());
+        const RwMatrixTag* m = &player->fn_matrix();
         Struct_80007C74 pos;
         fn_800521E4(m, &pos);
         Struct_80007C74 scale;
@@ -79,6 +73,12 @@ void Struct_8004FC24::fn_vt2C(float dt) {
         fn_800521E4(&camera->unk6C->unk10, &camPos);
         Struct_8000A870 hit;
         float r;
+        float angle;
+        float s;
+        float most;
+        float dist;
+        float want;
+        float k;
 
         // Swinging behind the object
         if (!unk28 && (unkAD || unk2C >= 1.0f) && pad != 0 && (pad->unk18 & 0x2000)) {
@@ -99,7 +99,7 @@ void Struct_8004FC24::fn_vt2C(float dt) {
                 unk28 = true;
                 unkAC = true;
                 if (unk2C < 1.0f) {
-                    float f = -0.5f * (float)cos(3.1415927f * unk2C) + 0.5f;
+                    float f = -0.5f * cosf(3.1415927f * unk2C) + 0.5f;
                     unk5C = *fn_matrixPos(&camera->unk6C->unk10);
                     fn_80051F08(&unk68, unk68, unk50, f);
                     unk38 = f * (unk34 - unk38) + unk38;
@@ -242,19 +242,19 @@ void Struct_8004FC24::fn_vt2C(float dt) {
                 unk98 = unk9C;
             }
         }
-        float dist = sqrtf(d.x * d.x + d.z * d.z);
-        float want = unk98 * (scale.y * fn_80051938(d.y / scale.y));
+        dist = sqrtf(d.x * d.x + d.z * d.z);
+        want = unk98 * (scale.y * fn_80051938(d.y / scale.y));
         if (dist < 0.01f) {
             fn_800521C8(m, &target);
             target.y = 0.0f;
             fn_80051D54(&d, target, -0.1f);
             dist = sqrtf(d.x * d.x + d.z * d.z);
         }
-        float most = 4.0f * scale.y * dt + dist;
+        most = 4.0f * scale.y * dt + dist;
         if (want > most) {
             want = most;
         }
-        float k = want / dist;
+        k = want / dist;
         if (k > 1.3f) {
             k = 1.3f;
         }
@@ -276,12 +276,12 @@ void Struct_8004FC24::fn_vt2C(float dt) {
         world->unk14.fn_resize(0);
         for (unsigned int i = 0; i < world->unk4.unk4; i++) {
             if (world->unk4.unk0[i]->unk58 & 0x201) {
-                world->unk14.fn_80009A94(world->unk4.unk0[i]);
+                fn_80052070(world->unk14, world->unk4.unk0[i]);
             }
         }
         Struct_80007C74 head(pos);
-        head.y = 0.2f * scale.y + head.y;
-        head.y = look.y > head.y ? look.y : head.y;
+        float low = 0.2f * scale.y + head.y;
+        head.y = look.y > low ? look.y : low;
 
         bool blocked = false;
         if (world->unk4.unk4 != 0) {
@@ -363,10 +363,12 @@ void Struct_8004FC24::fn_vt2C(float dt) {
                     a2 = -fn_dot(side, hit.unk0);
                     t2 = hit.unk18;
                 } else {
-                    a2 = a;
                     t2 = 0.0f;
+                    a2 = a;
                 }
-                bool turn = true;
+                bool turn;
+                float step;
+                float t;
                 if (a * a2 < 0.0f) {
                     // Hit from both sides: look for a gap between them
                     Struct_80007C74 p0;
@@ -375,48 +377,47 @@ void Struct_8004FC24::fn_vt2C(float dt) {
                     fn_80051F08(&p1, head, eye, t0);
                     fn_80051D88(&target, p1, p0);
                     float len = fn_80051E04(target);
-                    float rad = 0.2f * scale.y;
-                    if (!(len < 3.0f * rad)) {
-                        float t = rad / len;
-                        float step = t;
-                        bool found = false;
-                        turn = false;
-                        while (t < 1.0f) {
-                            fn_80051F08(&target, p0, p1, t);
-                            if (world->fn_800159A8(rad, &target, &p1, &hit, &world->unk4)) {
-                                if (hit.unk18 < 0.01f) {
-                                    t += step;
-                                    continue;
-                                }
-                                if (a * -fn_dot(side, hit.unk0) < 0.0f) {
-                                    fn_80051F08(&p0, target, p1, hit.unk18);
-                                    fn_80051D88(&target, p1, p0);
-                                    len = fn_80051E04(target);
-                                    t = 0.2f * scale.y / len;
-                                    step = t;
-                                    continue;
-                                }
-                                found = true;
-                            }
-                            if (world->fn_800159A8(0.2f * scale.y, &target, &p0, &hit, &world->unk4)) {
-                                if (hit.unk18 > 0.01f) {
-                                    fn_80051F08(&eye, target, p0, hit.unk18 - 0.01f);
-                                } else {
-                                    eye = target;
-                                }
-                            } else {
-                                eye = p1;
-                            }
-                            t = 0.0f;
-                            turn = found;
-                            break;
-                        }
-                        if (t >= 1.0f) {
-                            unk28 = true;
-                        }
+                    if (len < 3.0f * (0.2f * scale.y)) {
+                        goto turnAway;
                     }
-                }
-                if (turn) {
+                    t = step = 0.2f * scale.y / len;
+                    turn = false;
+                    while (t < 1.0f) {
+                        fn_80051F08(&target, p0, p1, t);
+                        if (world->fn_800159A8(0.2f * scale.y, &target, &p1, &hit, &world->unk4)) {
+                            if (hit.unk18 < 0.01f) {
+                                t += step;
+                                continue;
+                            }
+                            if (a * -fn_dot(side, hit.unk0) < 0.0f) {
+                                fn_80051F08(&p0, target, p1, hit.unk18);
+                                fn_80051D88(&target, p1, p0);
+                                len = fn_80051E04(target);
+                                t = step = 0.2f * scale.y / len;
+                                continue;
+                            }
+                            turn = true;
+                        }
+                        if (world->fn_800159A8(0.2f * scale.y, &target, &p0, &hit, &world->unk4)) {
+                            if (hit.unk18 > 0.01f) {
+                                fn_80051F08(&eye, target, p0, hit.unk18 - 0.01f);
+                            } else {
+                                eye = target;
+                            }
+                        } else {
+                            eye = p1;
+                        }
+                        t = 0.0f;
+                        if (turn) {
+                            goto turnAway;
+                        }
+                        break;
+                    }
+                    if (t >= 1.0f) {
+                        unk28 = true;
+                    }
+                } else {
+                turnAway:
                     if (a < 0.0f) {
                         unk74 = 1;
                         float w = 2.0f * (-1.0f / (4.0f * a - 0.25f)) * (1.0f - 0.6f * t0);
@@ -426,7 +427,7 @@ void Struct_8004FC24::fn_vt2C(float dt) {
                     } else if (a > 0.0f) {
                         unk74 = -1;
                         float w = 2.0f * (-1.0f / (4.0f * a + 0.25f)) * (1.0f - 0.6f * t0);
-                        if (w < unk90) {
+                        if (unk90 > w) {
                             unk90 = 0.8f * (w - unk90) + unk90;
                         }
                     }
@@ -453,9 +454,9 @@ void Struct_8004FC24::fn_vt2C(float dt) {
         // Turn round the object and move up and down
         fn_80051D88(&next, eye, unk78);
         if (unk90) {
-            float angle = 2.0f * (-unk90 * dt);
-            float s = sin(angle);
-            float c = cos(angle);
+            angle = 2.0f * (-unk90 * dt);
+            s = sin(angle);  // (sin here but cosf below, as in the original)
+            float c = cosf(angle);
             next = Struct_80007C74(next.x * c - next.z * s, next.y, next.x * s + next.z * c);
         }
         if (unk94) {
@@ -464,18 +465,12 @@ void Struct_8004FC24::fn_vt2C(float dt) {
             float h = sqrtf(target.x * target.x + target.z * target.z);
             float lo;
             if (h < 0.8f * scale.y) {
-                lo = (h / (0.8f * scale.y)) * (0.7f * scale.y - 3.0f * scale.y) + 3.0f * scale.y;
+                lo = fn_lerp(3.0f * scale.y, 0.7f * scale.y, h / (0.8f * scale.y));
             } else {
                 lo = 0.7f * scale.y;
             }
-            float y = scale.y * 2.0f * (unk94 * dt) + next.y;
-            if (y < lo) {
-                next.y = lo;
-            } else if (y > 3.0f * scale.y) {
-                next.y = 3.0f * scale.y;
-            } else {
-                next.y = y;
-            }
+            float y = scale.y * (2.0f * (unk94 * dt)) + next.y;
+            next.y = fn_clamp(y, lo, 3.0f * scale.y);
         }
         fn_80051F48(&next, unk78);
         if (blocked) {
@@ -537,9 +532,7 @@ void Struct_8004FC24::fn_vt2C(float dt) {
         unk84 = eye;
 
         // Look up at the object if it's gone above the view
-        target.x = unk78.x;
-        target.y = pos.y + scale.y;
-        target.z = unk78.z;
+        fn_set(target, unk78.x, pos.y + scale.y, unk78.z);
         if (target.y > look.y) {
             Struct_80007C74 a;
             fn_80051D88(&a, look, unk44);
@@ -568,7 +561,9 @@ void Struct_8004FC24::fn_vt2C(float dt) {
                 camera->fn_80024A28(unk34);
             } else if (unkAD) {
                 // Swing round the object
-                float f = -0.5f * (float)cos(3.1415927f * unk2C) + 0.5f;
+                float f = -0.5f * cosf(3.1415927f * unk2C) + 0.5f;
+                float y0;
+                float y1;
                 Struct_80007C74 d0;
                 fn_80051D88(&d0, unk68, unk5C);
                 fn_80051B94(&d0);
@@ -578,19 +573,21 @@ void Struct_8004FC24::fn_vt2C(float dt) {
                 float l0 = fn_80051A6C(unk68, unk5C);
                 float l1 = fn_80051A6C(unk50, unk44);
                 float len = f * (l1 - l0) + l0;
-                float p0 = atan2(d0.y, sqrtf(d0.x * d0.x + d0.z * d0.z));
+                angle = atan2(d0.y, sqrtf(d0.x * d0.x + d0.z * d0.z));
                 float p1 = atan2(d1.y, sqrtf(d1.x * d1.x + d1.z * d1.z));
-                float pitch = f * (p1 - p0) + p0;
-                float y0 = atan2(d0.x, d0.z);
-                if (y0 < 0.0f) {
+                float pitch = f * (p1 - angle) + angle;
+                float a0 = atan2(d0.x, d0.z);
+                y0 = a0;
+                if (a0 < 0.0f) {
                     y0 += 6.2831855f;
-                } else if (y0 >= 6.2831855f) {
+                } else if (a0 >= 6.2831855f) {
                     y0 -= 6.2831855f;
                 }
-                float y1 = atan2(d1.x, d1.z);
-                if (y1 < 0.0f) {
+                float a1 = atan2(d1.x, d1.z);
+                y1 = a1;
+                if (a1 < 0.0f) {
                     y1 += 6.2831855f;
-                } else if (y1 >= 6.2831855f) {
+                } else if (a1 >= 6.2831855f) {
                     y1 -= 6.2831855f;
                 }
                 if (unkA8 == 0) {
@@ -633,7 +630,7 @@ void Struct_8004FC24::fn_vt2C(float dt) {
                     fn_80051F08(&target, look, target, hit.unk18);
                 }
             } else {
-                float f = -0.5f * (float)cos(3.1415927f * unk2C) + 0.5f;
+                float f = -0.5f * cosf(3.1415927f * unk2C) + 0.5f;
                 fn_80051F08(&target, unk5C, unk44, f);
                 fn_80051F08(&look, unk68, unk50, f);
                 camera->fn_80024A28(f * (unk34 - unk38) + unk38);
@@ -646,7 +643,7 @@ void Struct_8004FC24::fn_vt2C(float dt) {
 
         // Place the camera, and move it into the room it's now in
         RwV3d worldUp = {0.0f, 1.0f, 0.0f};
-        RwMatrix view;
+        RwMatrixTag view;
         fn_800AD910(&view, &target, &look, &worldUp);
         RwMatrixOptimize(&view, 0);
         RwFrameTransform(camera->unk6C, &view, 0);
@@ -668,13 +665,22 @@ void Struct_8004FC24::fn_vt2C(float dt) {
     }
 }
 
-bool Struct_8004FC24::fn_vt38(const char* name, const char* value) {
+// 0x80051938
+static float fn_80051938(float h) {
+    if (h > 1.75f) {
+        return 0.5999999f * sinf(1.5707964f * ((3.0f - h) / 1.25f)) + 3.0f;
+    }
+    return 2.6f + sinf(1.5707964f * ((h - 0.7f) / 1.05f));
+}
+
+// 0x800519B8
+int Struct_8004FC24::fn_vt38(const char* name, const char* value) {
     if (strcmp(name, "dist") == 0 && sscanf(value, "%f", &unk9C) > 0) {
-        return true;
+        return 1;
     }
     if (strcmp(name, "Reset") == 0) {
         unk28 = true;
         unkAC = true;
     }
-    return false;
+    return 0;
 }

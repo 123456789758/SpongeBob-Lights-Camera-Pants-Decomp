@@ -2,7 +2,7 @@
 // A room that holds off starting while the loading screen is up. The names are made up.
 #include "game/system/unk_800DA9D0.h"
 #include "engine/world/unk_8006E550.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "game/system/unk_800CB2A0.h"
 #include "game/system/unk_800D1A88.h"
 #include "game/menus/unk_801F8B5C.h"
@@ -20,7 +20,7 @@ Struct_800DA9D0::~Struct_800DA9D0() {
 // 0x800DAA84
 // Whether it can be played in: not while the loading screen's still up
 bool Struct_800DA9D0::fn_vt38() {
-    Struct_80061FC8* screen = (Struct_80061FC8*)fn_800213F0(1);
+    Struct_80061FC8* screen = fn_800213F0(1);
     if (screen != 0) {
         Struct_801F8B5C* loading = (Struct_801F8B5C*)screen->fn_8006202C("SBLoadingModule");
         if (loading != 0 && !loading->fn_801FCAE8(false)) {

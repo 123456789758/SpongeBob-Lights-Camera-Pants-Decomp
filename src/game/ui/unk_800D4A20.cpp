@@ -2,14 +2,16 @@
 // The flash movies: a resource type of the player's data (the flash files), the movies (made with
 // the flash player library), the system that steps and draws them on the game's camera, and the
 // scripts' functions for them. The names are made up.
-// NON-MATCHING: 4 functions
 #include "game/ui/unk_800D4A20.h"
 #include "game/rendering/unk_801771DC.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/sound/unk_80047788.h"
 #include "engine/world/unk_8005C3B0.h"
 #include "engine/memory/unk_8009597C.h"
 #include "gmThread.h"
+#include "engine/math/unk_80309484.h"
+#include "engine/files/unk_80307E44.h"
+#include "engine/rendering/unk_80310BE0.h"
+#include "engine/camera/unk_8030B280.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,42 +23,39 @@ struct Struct_8037B6C8 {
     /* 0x08 */ float unk8;
     /* 0x0C */ float unkC;
 };
-struct RwV2d {
-    /* 0x00 */ float x;
-    /* 0x04 */ float y;
-};
 struct RwCamera;
 
 extern "C" {
-Struct_8037A5E4* fn_8037A5E4(int x, struct RwStream* stream);
-void fn_8037A408(Struct_8037A5E4* flash);
-void fn_80379E20(Struct_8037A5E4* flash, int* event, int x);
-void fn_80379E74(Struct_8037A5E4* flash);
-void fn_8037B128(float dt, Struct_8037A5E4* flash);
-void fn_8037AC6C(Struct_8037A5E4* flash);
-void fn_8037B67C(Struct_8037A5E4* flash);
-void fn_8037BCA0(Struct_8037A5E4* flash, int* event);
-void fn_8037BED4(Struct_8037A5E4* flash, void (*cb)(Struct_8037A5E4*, int*));
-void fn_8037ABC4(Struct_8037A5E4* flash, void* (*cb)(void*, void*, void*, void*), int x);
-void* fn_8037AE2C(Struct_8037A5E4* flash);
-Struct_8037B6C8* fn_8037B6C8(Struct_8037A5E4* flash);
-void fn_80377DD8(void* a, void* b);
-void fn_803745E0(float sx, float sy, void* view);
-void fn_80374638(float x, float y, void* view);
-void fn_803745D0(void* view);
-void fn_8036FDE4(float* a, float* b, float* c);
-void fn_8036FCE0();
-void fn_803705C4();
-void fn_8037099C();
-void fn_8037007C(RwCamera* camera);
-void fn_8037C3F8();
-void fn_8037003C(float x);
-void fn_8037C5A8();
-void fn_803701D0();
-unsigned int fn_80307F24(RwStream* stream, void* buf, unsigned int size);
+Struct_8037A5E4* Rt2dMaestroStreamRead(int x, struct RwStream* stream);
+void _rt2dMaestroDestruct(Struct_8037A5E4* flash);
+void Rt2dMaestroPostMessages(Struct_8037A5E4* flash, int* event, int x);
+void Rt2dMaestroProcessMessages(Struct_8037A5E4* flash);
+void Rt2dMaestroAddDeltaTime(float dt, Struct_8037A5E4* flash);
+void Rt2dMaestroUpdateAnimations(Struct_8037A5E4* flash);
+void Rt2dMaestroRender(Struct_8037A5E4* flash);
+void Rt2dMessageHandlerDefaultCallBack(Struct_8037A5E4* flash, int* event);
+void Rt2dMaestroSetMessageHandler(Struct_8037A5E4* flash, void (*cb)(Struct_8037A5E4*, int*));
+void Rt2dMaestroForAllAnimations(Struct_8037A5E4* flash, void* (*cb)(void*, void*, void*, void*),
+                                 int x);
+void* Rt2dMaestroGetScene(Struct_8037A5E4* flash);
+Struct_8037B6C8* Rt2dMaestroGetBBox(Struct_8037A5E4* flash);
+void Rt2dAnimSetInterpolate(void* a, void* b);
+void Rt2dObjectMTMScale(float sx, float sy, void* view);
+void Rt2dObjectMTMTranslate(float x, float y, void* view);
+void Rt2dObjectMTMChanged(void* view);
+void Rt2dDeviceGetStep(float* a, float* b, float* c);
+void Rt2dCTMSetIdentity();
+void Rt2dCTMPush();
+void Rt2dCTMPop();
+void Rt2dOpen(RwCamera* camera);
+void Rt2dAnimOpen();
+void Rt2dDeviceSetFlat(float x);
+void Rt2dAnimClose();
+void Rt2dClose();
+unsigned int RwStreamRead(RwStream* stream, void* buf, unsigned int size);
 RwStream* RwStreamOpen(int type, int accessType, const void* data);
 bool RwStreamClose(RwStream* stream, void* data);
-RwStream* RwStreamReadChunkHeaderInfo(RwStream* stream, void* info);
+RwStream* RwStreamReadChunkHeaderInfo(RwStream* stream, RwChunkHeaderInfo* info);
 void RwCameraSetViewWindow(RwCamera* camera, const RwV2d* window);
 void RwCameraBeginUpdate(RwCamera* camera);
 void RwCameraEndUpdate(RwCamera* camera);
@@ -80,25 +79,6 @@ struct Struct_800D4A20_Data {
     /* 0x08 */ int unk8;
 };
 
-// The info of a chunk in a stream
-struct Struct_800D4A20_Chunk {
-    /* 0x00 */ unsigned int unk0;
-    /* 0x04 */ int unk4[5];
-};
-
-// The camera (only the parts used): the raster it draws to, and its view window
-struct Struct_800D52C4_Raster {
-    /* 0x00 */ char unk0[0xC];
-    /* 0x0C */ int unkC;
-    /* 0x10 */ int unk10;
-};
-struct RwCamera {
-    /* 0x00 */ char unk0[0x60];
-    /* 0x60 */ Struct_800D52C4_Raster* unk60;
-    /* 0x64 */ int unk64;
-    /* 0x68 */ RwV2d unk68;
-};
-
 // What draws the world for the game's camera (only the part used: unk_8010BC20.h's
 // Struct_8010BFDC)
 struct Struct_800D5114_Drawer {
@@ -108,16 +88,13 @@ struct Struct_800D5114_Drawer {
 extern Struct_800D5114_Drawer* lbl_804E6A18;
 
 // The scripts' machine, the camera the game is drawn with, and what the level's stream is read
-// through (unk_80020014.cpp): defined elsewhere
+// through (unk_8002096C.cpp): defined elsewhere
 extern RwCamera* lbl_804E6754;
-struct RwStreamCustom;
 extern RwStreamCustom lbl_804AFD20;
 
-static Struct_800D4C4C* lbl_804E69DC;
-
-// The scripts' type for the flash movies, the manager of the movies and the one being played
+// The scripts' type for the flash movies, the one being played and the manager of the movies
 gmType lbl_804E69D8;
-
+static Struct_800D4C4C* lbl_804E69DC;
 Struct_800D5114* lbl_804E69E0;
 
 // The smaller of the two
@@ -125,23 +102,32 @@ static inline float fn_min(const float& a, const float& b) {
     return a <= b ? a : b;
 }
 
+// The data of a flash file that was read
+static inline Struct_800D4A20_Data* fn_newData(void* buf, unsigned int length) {
+    Struct_800D4A20_Data* data =
+        new (fn_800959F4(sizeof(Struct_800D4A20_Data), 0)) Struct_800D4A20_Data;
+    data->unk0 = buf;
+    data->unk4 = length;
+    return data;
+}
+
+// The movie being played and its segment (what the scripts last said to play)
+char lbl_804C3148[32];
+char lbl_804C3168[32];
+
 // 0x800D4A20
 // Loads a flash file: the movie's data
 void* fn_800D4A20(void* x, void* y, int fileSize, const char* name, int* size) {
-    // NON-MATCHING: first draft
     Struct_800D4A20_Data* data = 0;
     *size = 0;
     RwStream* stream = RwStreamOpen(4, 1, &lbl_804AFD20);
     if (stream != 0) {
-        Struct_800D4A20_Chunk chunk;
-        if (RwStreamReadChunkHeaderInfo(stream, &chunk) != 0 && chunk.unk0 == 0x1B1) {
+        RwChunkHeaderInfo chunk;
+        if (RwStreamReadChunkHeaderInfo(stream, &chunk) != 0 && chunk.type == 0x1B1) {
             *size = fileSize - 0xC;
             void* buf = fn_800959F4(*size, 0);
-            unsigned int read = fn_80307F24(stream, buf, *size);
-            if (*size == read) {
-                data = new (fn_800959F4(sizeof(Struct_800D4A20_Data), 0)) Struct_800D4A20_Data;
-                data->unk0 = buf;
-                data->unk4 = read;
+            if (*size == RwStreamRead(stream, buf, *size)) {
+                data = fn_newData(buf, *size);
             } else {
                 fn_80095A24(buf);
             }
@@ -172,7 +158,6 @@ void fn_800D4B98() {
 }
 
 Struct_800D4C4C::Struct_800D4C4C() {
-    // NON-MATCHING: first draft
     unk4 = 0;
     unk0 = 0;
     unkE = false;
@@ -192,7 +177,7 @@ void Struct_800D4C4C::fn_800D4BE0() {
             event[1] = 0;
             event[2] = 0;
             event[3] = 0;
-            fn_80379E20(fn_flash(), event, 1);
+            Rt2dMaestroPostMessages(fn_flash(), event, 1);
         }
         unkD = true;
     }
@@ -200,7 +185,6 @@ void Struct_800D4C4C::fn_800D4BE0() {
 
 // Takes it off the list, lets go of its resources and its player, and tells the scripts it's gone
 Struct_800D4C4C::~Struct_800D4C4C() {
-    // NON-MATCHING: first draft
     if (unk0 != 0) {
         unk0->unk4 = unk4;
         unk4->unk0 = unk0;
@@ -210,7 +194,7 @@ Struct_800D4C4C::~Struct_800D4C4C() {
     unk54.fn_8006454C();
     unk54.fn_800644D4();
     if (fn_flash() != 0) {
-        fn_8037A408(fn_flash());
+        _rt2dMaestroDestruct(fn_flash());
     }
     if (unk14 != 0) {
         fn_800D4E20();
@@ -221,7 +205,7 @@ Struct_800D4C4C::~Struct_800D4C4C() {
 
 // 0x800D4C4C
 // Frees a flash movie
-static void fn_800D4C4C(Struct_800D4C4C* flash) {
+void fn_800D4C4C(Struct_800D4C4C* flash) {
     flash->~Struct_800D4C4C();
     fn_80095A24(flash);
 }
@@ -253,9 +237,9 @@ bool Struct_800D4C4C::fn_800D4D2C(float dt) {
     }
     if (unkD) {
         lbl_804E69DC = this;
-        fn_8037B128(dt, fn_flash());
-        fn_8037AC6C(fn_flash());
-        fn_80379E74(fn_flash());
+        Rt2dMaestroAddDeltaTime(dt, fn_flash());
+        Rt2dMaestroUpdateAnimations(fn_flash());
+        Rt2dMaestroProcessMessages(fn_flash());
     }
     return true;
 }
@@ -281,12 +265,12 @@ static void fn_800D4E68(Struct_8037A5E4* flash, int* event) {
         lbl_804E69DC->fn_800D4E20();
         break;
     }
-    fn_8037BCA0(flash, event);
+    Rt2dMessageHandlerDefaultCallBack(flash, event);
 }
 
 // 0x800D4F04
 static void* fn_800D4F04(void* a, void* b, void* c, void* d) {
-    fn_80377DD8(b, d);
+    Rt2dAnimSetInterpolate(b, d);
     return a;
 }
 
@@ -301,30 +285,30 @@ bool Struct_800D4C4C::fn_800D4F3C() {
         return false;
     }
     struct {
-        void* start;
-        unsigned int length;
+        /* 0x00 */ void* start;
+        /* 0x04 */ unsigned int length;
     } memory;
     memory.start = file->unk0;
     memory.length = file->unk4;
     RwStream* stream = RwStreamOpen(3, 1, &memory);
     if (stream != 0) {
-        unk10 = fn_8037A5E4(0, stream);
+        unk10 = Rt2dMaestroStreamRead(0, stream);
         if (fn_flash() != 0) {
-            fn_8037BED4(fn_flash(), fn_800D4E68);
-            fn_8037ABC4(fn_flash(), fn_800D4F04, 1);
+            Rt2dMaestroSetMessageHandler(fn_flash(), fn_800D4E68);
+            Rt2dMaestroForAllAnimations(fn_flash(), fn_800D4F04, 1);
             float a[2];
             float b[2];
             float c[2];
-            fn_8036FDE4(a, b, c);
-            void* view = fn_8037AE2C(fn_flash());
-            Struct_8037B6C8* movie = fn_8037B6C8(fn_flash());
+            Rt2dDeviceGetStep(a, b, c);
+            void* view = Rt2dMaestroGetScene(fn_flash());
+            Struct_8037B6C8* movie = Rt2dMaestroGetBBox(fn_flash());
             float scaleY = (480.0f * b[1] + 480.0f * b[0]) / movie->unkC;
             float scaleX = (640.0f * a[0] + 640.0f * a[1]) / movie->unk8;
             float scale = fn_min(scaleY, scaleX);
-            fn_803745E0(scale, scale, view);
-            fn_80374638(((640.0f * a[0]) / scale - movie->unk8) / 2.0f,
+            Rt2dObjectMTMScale(scale, scale, view);
+            Rt2dObjectMTMTranslate(((640.0f * a[0]) / scale - movie->unk8) / 2.0f,
                         ((480.0f * b[1]) / scale - movie->unkC) / 2.0f + movie->unkC, view);
-            fn_803745D0(view);
+            Rt2dObjectMTMChanged(view);
         }
         RwStreamClose(stream, 0);
     }
@@ -344,9 +328,9 @@ Struct_800D5114::~Struct_800D5114() {
 // 0x800D51E8
 // Starts the flash system
 bool Struct_800D5114::fn_vt0C() {
-    fn_8037007C(lbl_804E6754);
-    fn_8037C3F8();
-    fn_8037003C(32.0f);
+    Rt2dOpen(lbl_804E6754);
+    Rt2dAnimOpen();
+    Rt2dDeviceSetFlat(32.0f);
     return true;
 }
 
@@ -354,8 +338,8 @@ bool Struct_800D5114::fn_vt0C() {
 // Stops it: frees every movie
 bool Struct_800D5114::fn_vt18() {
     fn_800D568C();
-    fn_8037C5A8();
-    fn_803701D0();
+    Rt2dAnimClose();
+    Rt2dClose();
     return true;
 }
 
@@ -381,9 +365,9 @@ bool Struct_800D5114::fn_vt14(float dt) {
         return true;
     }
     RwCamera* const camera = lbl_804E6754;
-    RwV2d window = camera->unk68;
+    RwV2d window = camera->viewWindow;
     window.x = 1.0f;
-    window.y = (float)camera->unk60->unk10 / (float)camera->unk60->unkC;
+    window.y = (float)camera->frameBuffer->height / (float)camera->frameBuffer->width;
     RwCameraSetViewWindow(camera, &window);
     RwCameraBeginUpdate(camera);
     fn_setRenderState(8, 0);
@@ -392,17 +376,17 @@ bool Struct_800D5114::fn_vt14(float dt) {
     fn_setRenderState(9, 2);
     fn_setRenderState(0xC, 1);
     fn_setRenderState(0x14, 1);
-    fn_8036FCE0();
-    fn_803705C4();
+    Rt2dCTMSetIdentity();
+    Rt2dCTMPush();
     Struct_80049D3C_Iter<Struct_800D4C4C> it;
     for (it.fn_begin(&unk18); it.fn_valid(); ++it) {
         Struct_800D4C4C* flash = *it;
         if (flash->fn_flash() != 0 && (flash->unkD || flash->unkC)) {
-            fn_8037B67C(flash->fn_flash());
+            Rt2dMaestroRender(flash->fn_flash());
             flash->unkC = false;
         }
     }
-    fn_8037099C();
+    Rt2dCTMPop();
     RwCameraEndUpdate(camera);
     return true;
 }
@@ -410,19 +394,10 @@ bool Struct_800D5114::fn_vt14(float dt) {
 // 0x800D54CC
 // Makes a movie of a file (or of the level's pack of the name), and adds it to the list
 Struct_800D4C4C* Struct_800D5114::fn_800D54CC(const char* name) {
-    // NON-MATCHING: first draft
     Struct_800D4C4C* flash = new (fn_800959F4(sizeof(Struct_800D4C4C), 0)) Struct_800D4C4C;
     int pack = lbl_804E67C8->unk14->fn_8005D164(name);
     if (pack < 0) {
-        Struct_8006477C_Item item = {0, 10};
-        item.unk0 = name;
-        flash->unk74.fn_80009A94(item);
-        flash->unk68.unk0 = "";
-        flash->unk68.unk8 = flash->unk74.unk0;
-        flash->unk68.unk4 = flash->unk74.unk4;
-        flash->unk18.fn_80064964(&flash->unk68);
-        flash->unk54.fn_80064490(&flash->unk18);
-        flash->unk54.fn_80064504();
+        flash->fn_load(name);
     } else {
         flash->unk54.fn_80064490(lbl_804E67C8->fn_8005F4CC(pack));
         flash->unk54.fn_80064504();
@@ -436,18 +411,17 @@ Struct_800D4C4C* Struct_800D5114::fn_800D54CC(const char* name) {
 
 // Takes the first movie off a list (0 if there isn't one)
 static inline Struct_800D4C4C* fn_takeMovie(Struct_80068FE4* list) {
-    Struct_80008A8C* flash = list->unk0;
-    if (flash == list) {
+    Struct_800D4C4C* flash = static_cast<Struct_800D4C4C*>(list->unk0);
+    if (list->unk0 == list) {
         return 0;
     }
     fn_80068FC8(flash);
-    return static_cast<Struct_800D4C4C*>(flash);
+    return flash;
 }
 
 // 0x800D568C
 // Frees every movie
 void Struct_800D5114::fn_800D568C() {
-    // NON-MATCHING: first draft
     Struct_800D4C4C* flash;
     while ((flash = fn_takeMovie(&unk18)) != 0) {
         fn_800D4C4C(flash);
@@ -482,8 +456,8 @@ static int fn_800D5844(gmThread* a_thread) {
 // 0x800D5908
 // Destroy(): frees the movie
 static int fn_800D5908(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    Struct_800D4C4C* flash = static_cast<Struct_800D4C4C*>(a_thread->ThisUserCheckType(lbl_804E69D8));
+    void* user = a_thread->ThisUserCheckType(lbl_804E69D8);
+    Struct_800D4C4C* flash = static_cast<Struct_800D4C4C*>(user);
     if (flash != 0) {
         fn_800D4C4C(flash);
         return GM_OK;
@@ -524,14 +498,14 @@ static int fn_800D5B2C(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
-static gmFunctionEntry lbl_804E57E0[] = {
-    {"ScreenFxCreate", fn_800D5B2C},
-};
-
 static gmFunctionEntry lbl_8039AC80[] = {
     {"Play", fn_800D5844},
     {"Destroy", fn_800D5908},
     {"IsLoaded", fn_800D5A60},
+};
+
+static gmFunctionEntry lbl_804E57E0[] = {
+    {"ScreenFxCreate", fn_800D5B2C},
 };
 
 // 0x800D5D7C

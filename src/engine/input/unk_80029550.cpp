@@ -2,8 +2,6 @@
 // A controller pad: its buttons (and their pressures), sticks, a cursor the d-pad moves, two rumble
 // motors that play curves, and recording the buttons to pad.xml and playing them back. The names
 // are made up.
-// NON-MATCHING: 7 of 18 functions still differ (each has a note). The float constants are also
-// pooled in a different order (the original has 1.0 second, ours puts it after the doubles).
 #include "engine/input/unk_80029550.h"
 #include "engine/util/unk_8009A140.h"
 #include "engine/files/unk_80098F50.h"
@@ -25,10 +23,16 @@ struct Struct_8002A2BC {
     Struct_8002A2BC() { x = y = 0.0f; }
     Struct_8002A2BC(float x, float y) : x(x), y(y) {}
     ~Struct_8002A2BC() {}
-    float x;
-    float y;
+    void fn_set(float nx, float ny) {
+        x = nx;
+        y = ny;
+    }
+    const float& operator[](int i) const { return (&x)[i]; }
+    /* 0x00 */ float x;
+    /* 0x04 */ float y;
 };
 
+// 0x80029550
 Struct_80029550::Struct_80029550() {
     unk3C = 0x3C;
     unk18 = 0;
@@ -47,18 +51,21 @@ Struct_80029550::Struct_80029550() {
         unk90[i].unk0 = 0;
         unk90[i].unk4 = 0.0f;
     }
-    unk0 = unk4 = 0.0f;
+    unk0[0] = unk0[1] = 0.0f;
     unk8 = 10.0f;
     unk1C = 0;
 }
 
+// 0x80029618
 Struct_80029550::~Struct_80029550() {}
 
+// 0x8002967C
 void Struct_80029550::fn_8002967C(bool on) {
     fn_80029938(2, on);
     unk1C = 0;
 }
 
+// 0x800296B8
 void Struct_80029550::fn_800296B8(float dt) {
     unk14 = unk18;
     fn_8002A2BC(dt);
@@ -79,6 +86,7 @@ void Struct_80029550::fn_800296B8(float dt) {
     }
 }
 
+// 0x800297E4
 void Struct_80029550::fn_800297E4(float dt) {
     if (unk50) {
         fn_80029E10(0);
@@ -114,19 +122,23 @@ void Struct_80029550::fn_800297E4(float dt) {
     }
 }
 
+// 0x8002992C
 void Struct_80029550::fn_8002992C(int axis, signed char value) {
     unk33[axis] = value;
 }
 
+// 0x80029938
 void Struct_80029550::fn_80029938(unsigned int flag, bool on) {
-    // NON-MATCHING: the mask and the flags are in each other's registers.
     if (on) {
         unk3C |= flag;
         return;
     }
-    unk3C &= 0xFFFFFFFF ^ flag;
+    unsigned int mask = 0xFFFFFFFF;
+    mask ^= flag;
+    unk3C &= mask;
 }
 
+// 0x80029968
 void Struct_80029550::fn_80029968(int button, bool down, unsigned char pressure) {
     unsigned int bit = 1 << button;
     if (!down) {
@@ -137,8 +149,13 @@ void Struct_80029550::fn_80029968(int button, bool down, unsigned char pressure)
     unk20[button] = pressure;
 }
 
+// The document's root element
+static inline Struct_8009F0C0* fn_root(const Struct_8009F1C0& doc) {
+    return doc.unk0;
+}
+
+// 0x800299A0
 bool Struct_80029550::fn_800299A0(int cmd) {
-    // NON-MATCHING: the root and the loop's offset are in each other's registers (r27/r28).
     if (cmd == 0) {
         // A change of the buttons is recorded with when it happened
         if (unk18 ^ unk14) {
@@ -155,7 +172,7 @@ bool Struct_80029550::fn_800299A0(int cmd) {
     } else if (cmd == 2) {
         if (unk51) {
             Struct_8009F1C0 doc;
-            Struct_8009F0C0* root = doc.unk0;
+            Struct_8009F0C0* root = fn_root(doc);
             root->fn_8009EFA8("Pad");
             for (unsigned int i = 0; i < unk5C.unk4; i++) {
                 Struct_8009F0C0* e = root->fn_8009F144();
@@ -180,6 +197,7 @@ bool Struct_80029550::fn_800299A0(int cmd) {
     return false;
 }
 
+// 0x80029BEC
 bool Struct_80029550::fn_80029BEC(const char* name) {
     if (unk50) {
         return false;
@@ -207,17 +225,17 @@ bool Struct_80029550::fn_80029BEC(const char* name) {
     return false;
 }
 
+// 0x80029E10
 bool Struct_80029550::fn_80029E10(int cmd) {
-    // NON-MATCHING: the original works out the record's address in the middle of the
-    // timer's inline code (between its two calls).
     if (cmd == 0) {
         unk14 = 0;
         unk18 = 0;
         memset(unk33, 0, sizeof(unk33));
         if (unk54 < (int)unk5C.unk4) {
             unk14 = unk18 = unk58;
+            long long now = fn_8009C08C();
             Struct_80029550_Record& r = unk5C.unk0[unk54];
-            if (r.unk4 < unk70.fn_elapsed()) {
+            if (r.unk4 < unk70.unk0 * (now - unk70.unk10)) {
                 unk58 = unk18 = r.unk0;
                 unk54++;
             }
@@ -240,14 +258,26 @@ bool Struct_80029550::fn_80029E10(int cmd) {
     return false;
 }
 
+// x kept between lo and hi
+inline int fn_clampIndex(const int& x, const int& lo, const int& hi) {
+    if (x < lo) {
+        return lo;
+    }
+    if (x > hi) {
+        return hi;
+    }
+    return x;
+}
+
+// 0x80029F74
 bool Struct_80029550::fn_80029F74(Struct_8002A578* curve, int motor) {
-    // NON-MATCHING: the clamped index ends in r5 and is moved to r0 (the original keeps it in r0).
-    motor = fn_clamp(motor, lbl_804E5480, lbl_804E5484);
+    motor = fn_clampIndex(motor, lbl_804E5480, lbl_804E5484);
     unk90[motor].unk0 = curve;
     unk90[motor].unk4 = 0.0f;
     return true;
 }
 
+// 0x80029FB4
 void Struct_80029550::fn_80029FB4(unsigned char button, bool on) {
     int i;
     if (unkC != 0) {
@@ -262,14 +292,16 @@ void Struct_80029550::fn_80029FB4(unsigned char button, bool on) {
     }
 }
 
+// 0x80029FFC
 signed char Struct_80029550::fn_80029FFC(int axis) {
-    // NON-MATCHING: the main stick's float registers are given out in a different order.
     switch (axis) {
     case 0:
     case 1: {
         // The main stick (with the cursor added), no longer than 1
-        float x = unk33[0] / 127.0f + unk0;
-        float y = unk33[1] / 127.0f + unk4;
+        float x = unk33[0] / 127.0f;
+        float y = unk33[1] / 127.0f;
+        x += unk0[0];
+        y += unk0[1];
         float len = sqrtf(x * x + y * y);
         if (len > 1.0f) {
             float inv = 1.0f / len;
@@ -282,12 +314,14 @@ signed char Struct_80029550::fn_80029FFC(int axis) {
         return 127.0f * y;
     }
     case 4: {
-        float v = unk33[axis] / 127.0f + unk0;
+        float v = unk33[axis] / 127.0f;
+        v += unk0[0];
         v = fn_clamp(v, lbl_804E5488, lbl_804E548C);
         return 127.0f * v;
     }
     case 5: {
-        float v = unk33[axis] / 127.0f + unk4;
+        float v = unk33[axis] / 127.0f;
+        v += unk0[1];
         v = fn_clamp(v, lbl_804E5490, lbl_804E5494);
         return 127.0f * v;
     }
@@ -296,12 +330,13 @@ signed char Struct_80029550::fn_80029FFC(int axis) {
     }
 }
 
+// 0x8002A2B0
 void Struct_80029550::fn_8002A2B0() {
     unk8 = 10.0f;
 }
 
+// 0x8002A2BC
 void Struct_80029550::fn_8002A2BC(float dt) {
-    // NON-MATCHING: the float registers are given out in a different order.
     // Where the d-pad says the cursor should be
     Struct_8002A2BC to;
     if (unk18 & 0x800) {
@@ -317,59 +352,33 @@ void Struct_80029550::fn_8002A2BC(float dt) {
         to.y -= 1.0f;
     }
     if (unk8 < 0.000001f) {
-        unk0 = to.x;
-        unk4 = to.y;
+        unk0[0] = to.x;
+        unk0[1] = to.y;
         return;
     }
     // Moves towards it at its speed, without passing it
     Struct_8002A2BC d;
-    d.x = to.x - unk0;
-    d.y = to.y - unk4;
+    d.fn_set(to.x - unk0[0], to.y - unk0[1]);
     if (fabsf(d.x) > 0.000001f) {
         d.x /= fabsf(d.x);
     }
     if (fabsf(d.y) > 0.000001f) {
         d.y /= fabsf(d.y);
     }
-    Struct_8002A2BC v(d.x * unk8, d.y * unk8);
+    float speed = unk8;
+    Struct_8002A2BC v(d.x * speed, d.y * speed);
     float mx = v.x * dt;
     float my = v.y * dt;
-    unk0 += mx;
-    unk4 += my;
-    if (d.x < 0.0f) {
-        unk0 = to.x > unk0 ? to.x : unk0;
-    } else if (d.x > 0.0f) {
-        unk0 = to.x < unk0 ? to.x : unk0;
-    }
-    if (d.y < 0.0f) {
-        unk4 = to.y > unk4 ? to.y : unk4;
-    } else if (d.y > 0.0f) {
-        unk4 = to.y < unk4 ? to.y : unk4;
-    }
-}
-
-inline float Struct_8002A578::fn_8002A578(float t) {
-    // NON-MATCHING: register allocation
-    t = fmod(t, unk0);
-    const Struct_80009A94<Struct_8002A578_Key>& k = unk4;
-    int i = fn_findKey(k, t);
-    int j = i + 1;
-    float into;
-    float span;
-    if (j == (int)k.unk4) {
-        // Round from the last key to the first
-        j = 0;
-        if (t <= k[0].unk0) {
-            into = t + (unk0 - k[i].unk0);
-            span = (unk0 - k[i].unk0) + k[i].unk0;
-        } else {
-            into = t - k[i].unk0;
-            span = (unk0 - k[i].unk0) + k[i].unk0;
+    unk0[0] += mx;
+    unk0[1] += my;
+    // It stops there on each axis
+    for (int i = 0; i < 2; i++) {
+        float& at = unk0[i];
+        float way = d[i];
+        if (way < 0.0f) {
+            at = to[i] > at ? to[i] : at;
+        } else if (way > 0.0f) {
+            at = to[i] < at ? to[i] : at;
         }
-    } else {
-        into = t - k[i].unk0;
-        span = k[j].unk0 - k[i].unk0;
     }
-    float f = 0.0f == span ? 1.0f : into / span;
-    return f * (k[j].unk4 - k[i].unk4) + k[i].unk4;
 }

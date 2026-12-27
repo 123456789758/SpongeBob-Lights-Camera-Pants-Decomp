@@ -5,6 +5,7 @@
 #include "engine/files/unk_80063AFC.h"
 #include "engine/world/unk_8005C3B0.h"
 #include "game/minigames/sandstadium/beatsme/unk_80208D18.h"
+#include "game/minigames/sandstadium/beatsme/unk_8020CB64.h"
 #include <new>
 
 class gmMachine;
@@ -15,209 +16,6 @@ class gmThread;
 
 // A player's beat match: the player object's mode part (unk_8020DAE8.h)
 class Struct_8020DAE8;
-
-// A table by name, its buckets' chains in name order
-template <class V>
-class Struct_8020D7B0 {
-public:
-    struct Node {
-
-        /* 0x00 */ Struct_8009A2A8 unk0;
-        /* 0x04 */ V unk4;
-        /* 0x08 */ Node* unk8;
-    };
-
-    Struct_8020D7B0(int size);
-    ~Struct_8020D7B0();
-
-    V* fn_8020D878(const Struct_8009A2A8& key);
-    bool fn_8020D930(const Struct_8009A2A8& key, const V& value);
-    void fn_8020DA34();
-
-    /* 0x00 */ Node** unk0;
-    /* 0x04 */ int unk4;
-    /* 0x08 */ int unk8;
-};
-
-// 0x8020D7B0
-template <class V>
-Struct_8020D7B0<V>::Struct_8020D7B0(int size) {
-    unk8 = size;
-    unk0 = new Node*[size];
-    int i = unk8;
-    while (i-- != 0) {
-        unk0[i] = 0;
-    }
-    unk4 = 0;
-}
-
-// 0x8020D820
-template <class V>
-Struct_8020D7B0<V>::~Struct_8020D7B0() {
-    fn_8020DA34();
-    delete[] unk0;
-}
-
-// 0x8020D878
-template <class V>
-V* Struct_8020D7B0<V>::fn_8020D878(const Struct_8009A2A8& key) {
-    // NON-MATCHING: first draft
-    unsigned int h = fn_hash(key.unk0);
-    for (Node** p = &unk0[h & (unk8 - 1)]; *p != 0; p = &(*p)->unk8) {
-        int c = strcmp((*p)->unk0.unk0, key.unk0);
-        if (c == 0) {
-            return &(*p)->unk4;
-        }
-        if (c > 0) {
-            return 0;
-        }
-    }
-    return 0;
-}
-
-// 0x8020D930
-template <class V>
-bool Struct_8020D7B0<V>::fn_8020D930(const Struct_8009A2A8& key, const V& value) {
-    // NON-MATCHING: first draft
-    unsigned int h = fn_hash(key.unk0);
-    Node** p;
-    for (p = &unk0[h & (unk8 - 1)]; *p != 0; p = &(*p)->unk8) {
-        int c = strcmp(key.unk0, (*p)->unk0.unk0);
-        if (c == 0) {
-            return false;
-        }
-        if (c < 0) {
-            break;
-        }
-    }
-    Node* n = new (fn_800959F4(sizeof(Node), 0)) Node;
-    n->unk0 = key;
-    n->unk4 = value;
-    n->unk8 = *p;
-    *p = n;
-    unk4++;
-    return true;
-}
-
-// 0x8020DA34
-template <class V>
-void Struct_8020D7B0<V>::fn_8020DA34() {
-    for (int i = unk8; i-- != 0;) {
-        Node* n = unk0[i];
-        while (n != 0) {
-            Node* next = n->unk8;
-            n->~Node();
-            fn_80095A24(n);
-            n = next;
-        }
-        unk0[i] = 0;
-    }
-    unk4 = 0;
-}
-
-// A table of sixteen buckets: a track's index by its name
-struct Struct_8020D6B0 : public Struct_8020D7B0<int> {
-    // 0x8020D6B0
-    Struct_8020D6B0() : Struct_8020D7B0<int>(16) {}
-};
-
-// A growable array that constructs and destroys its entries
-template <class T>
-struct Struct_8020CB64 {
-    // The capacity a first grow starts from
-    static unsigned int lbl_804E5EC4;
-
-    // 0x8020CB64
-    Struct_8020CB64() : unk0(0), unk4(0), unk8(0), unkC(0) {}
-    // 0x8020CB14
-    ~Struct_8020CB64() { fn_8020CB7C(); }
-
-    void fn_8020CB7C();
-    void fn_8020CC14(unsigned int n);
-    void fn_8020CD1C(unsigned int n);
-    // Adds an entry at the end
-    void fn_add(const T& v) {
-        if (unk4 >= unk8) {
-            fn_8020CC14(unk4 + 1);
-        }
-        new (&unk0[unk4]) T(v);
-        unk4++;
-    }
-
-    /* 0x00 */ T* unk0;
-    /* 0x04 */ unsigned int unk4;
-    /* 0x08 */ unsigned int unk8;
-    /* 0x0C */ unsigned int unkC;
-};
-
-template <class T>
-unsigned int Struct_8020CB64<T>::lbl_804E5EC4 = 2;
-
-// 0x8020CB7C
-// Destroys and frees the entries
-template <class T>
-void Struct_8020CB64<T>::fn_8020CB7C() {
-    if (unk0 != 0) {
-        for (unsigned int i = 0; i < unk4; i++) {
-            unk0[i].~T();
-        }
-        operator delete[](unk0);
-        unk0 = 0;
-    }
-    unk8 = 0;
-    unk4 = 0;
-}
-
-// 0x8020CC14
-// Grows the capacity to at least n (by unkC at a time, else to a power of two)
-template <class T>
-void Struct_8020CB64<T>::fn_8020CC14(unsigned int n) {
-    if (unk8 < n) {
-        unsigned int cap;
-        if (unkC != 0) {
-            cap = unkC * (n / unkC + 1);
-        } else {
-            unsigned int v = n + 1;
-            if (lbl_804E5EC4 > v) {
-                v = lbl_804E5EC4;
-            }
-            v--;
-            v |= v >> 16;
-            v |= v >> 8;
-            v |= v >> 4;
-            v |= v >> 2;
-            v |= v >> 1;
-            cap = v + 1;
-        }
-        T* p = (T*)operator new[](cap * sizeof(T));
-        if (unk0 != 0) {
-            for (unsigned int i = 0; i < unk4; i++) {
-                new (&p[i]) T(unk0[i]);
-            }
-            operator delete[](unk0);
-        }
-        unk0 = p;
-        unk8 = cap;
-    }
-}
-
-// 0x8020CD1C
-template <class T>
-void Struct_8020CB64<T>::fn_8020CD1C(unsigned int n) {
-    if (n < unk4) {
-        for (unsigned int i = n; i < unk4; i++) {
-            unk0[i].~T();
-        }
-    } else if (n > unk4) {
-        if (n > unk8) {
-            fn_8020CC14(n);
-        }
-        for (unsigned int i = unk4; i < n; i++) {
-            new (&unk0[i]) T;
-        }
-    }
-    unk4 = n;
-}
 
 // A section of a song, with the tracks of each difficulty
 struct Struct_80209CBC_Section {
@@ -244,7 +42,9 @@ struct Struct_80209CBC_SectionList {
         Struct_80209CBC_Section* s = unk0;
         while (s != 0) {
             Struct_80209CBC_Section* next = s->unk10C;
-            s->~Struct_80209CBC_Section();
+            if (s != 0) {
+                s->~Struct_80209CBC_Section();
+            }
             fn_80095A24(s);
             s = next;
         }
@@ -268,6 +68,17 @@ struct Struct_80209CBC_SectionList {
 
     /* 0x00 */ Struct_80209CBC_Section* unk0;
     /* 0x04 */ Struct_80209CBC_Section* unk4;
+};
+
+// Walks a song's sections
+struct Struct_80209CBC_SectionIter {
+    Struct_80209CBC_SectionIter(Struct_80209CBC_Section* s) { unk0 = s; }
+    void fn_next() {
+        if (unk0 != 0) {
+            unk0 = unk0->unk10C;
+        }
+    }
+    /* 0x00 */ Struct_80209CBC_Section* unk0;  // the one it's at (0 past the last)
 };
 
 // What the beat match object is made from
@@ -337,16 +148,20 @@ public:
     // Seconds per beat's inverse
     float fn_8020C0E0();
 
-    // Whether the next phrase is due at time t, and when it starts
-    bool fn_isDue(float t, float* out);
+    // Whether the next phrase is due (unk70 being when the last one was), and when it starts
+    bool fn_isDue(float* out);
     // Has s call f with data
     static void fn_setCallback(Struct_800477D4* s, void (*f)(Struct_800477D4*, void*, int),
                                void* data) {
         s->unk54 = f;
         s->unk58 = data;
     }
+    // The object it's the mode part of
+    Struct_80021F3C* fn_object() const { return Struct_80023F8C::unk4; }
+    // The beats in a bar
+    float fn_beatsPerBar() const { return unk78; }
     // How long four bars of the phrase's track are
-    float fn_length() { return 4.0f * (unk78 * unk30->unk38); }
+    float fn_length() { return 4.0f * (unk78 * unk30->fn_beatLength()); }
     // Stops the music's voice
     void fn_stopSound() {
         if (unk9C != 0) {

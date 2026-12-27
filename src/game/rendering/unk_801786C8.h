@@ -7,8 +7,9 @@
 #include "game/rendering/unk_80177750.h"
 #include "game/system/unk_800C5BDC.h"
 
-// The renderer's immediate-mode passes, and the base of the game's screen (unk_801786C8.cpp; the
-// front end's screen built on it is in unk_80179FA4.cpp). Placeholder names throughout.
+// The renderer's immediate-mode passes (unk_801786C8.cpp), and the base of the game's screen
+// (unk_8017990C.cpp; the front end's screen built on it is in unk_80179FA4.cpp). Placeholder names
+// throughout.
 
 class Struct_802991A4;
 
@@ -28,13 +29,13 @@ struct Struct_8017946C_State {
 struct Struct_80178D84_Prim {
     /* 0x00 */ int unk0;
     /* 0x04 */ int unk4;
-    /* 0x08 */ int unk8;
+    /* 0x08 */ unsigned int unk8;
     /* 0x0C */ int unkC;
 };
 struct Struct_801794F4_Prim {
     /* 0x00 */ int unk0;
     /* 0x04 */ int unk4;
-    /* 0x08 */ int unk8;
+    /* 0x08 */ unsigned int unk8;
 };
 
 // The pass that draws the primitives queued in the world (type 0x1000)
@@ -54,7 +55,7 @@ public:
     Struct_800A14C0_Vertex3D* fn_80178E44(int type, int numVerts, int numIndices, int flags,
                                           unsigned short** indices);
     // Cuts the last primitive down to what was used (and takes it out if nothing was)
-    void fn_80178F40(int numVerts, int numIndices);
+    void fn_80178F40(unsigned int numVerts, unsigned int numIndices);
 
     /* 0x14 */ int unk14;  // how many primitives have been added
     /* 0x18 */ Struct_80009A94<Struct_80178CFC_State> unk18;
@@ -86,12 +87,10 @@ public:
 
 // Switches a system's updates on or off, and its drawing
 inline void fn_setSystemActive(Struct_8002A6E8* system, bool on) {
-    // NON-MATCHING: first draft
     system->unkC = on;
     system->fn_vt1C(on);
 }
 inline void fn_setSystemShown(Struct_8002A6E8* system, bool on) {
-    // NON-MATCHING: first draft
     system->unkD = on;
     system->fn_vt20(on);
 }

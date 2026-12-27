@@ -1,6 +1,7 @@
 #ifndef GAME_UNK_800FD4DC_H
 #define GAME_UNK_800FD4DC_H
 
+#include "game/system/unk_800CAB04.h"
 #include "engine/unk_types.h"
 #include "engine/util/unk_8009A140.h"
 #include "engine/files/unk_80098F50.h"
@@ -15,132 +16,6 @@ class gmThread;
 
 // The number of the game with the given id, -1 if there's none (unk_800C5BDC.cpp)
 int fn_800C5BF0(const char* id);
-
-// A growable array of objects: they're copied when it grows (and with it), and destroyed when it's
-// emptied. The engine's Struct_8001FEB4, with the copying it lacks.
-template <class T>
-struct Struct_800CAB04 {
-    // The capacity a first grow starts from
-    static unsigned int lbl_804E5888;
-
-    Struct_800CAB04() {
-        unk0 = 0;
-        unk4 = 0;
-        unk8 = 0;
-        unkC = 0;
-    }
-    // (growing by step objects at a time)
-    Struct_800CAB04(unsigned int step) {
-        unk0 = 0;
-        unk4 = 0;
-        unk8 = 0;
-        unkC = 0;
-        unkC = step;
-    }
-    Struct_800CAB04(const Struct_800CAB04& v) {
-        unk0 = 0;
-        unk4 = 0;
-        unk8 = 0;
-        unkC = 0;
-        *this = v;
-    }
-    ~Struct_800CAB04() { fn_800CAB04(); }
-    // Makes it a copy of v
-    Struct_800CAB04& operator=(const Struct_800CAB04& v);
-
-    // Adds an object at the end
-    T* fn_add() {
-        if (unk4 >= unk8) {
-            fn_8010428C(unk4 + 1, false);
-        }
-        return new (&unk0[unk4++]) T;
-    }
-    // Destroys the objects and frees the array
-    void fn_800CAB04();
-    // Grows the capacity to at least n (by unkC at a time, else to a power of two)
-    void fn_8010428C(unsigned int n, bool);
-
-    /* 0x00 */ T* unk0;
-    /* 0x04 */ unsigned int unk4;
-    /* 0x08 */ unsigned int unk8;
-    /* 0x0C */ unsigned int unkC;
-};
-
-template <class T>
-unsigned int Struct_800CAB04<T>::lbl_804E5888 = 2;
-
-template <class T>
-void Struct_800CAB04<T>::fn_800CAB04() {
-    if (unk0 != 0) {
-        for (unsigned int i = 0; i < unk4; i++) {
-            unk0[i].~T();
-        }
-        operator delete[](unk0);
-        unk0 = 0;
-    }
-    unk8 = 0;
-    unk4 = 0;
-}
-
-template <class T>
-void Struct_800CAB04<T>::fn_8010428C(unsigned int n, bool) {
-    if (unk8 < n) {
-        unsigned int cap;
-        if (unkC != 0) {
-            cap = unkC * (n / unkC + 1);
-        } else {
-            unsigned int v = n + 1;
-            if (lbl_804E5888 > v) {
-                v = lbl_804E5888;
-            }
-            v--;
-            v |= v >> 16;
-            v |= v >> 8;
-            v |= v >> 4;
-            v |= v >> 2;
-            v |= v >> 1;
-            cap = v + 1;
-        }
-        T* p = (T*)operator new[](cap * sizeof(T));
-        if (unk0 != 0) {
-            for (unsigned int i = 0; i < unk4; i++) {
-                new (&p[i]) T(unk0[i]);
-                unk0[i].~T();
-            }
-            operator delete[](unk0);
-        }
-        unk0 = p;
-        unk8 = cap;
-    }
-}
-
-// 0x8010471C
-template <class T>
-Struct_800CAB04<T>& Struct_800CAB04<T>::operator=(const Struct_800CAB04& v) {
-    for (unsigned int i = 0; i < unk4; i++) {
-        unk0[i].~T();
-    }
-    if (unk8 >= v.unk4) {
-        unk4 = v.unk4;
-        for (unsigned int i = 0; i < unk4; i++) {
-            new (&unk0[i]) T(v.unk0[i]);
-        }
-        return *this;
-    }
-    if (unk0 != 0) {
-        operator delete[](unk0);
-        unk0 = 0;
-    }
-    unk4 = v.unk4;
-    unk8 = v.unk4;
-    if (unk8 != 0) {
-        unk0 = (T*)operator new[](unk8 * sizeof(T));
-        for (unsigned int i = 0; i < unk4; i++) {
-            new (&unk0[i]) T(v.unk0[i]);
-        }
-    }
-    return *this;
-}
 
 // A game in a group: its id, the ids of its name, help and instructions texts, and whether
 // several characters can play it
@@ -306,7 +181,10 @@ public:
         if (valid) {
             valid = i < 4;
         }
-        return valid ? &unk0[i] : 0;
+        if (valid) {
+            return &unk0[i];
+        }
+        return 0;
     }
     Struct_800FD4DC* fn_group(unsigned int i) const { return unk2C0.unk0[i]; }
     // The group with the given index (0 if there's none)
@@ -319,7 +197,7 @@ public:
     int fn_nextGroup(bool back) {
         int group = unk2D4;
         int step = back ? -1 : 1;
-        int last = back ? 0 : unk2C0.unk4 - 1;
+        int last = back ? 0 : (int)unk2C0.unk4 - 1;
         bool found = false;
         while (group * step < last) {
             group += step;
@@ -343,7 +221,7 @@ public:
     /* 0x2C0 */ Struct_80009A94<Struct_800FD4DC*> unk2C0;
     /* 0x2D0 */ int unk2D0;
     /* 0x2D4 */ int unk2D4;
-    /* 0x2D8 */ unsigned int unk2D8;
+    /* 0x2D8 */ int unk2D8;
 };
 
 // What has been unlocked of a game: whether it can be played, and three more things
@@ -377,6 +255,7 @@ struct Struct_80100E9C_Entry {
 class Struct_80100E9C {
 public:
     Struct_80100E9C();
+    int fn_difficulty() const { return unk80; }
     // Locks everything again
     void fn_80101328();
     // Unlocks the games a new game has
@@ -523,10 +402,10 @@ public:
     /* 0x20 */ float unk20;
 };
 
-// The movies (emptied when they go)
+// The movies (growing by step at a time, emptied when they go)
 class Struct_80102F18_Movies : public Struct_800CAB04<Struct_801027E4> {
 public:
-    Struct_80102F18_Movies(unsigned int step) : Struct_800CAB04<Struct_801027E4>(step) {}
+    Struct_80102F18_Movies(unsigned int step) { unkC = step; }
     ~Struct_80102F18_Movies() { fn_800CAB04(); }
 };
 
@@ -562,7 +441,7 @@ public:
     /* 0x24 */ Struct_800FE83C unk24;
     /* 0x38 */ Struct_800FFF6C unk38[3];
     /* 0x8CC */ Struct_80100E9C unk8CC;
-    /* 0xB10 */ int unkB10;
+    /* 0xB10 */ long unkB10;  // (a long, unlike the ints around it)
     /* 0xB14 */ bool unkB14;
 };
 

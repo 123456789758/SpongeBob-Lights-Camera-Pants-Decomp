@@ -36,9 +36,7 @@ void Struct_800DF480::fn_vt5C(Struct_8001C9D4* s, const char* event) {
     Struct_800BE874::fn_vt5C(s, event);
 }
 
-// 0x800DF5EC
-// Its animations
-Struct_8001C9D4* Struct_800DF480::fn_vt54(int* count) {
-    *count = 1;
-    return unk39C;
+// Dummy, not in the game: the linker stripped whatever used this string. What it did is unknown.
+static const char* dummy() {
+    return "MinigameName_ExampleMethod";
 }

@@ -4,6 +4,7 @@
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/objects/parts/unk_80031DC8.h"
 #include "engine/animation/unk_8001C9D4.h"
+#include <string.h>
 
 // The mode part of the second player object type: a creature that stands about, or patrols from
 // waypoint to waypoint of a grid by name, avoiding things in its way, with idle, walk, run and turn
@@ -16,8 +17,10 @@ class Struct_800331EC;
 // A direction around the creature: which way it is, how close it is to the way to its target, how
 // far it's clear, and whether it's clear all the way
 struct Struct_800BCC78 {
-    // 0x800BCC78
-    Struct_800BCC78() {}
+    Struct_800BCC78();
+    // Sets which way it is (the name is ours: it's only used when they're laid out)
+    void fn_setDirection(Struct_80007C74 dir) { unk0 = dir; }
+
     /* 0x00 */ Struct_80007C74 unk0;
     /* 0x0C */ float unkC;
     /* 0x10 */ float unk10;
@@ -34,9 +37,19 @@ struct Struct_800BCD0C_Data : public Struct_80022270 {
     /* 0x84 */ float unk84;
 };
 
-// A name kept in place
+// A name kept in place, empty unless it's given one. The class's form is a guess and the names are
+// ours: only the constructor uses it, and it serves to make the constructor as big as the original's
 struct Struct_800BE6B4_Name {
-    Struct_800BE6B4_Name() { unk0[0] = 0; }
+    Struct_800BE6B4_Name(const char* name = 0) { fn_set(name); }
+    void fn_set(const char* name) {
+        if (name != 0) {
+            strcpy(unk0, name);
+        } else {
+            fn_clear();
+        }
+    }
+    void fn_clear() { unk0[0] = 0; }
+
     /* 0x00 */ char unk0[0x80];
 };
 
@@ -49,7 +62,7 @@ public:
     // Gives the object's animation part its blender
     virtual bool fn_vt14();
     // Sets a property from text: its state, the grid it patrols, how far it avoids things
-    virtual bool fn_vt38(const char* name, const char* value);
+    virtual int fn_vt38(const char* name, const char* value);
     // Releases it
     virtual void fn_vt0C();
     virtual void fn_vt18();
@@ -66,6 +79,7 @@ public:
     void fn_800BDD84(Struct_800331EC* mover);
     // Avoids the things in the way: steers away
     void fn_800BDDD8(Struct_800331EC* mover);
+    void fn_layOutDirections();
     // Names the animations
     static void fn_800BDCEC(void* user);
 
@@ -90,8 +104,6 @@ public:
     /* 0x33C */ Struct_8001C9D4 unk33C[4];
 };
 
-// Makes the part in the memory p
-Struct_800BE6B4* fn_800BE6B4(void* p);
 // Makes the mode part for o from its data
 Struct_8002CE84* fn_800BCD0C(Struct_80021F3C* o, Struct_80022270* data);
 #endif

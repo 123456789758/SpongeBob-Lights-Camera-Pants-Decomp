@@ -36,7 +36,6 @@ public:
     Struct_80125D00& fn_machine() { return *this; }
     Struct_801D8218* fn_player() const
     {
-        // NON-MATCHING: first draft
         return static_cast<Struct_801D8218*>(Struct_80023F8C::unk4);
     }
 

@@ -21,8 +21,6 @@ struct Struct_802AA500_Data : public Struct_80027AC4 {
 
 // An entry of the browser: the object that shows it
 struct Struct_802A91F4_Entry {
-    Struct_802A91F4_Entry() : unk4(false) {}
-
     /* 0x00 */ Struct_80026CAC unk0;
     /* 0x04 */ bool unk4;  // whether it's unlocked
 };
@@ -58,8 +56,6 @@ public:
     int fn_802A9EB0(int i);
     bool fn_802AA024(int i);
     void fn_802AA0A8();
-    // The number shown for entry i (99 while it's locked)
-    int fn_number(int i) const { return unk2C.unk0[i]->unk4 ? i + 1 + unk23C : 0x63; }
     // How many entries there are
     int fn_numEntries() const { return unk2C.unk4; }
 

@@ -2,11 +2,7 @@
 // Collision mesh data: reading and writing it, and testing points, segments, boxes and spheres
 // against its triangles through its tree of boxes (unk_80009DAC.h), and drawing them. Also arrays
 // for building mesh data, whose code the original's linker dropped. The names are made up.
-// NON-MATCHING: 13 of 44 functions still differ (each has a note); 4 more differ only in their
-// literal pools' or relocations' names. 5 are missing: the plane's destructor (0x800111A8) and
-// the growable array's grow for vertices, indices, planes and colors (0x800112BC onwards). The code
-// that needed them was stripped by the original's linker, but other files call them. This file
-// also emits a weak copy of the vector's constructor, which the original calls in
+// This file also emits a weak copy of the vector's constructor, which the original calls in
 // unk_80007BC8.cpp.
 #include "engine/physics/unk_80009DAC.h"
 #include "engine/physics/unk_80007BC8.h"
@@ -29,6 +25,49 @@ static Struct_80007C74 lbl_803ABA68[10];
 // The vertices of the polygon handed out last, placed in the world
 static Struct_80007C74 lbl_803ABAE0[10];
 
+// Arrays for building mesh data: its vertices, vertex indices, triangles, planes, tree nodes,
+// materials and ids. The code that used them isn't in the game (the linker dropped it), but they
+// are still constructed at startup.
+static Struct_80009A94<Struct_80007C74> lbl_803ABB64;
+static Struct_80009A94<unsigned short> lbl_803ABB80;
+static Struct_80009A94<Struct_8000E1E8> lbl_803ABB9C;
+static Struct_80009A94<Struct_8000DCDC> lbl_803ABBB8;
+static Struct_80009A94<Struct_8000E390> lbl_803ABBD4;
+static Struct_80009A94<unsigned int> lbl_803ABBF0;
+static Struct_80009A94<unsigned long> lbl_803ABC0C;
+
+// Not in the game: the linker stripped it, so it has no address. Code like it must have been here,
+// since the game has this file's copies of the growing of the arrays of vectors, shorts, planes and
+// longs (other files call them), and of the plane's destructor. Everything else about it is a
+// guess, its name too: it adds a vertex, a vertex index, the plane through the vertex and an id
+void fn_addEntry(const Struct_80007C74& vert, unsigned short index, const Struct_80007C74& normal,
+                 unsigned long id) {
+    lbl_803ABB64.fn_80009A94(vert);
+    lbl_803ABB80.fn_80009A94(index);
+    Struct_8000DCDC plane(normal, vert);
+    lbl_803ABBB8.fn_80009A94(plane);
+    lbl_803ABC0C.fn_80009A94(id);
+}
+
+// This function isn't in the game either, and it's a guess: its name, arguments and body. The order
+// of the arrays' functions in the file shows that something before the tree walks left the boxes'
+// array push as a call, which the compiler does in a function that calls itself. So it's guessed that
+// the tree of boxes over the triangles was built by such a function: this one makes the node of count
+// triangles from first on, and gives back its index
+int fn_buildNode(int first, int count) {
+    int index = lbl_803ABBD4.unk4;
+    Struct_8000E390 node;
+    node.unk18 = -2 - first;
+    node.unk1A = -1;
+    lbl_803ABBD4.fn_80009A94(node);
+    if (count > 1) {
+        int half = count / 2;
+        lbl_803ABBD4[index].unk18 = fn_buildNode(first, half);
+        lbl_803ABBD4[index].unk1A = fn_buildNode(first + half, count - half);
+    }
+    return index;
+}
+
 // count points placed by m
 static inline void fn_transformPoints(Struct_80007C74* out, const Struct_80007C74* in, int count,
                                       const Struct_80007BC8* m) {
@@ -47,6 +86,20 @@ static inline void fn_along(Struct_80007C74* out, const Struct_80007C74* p,
     out->z = d->z * t + p->z;
 }
 
+// p placed by m
+static inline void fn_transform(Struct_80007C74* out, Struct_80007C74& p, const Struct_80007BC8* m) {
+    out->x = p.x * m->unk0.x + p.y * m->unk10.x + p.z * m->unk20.x + m->unk30.x;
+    out->y = p.x * m->unk0.y + p.y * m->unk10.y + p.z * m->unk20.y + m->unk30.y;
+    out->z = p.x * m->unk0.z + p.y * m->unk10.z + p.z * m->unk20.z + m->unk30.z;
+}
+
+// a - b
+static inline void fn_sub(Struct_80007C74* out, Struct_80007C74& a, Struct_80007C74& b) {
+    out->x = a.x - b.x;
+    out->y = a.y - b.y;
+    out->z = a.z - b.z;
+}
+
 // Whether a box (center, half extents) and a polygon (its normal and vertices) overlap
 // (unk_80005780.cpp)
 bool fn_8000638C(const Struct_800059D4* center, const Struct_800059D4* extent,
@@ -55,7 +108,7 @@ bool fn_8000638C(const Struct_800059D4* center, const Struct_800059D4* extent,
 // Where a box moving from start to end first touches a polygon (its normal and vertices): t and
 // the normal there (unk_80005780.cpp)
 bool fn_80006998(const Struct_800059D4* start, const Struct_800059D4* end,
-                 const Struct_800059D4* extent, Struct_800059D4* normal,
+                 const Struct_800059D4* extent, const Struct_800059D4* normal,
                  const Struct_800059D4* verts, int count, float* t, Struct_800059D4* outNormal);
 
 // p rounded up to a multiple of n (a power of two)
@@ -73,15 +126,15 @@ extern unsigned int lbl_804E671C;
 
 // Whether polygons can be hit from behind as well
 static inline bool fn_twoSided(const Struct_8000E1E8* t) {
-    unsigned short flags = t->unk0;
+    unsigned int flags = t->unk0;
     return (lbl_804E671C & 1) ? true : (flags & 0x8000) != 0;
 }
 
 // Where along p0 to p1 (as t, 0-1) the segment crosses plane, if it does
 static inline bool fn_crosses(const Struct_8000DCDC* plane, const Struct_80007C74* p0,
                               const Struct_80007C74* p1, float* t) {
-    float s1 = fn_dot(plane->unk0, *p1) - plane->unkC;
-    float s0 = fn_dot(plane->unk0, *p0) - plane->unkC;
+    float s0 = plane->fn_distance(*p0);
+    float s1 = plane->fn_distance(*p1);
     if (s1 < 0.0f) {
         if (s0 < 0.0f) {
             return false;
@@ -105,10 +158,11 @@ RwStream* RwStreamWriteInt16(RwStream* stream, const short* ints, unsigned int s
 RwStream* RwStreamReadReal(RwStream* stream, float* reals, unsigned int size);
 RwStream* RwStreamReadInt32(RwStream* stream, int* ints, unsigned int size);
 RwStream* RwStreamReadInt16(RwStream* stream, short* ints, unsigned int size);
-RwStream* fn_80307F24(RwStream* stream, void* bytes, unsigned int size);
-RwStream* fn_803080C0(RwStream* stream, const void* bytes, unsigned int size);
+RwStream* RwStreamRead(RwStream* stream, void* bytes, unsigned int size);
+RwStream* RwStreamWrite(RwStream* stream, const void* bytes, unsigned int size);
 }
 
+// 0x8000C478
 Struct_8000C478::Struct_8000C478() {
     unk6C = 1;
     unk30 = 0;
@@ -128,20 +182,24 @@ Struct_8000C478::Struct_8000C478() {
     unk68 = 0;
 }
 
+// 0x8000C4C4
 Struct_8000C478::~Struct_8000C478() {
     fn_8000C570();
 }
 
+// 0x8000C514
 void Struct_8000C478::fn_8000C514() {
     unk6C++;
 }
 
+// 0x8000C524
 void Struct_8000C478::fn_8000C524() {
     if (--unk6C == 0) {
         delete this;
     }
 }
 
+// 0x8000C570
 void Struct_8000C478::fn_8000C570() {
     if (unk4C != 0) {
         delete[] unk4C;
@@ -149,6 +207,7 @@ void Struct_8000C478::fn_8000C570() {
     }
 }
 
+// 0x8000C5B0
 bool Struct_8000C478::fn_8000C5B0(RwStream* stream, bool write) {
     if (write) {
         int magic = 'abt1';
@@ -180,7 +239,7 @@ bool Struct_8000C478::fn_8000C5B0(RwStream* stream, bool write) {
             RwStreamWriteInt32(stream, unk64, unk44 * 4);
         }
         if (unk48 != 0) {
-            fn_803080C0(stream, unk68, unk48 * 3);
+            RwStreamWrite(stream, unk68, unk48 * 3);
         }
         for (unsigned int i = 0; i < unk40; i++) {
             RwStreamWriteReal(stream, &unk60[i].unk0.x, 12);
@@ -235,7 +294,7 @@ bool Struct_8000C478::fn_8000C5B0(RwStream* stream, bool write) {
                 RwStreamReadInt32(stream, unk64, unk44 * 4);
             }
             if (unk48 != 0) {
-                fn_80307F24(stream, unk68, unk48 * 3);
+                RwStreamRead(stream, unk68, unk48 * 3);
             }
         }
         for (unsigned int i = 0; i < unk40; i++) {
@@ -248,6 +307,7 @@ bool Struct_8000C478::fn_8000C5B0(RwStream* stream, bool write) {
     return true;
 }
 
+// 0x8000CACC
 int Struct_8000C478::fn_8000CACC() {
     int size = 0x50;
     size += unk30 * 12;
@@ -260,6 +320,7 @@ int Struct_8000C478::fn_8000CACC() {
     return size;
 }
 
+// 0x8000CB28
 bool Struct_8000C478::fn_8000CB28(const Struct_80007C74* p0, const Struct_80007C74* p1, void* out) {
     bool hit = false;
     if (fn_80007518(&unk18, &unk24, p0, p1)) {
@@ -269,23 +330,23 @@ bool Struct_8000C478::fn_8000CB28(const Struct_80007C74* p0, const Struct_80007C
     return hit;
 }
 
-bool Struct_8000C478::fn_8000CBEC(float* point, void* out, float radius) {
-    // NON-MATCHING: the point's x is loaded in a different order.
+// 0x8000CBEC
+bool Struct_8000C478::fn_8000CBEC(const Struct_80007C74* point, void* out, float radius) {
     bool hit = false;
     Struct_80007C74 r;
     r.x = r.y = r.z = radius;
-    if (fn_overlap(&unk18, &unk24, (const Struct_80007C74*)point, &r)) {
-        fn_800103BC(unk60, (const Struct_80007C74*)point, &r, (Struct_80009A94<int>*)out, &hit);
+    if (fn_overlap(&unk18, &unk24, point, &r)) {
+        fn_800103BC(unk60, point, &r, (Struct_80009A94<int>*)out, &hit);
     }
     return hit;
 }
 
+// 0x8000CCC4
 bool Struct_8000C478::fn_8000CCC4(const Struct_80007C74* center, const Struct_80007C74* extent,
                                   void* out) {
     bool hit = false;
     if (fn_overlap(&unk18, &unk24, center, extent)) {
         Struct_8000F02C q;
-        q.unk30 = 0;
         q.unk0 = *center;
         q.unk18 = *center;
         q.unkC = *extent;
@@ -295,16 +356,15 @@ bool Struct_8000C478::fn_8000CCC4(const Struct_80007C74* center, const Struct_80
     return hit;
 }
 
+// 0x8000CDDC
 bool Struct_8000C478::fn_8000CDDC(const Struct_80007C74* center, const Struct_80007C74* extent,
                                   const Struct_80007BC8* m, const Struct_80007BC8* inv, void* out) {
-    // NON-MATCHING: the target reloads the box's center and extent where ours reuses the loaded values.
+    bool hit = false;
     Struct_8000F02C q;
+    q.unk30 = m;
     q.unk0 = *center;
     q.unkC = *extent;
-    q.unk30 = 0;
-    bool hit = false;
-    fn_transform(&q.unk18, center, inv);
-    q.unk30 = m;
+    fn_transform(&q.unk18, (Struct_80007C74&)*center, inv);
     fn_80007BC8((const Struct_800059D4*)extent, (const float(*)[4])inv, (Struct_800059D4*)&q.unk24);
     if (fn_overlap(&unk18, &unk24, &q.unk18, &q.unk24)) {
         fn_8000F02C(unk60, &q, (Struct_80009A94<int>*)out, &hit);
@@ -312,6 +372,7 @@ bool Struct_8000C478::fn_8000CDDC(const Struct_80007C74* center, const Struct_80
     return hit;
 }
 
+// 0x8000CF94
 bool Struct_8000C478::fn_8000CF94(const Struct_80007C74* p0, const Struct_80007C74* p1,
                                   Struct_8000A870* hit) {
     hit->unk18 = 3.4028235e38f;
@@ -322,14 +383,13 @@ bool Struct_8000C478::fn_8000CF94(const Struct_80007C74* p0, const Struct_80007C
     return 3.4028235e38f != hit->unk18;
 }
 
+// 0x8000D068
 bool Struct_8000C478::fn_8000D068(const Struct_80007C74* p0, const Struct_80007C74* p1,
                                   Struct_8000A870* hit, float radius) {
-    // NON-MATCHING: the target reloads p0 and p1 where ours reuses the loaded values.
+    Struct_80010804 q;
+    hit->unk18 = 3.4028235e38f;
     Struct_80007C74 r;
     r.x = r.y = r.z = radius;
-    Struct_80010804 q;
-    q.unk48 = 0;
-    hit->unk18 = 3.4028235e38f;
     for (int i = 0; i < 3; i++) {
         if ((*p0)[i] < (*p1)[i]) {
             q.unk24[i] = (*p0)[i] - r[i];
@@ -340,44 +400,46 @@ bool Struct_8000C478::fn_8000D068(const Struct_80007C74* p0, const Struct_80007C
         }
     }
     if (fn_80011A1C(&q.unk24, &q.unk30, &unk0, &unkC)) {
-        q.unk18 = *p1 - *p0;
+        q.unk4C = hit;
         q.unk0 = *p0;
         q.unkC = *p1;
+        fn_sub(&q.unk18, (Struct_80007C74&)*p1, (Struct_80007C74&)*p0);
         q.unk3C.x = q.unk3C.y = q.unk3C.z = radius;
-        q.unk4C = hit;
         fn_80010804(unk60, &q);
     }
     return 3.4028235e38f != hit->unk18;
 }
 
+// 0x8000D280
 bool Struct_8000C478::fn_8000D280(const Struct_80007C74* p0, const Struct_80007C74* p1,
                                   Struct_8000A870* hit, const Struct_80007BC8* m,
                                   const Struct_80007BC8* inv, float radius) {
-    // NON-MATCHING: the target keeps the start (moved into the mesh's space) and the half way on the stack,
-    // so their addresses must escape in the original; ours keeps them in registers.
+    Struct_80010804 q;
     Struct_80007C74 a;
     Struct_80007C74 b;
-    fn_transform(&a, p0, inv);
-    fn_transform(&b, p1, inv);
+    hit->unk18 = 3.4028235e38f;
     Struct_80007C74 r;
     r.x = r.y = r.z = radius;
-    Struct_80010804 q;
-    q.unk48 = 0;
-    hit->unk18 = 3.4028235e38f;
-    Struct_80007C74 h = b - a;
-    h.x *= 0.5f;
-    h.y *= 0.5f;
-    h.z *= 0.5f;
-    Struct_80007C74 c = a + h;
-    Struct_80007C74 e(r.x + fabsf(h.x), r.y + fabsf(h.y), r.z + fabsf(h.z));
+    fn_transform(&a, (Struct_80007C74&)*p0, inv);
+    fn_transform(&b, (Struct_80007C74&)*p1, inv);
+    Struct_80007C74 c;
+    Struct_80007C74 e;
+    Struct_80007C74 h;
+    fn_sub(&h, b, a);
+    h *= 0.5f;
+    // The box covering the whole way
+    for (int i = 0; i < 3; i++) {
+        e[i] = r[i] + fabsf(h[i]);
+        c[i] = a[i] + h[i];
+    }
     q.unk24 = c - e;
     q.unk30 = c + e;
     if (fn_80011A1C(&q.unk24, &q.unk30, &unk0, &unkC)) {
-        q.unk18 = b - a;
+        q.unk4C = hit;
         q.unk0 = a;
         q.unkC = b;
+        fn_sub(&q.unk18, b, a);
         q.unk3C.x = q.unk3C.y = q.unk3C.z = radius;
-        q.unk4C = hit;
         fn_80010804(unk60, &q);
         if (3.4028235e38f != hit->unk18) {
             fn_place(&hit->unkC, m);
@@ -387,11 +449,10 @@ bool Struct_8000C478::fn_8000D280(const Struct_80007C74* p0, const Struct_80007C
     return 3.4028235e38f != hit->unk18;
 }
 
+// 0x8000D644
 bool Struct_8000C478::fn_8000D644(const Struct_80007C74* p0, const Struct_80007C74* p1,
                                   const Struct_80007C74* extent, Struct_8000A870* hit) {
-    // NON-MATCHING: the target reloads p0 and p1 where ours reuses the loaded values.
     Struct_80010804 q;
-    q.unk48 = 0;
     hit->unk18 = 3.4028235e38f;
     for (int i = 0; i < 3; i++) {
         if ((*p0)[i] < (*p1)[i]) {
@@ -403,52 +464,54 @@ bool Struct_8000C478::fn_8000D644(const Struct_80007C74* p0, const Struct_80007C
         }
     }
     if (fn_80011A1C(&q.unk24, &q.unk30, &unk0, &unkC)) {
-        q.unk18 = *p1 - *p0;
+        q.unk4C = hit;
         q.unk0 = *p0;
         q.unkC = *p1;
+        fn_sub(&q.unk18, (Struct_80007C74&)*p1, (Struct_80007C74&)*p0);
         q.unk3C = *extent;
-        q.unk4C = hit;
         fn_8000F8E8(unk60, &q);
     }
     return 3.4028235e38f != hit->unk18;
 }
 
+// 0x8000D864
 bool Struct_8000C478::fn_8000D864(const Struct_80007C74* p0, const Struct_80007C74* p1,
                                   const Struct_80007C74* extent, Struct_8000A870* hit,
                                   const Struct_80007BC8* m, const Struct_80007BC8* inv) {
-    // NON-MATCHING: as fn_8000D280: the target keeps the start and the half way on the stack, where ours
-    // keeps them in registers (and saves many more float registers).
+    Struct_80010804 q;
     Struct_80007C74 a;
     Struct_80007C74 b;
-    fn_transform(&a, p0, inv);
-    fn_transform(&b, p1, inv);
-    Struct_80010804 q;
-    q.unk48 = 0;
     hit->unk18 = 3.4028235e38f;
-    Struct_80007C74 le;
-    fn_80007BC8((const Struct_800059D4*)extent, (const float(*)[4])inv, (Struct_800059D4*)&le);
-    Struct_80007C74 h = b - a;
-    h.x *= 0.5f;
-    h.y *= 0.5f;
-    h.z *= 0.5f;
-    Struct_80007C74 c = a + h;
-    Struct_80007C74 e(le.x + fabsf(h.x), le.y + fabsf(h.y), le.z + fabsf(h.z));
+    fn_transform(&a, (Struct_80007C74&)*p0, inv);
+    fn_transform(&b, (Struct_80007C74&)*p1, inv);
+    Struct_800059D4 le;
+    fn_80007BC8((const Struct_800059D4*)extent, (const float(*)[4])inv, &le);
+    Struct_80007C74 c;
+    Struct_80007C74 e;
+    Struct_80007C74 h;
+    fn_sub(&h, b, a);
+    h *= 0.5f;
+    // The box covering the whole way
+    for (int i = 0; i < 3; i++) {
+        e[i] = le[i] + fabsf(h[i]);
+        c[i] = a[i] + h[i];
+    }
     q.unk24 = c - e;
     q.unk30 = c + e;
     if (fn_80011A1C(&q.unk24, &q.unk30, &unk0, &unkC)) {
-        q.unk18 = *p1 - *p0;
+        q.unk4C = hit;
         q.unk0 = *p0;
         q.unkC = *p1;
+        fn_sub(&q.unk18, (Struct_80007C74&)*p1, (Struct_80007C74&)*p0);
         q.unk3C = *extent;
         q.unk48 = m;
-        q.unk4C = hit;
         fn_8000F8E8(unk60, &q);
     }
     return 3.4028235e38f != hit->unk18;
 }
 
-bool Struct_8000C478::fn_8000DBA0(int i, Struct_8000DBA0* out) {
-    // NON-MATCHING: the target loads unk50 and unk54 once, before the loop; ours reloads them each time.
+// 0x8000DBA0
+bool Struct_8000C478::fn_8000DBA0(int i, Struct_8000DBA0* out) const {
     Struct_8000E1E8* t = &unk58[i];
     for (int j = 0; j < t->unk6; j++) {
         lbl_803ABA68[j] = unk50[unk54[t->unk4 + j]];
@@ -464,8 +527,8 @@ bool Struct_8000C478::fn_8000DBA0(int i, Struct_8000DBA0* out) {
     return true;
 }
 
-bool Struct_8000C478::fn_8000DCDC(int i, Struct_8000DBA0* out, const Struct_80007BC8* m) {
-    // NON-MATCHING: the target loads unk50 and unk54 once, before the loop; ours reloads them each time.
+// 0x8000DCDC
+bool Struct_8000C478::fn_8000DCDC(int i, Struct_8000DBA0* out, const Struct_80007BC8* m) const {
     Struct_8000E1E8* t = &unk58[i];
     for (int j = 0; j < t->unk6; j++) {
         lbl_803ABA68[j] = unk50[unk54[t->unk4 + j]];
@@ -495,16 +558,14 @@ bool Struct_8000C478::fn_8000DCDC(int i, Struct_8000DBA0* out, const Struct_8000
     return true;
 }
 
-void Struct_8000C478::fn_8000E068(void* arg, const Struct_80007BC8* m) {
-    // NON-MATCHING: a load is scheduled earlier, and placing the vertices uses different float registers.
-    // The draw argument is the color for polygons without their own
-    const Struct_8000E068* def = (const Struct_8000E068*)arg;
-    Struct_8000E068 color = *def;
-    for (int i = 0; i < unk38; i++) {
+// 0x8000E068
+void Struct_8000C478::fn_8000E068(const Struct_8000E068* arg, const Struct_80007BC8* m) {
+    Struct_8000E068 color = *arg;
+    for (int i = 0; i < (int)unk38; i++) {
         int count;
         Struct_80007C74* verts = fn_8000E1E8(i, &count);
         if (!fn_color((unk58[i].unk0 >> 8) & 0x3F, &color)) {
-            color = *def;
+            color = *arg;
         }
         if (m != 0) {
             Struct_80007C74* v = verts;
@@ -517,8 +578,8 @@ void Struct_8000C478::fn_8000E068(void* arg, const Struct_80007BC8* m) {
     }
 }
 
-Struct_80007C74* Struct_8000C478::fn_8000E1E8(int i, int* count) {
-    // NON-MATCHING: the target loads unk50 and unk54 once, before the loop; ours reloads them each time.
+// 0x8000E1E8
+Struct_80007C74* Struct_8000C478::fn_8000E1E8(int i, int* count) const {
     Struct_8000E1E8* t = &unk58[i];
     for (*count = 0; *count < t->unk6; (*count)++) {
         lbl_803ABA68[*count] = unk50[unk54[t->unk4 + *count]];
@@ -526,6 +587,7 @@ Struct_80007C74* Struct_8000C478::fn_8000E1E8(int i, int* count) {
     return lbl_803ABA68;
 }
 
+// 0x8000E270
 void Struct_8000C478::fn_8000E270() {
     // One block for every array, with room to align each of them
     char* p = new char[unk30 * sizeof(Struct_80007C74) + unk34 * sizeof(unsigned short) +
@@ -554,19 +616,22 @@ void Struct_8000C478::fn_8000E270() {
     unk68 = (unsigned char*)p;
 }
 
+// 0x8000E390
 bool Struct_8000C478::fn_8000E390(const Struct_8000E390* node, const Struct_80007C74* p0,
                                   const Struct_80007C74* p1, const Struct_80007C74* d,
                                   Struct_80009A94<int>* out, bool* hit) {
-    // NON-MATCHING: the target keeps t in f31 and has a smaller frame; the triangle tests' registers differ.
     if (node->unk18 < -1) {
-        int i = -(node->unk18 + 2);
+        int i;
         int count;
-        Struct_80007C74* verts = fn_8000E1E8(i, &count);
-        Struct_8000DCDC* plane = &unk5C[unk58[i].unk2];
+        Struct_80007C74* verts;
+        Struct_8000DCDC* plane;
         float t;
+        Struct_80007C74 p;
+        i = -(node->unk18 + 2);
+        verts = fn_8000E1E8(i, &count);
+        plane = &unk5C[unk58[i].unk2];
         if ((fn_twoSided(&unk58[i]) || fn_dot(*d, plane->unk0) <= 0.0f) &&
             fn_crosses(plane, p0, p1, &t)) {
-            Struct_80007C74 p;
             p.x = d->x * t + p0->x;
             p.y = d->y * t + p0->y;
             p.z = d->z * t + p0->z;
@@ -580,14 +645,11 @@ bool Struct_8000C478::fn_8000E390(const Struct_8000E390* node, const Struct_8000
             }
         }
         if (node->unk1A < -1) {
-            int i = -(node->unk1A + 2);
-            int count;
-            Struct_80007C74* verts = fn_8000E1E8(i, &count);
-            Struct_8000DCDC* plane = &unk5C[unk58[i].unk2];
-            float t;
+            i = -(node->unk1A + 2);
+            verts = fn_8000E1E8(i, &count);
+            plane = &unk5C[unk58[i].unk2];
             if ((fn_twoSided(&unk58[i]) || fn_dot(*d, plane->unk0) <= 0.0f) &&
                 fn_crosses(plane, p0, p1, &t)) {
-                Struct_80007C74 p;
                 p.x = d->x * t + p0->x;
                 p.y = d->y * t + p0->y;
                 p.z = d->z * t + p0->z;
@@ -630,22 +692,24 @@ bool Struct_8000C478::fn_8000E390(const Struct_8000E390* node, const Struct_8000
     return false;
 }
 
+// 0x8000EA0C
 void Struct_8000C478::fn_8000EA0C(const Struct_8000E390* node, const Struct_80007C74* p0,
                                   const Struct_80007C74* p1, const Struct_80007C74* d,
                                   Struct_8000A870* hit) {
-    // NON-MATCHING: ours saves one more float register (a bigger frame), and the triangle tests'
-    // registers differ.
     if (node->unk18 < -1) {
+        int i;
+        int count;
+        Struct_80007C74* verts;
+        Struct_8000DCDC* plane;
+        float t;
+        Struct_80007C74 p;
         // Leaves hold up to two triangles
         {
-            int i = -(node->unk18 + 2);
-            int count;
-            Struct_80007C74* verts = fn_8000E1E8(i, &count);
-            Struct_8000DCDC* plane = &unk5C[unk58[i].unk2];
-            float t;
+            i = -(node->unk18 + 2);
+            verts = fn_8000E1E8(i, &count);
+            plane = &unk5C[unk58[i].unk2];
             if ((fn_twoSided(&unk58[i]) || fn_dot(*d, plane->unk0) <= 0.0f) &&
                 fn_crosses(plane, p0, p1, &t) && t < hit->unk18) {
-                Struct_80007C74 p;
                 p.x = d->x * t + p0->x;
                 p.y = d->y * t + p0->y;
                 p.z = d->z * t + p0->z;
@@ -663,14 +727,11 @@ void Struct_8000C478::fn_8000EA0C(const Struct_8000E390* node, const Struct_8000
             }
         }
         if (node->unk1A < -1) {
-            int i = -(node->unk1A + 2);
-            int count;
-            Struct_80007C74* verts = fn_8000E1E8(i, &count);
-            Struct_8000DCDC* plane = &unk5C[unk58[i].unk2];
-            float t;
+            i = -(node->unk1A + 2);
+            verts = fn_8000E1E8(i, &count);
+            plane = &unk5C[unk58[i].unk2];
             if ((fn_twoSided(&unk58[i]) || fn_dot(*d, plane->unk0) <= 0.0f) &&
                 fn_crosses(plane, p0, p1, &t) && t < hit->unk18) {
-                Struct_80007C74 p;
                 p.x = d->x * t + p0->x;
                 p.y = d->y * t + p0->y;
                 p.z = d->z * t + p0->z;
@@ -707,13 +768,15 @@ void Struct_8000C478::fn_8000EA0C(const Struct_8000E390* node, const Struct_8000
     }
 }
 
+// 0x8000F02C
 bool Struct_8000C478::fn_8000F02C(const Struct_8000E390* node, Struct_8000F02C* q,
                                   Struct_80009A94<int>* out, bool* hit) {
-    // NON-MATCHING: the second triangle's vertex loop and normal turn use different registers.
     if (node->unk18 < -1) {
-        int i = -(node->unk18 + 2);
+        int i;
         int count;
-        Struct_80007C74* verts = fn_8000E1E8(i, &count);
+        Struct_80007C74* verts;
+        i = -(node->unk18 + 2);
+        verts = fn_8000E1E8(i, &count);
         Struct_80007C74 n = unk5C[unk58[i].unk2].unk0;
         if (q->unk30 != 0) {
             fn_transformPoints(lbl_803ABAE0, verts, count, q->unk30);
@@ -730,9 +793,8 @@ bool Struct_8000C478::fn_8000F02C(const Struct_8000E390* node, Struct_8000F02C* 
             }
         }
         if (node->unk1A < -1) {
-            int i = -(node->unk1A + 2);
-            int count;
-            Struct_80007C74* verts = fn_8000E1E8(i, &count);
+            i = -(node->unk1A + 2);
+            verts = fn_8000E1E8(i, &count);
             Struct_80007C74 n = unk5C[unk58[i].unk2].unk0;
             if (q->unk30 != 0) {
                 fn_transformPoints(lbl_803ABAE0, verts, count, q->unk30);
@@ -774,6 +836,7 @@ bool Struct_8000C478::fn_8000F02C(const Struct_8000E390* node, Struct_8000F02C* 
     return false;
 }
 
+// 0x8000F8E8
 void Struct_8000C478::fn_8000F8E8(const Struct_8000E390* node, Struct_80010804* q) {
     if (node->unk18 < -1) {
         fn_8000FE3C(-(node->unk18 + 2), q);
@@ -796,6 +859,7 @@ void Struct_8000C478::fn_8000F8E8(const Struct_8000E390* node, Struct_80010804* 
     }
 }
 
+// 0x8000FE3C
 bool Struct_8000C478::fn_8000FE3C(int i, Struct_80010804* q) {
     float t;
     Struct_80007C74 normal;
@@ -837,6 +901,7 @@ bool Struct_8000C478::fn_8000FE3C(int i, Struct_80010804* q) {
     return false;
 }
 
+// 0x800103BC
 bool Struct_8000C478::fn_800103BC(const Struct_8000E390* node, const Struct_80007C74* c,
                                   const Struct_80007C74* r, Struct_80009A94<int>* out, bool* hit) {
     if (node->unk18 < -1) {
@@ -889,6 +954,7 @@ bool Struct_8000C478::fn_800103BC(const Struct_8000E390* node, const Struct_8000
     return false;
 }
 
+// 0x80010804
 void Struct_8000C478::fn_80010804(const Struct_8000E390* node, Struct_80010804* q) {
     if (node->unk18 < -1) {
         fn_80010D58(-(node->unk18 + 2), q);
@@ -911,6 +977,7 @@ void Struct_8000C478::fn_80010804(const Struct_8000E390* node, Struct_80010804* 
     }
 }
 
+// 0x80010D58
 bool Struct_8000C478::fn_80010D58(int i, Struct_80010804* q) {
     float t;
     Struct_80007C74 normal;
@@ -943,14 +1010,3 @@ bool Struct_8000C478::fn_80010D58(int i, Struct_80010804* q) {
     }
     return false;
 }
-
-// Arrays for building mesh data: its vertices, vertex indices, triangles, planes, tree nodes,
-// materials and ids. The code that used them isn't in the game (the linker dropped it), but they
-// are still constructed at startup.
-static Struct_80009A94<Struct_80007C74> lbl_803ABB64;
-static Struct_80009A94<unsigned short> lbl_803ABB80;
-static Struct_80009A94<Struct_8000E1E8> lbl_803ABB9C;
-static Struct_80009A94<Struct_8000DCDC> lbl_803ABBB8;
-static Struct_80009A94<Struct_8000E390> lbl_803ABBD4;
-static Struct_80009A94<int> lbl_803ABBF0;
-static Struct_80009A94<unsigned long> lbl_803ABC0C;

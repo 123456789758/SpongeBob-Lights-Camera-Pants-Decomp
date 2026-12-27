@@ -29,7 +29,12 @@ public:
     // Releases it
     virtual void fn_vt0C();
     virtual void fn_vt18();
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x800FCF90
+    // The array of animations the kite blends (and how many)
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 8;
+        return unk39C;
+    }
     // Names the animations: idle, zapped, crash, run and the rest
     virtual void fn_vt58();
 
@@ -44,6 +49,9 @@ public:
     void fn_800FBAB4();
     // Tells the walker and the script it's dropped what it was carrying
     void fn_800FBBB8(bool landed);
+    // The position of the i'th pair of the string's points, and the difference of its two points
+    Struct_80007C74 fn_800FBF54(int i);
+    Struct_80007C74 fn_800FBF84(int i);
     // Keeps the kite in its plane
     void fn_800FBFD4();
     // Goes to the walker when it's carried (true when it's got there)
@@ -146,9 +154,6 @@ public:
 
 // Draws the kite's string: the effect is put at each of its points in turn before the kite is drawn
 void fn_800FBE2C(Struct_80042090* part);
-// The position of the i'th pair of the string's points, and the difference of its two points
-void fn_800FBF54(Struct_80007C74* out, Struct_800F8B90* kite, int i);
-void fn_800FBF84(Struct_80007C74* out, Struct_800F8B90* kite, int i);
 
 // Makes the part for o from its data
 Struct_800F8B90* fn_800F8DBC(Struct_80021F3C* o, Struct_80022270* data);

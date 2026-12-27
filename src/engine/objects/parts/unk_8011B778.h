@@ -17,14 +17,16 @@ public:
     virtual bool fn_vt14();
     // Releases it
     virtual void fn_vt0C();
+    // 0x8011BEB4
     // Its type
     virtual int fn_vt40() { return 1; }
     virtual bool fn_vt44();
     virtual bool fn_vt48(Struct_80042090_Sphere* s);
-    virtual void fn_vt4C(bool on, const unsigned char* rgba);
+    virtual void fn_vt4C(bool on, unsigned char* rgba);
     // Makes its model from its data
     virtual bool fn_vt54(void* data);
-    virtual void* fn_vt58() { return unk44; }
+    // 0x80043184
+    virtual RpClump* fn_vt58() { return unk44; }
     virtual void fn_vt18();
     // Unloads its model
     virtual void fn_vt64();
@@ -37,11 +39,11 @@ public:
     const char* fn_8011BD78() const;
 
     // Whether the model has a frame of its own, and whether it's lit
-    signed char unk3C_80 : 1;
-    signed char unk3C_40 : 1;
-    int unk40;
+    /* 0x3C:0 */ signed char unk3C_80 : 1;
+    /* 0x3C:1 */ signed char unk3C_40 : 1;
+    /* 0x40 */ int unk40;
     // Its model's clump (0 until it's loaded)
-    RpClump* unk44;
+    /* 0x44 */ RpClump* unk44;
 };
 
 #endif

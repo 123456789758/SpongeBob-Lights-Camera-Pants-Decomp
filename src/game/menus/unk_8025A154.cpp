@@ -2,7 +2,6 @@
 // The tally screen: counts the players' scores up in columns with medals, shows the goal, the
 // winner and confetti, then saves and shows the unlock screen or the menu to go on from. The names
 // are made up.
-// NON-MATCHING: 16 functions
 
 #include <math.h>
 #include <string.h>
@@ -87,7 +86,6 @@ int lbl_804E6024 = 10;
 
 // A character's name and its head's texture
 struct Struct_804C3200 {
-    // NON-MATCHING: first draft
     Struct_804C3200(const char* name, const char* texture) : unk0(name), unk4(texture) {}
 
     /* 0x00 */ const char* unk0;
@@ -97,7 +95,6 @@ extern Struct_804C3200 lbl_804C3200[6];
 
 // The texture of a character's head (0 if there's none)
 static inline const char* fn_findHead(const char* player) {
-    // NON-MATCHING: first draft
     for (int i = 0; i < 6; i++) {
         int diff = stricmp(Struct_8009A2A8(lbl_804C3200[i].unk0).fn_80069074(), player);
         if (diff == 0) {
@@ -117,43 +114,41 @@ static inline void fn_setColor(Struct_801E8300* w, int red, int green, int blue,
     w->fn_801E8E20(&color, 0.0f);
 }
 
-// Covers a screen with four green screen sprites, named by format and their places
-static inline void fn_addGreenScreen(Struct_801E1A2C*& screen, const char* format) {
-    // NON-MATCHING: first draft
-    for (unsigned int i = 0; i < 4; i++) {
-        Struct_8009A2A8 name;
-        name.fn_8009B4D8(format, i);
-        Struct_801F4F98* sprite = static_cast<Struct_801F4F98*>(
-            screen->fn_801E155C(name.fn_80069074(), 1, -1));
-        if (sprite != 0) {
-            sprite->fn_801F5CB0(sGreenScreen);
-            if (i == 0) {
-                sprite->fn_801E8F3C(0.2f, 0.2f, 0.0f, 3);
-                sprite->fn_801F5DC8(1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 3);
-            } else if (i == 1) {
-                sprite->fn_801E8F3C(0.8f, 0.2f, 0.0f, 3);
-                sprite->fn_801F5DC8(0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 3);
-            } else if (i == 2) {
-                sprite->fn_801E8F3C(0.8f, 0.8f, 0.0f, 3);
-                sprite->fn_801F5DC8(0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 3);
-            } else {
-                sprite->fn_801E8F3C(0.2f, 0.8f, 0.0f, 3);
-                sprite->fn_801F5DC8(1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 3);
-            }
-            Struct_801F_Size size;
-            size.unk0 = 0.6f;
-            size.unk4 = 0.6f;
-            sprite->fn_vt24(&size);
-            sprite->unk68 = 4;
-            sprite->unk6E = false;
-            sprite->unk9C = 2;
-        }
+// Covers a screen with four green screen sprites, named by format and their places (a macro: the
+// sprite's name is a local of the function that uses it)
+#define ADD_GREEN_SCREEN(screen, format)                              \
+    for (unsigned int i = 0; i < 4; i++) {                            \
+        Struct_8009A2A8 name;                                         \
+        name.fn_8009B4D8(format, i);                                  \
+        Struct_801F4F98* sprite = static_cast<Struct_801F4F98*>(      \
+            (screen)->fn_801E155C(name.fn_80069074(), 1, -1));        \
+        if (sprite != 0) {                                            \
+            sprite->fn_801F5CB0(sGreenScreen);                        \
+            if (i == 0) {                                             \
+                sprite->fn_801E8F3C(0.2f, 0.2f, 0.0f, 3);             \
+                sprite->fn_801F5DC8(1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 3); \
+            } else if (i == 1) {                                      \
+                sprite->fn_801E8F3C(0.8f, 0.2f, 0.0f, 3);             \
+                sprite->fn_801F5DC8(0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 3); \
+            } else if (i == 2) {                                      \
+                sprite->fn_801E8F3C(0.8f, 0.8f, 0.0f, 3);             \
+                sprite->fn_801F5DC8(0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 3); \
+            } else {                                                  \
+                sprite->fn_801E8F3C(0.2f, 0.8f, 0.0f, 3);             \
+                sprite->fn_801F5DC8(1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 3); \
+            }                                                         \
+            Struct_801F_Size size;                                    \
+            size.unk0 = 0.6f;                                         \
+            size.unk4 = 0.6f;                                         \
+            sprite->fn_vt24(&size);                                   \
+            sprite->unk68 = 4;                                        \
+            sprite->unk6E = false;                                    \
+            sprite->unk9C = 2;                                        \
+        }                                                             \
     }
-}
 
 // Whether a button of the pad was just pressed
 static inline bool fn_pressed(Struct_80029550* pad, unsigned char button) {
-    // NON-MATCHING: first draft
     unsigned char b;
     if (pad->unkC != 0) {
         b = pad->unkC[button];
@@ -166,7 +161,6 @@ static inline bool fn_pressed(Struct_80029550* pad, unsigned char button) {
 
 // n kept between the least and the most lbl_804E69B8 can be
 static inline int fn_limit(int n) {
-    // NON-MATCHING: first draft
     if (lbl_804E6020 > n) {
         return lbl_804E6020;
     } else if (lbl_804E6024 < n) {
@@ -176,14 +170,10 @@ static inline int fn_limit(int n) {
     }
 }
 
-// Clears the players' scores of the profile in use
-static inline void fn_clearScores() {
-    // NON-MATCHING: first draft
-    for (int i = 0; i < 4; i++) {
-        Struct_800FF250* p = lbl_804E69C0->fn_profile()->fn_player(i);
-        for (int j = 0; j < 32; j++) {
-            p->unk20[j] = 0.0f;
-        }
+// Clears a player's score in each game
+static inline void fn_clearScores(Struct_800FF250* player) {
+    for (int j = 0; j < 0x20; j++) {
+        player->unk20[j] = 0.0f;
     }
 }
 
@@ -200,17 +190,12 @@ Struct_8025A154::Struct_8025A154()
       unk110(0),
       unk114(0),
       unk118(0),
-      unk11C(0),
       unk12C(false),
       unk130(0),
       unk134(0),
       unk138(0),
       unk13C(0),
       unk140(false) {
-    // NON-MATCHING: first draft
-    unk120[0] = 0;
-    unk120[1] = 0;
-    unk120[2] = 0;
     unk18 = 0;
     unk28 = 0;
     unk24 = 0.0f;
@@ -241,9 +226,11 @@ Struct_8025A154::Struct_8025A154()
 Struct_8025A154::~Struct_8025A154() {
 }
 
+// Which kind of game the profiles are playing
+static inline int fn_getMode(const Struct_80102F18* profiles) { return profiles->unkB10; }
+
 // 0x8025A3EC
 float Struct_8025A154::fn_8025A3EC(Struct_800FF250* player, float* a, float* b, float* c) {
-    // NON-MATCHING: first draft
     float total;
     total = *a = *b = *c = 0.0f;
     int index = lbl_804E69C0->fn_profile()->unk2D4;
@@ -253,10 +240,10 @@ float Struct_8025A154::fn_8025A3EC(Struct_800FF250* player, float* a, float* b, 
             *a = player->fn_800FF250(group->unk4[0]->unk0);
             *b = player->fn_800FF250(group->unk4[1]->unk0);
             *c = player->fn_800FF250(group->unk4[2]->unk0);
-            total = *c + *a + *b;
+            total = *c + (*a + *b);
         } else {
             Struct_80009A94<int> seen;
-            for (int i = 0; i < (int)group->unk38; i++) {
+            for (int i = 0; i < group->unk38; i++) {
                 bool found = false;
                 Struct_8009A2A8 name(group->unk4[i]->unk0);
                 int game = fn_800C5BF0(name.fn_80069074());
@@ -278,9 +265,65 @@ float Struct_8025A154::fn_8025A3EC(Struct_800FF250* player, float* a, float* b, 
     return total;
 }
 
+// The current profile's i'th player (0 if there's no such player)
+static inline Struct_800FF250* fn_currentPlayer(int i) {
+    Struct_800FFF6C* profile = lbl_804E69C0->fn_profile();
+    if (profile->fn_isPlayer(i)) {
+        return &profile->unk0[i];
+    }
+    return 0;
+}
+
+// The best score among the players, keeping the best one's name; of equal ones, one at random (it's
+// only in the game as part of fn_vt10; its name is ours)
+float Struct_8025A154::fn_findBest() {
+    float max = 0.0f;
+    int i;
+    for (i = 0; i < 4; i++) {
+        Struct_800FF250* player = fn_currentPlayer(i);
+        if (player->unkA4 > max) {
+            max = player->unkA4;
+            unk15C = player->unk0;
+        } else if (fabsf(player->unkA4 - max) < 1e-6f &&
+                   fn_randRange(0.0f, 1.0f) > 0.5f) {
+            unk15C = player->unk0;
+        }
+    }
+    return max;
+}
+
+// The goal of the picked group: each mini-game's points times its share for the difficulty...
+static inline float fn_goalSum() {
+    float sum = 0.0f;
+    int index = lbl_804E69C0->fn_profile()->unk2D4;
+    int level = lbl_804E69C0->unk8CC.unk80;
+    if (index >= 0 && index < fn_800C5D10()) {
+        Struct_800FD4DC* group = lbl_804E69C0->fn_profile()->unk2C0.unk0[index];
+        for (int i = 0; i < group->unk38; i++) {
+            Struct_80103BA8* tune = fn_tuneOf(lbl_804E69C0, group->unk4[i]->unk0);
+            sum += tune->unk20 * tune->unk14[level];
+        }
+    }
+    return sum;
+}
+
+// ... and the points they're divided by
+static inline float fn_goalWeight() {
+    float weight = 0.0f;
+    int index = lbl_804E69C0->fn_profile()->unk2D4;
+    if (index >= 0 && index < fn_800C5D10()) {
+        Struct_800FD4DC* group = lbl_804E69C0->fn_profile()->unk2C0.unk0[index];
+        for (int i = 0; i < group->unk38; i++) {
+            Struct_80103BA8* tune = fn_tuneOf(lbl_804E69C0, group->unk4[i]->unk0);
+            weight += tune->unk20;
+        }
+    }
+    return weight;
+}
+
 // 0x8025A604
 bool Struct_8025A154::fn_vt0C() {
-    // NON-MATCHING: first draft
+    Struct_801F_Size barSize;
     unk2C.unkA0 = unk28->fn_vt58("TallyScreen", Struct_8009A2A8::fn_empty());
     if (unk2C.unkA0 == 0) {
         return false;
@@ -337,27 +380,8 @@ bool Struct_8025A154::fn_vt0C() {
     unk2C.unkAC->fn_vt38(unk2C.unkBC);
 
     if (lbl_804E69C0->unkB10 == 0) {
-        float sum = 0.0f;
-        int index = lbl_804E69C0->fn_profile()->unk2D4;
-        int level = lbl_804E69C0->unk8CC.unk80;
-        if (index >= 0 && index < fn_800C5D10()) {
-            Struct_800FD4DC* group = lbl_804E69C0->fn_profile()->unk2C0.unk0[index];
-            for (int i = 0; i < (int)group->unk38; i++) {
-                Struct_80103BA8* tune =
-                    fn_tuneOf(lbl_804E69C0, group->unk4[i]->unk0);
-                sum += tune->unk20 * tune->unk14[level];
-            }
-        }
-        float weight = 0.0f;
-        index = lbl_804E69C0->fn_profile()->unk2D4;
-        if (index >= 0 && index < fn_800C5D10()) {
-            Struct_800FD4DC* group = lbl_804E69C0->fn_profile()->unk2C0.unk0[index];
-            for (int i = 0; i < (int)group->unk38; i++) {
-                Struct_80103BA8* tune =
-                    fn_tuneOf(lbl_804E69C0, group->unk4[i]->unk0);
-                weight += tune->unk20;
-            }
-        }
+        float sum = fn_goalSum();
+        float weight = fn_goalWeight();
         float goal = 0.0f;
         if (weight > 1e-6f) {
             goal = sum / weight;
@@ -380,7 +404,7 @@ bool Struct_8025A154::fn_vt0C() {
             unk2C.unkB0->fn_vt10();
             unk2C.unkB0->fn_vt14(0.0f);
             unk2C.unkB0->fn_vt28(false);
-            Struct_801F_Size barSize = unk2C.unkB0->unk40;
+            barSize = unk2C.unkB0->unk40;
             barSize.unk4 *= 0.25f;
             unk2C.unkB0->fn_vt24(&barSize);
 
@@ -424,6 +448,7 @@ bool Struct_8025A154::fn_vt0C() {
 
     for (int i = 0; i < 4; i++) {
         Struct_800FF250* player = lbl_804E69C0->fn_profile()->fn_player(i);
+        const char* character = player->unk0;
         if (player != 0) {
             Struct_801E8300* column = unk2C.unkA0->fn_801E155C(
                 Struct_8009A2A8("parent_") + player->unk0, 4, -1);
@@ -520,7 +545,7 @@ bool Struct_8025A154::fn_vt0C() {
 
             Struct_801F4F98* head = static_cast<Struct_801F4F98*>(unk2C.unkA0->fn_801E155C(
                 Struct_8009A2A8("head_") + player->unk0, 1, -1));
-            head->fn_801F5CB0(fn_findHead(player->unk0));
+            head->fn_801F5CB0(fn_findHead(character));
             head->fn_801F5DC8(lbl_803A08D0[1][0], lbl_803A08D0[1][1], lbl_803A08D0[1][2],
                               lbl_803A08D0[1][3], 0.0f, 3);
             head->fn_801F61FC(96.0f, 96.0f);
@@ -583,14 +608,18 @@ bool Struct_8025A154::fn_vt0C() {
 
 }
 
+// Part of the way from one value to another
+static inline float fn_mix(float from, float to, float t) {
+    return t * (to - from) + from;
+}
+
 // 0x8025BC54
 bool Struct_8025A154::fn_8025BC54(float dt, float max, float a, float b, float c, int player,
                                   bool skip) {
-    // NON-MATCHING: first draft
     float two = a + b;
     float total = c + two;
     if (unk2C.unk0[player].unk24 < total && !skip) {
-        unk2C.unk0[player].unk24 += dt * (max * 0.5f);
+        unk2C.unk0[player].unk24 += dt * (max / 2.0f);
     }
     if (unk2C.unk0[player].unk24 > total || skip) {
         unk2C.unk0[player].unk24 = total;
@@ -599,7 +628,6 @@ bool Struct_8025A154::fn_8025BC54(float dt, float max, float a, float b, float c
     text.fn_8009B4D8("%d", (int)unk2C.unk0[player].unk24);
     unk2C.unk0[player].unk8->fn_vt5C(text);
     float height = 0.55f * unk2C.unk0[player].unk0->unk40.unk4;
-    float width = 0.25f * height;
     for (int i = 0; i < 3; i++) {
         float f = 0.0f;
         if (max > 1e-6f) {
@@ -627,13 +655,13 @@ bool Struct_8025A154::fn_8025BC54(float dt, float max, float a, float b, float c
                 }
             }
         }
+        float green = fn_mix(lbl_8038ED68[3], lbl_8038ED68[1], f);
         Struct_801F_Size size;
-        size.unk0 = width;
+        size.unk0 = 0.25f * height;
         size.unk4 = height * f;
         unk2C.unk0[player].unkC[i]->fn_vt24(&size);
-        unk2C.unk0[player].unkC[i]->fn_801F5DC8(
-            lbl_8038ED68[0], f * (lbl_8038ED68[1] - lbl_8038ED68[3]) + lbl_8038ED68[3],
-            lbl_8038ED68[2], lbl_8038ED68[3], 0.0f, 3);
+        unk2C.unk0[player].unkC[i]->fn_801F5DC8(lbl_8038ED68[0], green, lbl_8038ED68[2],
+                                                lbl_8038ED68[3], 0.0f, 3);
         unk2C.unk0[player].unkC[i]->fn_801E8CDC(f > 0.0f ? 1.0f : 0.0f, 0.0f);
     }
     if (unk2C.unk0[player].unk24 >= total) {
@@ -653,7 +681,6 @@ bool Struct_8025A154::fn_8025BC54(float dt, float max, float a, float b, float c
 
 // 0x8025C038
 bool Struct_8025A154::fn_vt10(float dt) {
-    // NON-MATCHING: first draft
     unk24 -= dt;
     Struct_8002A6E8* level = unk10->fn_8006202C("Level");
     if (!level->unkC) {
@@ -676,20 +703,11 @@ bool Struct_8025A154::fn_vt10(float dt) {
             fn_80260378();
         }
     } else if (unk18 == 1) {
-        if (unk24 > 0.0f) {
+        float max = 0.0f;
+        if (unk24 > max) {
             return true;
         }
-        float max = 0.0f;
-        for (i = 0; i < 4; i++) {
-            Struct_800FF250* player = lbl_804E69C0->fn_profile()->fn_player(i);
-            if (player->unkA4 > max) {
-                max = player->unkA4;
-                unk15C = player->unk0;
-            } else if (fabsf(player->unkA4 - max) < 1e-6f &&
-                       fn_randRange(0.0f, 1.0f) > 0.5f) {
-                unk15C = player->unk0;
-            }
-        }
+        max = fn_findBest();
         for (i = 0; i < 4; i++) {
             Struct_80029550* pad = lbl_804E675C->fn_vt0C(i, -1);
             if (pad != 0 && !unk21 && fn_pressed(pad, 0xD)) {
@@ -698,10 +716,10 @@ bool Struct_8025A154::fn_vt10(float dt) {
             }
         }
         int done = 0;
-        for (i = 0; i < 4; i++) {
-            Struct_800FF250* player = lbl_804E69C0->fn_profile()->fn_player(i);
+        for (int j = 0; j < 4; j++) {
+            Struct_800FF250* player = lbl_804E69C0->fn_profile()->fn_player(j);
             if (player != 0 &&
-                !fn_8025BC54(dt, max, player->unkA4, 0.0f, 0.0f, i, unk21)) {
+                !fn_8025BC54(dt, max, player->unkA4, 0.0f, 0.0f, j, unk21)) {
                 done++;
             }
         }
@@ -752,19 +770,10 @@ bool Struct_8025A154::fn_vt10(float dt) {
                 unk2C.unkB8->fn_801EA134(false);
             }
         }
-        float max = 0.0f;
-        int index = lbl_804E69C0->fn_profile()->unk2D4;
-        if (index >= 0 && index < fn_800C5D10()) {
-            Struct_800FD4DC* group = lbl_804E69C0->fn_profile()->unk2C0[index];
-            for (i = 0; i < (int)group->unk38; i++) {
-                Struct_80103BA8* tune =
-                    lbl_804E69C0->fn_80103BA8(fn_800C5BF0(group->unk4[i]->unk0));
-                max += tune->unk20;
-            }
-        }
+        float max = fn_goalWeight();
         int old = lbl_804C30D8.unkC;
-        lbl_804C30D8.unk15 = true;
         lbl_804C30D8.unkC = -1;
+        lbl_804C30D8.unk15 = true;
         if (lbl_804C30D8.fn_isDown(16)) {
             unk24 = 0.0f;
             unk21 = false;
@@ -791,7 +800,7 @@ bool Struct_8025A154::fn_vt10(float dt) {
         lbl_804C30D8.unkC = old;
         int done = 0;
         if (unk1C == 2 || unk21) {
-            for (i = 0; i < 4; i++) {
+            for (int i = 0; i < 4; i++) {
                 Struct_800FF250* player = lbl_804E69C0->fn_profile()->fn_player(i);
                 if (player != 0) {
                     float a, b, c;
@@ -829,6 +838,7 @@ bool Struct_8025A154::fn_vt10(float dt) {
             unk21 = false;
             unk20 = false;
             fn_8025EDE0();
+            return true;
         }
     } else if (unk18 == 4) {
         fn_8025D060(dt);
@@ -844,7 +854,6 @@ bool Struct_8025A154::fn_vt10(float dt) {
 
 // 0x8025C974
 void Struct_8025A154::fn_8025C974(int state) {
-    // NON-MATCHING: first draft
     switch (state) {
     case 4: {
         fn_802603F8(false, false);
@@ -895,12 +904,13 @@ void Struct_8025A154::fn_8025C974(int state) {
         unk160 = true;
         break;
     case 8: {
+        Struct_8010BFDC* fade = lbl_804E6A20->unk4;
         RwRGBAReal black;
         black.red = 0.0f;
         black.green = 0.0f;
         black.blue = 0.0f;
         black.alpha = 1.0f;
-        fn_8010CC1C(lbl_804E6A20->unk4, 0.0f, &black, 0);
+        fn_8010CC1C(fade, 0.0f, &black, 0);
         break;
     }
     }
@@ -933,9 +943,7 @@ void Struct_8025A154::fn_8025C974(int state) {
 
 // 0x8025CCD0
 void Struct_8025A154::fn_8025CCD0() {
-    // NON-MATCHING: first draft
-    switch (lbl_804E69C0->unkB10) {
-    case 0:
+    if (lbl_804E69C0->unkB10 == 0) {
         if (lbl_804E69C0->unk38[lbl_804E69C0->unkB10].fn_80100908()) {
             int best = 0;
             int winner = 0;
@@ -968,7 +976,6 @@ void Struct_8025A154::fn_8025CCD0() {
                 }
             }
         }
-        break;
     }
 }
 
@@ -997,10 +1004,12 @@ void Struct_8025A154::fn_8025D060(float dt) {
     }
 }
 
+// The memory card
+static inline Struct_800D1BE8* fn_getCard() { return lbl_804E69A0; }
+
 // 0x8025D14C
 void Struct_8025A154::fn_8025D14C(float dt) {
-    // NON-MATCHING: first draft
-    Struct_800D1BE8* card = lbl_804E69A0;
+    Struct_800D1BE8* card = fn_getCard();
     if (card->fn_vt18()) {
         Struct_8026DB58* icon =
             static_cast<Struct_8026DB58*>(unk108->fn_801E1E7C(sSaveIcon));
@@ -1027,11 +1036,10 @@ void Struct_8025A154::fn_8025D14C(float dt) {
 
 // 0x8025D30C
 bool Struct_8025A154::fn_8025D30C() {
-    // NON-MATCHING: first draft
     unk108 = unk28->fn_vt58(sSaveBackground, Struct_8009A2A8::fn_empty());
     unk108->unk5C = 1;
     unk108->unk60 = 0;
-    fn_addGreenScreen(unk108, "ConfirmSaveBackground_%d");
+    ADD_GREEN_SCREEN(unk108, "ConfirmSaveBackground_%d")
     unk104 = unk28->fn_vt58(sSaveLayout, Struct_8009A2A8::fn_empty());
     unk104->unk1C = unk28;
     unk104->unk48 = 4;
@@ -1090,11 +1098,11 @@ void Struct_8025A154::fn_8025D818(float dt) {
         lbl_804C30D8.unk15 = true;
         lbl_804C30D8.unkC = 0x1000000;
         if (lbl_804C30D8.fn_isDown(1)) {
-            unk11C->fn_80263414(3);
+            unk11C.unk0->fn_80263414(3);
         } else if (lbl_804C30D8.fn_isDown(0)) {
-            unk11C->fn_80263414(2);
+            unk11C.unk0->fn_80263414(2);
         } else if (lbl_804C30D8.fn_isDown(13)) {
-            unk11C->fn_802634A8();
+            unk11C.unk0->fn_802634A8();
         }
         lbl_804C30D8.unkC = old;
     }
@@ -1102,16 +1110,15 @@ void Struct_8025A154::fn_8025D818(float dt) {
 
 // 0x8025D948
 bool Struct_8025A154::fn_8025D948() {
-    // NON-MATCHING: first draft
     unk114 = unk28->fn_vt58("PostGameMenuBackground", Struct_8009A2A8::fn_empty());
-    fn_addGreenScreen(unk114, "PostGameMenuBackground_%d");
+    ADD_GREEN_SCREEN(unk114, "PostGameMenuBackground_%d")
     unk110 = unk28->fn_vt58("PostGameMenuLayout", Struct_8009A2A8::fn_empty());
     if (unk110 == 0) {
         return false;
     }
     unk110->unk1C = unk28;
     unk110->unk48 = 4;
-    unk11C = static_cast<Struct_80262F40*>(unk110->fn_801E155C("PostGameMenuMenu", 7, -1));
+    unk11C.unk0 = static_cast<Struct_80262F40*>(unk110->fn_801E155C("PostGameMenuMenu", 7, -1));
     for (int i = 0; i < 3; i++) {
         Struct_8009A2A8 name;
         name.fn_8009B4D8("PGM_%d", i);
@@ -1124,18 +1131,18 @@ bool Struct_8025A154::fn_8025D948() {
             item->fn_vt54(lbl_803A0910[i]);
         }
         item->unk68 = 4;
-        unk11C->fn_8026309C(item);
-        unk11C->fn_802634E8(item, Struct_8026350C(fn_8026377C__15Struct_801E8300Fv, item));
-        unk11C->fn_80263550(item, Struct_8026350C(fn_80263808__15Struct_801E8300Fv, item));
-        unk120[i] = item;
+        unk11C.unk0->fn_8026309C(item);
+        unk11C.unk0->fn_802634E8(item, Struct_8026350C(fn_8026377C, item));
+        unk11C.unk0->fn_80263550(item, Struct_8026350C(fn_80263808, item));
+        unk11C.unk4[i] = item;
     }
-    fn_802609D4(unk11C, unk120, 3);
+    fn_802609D4(unk11C.unk0, unk11C.unk4, 3);
     unk110->fn_vt18();
-    unk11C->fn_802632EC();
-    unk11C->fn_8026320C(unk120[0]);
-    unk11C->fn_802635B8(unk120[0], Struct_8026350C(fn_8025F0A4, this));
-    unk11C->fn_802635B8(unk120[1], Struct_8026350C(fn_8025F0C8, this));
-    unk11C->fn_802635B8(unk120[2], Struct_8026350C(fn_8025F0EC, this));
+    unk11C.unk0->fn_802632EC();
+    unk11C.unk0->fn_8026320C(unk11C.unk4[0]);
+    unk11C.unk0->fn_802635B8(unk11C.unk4[0], Struct_8026350C(fn_8025F0A4, this));
+    unk11C.unk0->fn_802635B8(unk11C.unk4[1], Struct_8026350C(fn_8025F0C8, this));
+    unk11C.unk0->fn_802635B8(unk11C.unk4[2], Struct_8026350C(fn_8025F0EC, this));
     return true;
 }
 
@@ -1164,9 +1171,8 @@ void Struct_8025A154::fn_8025DE58(float dt) {
 
 // 0x8025DF98
 bool Struct_8025A154::fn_8025DF98() {
-    // NON-MATCHING: first draft
     unk134 = unk28->fn_vt58("UnlockScreenBackground", Struct_8009A2A8::fn_empty());
-    fn_addGreenScreen(unk134, "UnlockScreenBackground%d");
+    ADD_GREEN_SCREEN(unk134, "UnlockScreenBackground%d")
     unk130 = unk28->fn_vt58("UnlockScreenLayout", Struct_8009A2A8::fn_empty());
     if (unk130 == 0) {
         return false;
@@ -1180,12 +1186,7 @@ bool Struct_8025A154::fn_8025DF98() {
     unk138->unk68 = 4;
     unk138->unk6E = false;
     unk138->fn_801E8F3C(0.5f, 0.25f, 0.0f, 3);
-    Struct_801F_Color titleColor;
-    titleColor.unk0 = 0xFF;
-    titleColor.unk1 = 0xF2;
-    titleColor.unk2 = 0;
-    titleColor.unk3 = 0;
-    unk138->fn_801E8E20(&titleColor, 0.0f);
+    fn_setColor(unk138, 0xFF, 0xF2, 0, 0);
     unk138->unk94 = 4;
     unk138->fn_801E96B8(1.2f, 1.2f, 0.0f, 3);
     unk138->fn_vt10();
@@ -1198,12 +1199,7 @@ bool Struct_8025A154::fn_8025DF98() {
     unk13C->unk68 = 4;
     unk13C->unk6E = false;
     unk13C->fn_801E8F3C(0.5f, 0.7f, 0.0f, 3);
-    Struct_801F_Color textColor;
-    textColor.unk0 = 0xFF;
-    textColor.unk1 = 0xF2;
-    textColor.unk2 = 0;
-    textColor.unk3 = 0;
-    unk13C->fn_801E8E20(&textColor, 0.0f);
+    fn_setColor(unk13C, 0xFF, 0xF2, 0, 0);
     unk13C->unk94 = 4;
     unk13C->fn_801E96B8(1.2f, 1.2f, 0.0f, 3);
     unk13C->fn_vt10();
@@ -1343,8 +1339,7 @@ void Struct_8025A154::fn_8025EDE0() {
 
 // 0x8025EE04
 void Struct_8025A154::fn_8025EE04() {
-    // NON-MATCHING: first draft
-    int profile = lbl_804E69C0->unkB10;
+    int profile = fn_getMode(lbl_804E69C0);
     if (unk174 && profile != 0) {
         fn_8025C974(5);
         return;
@@ -1421,27 +1416,37 @@ void Struct_8025A154::fn_8025F0EC(void* data) {
     static_cast<Struct_8025A154*>(data)->fn_8025F110(2);
 }
 
+// Picks a game of the profile's group (no earlier than the first one)
+static inline void fn_setGame(Struct_800FFF6C* profile, int game) {
+    profile->unk2D0 = lbl_804E6010 > game ? lbl_804E6010 : game;
+}
+
 // 0x8025F110
 // The menu after the game: plays again, starts over or leaves
 void Struct_8025A154::fn_8025F110(int choice) {
-    // NON-MATCHING: first draft
     switch (choice) {
-    case 0:
+    case 0: {
+        Struct_8017990C* game = static_cast<Struct_8017990C*>(unk10);
         if (lbl_804E69C0->unkB10 == 2) {
-            fn_800DAB80(static_cast<Struct_8017990C*>(unk10)->unk24);
+            fn_800DAB80(game->unk24);
             fn_800C8668();
             fn_8025C974(8);
         } else {
             lbl_804E69BC = false;
-            fn_clearScores();
-            lbl_804E69C0->fn_profile()->unk2D0 = lbl_804E6010 > 0 ? lbl_804E6010 : 0;
+            for (int i = 0; i < 4; i++) {
+                fn_clearScores(lbl_804E69C0->fn_profile()->fn_player(i));
+            }
+            fn_setGame(lbl_804E69C0->fn_profile(), 0);
             fn_800DAB80(lbl_804E69C0->fn_profile()->fn_80100368(0));
             fn_800C8668();
             fn_8025C974(8);
         }
         break;
+    }
     case 1:
-        fn_clearScores();
+        for (int i = 0; i < 4; i++) {
+            fn_clearScores(lbl_804E69C0->fn_profile()->fn_player(i));
+        }
         lbl_804E69C0->fn_profile()->fn_8010057C();
         lbl_804E69B8 = fn_limit(1);
         fn_800DAB80(0);
@@ -1463,7 +1468,6 @@ void Struct_8025A154::fn_8025F110(int choice) {
 
 // 0x8025F610
 void Struct_8025A154::fn_8025F610() {
-    // NON-MATCHING: first draft
     unk24 = 0.0f;
     unk21 = false;
     unk20 = false;
@@ -1489,12 +1493,12 @@ void Struct_8025A154::fn_8025F610() {
         unk2C.unkC4->fn_801EA134(false);
     }
     for (int i = 0; i < 4; i++) {
-        Struct_801F4F98* bar = unk2C.unk0[i].unkC[0];
+        const Struct_801F_Size& full = unk2C.unk0[i].unkC[0]->unk40;
         unk2C.unk0[i].unkC[0]->fn_801F5CB0("tx8_hud_tallystars");
         unk2C.unk0[i].unkC[1]->fn_vt28(false);
         unk2C.unk0[i].unkC[2]->fn_vt28(false);
         Struct_801F_Size size;
-        size.unk0 = bar->unk40.unk0;
+        size.unk0 = full.unk0;
         size.unk4 = 0.0f;
         unk2C.unk0[i].unkC[0]->fn_vt24(&size);
         unk2C.unk0[i].unk24 = 0.0f;
@@ -1637,12 +1641,11 @@ void Struct_8025A154::fn_8025FEEC(int kind) {
 
 // 0x8025FF04
 void Struct_8025A154::fn_8025FF04(bool current) {
-    // NON-MATCHING: first draft
     Struct_80009A94<int> players;
     Struct_80009A94<int> scores;
     for (int i = 0; i < 4; i++) {
-        Struct_800FF250* player = lbl_804E69C0->fn_profile()->fn_player(i);
         int score = 0;
+        Struct_800FF250* player = lbl_804E69C0->fn_profile()->fn_player(i);
         if (player != 0) {
             if (current) {
                 score = (int)player->unkA4;
@@ -1737,31 +1740,35 @@ void Struct_8025A154::fn_802604EC() {
                 names.fn_add(name);
             }
             Struct_80026CAC nowhere;
-            sounds->fn_80049830(&names, 1, &nowhere, 2.0f);
+            sounds->fn_80049830(names, 1, 2.0f, &nowhere);
         }
     }
 }
 
+// The group's i'th game (0 if there's none)
+static inline Struct_800FD4DC_Game* fn_gameAt(const Struct_800FD4DC* group, unsigned int i) {
+    return i < group->unk38 ? group->unk4.unk0[i] : 0;
+}
+
 // 0x8026061C
 void Struct_8025A154::fn_8026061C() {
-    // NON-MATCHING: first draft
-    if (lbl_804E69C0->unkB10 == 0) {
+    const Struct_80102F18* profiles = lbl_804E69C0;
+    int mode = profiles->unkB10;
+    if (mode == 0) {
         if (!unk14C) {
-            if (lbl_804E69C0->fn_profile()->fn_801008CC() || lbl_804E69C0->unkB14) {
+            if (lbl_804E69C0->unk38[mode].fn_801008CC() || lbl_804E69C0->unkB14) {
                 unk168 = true;
                 lbl_804E69C0->unkB14 = true;
                 Struct_8009A2A8 name;
                 if (lbl_804E69C0->fn_80103BF0(&name)) {
                     Struct_800FFF6C* profile = lbl_804E69C0->fn_profile();
-                    if (profile->unk2D4 < (int)profile->unk2D8 - 1) {
-                        unsigned int next = profile->unk2D4 + 1;
-                        Struct_800FD4DC* group =
-                            next < profile->unk2C0.unk4 ? profile->unk2C0.unk0[next] : 0;
+                    if (profile->unk2D4 < profile->unk2D8 - 1) {
+                        Struct_800FD4DC* group = profile->fn_groupAt(profile->unk2D4 + 1);
                         if (group != 0) {
                             int count = group->unk38;
-                            for (unsigned int i = 0; (int)i < count; i++) {
+                            for (int i = 0; i < count; i++) {
                                 Struct_800FD4DC_Game* game =
-                                    i < group->unk38 ? group->unk4.unk0[i] : 0;
+                                    fn_gameAt(group, i);
                                 if (game != 0) {
                                     lbl_804E69C0->unk8CC.fn_set0(fn_800C5BF0(game->unk0));
                                 }
@@ -1785,7 +1792,7 @@ void Struct_8025A154::fn_8026061C() {
             lbl_804E69C0->unkB14 = false;
             fn_8025CCD0();
         }
-    } else if (lbl_804E69C0->unkB10 == 1 && (!unk14C || (unk14C && unk175))) {
+    } else if (mode == 1 && (!unk14C || (unk14C && unk175))) {
         if (lbl_804E69C0->fn_profile()->fn_801008CC()) {
             unk168 = true;
             lbl_804E69BC = true;
@@ -1817,13 +1824,3 @@ Struct_804C3200 lbl_804C3200[6] = {
     Struct_804C3200("SpongeBob", "tx8_fe_tallyspongebob"),
     Struct_804C3200("Squidward", "tx8_fe_tallysquidward"),
 };
-
-// 0x802609D4
-void fn_802609D4(Struct_80262F40* menu, Struct_801E8300** items, unsigned int count) {
-    for (unsigned int i = 1; i <= count; i++) {
-        Struct_801E8300* item = items[i - 1];
-        Struct_801E8300* next = i >= count ? items[0] : items[i];
-        menu->fn_80263134(item, 3, next);
-        menu->fn_80263134(next, 2, item);
-    }
-}

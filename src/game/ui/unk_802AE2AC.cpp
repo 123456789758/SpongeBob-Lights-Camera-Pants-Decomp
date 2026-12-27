@@ -2,7 +2,6 @@
 // The mini map part: a camera looking down on a part of the world, a picture of it on the HUD, and
 // widgets showing where objects are on it, turned or cut off at its edge and drawn back to front.
 // Then the scripts' functions for it. The names are made up.
-// NON-MATCHING: 7 functions
 #include "game/ui/unk_802AE2AC.h"
 #include "game/minigames/downtown/ropeburn/unk_8018D284.h"
 #include "game/util/unk_8019B028.h"
@@ -13,6 +12,7 @@
 #include "engine/physics/unk_8000C478.h"
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/math/unk_80093884.h"
+#include "engine/util/unk_800A61E8.h"
 #include "gmThread.h"
 #include "gmMachine.h"
 #include "gmVector3Lib.h"
@@ -23,7 +23,6 @@
 
 // The HUD's view: where it is, its size and its aspect ratio
 struct Struct_802AE5AC {
-    // NON-MATCHING: first draft
     Struct_802AE5AC() {
         unk0.unk4 = 0.0f;
         unk0.unk0 = 0.0f;
@@ -40,8 +39,6 @@ struct Struct_802AE5AC {
 
 inline Struct_80007C74::Struct_80007C74() {}
 
-template <class T>
-T* fn_802B05AC(T* p);
 static Struct_801E1A2C* fn_802AF96C();
 static int fn_802AE870(const void* a, const void* b);
 
@@ -52,10 +49,29 @@ float lbl_804E62E0 = 0.0f;  // the default sorting weight
 // The widget that draws the map to a texture
 static const char lbl_80391218[] = "MiniMapBackingTexture";
 
+// Sets out to (x, y, z)
+static inline void fn_set(Struct_80007C74& out, float x, float y, float z)
+{
+    out.x = x;
+    out.y = y;
+    out.z = z;
+}
+
+// Sets out to a - b
+static inline void fn_setDifference(Struct_80007C74& out, const Struct_80007C74& a, const Struct_80007C74& b)
+{
+    fn_set(out, a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
+// Sets extent to the map's size in the world, corner to corner
+static inline void fn_setExtent(Struct_80007C74& extent, const Struct_802AE2AC_Params& map)
+{
+    fn_setDifference(extent, map.unkC, map.unk0);
+}
+
 // The heading from (x0, y0) to (x, y)
 static inline float fn_heading(float x, float y, float x0, float y0)
 {
-    // NON-MATCHING: first draft
     return fn_8018D284(x - x0, y - y0);
 }
 
@@ -75,7 +91,7 @@ Struct_802AE2AC::~Struct_802AE2AC()
 Struct_802AE2AC* fn_802AE46C(Struct_80021F3C* o, Struct_802AE46C_Data* data)
 {
     Struct_802AE2AC* m = (Struct_802AE2AC*)fn_800959F4(sizeof(Struct_802AE2AC), 0);
-    fn_802B05AC(m);
+    fn_construct(m);
     m->fn_vt10(o);
     m->unk28 = data->unk78;
     fn_802B04A4(lbl_804E6770);
@@ -92,7 +108,6 @@ void Struct_802AE2AC::fn_vt0C()
 // 0x802AE5AC
 void Struct_802AE2AC::fn_vt2C(float dt)
 {
-    // NON-MATCHING: first draft
     if (!unkFC) {
         return;
     }
@@ -113,7 +128,6 @@ void Struct_802AE2AC::fn_vt2C(float dt)
 // 0x802AE700
 void Struct_802AE2AC::fn_802AE700()
 {
-    // NON-MATCHING: first draft
     if (unk12C.unk4 == 0) {
         return;
     }
@@ -122,13 +136,13 @@ void Struct_802AE2AC::fn_802AE700()
         Struct_802AE2AC_Item* item = unk12C.unk0[i];
         Struct_80021F3C* o = fn_getObject(item->unk20);
         if (useAxis) {
-            const RwV3d& pos = o->unk6C->unk10.unk30;
-            item->unk28 = (pos.x - unk100.unk0.x) * unk110.unk0.x +
-                          (pos.y - unk100.unk0.y) * unk110.unk0.y +
-                          (pos.z - unk100.unk0.z) * unk110.unk0.z;
+            const RwV3d& pos = o->unk6C->unk10.pos;
+            float x = pos.x - unk100.unk0.x;
+            float y = pos.y - unk100.unk0.y;
+            float z = pos.z - unk100.unk0.z;
+            item->unk28 = x * unk110.unk0.x + y * unk110.unk0.y + z * unk110.unk0.z;
         } else {
-            item->unk28 = static_cast<Struct_8004729C*>(o->unk24)->fn_8004766C("m_miniMapWeight",
-                                                                                lbl_804E62E0);
+            item->unk28 = o->unk24->fn_8004766C("m_miniMapWeight", lbl_804E62E0);
         }
     }
     qsort(unk12C.unk0, unk12C.unk4, sizeof(Struct_802AE2AC_Item*), fn_802AE870);
@@ -155,23 +169,19 @@ static int fn_802AE870(const void* a, const void* b)
 
 // Cuts a picture (its middle, size and texture coordinates) off at the edges of the map
 // (stretching it to them if fill is set)
-// NON-MATCHING: first draft
 static inline void fn_clip(Struct_802AE2AC* map, const Struct_802AE2AC_Params& p,
                            Struct_801F_Size* center, Struct_801F_Size* size,
                            Struct_802AE2AC_UV* uv, bool fill)
 {
-    float halfW = 0.5f * p.unk38;
-    map->fn_802AEC34(p.unk30 - halfW, p.unk30 + halfW, &center->unk0, &size->unk0, &uv->unk0,
-                     &uv->unk8, fill);
-    float halfH = 0.5f * p.unk3C;
-    map->fn_802AEC34(p.unk34 - halfH, p.unk34 + halfH, &center->unk4, &size->unk4, &uv->unk4,
-                     &uv->unkC, fill);
+    map->fn_802AEC34(p.unk30 - 0.5f * p.unk38, p.unk30 + 0.5f * p.unk38, &center->unk0,
+                     &size->unk0, &uv->unk0, &uv->unk8, fill);
+    map->fn_802AEC34(p.unk34 - 0.5f * p.unk3C, p.unk34 + 0.5f * p.unk3C, &center->unk4,
+                     &size->unk4, &uv->unk4, &uv->unkC, fill);
 }
 
 // 0x802AE89C
 void Struct_802AE2AC::fn_802AE89C(const float* screen, const Struct_802AE2AC_Item* item)
 {
-    // NON-MATCHING: first draft
     Struct_801F4F98* w = item->unk24;
     Struct_80021F3C* o = fn_getObject(item->unk20);
     if (o == 0) {
@@ -181,31 +191,21 @@ void Struct_802AE2AC::fn_802AE89C(const float* screen, const Struct_802AE2AC_Ite
     Struct_8002CF54* tree = o->fn_80022E30();
     Struct_80007C74 pos;
     if (tree->fn_parent() != 0) {
-        const RwV3d& p = RwFrameGetLTM(o->unk6C)->unk30;
+        const RwV3d& p = RwFrameGetLTM(o->unk6C)->pos;
         pos.x = p.x;
         pos.y = p.y;
         pos.z = p.z;
     } else {
-        const RwV3d& p = o->unk6C->unk10.unk30;
+        const RwV3d& p = o->unk6C->unk10.pos;
         pos.x = p.x;
         pos.y = p.y;
         pos.z = p.z;
     }
     Struct_801F_Size at = fn_802AECE4(pos);
-    float h0 = screen[4] * (item->unk0.unk4 / screen[1]);
     bool turns = item->unk2C;
-    float w0 = item->unk0.unk0 / screen[0];
-    float u0 = item->unk10.unk0;
-    float v0 = item->unk10.unk4;
-    float u1 = item->unk10.unk8;
-    float v1 = item->unk10.unkC;
-    Struct_801F_Size center;
-    center.unk0 = at.unk0;
-    center.unk4 = at.unk4;
-    Struct_801F_Size size;
-    size.unk0 = w0;
-    size.unk4 = h0;
-    Struct_802AE2AC_UV uv(u0, v0, u1, v1);
+    Struct_801F_Size center = at;
+    Struct_801F_Size size(item->unk0.unk0 / screen[0], screen[4] * (item->unk0.unk4 / screen[1]));
+    Struct_802AE2AC_UV uv = item->unk10;
     bool visible = true;
     if (!turns) {
         if (item->unk2D) {
@@ -213,8 +213,8 @@ void Struct_802AE2AC::fn_802AE89C(const float* screen, const Struct_802AE2AC_Ite
             visible = size.unk0 > 0.0f && size.unk4 > 0.0f;
         }
     } else {
-        Struct_80007C74 dir = o->unk6C->unk10.unk20;
-        fn_8019BD48((const RwMatrix*)&unkB0, &dir);
+        Struct_80007C74 dir = o->unk6C->unk10.at;
+        fn_8019BD48((const RwMatrixTag*)&unkB0, &dir);
         if (!(dir.x == 0.0f && dir.y == 0.0f)) {
             float angle = fn_heading(dir.x, dir.y, 0.0f, 0.0f);
             w->fn_801E9090(1.5707964f - angle, 0.0f, 3);
@@ -240,9 +240,8 @@ void Struct_802AE2AC::fn_802AE89C(const float* screen, const Struct_802AE2AC_Ite
 void Struct_802AE2AC::fn_802AEC34(float lo, float hi, float* center, float* size, float* t0,
                                   float* t1, bool force)
 {
-    float half = 0.5f * *size;
-    float a = *center - half;
-    float b = *center + half;
+    float a = *center - 0.5f * *size;
+    float b = *center + 0.5f * *size;
     if (force || a < lo) {
         float d = lo - a;
         float t = d / *size;
@@ -263,14 +262,13 @@ void Struct_802AE2AC::fn_802AEC34(float lo, float hi, float* center, float* size
 Struct_801F_Size Struct_802AE2AC::fn_802AECE4(const Struct_80007C74& pos)
 {
     Struct_801F_Size at;
+    at.unk4 = unk28.unk34 - unk28.unk3C * ((unkB0.unk30.y + (pos.z * unkB0.unk20.y +
+                                                             (pos.x * unkB0.unk0.y + pos.y * unkB0.unk10.y))) /
+                                           unkF4);
     at.unk0 = unk28.unk38 * ((unkB0.unk30.x + (pos.z * unkB0.unk20.x +
                                                (pos.x * unkB0.unk0.x + pos.y * unkB0.unk10.x))) /
                              unkF0) +
               unk28.unk30;
-    at.unk4 = -(unk28.unk3C * ((unkB0.unk30.y + (pos.z * unkB0.unk20.y +
-                                                 (pos.x * unkB0.unk0.y + pos.y * unkB0.unk10.y))) /
-                               unkF4) -
-                unk28.unk34);
     return at;
 }
 
@@ -289,7 +287,6 @@ void Struct_802AE2AC::fn_vt18()
 // 0x802AED8C
 void Struct_802AE2AC::fn_802AED8C()
 {
-    // NON-MATCHING: first draft
     Struct_80007C74 center = (unk28.unk0 + unk28.unkC) * 0.5f;
     Struct_80007C74 normal = unk28.unk24;
     fn_normalize(normal);
@@ -298,18 +295,19 @@ void Struct_802AE2AC::fn_802AED8C()
     Struct_80021F3C* o = fn_getObject(unk150);
     if (o != 0) {
         Struct_8000DCDC plane(normal, unk28.unk0);
-        Struct_80007C74 pos = RwFrameGetLTM(o->unk6C)->unk30;
+        const Struct_80007C74& pos = reinterpret_cast<const Struct_80007C74&>(RwFrameGetLTM(o->unk6C)->pos);
         float t = -plane.fn_distance(pos);
-        center.x = pos.x + normal.x * t;
-        center.y = pos.y + normal.y * t;
-        center.z = pos.z + normal.z * t;
+        center.x = pos.x + plane.unk0.x * t;
+        center.y = pos.y + plane.unk0.y * t;
+        center.z = pos.z + plane.unk0.z * t;
     }
     Struct_80007C74 eye = center + normal;
-    Struct_80007C74 side = fn_cross(normal, up);
-    const Struct_80007C74& extent = unk28.unkC - unk28.unk0;
+    Struct_80007C74 extent;
+    fn_setExtent(extent, unk28);
+    const Struct_80007C74& side = fn_cross(normal, up);
     unkF0 = fabsf(fn_dot(side, extent));
     unkF4 = fabsf(fn_dot(up, extent));
-    fn_80094480((RwMatrix*)&unk70, &eye, &center, &up, 2, 4);
+    fn_80094480((RwMatrixTag*)&unk70, &eye, &center, &up, 2, 4);
     float zoom = unkF8;
     unk70.unk0.x *= zoom;
     unk70.unk0.y *= zoom;
@@ -320,14 +318,13 @@ void Struct_802AE2AC::fn_802AED8C()
     unk70.unk20.x *= zoom;
     unk70.unk20.y *= zoom;
     unk70.unk20.z *= zoom;
-    static_cast<Struct_80007BC8&>(unkB0) = unk70;
+    unkB0 = unk70;
     fn_80094788(&unkB0);
 }
 
 // 0x802AF318
 void Struct_802AE2AC::fn_802AF318()
 {
-    // NON-MATCHING: first draft
     Struct_80007C74 mid = (unk28.unk0 + unk28.unkC) * 0.5f;
     Struct_801F_Size center = fn_802AECE4(mid);
     Struct_801F_Size size(unk28.unk38 * unkF8, unk28.unk3C * unkF8);
@@ -414,7 +411,7 @@ static Struct_801E1A2C* fn_802AF96C()
 static inline Struct_802AE2AC* fn_thisMap(gmThread* a_thread)
 {
     Struct_80021F3C* self = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
-    if (self == 0 || self->fn_vt44() != 0x8Cu) {
+    if (self == 0 || self->fn_vt44() != 0x8C) {
         return 0;
     }
     return static_cast<Struct_802AE2AC*>(self->unk34);
@@ -549,16 +546,14 @@ static int fn_802B020C(gmThread* a_thread)
 // MiniMapSetVisible(visible)
 static int fn_802B0300(gmThread* a_thread)
 {
-    // NON-MATCHING: first draft
     Struct_802AE2AC* m = fn_thisMap(a_thread);
     if (m == 0) {
         return GM_EXCEPTION;
     }
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(v, 0);
-    bool visible = v != 0;
-    if (m->unkFC != visible) {
-        m->unkFC = visible;
+    if (m->unkFC != (v != 0)) {
+        m->unkFC = v != 0;
         if (!m->unkFC) {
             m->unk154->fn_vt28(false);
             for (Struct_802AE2AC::Table::Iterator it(&m->unk120); it.unk4 != 0; it.fn_next()) {
@@ -582,95 +577,4 @@ static gmFunctionEntry lbl_803A1D88[] = {
 void fn_802B04A4(gmMachine* a_machine)
 {
     a_machine->RegisterTypeLibrary(lbl_804E6800, lbl_803A1D88, 6);
-}
-
-// 0x802B05AC
-// Constructs a T at p
-template <class T>
-T* fn_802B05AC(T* p)
-{
-    return new (p) T;
-}
-
-// 0x802B05DC
-template <class K, class V>
-Struct_802B05DC<K, V>::Struct_802B05DC(unsigned int size)
-{
-    unk8 = size;
-    unk0 = new Node*[size];
-    int i = unk8;
-    while (i-- != 0) {
-        unk0[i] = 0;
-    }
-    unk4 = 0;
-}
-
-// 0x802B064C
-template <class K, class V>
-Struct_802B05DC<K, V>::~Struct_802B05DC()
-{
-    fn_802B0860();
-    delete[] unk0;
-}
-
-// 0x802B06A4
-template <class K, class V>
-V* Struct_802B05DC<K, V>::fn_802B06A4(const K& key)
-{
-    Node** p = &unk0[(unk8 - 1) & key];
-    Node* cur;
-    while ((cur = *p) != 0) {
-        int d = cur->unk0 - key;
-        if (d == 0) {
-            return &cur->unk10;
-        }
-        if (d > 0) {
-            return 0;
-        }
-        p = &cur->unk40;
-    }
-    return 0;
-}
-
-// 0x802B0700
-template <class K, class V>
-bool Struct_802B05DC<K, V>::fn_802B0700(const K& key, const V& value)
-{
-    // NON-MATCHING: first draft
-    Node** p = &unk0[(unk8 - 1) & key];
-    Node* cur;
-    while ((cur = *p) != 0) {
-        int d = key - cur->unk0;
-        if (d == 0) {
-            return false;
-        }
-        if (d < 0) {
-            break;
-        }
-        p = &cur->unk40;
-    }
-    Node* n = new (fn_800959F4(sizeof(Node), 0)) Node;
-    n->unk40 = *p;
-    n->unk0 = key;
-    n->unk10 = value;
-    *p = n;
-    unk4++;
-    return true;
-}
-
-// 0x802B0860
-template <class K, class V>
-void Struct_802B05DC<K, V>::fn_802B0860()
-{
-    int i = unk8;
-    while (i-- != 0) {
-        Node* n = unk0[i];
-        while (n != 0) {
-            Node* next = n->unk40;
-            fn_80095A24(n);
-            n = next;
-        }
-        unk0[i] = 0;
-    }
-    unk4 = 0;
 }

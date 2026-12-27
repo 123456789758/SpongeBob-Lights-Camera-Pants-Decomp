@@ -2,7 +2,6 @@
 // The overlay screen drawn over the game and the menus: two bars for widescreen shots, the
 // heading with up to three button prompts under it, and the message shown when the controller
 // can't be read. The names are made up.
-// NON-MATCHING: 1 function
 
 #include "game/ui/unk_80260A60.h"
 #include "game/ui/widgets/unk_801F377C.h"
@@ -42,7 +41,6 @@ static inline void fn_setColor(Struct_801E8300* w, int red, int green, int blue,
 // Gives an icon its place in its texture at once
 static inline void fn_setUV(Struct_801F4F98* icon, const float* uv)
 {
-    // NON-MATCHING: first draft
     icon->fn_801F5DC8(uv[0], uv[1], uv[2], uv[3], 0.0f, 3);
 }
 
@@ -57,7 +55,6 @@ const char* lbl_803A0970[8] = {
 // Makes a sprite, adds it to the screen and sets it up (only inlined in the caller)
 inline Struct_801F4F98* Struct_80260A60::fn_addSprite(const Struct_8009A2A8& name)
 {
-    // NON-MATCHING: first draft
     Struct_801F4F98* w = new Struct_801F4F98(name);
     fn_801E1A2C(w, -1);
     w->fn_vt10();
@@ -67,7 +64,6 @@ inline Struct_801F4F98* Struct_80260A60::fn_addSprite(const Struct_8009A2A8& nam
 // The same for a text widget (only inlined in the caller)
 inline Struct_801F377C* Struct_80260A60::fn_addText(const Struct_8009A2A8& name)
 {
-    // NON-MATCHING: first draft
     Struct_801F377C* w = new Struct_801F377C(name);
     fn_801E1A2C(w, -1);
     w->fn_vt10();
@@ -91,7 +87,6 @@ Struct_80260A60::~Struct_80260A60()
 // Makes the overlay's widgets
 bool Struct_80260A60::fn_vt18()
 {
-    // NON-MATCHING: first draft
     unkA8 = fn_addSprite("widescreen_top");
     unkA8->fn_801F5CB0("tex_hud_black");
     unkA8->fn_801F5DC8(0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 3);
@@ -149,8 +144,10 @@ bool Struct_80260A60::fn_vt18()
         unk74[i].unk4->fn_vt38(unk74[i].unk8);
 
         Struct_801F_Size size;
-        float height = fn_max(unk74[i].unk8->unk40.unk4, unk74[i].unkC->unk40.unk4);
-        float width = unk74[i].unkC->unk40.unk0 + unk74[i].unk8->unk40.unk0;
+        const Struct_801F_Size& text = unk74[i].unkC->unk40;
+        const Struct_801F_Size& icon = unk74[i].unk8->unk40;
+        float height = fn_max(text.unk4, icon.unk4);
+        float width = text.unk0 + icon.unk0;
         size.unk4 = height;
         size.unk0 = width;
         unk74[i].unk4->fn_vt24(&size);

@@ -3,8 +3,8 @@
 
 #include "game/rendering/unk_801771DC.h"
 
-// The pass that draws its atomics back to front, and the sky's pass (unk_80177750.cpp; some of the
-// sky pass is in unk_801786C8.cpp). Placeholder names throughout.
+// The pass that draws its atomics back to front (unk_80177E44.cpp), and the sky's pass (some of it in
+// unk_801786C8.cpp). Placeholder names throughout.
 
 // An atomic waiting in one of the back to front pass's slices, and the next one in it
 struct Struct_80177E44_Node {

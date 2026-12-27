@@ -2,6 +2,8 @@
 #define GAME_UNK_801D1E48_H
 
 #include "engine/objects/unk_80021BB0.h"
+#include "game/system/unk_800DA790.h"
+#include "gmVector3Lib.h"
 
 class gmMachine;
 
@@ -27,6 +29,13 @@ struct Struct_801D2C24 {
     /* 0x10 */ Struct_8009A2A8 unk10;
 };
 
+// 0x801D2C24
+inline Struct_801D2C24::Struct_801D2C24(Struct_8009A2A8 name) {
+    unk0.x = unk0.y = unk0.z = 0.0f;
+    unkC = 0;
+    unk10 = name;
+}
+
 // What a ramp search finds
 struct Struct_801D20F8_Hit {
     /* 0x00 */ int unk0;  // the ramp's type
@@ -49,14 +58,10 @@ public:
     // (inlined in its maker: it has no address of its own)
     Struct_801D1ECC() : Struct_8002CE84(0, 4, 0) {
     }
+    virtual ~Struct_801D1ECC();
     virtual void fn_vt0C();
-    // 0x801D20EC
-    virtual bool fn_vt14() {
-        return true;
-    }
-    // 0x801D20F4
-    virtual void fn_vt2C(float dt) {
-    }
+    virtual bool fn_vt14();
+    virtual void fn_vt2C(float dt);
 
     // The ramp a jump from pos in lane lands on
     bool fn_801D20F8(Struct_800059D4* pos, int lane, Struct_801D20F8_Hit* out);
@@ -68,6 +73,22 @@ public:
     /* 0x28 */ Struct_801D2C24_Type unk28[3];
     /* 0x70 */ Struct_80009A94<Struct_801D2C24*> unk70[4];
 };
+
+// 0x801D2874
+// Calls o's script function name about a ramp
+inline void fn_801D2874(const Struct_80021F3C* o, const char* name, const Struct_800059D4& pos,
+                        const float& len, const float& width, const Struct_8009A2A8& room,
+                        const int& type) {
+    if (fn_beginScript(o, name)) {
+        gmCallScript::AddParamUser(
+            gmVector3_Create(gmCallScript::Thread()->GetMachine(), &pos.x));
+        gmCallScript::AddParamFloat(len);
+        gmCallScript::AddParamFloat(width);
+        gmCallScript::AddParamString(room.fn_80069074());
+        gmCallScript::AddParamInt(type);
+        gmCallScript::End();
+    }
+}
 
 // Makes the part
 Struct_801D1ECC* fn_801D1ECC(Struct_80021F3C* o, Struct_80022270* data);

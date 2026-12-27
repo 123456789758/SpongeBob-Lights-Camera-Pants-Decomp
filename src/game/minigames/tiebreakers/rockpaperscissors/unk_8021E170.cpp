@@ -1,7 +1,6 @@
 // Rock, Paper, Scissors: The players' part: a character that waits, strikes a hand during the
 // countdown (a person with the pad, the computer against its opponent's hand) and blows its bubble.
 // Then the players' script functions. The file name and the names in it are made up.
-// NON-MATCHING: 3 functions
 
 #include "game/minigames/tiebreakers/rockpaperscissors/unk_8021E170.h"
 #include "game/minigames/tiebreakers/rockpaperscissors/unk_8021AC88.h"
@@ -12,13 +11,12 @@
 #include "engine/world/unk_8005C3B0.h"
 #include "engine/animation/unk_8001BE4C.h"
 #include "engine/memory/unk_8009597C.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "gmCallScript.h"
 #include <stdlib.h>
 
 // The manager's part (0 if its object has been freed)
 inline Struct_8021AF54* Struct_8021E170::fn_getManager() const {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_getObject(unk418);
     if (o != 0) {
         return static_cast<Struct_8021AF54*>(o->unk34);
@@ -28,7 +26,6 @@ inline Struct_8021AF54* Struct_8021E170::fn_getManager() const {
 
 // The hand a pad strikes (-2 if none)
 static inline int fn_padHand(Struct_80029550* pad) {
-    // NON-MATCHING: first draft
     if (pad != 0) {
         if (fn_pressed(pad, 0x26)) {
             return 0;
@@ -117,16 +114,23 @@ void Struct_8021E170::fn_vt0C() {
     fn_80095A24(this);
 }
 
+// The state a machine is in ("None" if there isn't one)
+static inline const Struct_80125D00_State* fn_stateOf(const Struct_80125D00& m) {
+    const Struct_80125D00_State* s = m.unk10;
+    if (s == 0) {
+        s = m.unk8->fn_801258F4("None");
+    }
+    return s;
+}
+
 // 0x8021E96C
 // Steps it on by dt
 void Struct_8021E170::fn_vt2C(float dt) {
-    // NON-MATCHING: first draft
-    const Struct_80125D00_State* s = unk10;
-    if (s == 0) {
-        s = unk8->fn_801258F4("None");
-    }
-    if (fn_8012586C(s, "None")) {
-        fn_playAnim(0);
+    Struct_80021F3C* o = fn_object();
+    if (fn_8012586C(fn_stateOf(*this), "None")) {
+        unk68.fn_8001CE00(o->unk30);
+        unk3B8[0].unkC = 1.0f;
+        unk68.fn_8001CE54();
     }
     fn_80125EE0(dt);
     fn_vt70(dt);
@@ -161,15 +165,13 @@ void Struct_8021E170::fn_vt58() {
 // Calls a function of its object's script, if it has one, with the objects given
 void Struct_8021E170::fn_8021EB30(const Struct_8009A2A8& name, Struct_80021F3C* a,
                                   Struct_80021F3C* b) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+    Struct_8004729C* script = fn_object()->unk24;
     if (gmCallScript::BeginObject(name.unk0, &script->unk18, script->fn_8004724C())) {
         if (a != 0) {
-            gmCallScript::AddParamUser(
-                static_cast<Struct_8004729C*>(a->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(a->fn_80022D64()->fn_8004724C());
         }
         if (b != 0) {
-            gmCallScript::AddParamUser(
-                static_cast<Struct_8004729C*>(b->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(b->fn_80022D64()->fn_8004724C());
         }
         gmCallScript::Thread()->m_user = (int)fn_object();
         gmCallScript::End();
@@ -180,8 +182,8 @@ void Struct_8021E170::fn_8021EB30(const Struct_8009A2A8& name, Struct_80021F3C* 
 // Puts its object at pos
 void Struct_8021E170::fn_8021EE14(const float* pos) {
     Struct_80031DC8_Matrix m = fn_object()->fn_matrix();
-    m.unk30 = *(const RwV3d*)pos;
-    m.unkC &= ~0x20000;
+    m.pos = *(const RwV3d*)pos;
+    m.flags &= ~0x20000;
     RwFrameTransform(fn_object()->unk6C, &m, 0);
 }
 
@@ -194,9 +196,8 @@ void Struct_8021E170::fn_8021EEF8(int v) {
 // 0x8021EF00
 // Gets ready for the next round (and for a new stage)
 void Struct_8021E170::fn_8021EF00(bool newStage) {
-    // NON-MATCHING: first draft
+    Struct_80021F3C* o = fn_object();
     if (newStage) {
-        Struct_80021F3C* o = fn_object();
         unk42C = 0;
         o->unk38->fn_80023FD4(false);
     }
@@ -243,17 +244,26 @@ void Struct_8021E170::fn_8021F064(float dt) {
 void Struct_8021E170::fn_8021F0AC() {
 }
 
+// One of two hands, picked at random
+static inline int fn_either(int a, int b) {
+    int n = rand() % 2;
+    int r = a;
+    if (n == 0) {
+        r = b;
+    }
+    return r;
+}
+
 // 0x8021F0B0
 // Strikes its hand during the countdown
 void Struct_8021E170::fn_8021F0B0(float dt) {
-    // NON-MATCHING: first draft
     Struct_8021ADE4* o =
         static_cast<Struct_8021ADE4*>(static_cast<Struct_80021F3C*>(fn_object()));
     Struct_8021AC88* a = static_cast<Struct_8021AC88*>(fn_getObject(unk418));
     Struct_8021AF54* mgr = fn_getManager();
+    float t = mgr->unk80;
     float lo = a->unk7C * a->unk78;
     float hi = a->unk80 * a->unk78;
-    float t = mgr->unk80;
     if (fn_vt48()) {
         if (unk424 == -2) {
             Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
@@ -267,15 +277,15 @@ void Struct_8021E170::fn_8021F0B0(float dt) {
             }
         }
     } else {
-        if (unk424 == -2 && o->unk84 * a->unk78 <= t && t < hi) {
+        if (unk424 == -2 && t >= o->unk84 * a->unk78 && t < hi) {
             Struct_8021E170* other = fn_getManager()->fn_8021BFC0(
                 fn_getManager()->fn_8021C158(fn_object()));
             int hand = other->unk424;
             if (!other->fn_vt48()) {
                 if (hand == 0) {
-                    unk424 = rand() % 2 ? 2 : 1;
+                    unk424 = fn_either(2, 1);
                 } else if (hand == 1) {
-                    unk424 = rand() % 2 ? 2 : 0;
+                    unk424 = fn_either(2, 0);
                 } else if (hand == 2) {
                     unk424 = rand() % 2 ? 1 : 0;
                 } else {
@@ -287,7 +297,9 @@ void Struct_8021E170::fn_8021F0B0(float dt) {
             fn_8021EB30("OnSuccessfullButtonPress", 0, 0);
         }
     }
-    fn_playAnim(0);
+    unk68.fn_8001CE00(o->unk30);
+    unk3B8[0].unkC = 1.0f;
+    unk68.fn_8001CE54();
 }
 
 // 0x8021F540
@@ -380,11 +392,4 @@ int fn_8021F774(gmThread* a_thread) {
 // Registers the player's script functions
 void fn_8021F7EC(gmMachine* a_machine) {
     a_machine->RegisterTypeLibrary(lbl_804E6800, lbl_8039FD68, 3);
-}
-
-// 0x8021F844
-// Its two animations
-Struct_8001C9D4* Struct_8021E170::fn_vt54(int* count) {
-    *count = 2;
-    return unk3B8;
 }

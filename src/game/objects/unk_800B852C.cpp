@@ -4,7 +4,6 @@
 // object's width, scrolled up a line at a time with the first and last faded, and shown or hidden,
 // coloured and shadowed by script functions (TextEnable, SetColor, SetShadowEnable). The part it
 // makes tells the script when the text has scrolled all the way through. The names are made up.
-// NON-MATCHING: 3 functions
 #include "game/objects/unk_800B852C.h"
 #include "game/objects/unk_800B81F8.h"
 #include "game/objects/unk_800B962C.h"
@@ -23,7 +22,7 @@
 #include <new>
 
 extern "C" {
-RwMatrix* RwFrameGetLTM(RwFrame* frame);
+RwMatrixTag* RwFrameGetLTM(RwFrame* frame);
 }
 
 // The vector's default constructor, which leaves it unset
@@ -81,9 +80,9 @@ bool Struct_800B854C::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
     fn_800A3DDC(text, &width, &unk8C, &unk88);
     unk90 = unk8C - unk88 + 2;
     Struct_80031DC8_Matrix m = *RwFrameGetLTM(unk6C);
-    unk94 = m.unk30;
-    unkA0 = m.unk0;
-    unkAC = m.unk10;
+    unk94 = m.pos;
+    unkA0 = m.right;
+    unkAC = m.up;
     Struct_80007C74 scale;
     fn_80094F10(&m, &scale);
     fn_normalize(unkA0);
@@ -123,17 +122,13 @@ void Struct_800B854C::fn_800B8EBC(const unsigned short* line) {
     unk70.fn_80009A94(copy);
 }
 
-// 0x800B8F54
-// Draws the lines of text (the first fades in as it scrolls on, and the last fades out)
-void fn_800B8F54(Struct_80042090* part) {
-    // NON-MATCHING: first draft
-    Struct_800B854C* o = static_cast<Struct_800B854C*>(part->Struct_80023F8C::unk4);
+// The lines that show, the first faded in as it scrolls on and the last faded out
+static inline void fn_drawLines(Struct_800B854C* o) {
     if (o->unkF5) {
         fn_800A1AB0(o->unkD8);
         fn_800A1B68(true, o->unk104);
         Struct_80007C74 pos = o->unk94 + o->unkB8;
-        int line = o->unk84;
-        for (int i = 0; i < o->unkE0 - 1; i++) {
+        for (int i = 0, line = o->unk84; i < o->unkE0 - 1; i++, line++) {
             if (i == 0) {
                 fn_800A3DC8((unsigned char)o->unkF8, (unsigned char)o->unkFC, (unsigned char)o->unk100,
                             (unsigned char)(255.0f * (1.0f - o->unk80)));
@@ -147,11 +142,17 @@ void fn_800B8F54(Struct_80042090* part) {
             if (text != 0) {
                 fn_800A25A0(o->unkD0, o->unkD4, text, &pos, &o->unkA0, &o->unkAC, o->unkE8);
             }
-            line++;
             pos += o->unkC4;
         }
         fn_800A1B68(false, false);
     }
+}
+
+// 0x800B8F54
+// Draws the lines of text (the first fades in as it scrolls on, and the last fades out)
+void fn_800B8F54(Struct_80042090* part) {
+    Struct_800B854C* o = static_cast<Struct_800B854C*>(part->Struct_80023F8C::unk4);
+    fn_drawLines(o);
 }
 
 // 0x800B919C
@@ -204,15 +205,17 @@ void fn_800B9310(gmMachine* a_machine) {
 
 // From a to b by t
 static inline Struct_80007C74 fn_lerp(const Struct_80007C74& a, const Struct_80007C74& b, float t) {
-    // NON-MATCHING: first draft
-    return Struct_80007C74(t * (b.x - a.x) + a.x, t * (b.y - a.y) + a.y, t * (b.z - a.z) + a.z);
+    Struct_80007C74 r;
+    r.x = t * (b.x - a.x) + a.x;
+    r.y = t * (b.y - a.y) + a.y;
+    r.z = t * (b.z - a.z) + a.z;
+    return r;
 }
 
 // 0x800B9340
 // Scrolls the text on: a line is done when it's gone a whole line up, and when it's through the
 // last line it's switched off (or goes round again), and the script is told
 void Struct_800B9494::fn_vt2C(float dt) {
-    // NON-MATCHING: first draft
     Struct_800B854C* o = static_cast<Struct_800B854C*>(Struct_80023F8C::unk4);
     if (o->unkF5) {
         o->unk80 += dt * fabsf(o->unkEC);
@@ -225,9 +228,9 @@ void Struct_800B9494::fn_vt2C(float dt) {
             o->unk84 = 0;
             o->unk80 = 0.0f;
             o->unkB8 = Struct_80007C74(0.0f, 0.0f, 0.0f);
-            if (o->unk24 != 0 && static_cast<Struct_8004729C*>(o->unk24)->fn_8004724C() != 0) {
+            if (o->unk24 != 0 && o->unk24->fn_8004724C() != 0) {
                 gmVariable v;
-                v.SetUser(static_cast<Struct_8004729C*>(o->unk24)->fn_8004724C());
+                v.SetUser(o->unk24->fn_8004724C());
                 lbl_804E6770->Signal(v, 0, 0);
             }
         } else {
@@ -245,10 +248,4 @@ void Struct_800B9494::fn_vt0C() {
 
 // 0x800B94CC
 Struct_800B9494::~Struct_800B9494() {
-}
-
-// 0x800B9624
-unsigned int Struct_800B854C::fn_vt44() {
-    // NON-MATCHING: first draft
-    return 0x27;
 }

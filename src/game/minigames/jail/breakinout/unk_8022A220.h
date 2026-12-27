@@ -40,9 +40,7 @@ struct Struct_8022A220_Node {
 
 // The queue of steps
 struct Struct_8022A220_List {
-    // NON-MATCHING: first draft
     Struct_8022A220_List() { unk0 = unk4 = 0; }
-    // NON-MATCHING: first draft
     ~Struct_8022A220_List() { fn_clear(); }
 
     // Adds a step to the end
@@ -61,7 +59,6 @@ struct Struct_8022A220_List {
         }
     }
     // Takes the first step off
-    // NON-MATCHING: first draft
     void fn_popFront() {
         if (unk4 != 0) {
             if (unk4 == unk0) {
@@ -132,11 +129,9 @@ struct Struct_8022A58C_Data {
 };
 
 struct Struct_8022A220_Unk114 {
-    // NON-MATCHING: first draft
     Struct_8022A220_Unk114()
         : unk0(0), unk4(0.0f), unk8(0.0f), unkC(0.0f), unk10(0.0f), unk14(0.0f), unk18(false),
           unk2C(0) {}
-    // NON-MATCHING: first draft
     ~Struct_8022A220_Unk114() {}
 
     /* 0x00 */ int unk0;
@@ -151,7 +146,6 @@ struct Struct_8022A220_Unk114 {
 };
 
 struct Struct_8022A220_Unk144 {
-    // NON-MATCHING: first draft
     Struct_8022A220_Unk144() {
         for (int i = 0; i < 7; i++) {
             unk0[i] = 0.0f;
@@ -169,7 +163,7 @@ struct Struct_8022A220_Unk144 {
 
 // A matrix, copied as a block
 struct Struct_8022A220_Matrix {
-    /* 0x00 */ RwMatrix unk0;
+    /* 0x00 */ RwMatrixTag unk0;
 } __attribute__((aligned(16)));
 
 // Climbs its object down a bed sheet: it jumps onto it, falls, and walks to where it's collected
@@ -184,7 +178,7 @@ public:
     // The object it moves
     Struct_80021F3C* fn_owner() { return Struct_80023F8C::unk4; }
     // Cleans m up and sets the object's frame to it
-    inline void fn_setMatrix(RwMatrix* m);
+    inline void fn_setMatrix(RwMatrixTag* m);
     // Takes the object off its parent
     void fn_detach() {
         if (fn_owner()->fn_80022E30()->fn_parent() != 0) {

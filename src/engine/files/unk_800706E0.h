@@ -4,6 +4,7 @@
 // The memory card's interface (the card is Struct_8006FC10, unk_8006FC10.cpp)
 class Struct_800706E0 {
 public:
+    // 0x80021418
     virtual void fn_vt08() { delete this; }
     virtual void fn_vt0C() = 0;
     virtual int fn_vt10(int slot) = 0;
@@ -22,6 +23,7 @@ public:
     virtual int fn_vt40() = 0;
     virtual unsigned int fn_vt44() = 0;
     virtual int fn_vt48() = 0;
+    // 0x80021450
     virtual ~Struct_800706E0() {}
 };
 

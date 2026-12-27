@@ -27,7 +27,12 @@ public:
     virtual void fn_vt2C(float dt);
     // Releases it
     virtual void fn_vt0C();
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x800F8B80
+    // The array of animations the walker blends (and how many)
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 8;
+        return unk39C;
+    }
     // Names the animations: idle, run, jump and the rest
     virtual void fn_vt58();
 

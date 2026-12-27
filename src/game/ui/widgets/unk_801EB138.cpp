@@ -3,7 +3,6 @@
 // effects), and the script functions of the widgets' type ("displayModule"): the plain widgets',
 // and those of the text, sprite, slider, object, toggle, spinner and carousel widgets. The names
 // are made up.
-// NON-MATCHING: 11 functions
 #include "game/ui/widgets/unk_801EB138.h"
 #include "game/ui/unk_801E1008.h"
 #include "game/ui/widgets/unk_80212DD4.h"
@@ -18,6 +17,7 @@
 #include "gmThread.h"
 #include "gmMachine.h"
 #include "game/ui/widgets/unk_80262414.h"
+#include "game/ui/widgets/unk_80262F40.h"
 #include "gmArrayLib.h"
 #include <stdio.h>
 #include <string.h>
@@ -30,7 +30,6 @@ gmType lbl_804E6A6C;
 // The other widgets' script functions use these
 // The i'th parameter as a float, or def if there isn't one (or it isn't a number)
 static inline float fn_optFloat(gmThread* a_thread, int i, float def) {
-    // NON-MATCHING: first draft
     if (i >= a_thread->GetNumParams()) {
         return def;
     }
@@ -98,7 +97,6 @@ int fn_801EB2F8(gmThread* a_thread) {
 // 0x801EB454
 // GetExtents: its size
 int fn_801EB454(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_801E8300* w = (Struct_801E8300*)a_thread->ThisUserCheckType(lbl_804E6A6C);
     if (w != 0) {
         GM_CHECK_NUM_PARAMS(0);
@@ -106,11 +104,8 @@ int fn_801EB454(gmThread* a_thread) {
         a_thread->PushNewUser(array, GM_ARRAY);
         float x = w->unk40.unk0;
         float y = w->unk40.unk4;
-        gmVariable v;
-        v.SetFloat(x);
-        array->SetAt(0, v);
-        v.SetFloat(y);
-        array->SetAt(1, v);
+        array->SetAt(0, gmVariable(x));
+        array->SetAt(1, gmVariable(y));
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -298,17 +293,13 @@ int fn_801EC24C(gmThread* a_thread) {
 // 0x801EC2E4
 // GetScale
 int fn_801EC2E4(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_801E8300* w = (Struct_801E8300*)a_thread->ThisUserCheckType(lbl_804E6A6C);
     if (w != 0) {
         GM_CHECK_NUM_PARAMS(0);
         gmUserArray* array = gmUserArray_Create(a_thread->GetMachine(), 2);
         a_thread->PushNewUser(array, GM_ARRAY);
-        gmVariable v;
-        v.SetFloat(w->unk48);
-        array->SetAt(0, v);
-        v.SetFloat(w->unk4C);
-        array->SetAt(1, v);
+        array->SetAt(0, gmVariable(w->unk48));
+        array->SetAt(1, gmVariable(w->unk4C));
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -422,17 +413,13 @@ int fn_801ECC14(gmThread* a_thread) {
 // 0x801ECCEC
 // GetPosition
 int fn_801ECCEC(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_801E8300* w = (Struct_801E8300*)a_thread->ThisUserCheckType(lbl_804E6A6C);
     if (w != 0) {
         GM_CHECK_NUM_PARAMS(0);
         gmUserArray* array = gmUserArray_Create(a_thread->GetMachine(), 2);
         a_thread->PushNewUser(array, GM_ARRAY);
-        gmVariable v;
-        v.SetFloat(w->unk24);
-        array->SetAt(0, v);
-        v.SetFloat(w->unk28);
-        array->SetAt(1, v);
+        array->SetAt(0, gmVariable(w->unk24));
+        array->SetAt(1, gmVariable(w->unk28));
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -743,17 +730,13 @@ int fn_801EDDA4(gmThread* a_thread) {
 // 0x801EDED4
 // GetParentAnchorPoint
 int fn_801EDED4(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_801E8300* w = (Struct_801E8300*)a_thread->ThisUserCheckType(lbl_804E6A6C);
     if (w != 0) {
         GM_CHECK_NUM_PARAMS(0);
         gmUserArray* array = gmUserArray_Create(a_thread->GetMachine(), 2);
         a_thread->PushNewUser(array, GM_ARRAY);
-        gmVariable v;
-        v.SetFloat(w->unk34);
-        array->SetAt(0, v);
-        v.SetFloat(w->unk38);
-        array->SetAt(1, v);
+        array->SetAt(0, gmVariable(w->unk34));
+        array->SetAt(1, gmVariable(w->unk38));
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -833,7 +816,7 @@ int fn_801EE43C(gmThread* a_thread) {
 int fn_801EE4AC(gmThread* a_thread) {
     Struct_801E8300* w = (Struct_801E8300*)a_thread->ThisUserCheckType(lbl_804E6A6C);
     if (w != 0) {
-        w->fn_8026377C();
+        fn_8026377C(w);
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -844,7 +827,7 @@ int fn_801EE4AC(gmThread* a_thread) {
 int fn_801EE528(gmThread* a_thread) {
     Struct_801E8300* w = (Struct_801E8300*)a_thread->ThisUserCheckType(lbl_804E6A6C);
     if (w != 0) {
-        w->fn_80263808();
+        fn_80263808(w);
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -1124,7 +1107,6 @@ int fn_801EF578(gmThread* a_thread) {
 // 0x801EF7E4
 // GetTextureUV
 int fn_801EF7E4(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_801F4F98* w = (Struct_801F4F98*)a_thread->ThisUserCheckType(lbl_804E6A6C);
     if (w != 0) {
         GM_CHECK_NUM_PARAMS(0);
@@ -1132,15 +1114,10 @@ int fn_801EF7E4(gmThread* a_thread) {
         a_thread->PushNewUser(array, GM_ARRAY);
         float uv[4];
         w->fn_801F61D8(uv);
-        gmVariable v;
-        v.SetFloat(uv[0]);
-        array->SetAt(0, v);
-        v.SetFloat(uv[1]);
-        array->SetAt(1, v);
-        v.SetFloat(uv[2]);
-        array->SetAt(2, v);
-        v.SetFloat(uv[3]);
-        array->SetAt(3, v);
+        array->SetAt(0, gmVariable(uv[0]));
+        array->SetAt(1, gmVariable(uv[1]));
+        array->SetAt(2, gmVariable(uv[2]));
+        array->SetAt(3, gmVariable(uv[3]));
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -1163,17 +1140,13 @@ int fn_801EF994(gmThread* a_thread) {
 // 0x801EFAD8
 // GetDimensions
 int fn_801EFAD8(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_801F4F98* w = (Struct_801F4F98*)a_thread->ThisUserCheckType(lbl_804E6A6C);
     if (w != 0) {
         GM_CHECK_NUM_PARAMS(0);
         gmUserArray* array = gmUserArray_Create(a_thread->GetMachine(), 2);
         a_thread->PushNewUser(array, GM_ARRAY);
-        gmVariable v;
-        v.SetFloat(w->unk90.unk0);
-        array->SetAt(0, v);
-        v.SetFloat(w->unk90.unk4);
-        array->SetAt(1, v);
+        array->SetAt(0, gmVariable(w->unk90.unk0));
+        array->SetAt(1, gmVariable(w->unk90.unk4));
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -1261,7 +1234,7 @@ int fn_801F0098(gmThread* a_thread) {
     Struct_801E8300* w = (Struct_801E8300*)a_thread->ThisUserCheckType(lbl_804E6A6C);
     if (w != 0) {
         GM_CHECK_NUM_PARAMS(0);
-        a_thread->PushFloat(57.29578f * w->unk3C);
+        a_thread->PushFloat(57.295776f * w->unk3C);
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -1457,7 +1430,6 @@ int fn_801F1014(gmThread* a_thread) {
 // 0x801F10B8
 // GetSliderPadding
 int fn_801F10B8(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_801F2C78* w = (Struct_801F2C78*)a_thread->ThisUserCheckType(lbl_804E6A6C);
     if (w != 0) {
         GM_CHECK_NUM_PARAMS(0);
@@ -1465,11 +1437,8 @@ int fn_801F10B8(gmThread* a_thread) {
         float v1 = w->unkAC;
         gmUserArray* array = gmUserArray_Create(a_thread->GetMachine(), 2);
         a_thread->PushNewUser(array, GM_ARRAY);
-        gmVariable v;
-        v.SetFloat(v0);
-        array->SetAt(0, v);
-        v.SetFloat(v1);
-        array->SetAt(1, v);
+        array->SetAt(0, gmVariable(v0));
+        array->SetAt(1, gmVariable(v1));
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -1657,12 +1626,11 @@ int fn_801F1D60(gmThread* a_thread) {
 // 0x801F1E74
 // GetWidgetAtIndex
 int fn_801F1E74(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_80262414* w = (Struct_80262414*)a_thread->ThisUserCheckType(lbl_804E6A6C);
     if (w != 0) {
         GM_CHECK_NUM_PARAMS(1);
         GM_CHECK_INT_PARAM(i, 0);
-        a_thread->PushNewString(w->fn_80262BAC(i).unk0);
+        a_thread->PushNewString(w->fn_80262BAC(i).fn_80069074());
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -1671,11 +1639,10 @@ int fn_801F1E74(gmThread* a_thread) {
 // 0x801F1F80
 // GetCurrentWidget
 int fn_801F1F80(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_80262414* w = (Struct_80262414*)a_thread->ThisUserCheckType(lbl_804E6A6C);
     if (w != 0) {
         GM_CHECK_NUM_PARAMS(0);
-        a_thread->PushNewString(w->fn_80262C00().unk0);
+        a_thread->PushNewString(w->fn_80262C00().fn_80069074());
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -1697,11 +1664,10 @@ int fn_801F206C(gmThread* a_thread) {
 // 0x801F2144
 // GetArrowPadding: it pushes the current widget's name instead
 int fn_801F2144(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_80262414* w = (Struct_80262414*)a_thread->ThisUserCheckType(lbl_804E6A6C);
     if (w != 0) {
         GM_CHECK_NUM_PARAMS(0);
-        a_thread->PushNewString(w->fn_80262C00().unk0);
+        a_thread->PushNewString(w->fn_80262C00().fn_80069074());
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -1825,24 +1791,22 @@ int fn_801F281C(gmThread* a_thread) {
 // 0x801F28B0
 // ScaleCellSize
 int fn_801F28B0(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_8026DB58* w = (Struct_8026DB58*)a_thread->ThisUserCheckType(lbl_804E6A6C);
     if (w != 0) {
         GM_CHECK_NUM_PARAMS(1);
+        Struct_801F_Size size2;
+        Struct_801F_Size size;
         if (a_thread->GetNumParams() == 1) {
             GM_CHECK_FLOAT_PARAM(v, 0);
-            Struct_801F_Size size;
-            size.unk0 = v;
-            size.unk4 = v;
+            size.unk0 = size.unk4 = v;
             w->fn_8026E564(&size);
         }
         if (a_thread->GetNumParams() == 2) {
             GM_CHECK_FLOAT_PARAM(x, 0);
             GM_CHECK_FLOAT_PARAM(y, 1);
-            Struct_801F_Size size;
-            size.unk0 = x;
-            size.unk4 = y;
-            w->fn_8026E564(&size);
+            size2.unk0 = x;
+            size2.unk4 = y;
+            w->fn_8026E564(&size2);
         }
         return GM_OK;
     }
@@ -2015,8 +1979,8 @@ void fn_801F2A9C(gmMachine* a_machine, gmUserObject* a_object, gmuint32 a_mark) 
 // 0x801F2AC8
 // Registers the widgets' script type and functions
 void fn_801F2AC8(gmMachine* a_machine) {
-    lbl_804E6A68 = a_machine->CreateUserType("displayModule");
-    lbl_804E6A6C = lbl_804E6A68;
+    lbl_804E6A6C = a_machine->CreateUserType("displayModule");
+    lbl_804E6A68 = lbl_804E6A6C;
     a_machine->RegisterTypeLibrary(lbl_804E6A68, lbl_8039ECE0, 56);
     a_machine->RegisterTypeLibrary(lbl_804E6A68, lbl_8039EEA0, 15);
     a_machine->RegisterTypeLibrary(lbl_804E6A68, lbl_8039EF18, 17);

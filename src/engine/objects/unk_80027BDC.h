@@ -5,23 +5,23 @@
 
 // What a path is made from: whether it's closed (its last point joins its first)
 struct Struct_80027CA4 : public Struct_80022270 {
-    bool unk60;
+    /* 0x60 */ bool unk60;
 };
 
 // A point on a path: where it is and its tangent, its angle and the angle's tangent, and the
 // length to the next point
 struct Struct_80027BDC_Point {
-    Struct_80007C74 unk0;
-    Struct_80007C74 unkC;
-    float unk18;
-    float unk1C;
-    float unk20;
+    /* 0x00 */ Struct_80007C74 unk0;
+    /* 0x0C */ Struct_80007C74 unkC;
+    /* 0x18 */ float unk18;
+    /* 0x1C */ float unk1C;
+    /* 0x20 */ float unk20;
 };
 
 // A path's points (its data's chunk 0xA0007)
 struct Struct_80027CA4_Chunk : public Struct_80022270_Chunk {
-    int unk8;
-    Struct_80027BDC_Point* unkC;
+    /* 0x08 */ int unk8;
+    /* 0x0C */ Struct_80027BDC_Point* unkC;
 };
 
 // A path (type 6): a spline through its points. A place on it is a point's index plus how far it
@@ -31,6 +31,7 @@ public:
     Struct_80027BDC(const Struct_80026CAC& h, int type);
     virtual ~Struct_80027BDC();
     virtual bool fn_vt24(Struct_8005DF84* world, Struct_80022270* data);
+    // 0x80028BF0
     virtual unsigned int fn_vt44() { return 6; }
     // The place nearest p, searching from t (or from the nearest point if t is negative)
     // The point nearest p
@@ -49,11 +50,11 @@ public:
     float fn_80028A7C(float t);
     float fn_80028B70(float distance);
 
-    bool unk70;
-    int unk74;
-    Struct_80027BDC_Point* unk78;
+    /* 0x70 */ bool unk70;
+    /* 0x74 */ int unk74;
+    /* 0x78 */ Struct_80027BDC_Point* unk78;
     // Its length
-    float unk7C;
+    /* 0x7C */ float unk7C;
 };
 
 #endif

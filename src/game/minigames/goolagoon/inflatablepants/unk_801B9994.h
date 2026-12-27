@@ -42,6 +42,8 @@ public:
     float fn_801B9D3C() const;
     // Pumps f more in
     void fn_801B9D44(float f);
+    // How much there is
+    float fn_amount() const { return unk8; }
     float fn_801B9D54() const;
     float fn_801B9D5C(float f) const;
     // How full it is, and how full it looks (0 to 1)

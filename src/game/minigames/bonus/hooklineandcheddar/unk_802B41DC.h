@@ -14,7 +14,6 @@ class Struct_802840BC;
 class Struct_802B426C : public Struct_8002CE84 {
 public:
     Struct_802B426C() : Struct_8002CE84(0, 0x10, 0), unk164(0.0f), unk168(false), unk169(false) {
-        // NON-MATCHING: first draft
         unk160.unk0 = 0;
         unk28.fn_8001CC78(0.1f, 0.1f);
         unk28.unk24 = (Struct_8001D32C*)this;

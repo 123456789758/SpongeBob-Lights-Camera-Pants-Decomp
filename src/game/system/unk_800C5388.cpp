@@ -2,12 +2,10 @@
 // The cookies the scripts keep: a number for each name, kept by a hash of the name, with the
 // scripts' type for them (cookies.name, cookies["name"]) and the global "cookies". The names are
 // made up.
-// NON-MATCHING: 5 functions
 #include "game/system/unk_800C5388.h"
 #include "game/objects/unk_800B768C.h"
 #include "game/system/unk_800D1A88.h"
 #include "game/system/unk_800FD4DC.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/camera/unk_8004CF80.h"
 #include "engine/rendering/unk_80062F18.h"
@@ -17,13 +15,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-// The scripts' type for the cookies
-int lbl_804E699C;
-
 // The hash of a cookie's name
 inline int fn_cookieHash(const char* name) {
+    const unsigned char* s = (const unsigned char*)name;
     int h = 0;
-    for (const unsigned char* s = (const unsigned char*)name; *s != 0; s++) {
+    for (; *s != 0; s++) {
         unsigned int c = *s;
         h = (unsigned char)(c - (c & (c >> 1) & 0x20)) + h * 0x83;
     }
@@ -36,6 +32,9 @@ Struct_800C53E0& fn_800C5388() {
     static Struct_800C53E0 jar;
     return jar;
 }
+
+// The scripts' type for the cookies
+int lbl_804E699C;
 
 // 0x800C53E0
 Struct_800C53E0::Struct_800C53E0() {
@@ -54,7 +53,6 @@ void Struct_800C53E0::fn_800C5428() {
 // 0x800C5434
 // Gives the cookie its number (making it if there isn't one; false if there's no room)
 bool Struct_800C53E0::fn_800C5434(const char* name, int value) {
-    // NON-MATCHING: first draft
     int* p = fn_800C54F4(name);
     if (p != 0) {
         *p = value;
@@ -115,7 +113,6 @@ static void fn_800C55AC(gmThread* a_thread, gmVariable* a_operands) {
 
 // 0x800C5670
 static void fn_800C5670(gmThread* a_thread, gmVariable* a_operands) {
-    // NON-MATCHING: first draft
     Struct_800C53E0* jar = (Struct_800C53E0*)((gmUserObject*)GM_OBJECT(a_operands[0].m_value.m_ref))->m_user;
     const char* name = ((gmStringObject*)GM_OBJECT(a_operands[2].m_value.m_ref))->GetString();
     if (a_operands[1].m_type == GM_INT) {
@@ -127,7 +124,6 @@ static void fn_800C5670(gmThread* a_thread, gmVariable* a_operands) {
 
 // 0x800C582C
 static void fn_800C582C(gmThread* a_thread, gmVariable* a_operands) {
-    // NON-MATCHING: first draft
     Struct_800C53E0* jar = (Struct_800C53E0*)((gmUserObject*)GM_OBJECT(a_operands[0].m_value.m_ref))->m_user;
     a_operands[0].Nullify();
     if (a_operands[1].m_type == GM_STRING) {
@@ -141,7 +137,6 @@ static void fn_800C582C(gmThread* a_thread, gmVariable* a_operands) {
 
 // 0x800C58F4
 static void fn_800C58F4(gmThread* a_thread, gmVariable* a_operands) {
-    // NON-MATCHING: first draft
     Struct_800C53E0* jar = (Struct_800C53E0*)((gmUserObject*)GM_OBJECT(a_operands[0].m_value.m_ref))->m_user;
     if (a_operands[1].m_type == GM_STRING) {
         const char* name = ((gmStringObject*)GM_OBJECT(a_operands[1].m_value.m_ref))->GetString();
@@ -156,13 +151,13 @@ static void fn_800C58F4(gmThread* a_thread, gmVariable* a_operands) {
 // 0x800C5ABC
 // Makes the scripts' type for the cookies and the global "cookies" for it
 void fn_800C5ABC(gmMachine* a_machine) {
-    // NON-MATCHING: first draft
     lbl_804E699C = a_machine->CreateUserType("cookie jar");
     a_machine->RegisterTypeOperator(lbl_804E699C, O_GETDOT, 0, fn_800C55AC);
     a_machine->RegisterTypeOperator(lbl_804E699C, O_SETDOT, 0, fn_800C5670);
     a_machine->RegisterTypeOperator(lbl_804E699C, O_GETIND, 0, fn_800C582C);
     a_machine->RegisterTypeOperator(lbl_804E699C, O_SETIND, 0, fn_800C58F4);
+    gmUserObject* object = a_machine->AllocUserObject(&fn_800C5388(), lbl_804E699C);
     gmVariable v;
-    v.SetUser(a_machine->AllocUserObject(&fn_800C5388(), lbl_804E699C));
+    v.SetUser(object);
     a_machine->GetGlobals()->Set(a_machine, "cookies", v);
 }

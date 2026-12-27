@@ -9,8 +9,7 @@
 class Struct_800D49D8 {
 public:
     Struct_800D49D8();
-    // 0x800D4848
-    ~Struct_800D49D8() {}
+    ~Struct_800D49D8();
     // Makes room for size bytes in each, and frees them
     bool fn_800D4714(int size);
     void fn_800D4788();
@@ -26,7 +25,11 @@ public:
 // The save's streams
 Struct_800D49D8* fn_800D47F0();
 
-// The movie being played and its segment (what the scripts last said to play)
+// The format of the date a save was made (as strftime takes it)
+extern const char* lbl_804E57D8;
+
+// The movie being played and its segment (what the scripts last said to play; defined in
+// unk_800D4A20.cpp)
 extern char lbl_804C3148[32];
 extern char lbl_804C3168[32];
 

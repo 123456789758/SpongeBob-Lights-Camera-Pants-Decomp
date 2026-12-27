@@ -7,7 +7,7 @@
 #include "game/system/unk_800DAB78.h"
 #include "game/ui/unk_80260A60.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/input/unk_8006FB30.h"
 #include "engine/memory/unk_8009597C.h"
@@ -15,11 +15,14 @@
 
 #pragma explicit_zero_data on
 
-extern int lbl_804E69B8;  // unk_800D5EF0.cpp
+extern int lbl_804E69B8;  // unk_800C5BDC.cpp
 
 int lbl_804E5E60 = 0;
 int lbl_804E5E64 = 10;
 const char* lbl_804E5E68 = "tex_fe_blacksolid";
+// The alpha the background behind a menu fades to, and how long that takes
+extern const float lbl_804E9F00 = 0.7f;
+extern const float lbl_804E9F04 = 0.5f;
 float lbl_804E5E6C = 0.01f;
 float lbl_804E5E70 = 1.0f;
 float lbl_804E5E74 = 0.01f;
@@ -31,7 +34,6 @@ static const int lbl_8038D228[3] = {255, 255, 255};
 static const int lbl_8038D234[3] = {255, 242, 0};
 
 // Gives a widget one of the menu's colours
-// NON-MATCHING: first draft
 static inline void fn_setColor(Struct_801E8300* w, const int* rgb) {
     Struct_801F_Color color;
     color.unk0 = rgb[0];
@@ -153,10 +155,11 @@ bool Struct_801FD934::fn_vt0C() {
     panelSize.unk4 = 0.75f;
     unk18.unk8->fn_vt24(&panelSize);
 
-    unk18.unk10 = unk18.unk0->fn_801E155C("pauseMenuHeadingText", 0, -1);
+    unk18.unk10 = static_cast<Struct_801F377C*>(
+        unk18.unk0->fn_801E155C("pauseMenuHeadingText", 0, -1));
     unk18.unk10->fn_801E8F3C(0.5f, 0.5f, 0.0f, 3);
-    static_cast<Struct_801F377C*>(unk18.unk10)->fn_801F4774("sbtallytitle.fon");
-    static_cast<Struct_801F377C*>(unk18.unk10)->fn_vt54("999-354");
+    unk18.unk10->fn_801F4774("sbtallytitle.fon");
+    unk18.unk10->fn_vt54("999-354");
     unk18.unk10->unk68 = 5;
     unk18.unk10->unk6E = false;
     fn_setColor(unk18.unk10, lbl_8038D234);
@@ -191,8 +194,8 @@ bool Struct_801FD934::fn_vt0C() {
         item->fn_vt54(fn_801FD298(unk18.fn_item(i).unk0));
         item->unk68 = 4;
         unk18.unkC->fn_8026309C(item);
-        unk18.unkC->fn_802634E8(item, Struct_8026350C(fn_8026377C__15Struct_801E8300Fv, item));
-        unk18.unkC->fn_80263550(item, Struct_8026350C(fn_80263808__15Struct_801E8300Fv, item));
+        unk18.unkC->fn_802634E8(item, Struct_8026350C(fn_8026377C, item));
+        unk18.unkC->fn_80263550(item, Struct_8026350C(fn_80263808, item));
         if (i > 0) {
             Struct_801E8300* prev = unk18.fn_item(i - 1).unk10;
             unk18.unkC->fn_80263134(prev, 3, item);
@@ -261,28 +264,29 @@ bool Struct_801FD934::fn_801FE220() {
     panelSize.unk4 = 0.75f;
     unk3C.unk8->fn_vt24(&panelSize);
 
-    unk3C.unk18 = unk3C.unk0->fn_801E155C("pauseMenuHeadingText", 0, -1);
+    unk3C.unk18 = static_cast<Struct_801F377C*>(
+        unk3C.unk0->fn_801E155C("pauseMenuHeadingText", 0, -1));
     unk3C.unk18->fn_801E8F3C(0.5f, 0.5f, 0.0f, 3);
-    static_cast<Struct_801F377C*>(unk3C.unk18)->fn_801F4774("sbtallytitle.fon");
-    static_cast<Struct_801F377C*>(unk3C.unk18)->fn_vt54("999-354");
+    unk3C.unk18->fn_801F4774("sbtallytitle.fon");
+    unk3C.unk18->fn_vt54("999-354");
     unk3C.unk18->unk68 = 5;
     unk3C.unk18->unk6E = false;
     fn_setColor(unk3C.unk18, lbl_8038D234);
 
-    unk3C.unkC = unk3C.unk0->fn_801E155C("Text", 0, -1);
+    unk3C.unkC = static_cast<Struct_801F377C*>(unk3C.unk0->fn_801E155C("Text", 0, -1));
     if (unk3C.unkC == 0) {
         return false;
     }
     fn_setColor(unk3C.unkC, lbl_8038D228);
-    static_cast<Struct_801F377C*>(unk3C.unkC)->fn_801F4774("sbpausemenu.fon");
-    static_cast<Struct_801F377C*>(unk3C.unkC)->fn_vt54(fn_801FD298(unk18.fn_item(0).unk4));
+    unk3C.unkC->fn_801F4774("sbpausemenu.fon");
+    unk3C.unkC->fn_vt54(fn_801FD298(unk18.fn_item(0).unk4));
 
-    unk3C.unk10 = unk3C.unk0->fn_801E155C("Yes", 0, -1);
-    static_cast<Struct_801F377C*>(unk3C.unk10)->fn_801F4774("sbpausemenu.fon");
-    unk3C.unk14 = unk3C.unk0->fn_801E155C("No", 0, -1);
-    static_cast<Struct_801F377C*>(unk3C.unk14)->fn_801F4774("sbpausemenu.fon");
-    static_cast<Struct_801F377C*>(unk3C.unk10)->fn_vt54("999-202");
-    static_cast<Struct_801F377C*>(unk3C.unk14)->fn_vt54("999-206");
+    unk3C.unk10 = static_cast<Struct_801F377C*>(unk3C.unk0->fn_801E155C("Yes", 0, -1));
+    unk3C.unk10->fn_801F4774("sbpausemenu.fon");
+    unk3C.unk14 = static_cast<Struct_801F377C*>(unk3C.unk0->fn_801E155C("No", 0, -1));
+    unk3C.unk14->fn_801F4774("sbpausemenu.fon");
+    unk3C.unk10->fn_vt54("999-202");
+    unk3C.unk14->fn_vt54("999-206");
 
     unk3C.unk1C = static_cast<Struct_80262F40*>(unk3C.unk0->fn_801E155C("Menu", 7, -1));
     unk3C.unk1C->fn_8026309C(unk3C.unk10);
@@ -291,10 +295,10 @@ bool Struct_801FD934::fn_801FE220() {
     unk3C.unk1C->fn_80263134(unk3C.unk10, 3, unk3C.unk14);
     unk3C.unk1C->fn_80263134(unk3C.unk14, 2, unk3C.unk10);
     unk3C.unk1C->fn_80263134(unk3C.unk14, 3, unk3C.unk10);
-    unk3C.unk1C->fn_802634E8(unk3C.unk10, Struct_8026350C(fn_8026377C__15Struct_801E8300Fv, unk3C.unk10));
-    unk3C.unk1C->fn_802634E8(unk3C.unk14, Struct_8026350C(fn_8026377C__15Struct_801E8300Fv, unk3C.unk14));
-    unk3C.unk1C->fn_80263550(unk3C.unk10, Struct_8026350C(fn_80263808__15Struct_801E8300Fv, unk3C.unk10));
-    unk3C.unk1C->fn_80263550(unk3C.unk14, Struct_8026350C(fn_80263808__15Struct_801E8300Fv, unk3C.unk14));
+    unk3C.unk1C->fn_802634E8(unk3C.unk10, Struct_8026350C(fn_8026377C, unk3C.unk10));
+    unk3C.unk1C->fn_802634E8(unk3C.unk14, Struct_8026350C(fn_8026377C, unk3C.unk14));
+    unk3C.unk1C->fn_80263550(unk3C.unk10, Struct_8026350C(fn_80263808, unk3C.unk10));
+    unk3C.unk1C->fn_80263550(unk3C.unk14, Struct_8026350C(fn_80263808, unk3C.unk14));
     unk3C.unk1C->fn_802635B8(unk3C.unk14, Struct_8026350C(fn_801FF674, this));
     unk3C.unk1C->fn_802632EC();
     unk3C.unk1C->fn_8026320C(unk3C.unk14);
@@ -382,7 +386,7 @@ void Struct_801FD934::fn_801FEC18() {
     unk18.unkC->fn_802632EC();
     unk18.unkC->fn_8026320C(unk18.fn_item(0).unk10);
     unk18.unk4->fn_801E8CDC(0.0f, 0.0f);
-    unk18.unk4->fn_801E8CDC(0.7f, 0.5f);
+    unk18.unk4->fn_801E8CDC(lbl_804E9F00, lbl_804E9F04);
     unk3C.unk4->fn_801E8CDC(0.7f, 0.0f);
     fn_801FF6C0(-1);
     fn_801F66E8()->unkE0->fn_80261D30(0xB);
@@ -525,7 +529,7 @@ void fn_801FF1E4(void* data) {
 void Struct_801FD934::fn_801FF210(int i) {
     fn_801F66E8()->unkE0->fn_80261D30(0xB);
     fn_801FF8A4(unk3C.unk0);
-    static_cast<Struct_801F377C*>(unk3C.unkC)->fn_vt54(fn_801FD298(unk18.fn_item(i).unk4));
+    unk3C.unkC->fn_vt54(fn_801FD298(unk18.fn_item(i).unk4));
     unk3C.unk1C->fn_802635B8(unk3C.unk10, Struct_8026350C(unk18.fn_item(i).unkC, fn_owner()));
     unk3C.unk1C->fn_802632EC();
     unk3C.unk1C->fn_8026320C(unk3C.unk14);

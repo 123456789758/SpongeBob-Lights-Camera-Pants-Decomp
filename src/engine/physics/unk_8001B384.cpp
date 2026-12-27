@@ -2,47 +2,47 @@
 // Geometry helpers for moving things: whether a point is inside a polygon (and the closest point
 // on its edges if not), sliding a velocity along the planes hit (unk_80013D40.cpp), and the first
 // root of a quadratic within a range. The names are made up.
-// NON-MATCHING: 2 of 3 functions still differ (each has a note); the third differs only in its
-// literal pool's names.
 #include "engine/unk_types.h"
 
 // In this file the vector's default constructor is known (and inlined)
 inline Struct_80007C74::Struct_80007C74() {}
 
-// The part of an edge (a to b, e = b - a) closest to p, as how far along it is
-inline float fn_edgeT(const Struct_80007C74* p, const Struct_80007C74* a, const Struct_80007C74* b,
-                      Struct_80007C74* e) {
+// How far along the edge a to b (e = b - a) the point closest to p (d = p - a) is, in t
+inline void fn_edgeT(const Struct_80007C74* p, const Struct_80007C74* a, const Struct_80007C74* b,
+                     Struct_80007C74* e, Struct_80007C74* d, float* t) {
+    d->x = p->x - a->x;
+    d->y = p->y - a->y;
+    d->z = p->z - a->z;
     e->x = b->x - a->x;
     e->y = b->y - a->y;
     e->z = b->z - a->z;
-    return ((p->x - a->x) * e->x + (p->y - a->y) * e->y + (p->z - a->z) * e->z) /
-           (e->x * e->x + e->y * e->y + e->z * e->z);
+    *t = fn_dot(*d, *e) / fn_dot(*e, *e);
 }
 
-// The point t along the edge a to b, kept on it
-inline void fn_edgePoint(const Struct_80007C74* a, const Struct_80007C74* b,
-                         const Struct_80007C74* e, float t, Struct_80007C74* out) {
+// The point t along the edge a to b (e = b - a, scaled here), kept on it
+inline void fn_edgePoint(const Struct_80007C74* a, const Struct_80007C74* b, Struct_80007C74* e,
+                         float t, Struct_80007C74* out) {
     if (t < 0.0f) {
         *out = *a;
     } else if (t > 1.0f) {
         *out = *b;
     } else {
-        Struct_80007C74 d = *e * t;
-        out->x = a->x + d.x;
-        out->y = a->y + d.y;
-        out->z = a->z + d.z;
+        *e *= t;
+        out->x = a->x + e->x;
+        out->y = a->y + e->y;
+        out->z = a->z + e->z;
     }
 }
 
+// 0x8001B384
 // Whether p (on the plane with normal n) is inside the polygon with the given vertices; if it isn't,
 // out (if given) is set to the closest point on its edges, else to p
 bool fn_8001B384(const Struct_80007C74* p, const Struct_80007C74* verts, int count,
                  const Struct_80007C74* n, Struct_80007C74* out) {
-    // NON-MATCHING: float register allocation (the axis select, the edge projections)
     // Test in the plane of the two axes the normal points least along
+    float ax = fabsf(n->x);
     float ay = fabsf(n->y);
     float az = fabsf(n->z);
-    float ax = fabsf(n->x);
     int u;
     int v;
     int k;
@@ -71,8 +71,9 @@ bool fn_8001B384(const Struct_80007C74* p, const Struct_80007C74* verts, int cou
     const Struct_80007C74* a = end - 1;
     const Struct_80007C74* b;
     for (b = verts; b < end; a = b, b++) {
-        if ((((*b)[u] - (*a)[u]) * ((*p)[v] - (*a)[v]) - ((*b)[v] - (*a)[v]) * ((*p)[u] - (*a)[u])) *
-                side > 0.0f) {
+        float cross = ((*b)[u] - (*a)[u]) * ((*p)[v] - (*a)[v]) -
+                      ((*b)[v] - (*a)[v]) * ((*p)[u] - (*a)[u]);
+        if (cross * side > 0.0f) {
             inside = false;
             break;
         }
@@ -86,7 +87,9 @@ bool fn_8001B384(const Struct_80007C74* p, const Struct_80007C74* verts, int cou
     if (out != 0) {
         // Outside edge a to b: walk round the edges to the closest point
         Struct_80007C74 e;
-        float t = fn_edgeT(p, a, b, &e);
+        Struct_80007C74 d;
+        float t;
+        fn_edgeT(p, a, b, &e, &d, &t);
         if (t < 0.0f) {
             if (b > verts) {
                 *out = *a;
@@ -94,7 +97,7 @@ bool fn_8001B384(const Struct_80007C74* p, const Struct_80007C74* verts, int cou
                 while (a > verts && t < 0.0f) {
                     b = a;
                     a--;
-                    t = fn_edgeT(p, a, b, &e);
+                    fn_edgeT(p, a, b, &e, &d, &t);
                 }
                 fn_edgePoint(a, b, &e, t, out);
             }
@@ -102,14 +105,14 @@ bool fn_8001B384(const Struct_80007C74* p, const Struct_80007C74* verts, int cou
             while (b < end - 1 && t > 1.0f) {
                 a = b;
                 b++;
-                t = fn_edgeT(p, a, b, &e);
+                fn_edgeT(p, a, b, &e, &d, &t);
             }
             fn_edgePoint(a, b, &e, t, out);
         } else {
-            Struct_80007C74 d = e * t;
-            out->x = a->x + d.x;
-            out->y = a->y + d.y;
-            out->z = a->z + d.z;
+            e *= t;
+            out->x = a->x + e.x;
+            out->y = a->y + e.y;
+            out->z = a->z + e.z;
         }
     }
     return false;
@@ -123,19 +126,37 @@ inline Struct_80007C74 fn_clip(const Struct_80007C74& v, const Struct_80007C74& 
     } else {
         d /= 1.001f;
     }
-    d -= push;
-    return v - n * d;
+    Struct_80007C74 p = n * (d - push);
+    Struct_80007C74 r;
+    r.x = v.x - p.x;
+    r.y = v.y - p.y;
+    r.z = v.z - p.z;
+    return r;
 }
 
+// Makes d unit length (zero if it has none)
+static inline void fn_unit(Struct_80007C74& d) {
+    float len = fn_length(d);
+    if (len == 0.0f) {
+        d.x = d.y = d.z = 0.0f;
+    } else {
+        float inv = 1.0f / len;
+        d.x *= inv;
+        d.y *= inv;
+        d.z *= inv;
+    }
+}
+
+// 0x8001B788
 // Slides vel along the planes with the given normals it's going into: along each plane, along the
 // crease between two, and out of a corner of three. Always true.
 bool fn_8001B788(const Struct_80007C74* normals, int count, Struct_80007C74* vel) {
-    // NON-MATCHING: register allocation (one more saved register than the original)
     for (int i = 0; i < count; i++) {
-        if (fn_dot(*vel, normals[i]) >= 0.1f) {
+        const Struct_80007C74& n = normals[i];
+        if (fn_dot(*vel, n) >= 0.1f) {
             continue;
         }
-        Struct_80007C74 v = fn_clip(*vel, normals[i], 0.0f);
+        Struct_80007C74 v = fn_clip(*vel, n, 0.0f);
         for (int j = 0; j < count; j++) {
             if (j == i) {
                 continue;
@@ -144,23 +165,15 @@ bool fn_8001B788(const Struct_80007C74* normals, int count, Struct_80007C74* vel
                 continue;
             }
             v = fn_clip(v, normals[j], 0.0f);
-            if (fn_dot(v, normals[i]) >= 0.0f) {
+            if (fn_dot(v, n) >= 0.0f) {
                 continue;
             }
             // Into both: go along the crease
             Struct_80007C74 dir;
-            dir.x = normals[i].y * normals[j].z - normals[i].z * normals[j].y;
-            dir.y = normals[i].z * normals[j].x - normals[i].x * normals[j].z;
-            dir.z = normals[i].x * normals[j].y - normals[i].y * normals[j].x;
-            float len = sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
-            if (len == 0.0f) {
-                dir.x = dir.y = dir.z = 0.0f;
-            } else {
-                float inv = 1.0f / len;
-                dir.x *= inv;
-                dir.y *= inv;
-                dir.z *= inv;
-            }
+            dir.x = n.y * normals[j].z - n.z * normals[j].y;
+            dir.y = n.z * normals[j].x - n.x * normals[j].z;
+            dir.z = n.x * normals[j].y - n.y * normals[j].x;
+            fn_unit(dir);
             v = dir * fn_dot(dir, *vel);
             for (int k = 0; k < count; k++) {
                 if (k == j || k == i || fn_dot(v, normals[k]) >= 0.1f) {
@@ -174,9 +187,10 @@ bool fn_8001B788(const Struct_80007C74* normals, int count, Struct_80007C74* vel
                     }
                     sum += normals[m];
                 }
-                float l = sqrtf(sum.x * sum.x + sum.y * sum.y + sum.z * sum.z);
+                float l = fn_length(sum);
                 if (l > 0.001f) {
-                    *vel = fn_clip(*vel, sum * (1.0f / l), 0.0f);
+                    sum *= 1.0f / l;
+                    *vel = fn_clip(*vel, sum, 0.0f);
                 }
                 return true;
             }
@@ -186,6 +200,7 @@ bool fn_8001B788(const Struct_80007C74* normals, int count, Struct_80007C74* vel
     return true;
 }
 
+// 0x8001BC5C
 // The smaller root t of a*t*t + b*t + c, if it's between 0 and max
 bool fn_8001BC5C(float a, float b, float c, float max, float* t) {
     float disc = b * b - 4.0f * a * c;

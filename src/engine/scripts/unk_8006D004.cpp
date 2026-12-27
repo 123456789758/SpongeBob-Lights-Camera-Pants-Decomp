@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // Loading script files (compiled or source) into the script machine, and letting them go. The
 // names are made up.
-// Matches (100%).
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/scripts/unk_8006D004.h"
 #include "gmMachine.h"
@@ -11,6 +10,7 @@
 
 extern gmMachine* lbl_804E6770;
 
+// 0x8006D004
 gmFunctionObject* fn_8006D004(void*, void*, unsigned int size, const char* name,
                               unsigned int* outSize) {
     gmStreamBufferDynamic stream;
@@ -36,6 +36,7 @@ gmFunctionObject* fn_8006D004(void*, void*, unsigned int size, const char* name,
     return f;
 }
 
+// 0x8006D11C
 bool fn_8006D11C(gmFunctionObject* f) {
     if (f != 0) {
         gmVariable key(GM_FUNCTION, (gmptr)f);

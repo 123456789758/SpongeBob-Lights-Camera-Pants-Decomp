@@ -4,7 +4,6 @@
 #include "game/minigames/boatingschool/gooladiators/unk_8015053C.h"
 #include "game/minigames/chumbucket/machinemeltdown/unk_8015B4D4.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8014DEFC.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/camera/unk_80023FF8.h"
 #include "engine/objects/parts/unk_800446B4.h"

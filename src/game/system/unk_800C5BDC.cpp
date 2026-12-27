@@ -2,13 +2,10 @@
 // The game's start-up and its top level state: the tables of mini-games, characters, characters'
 // cut scenes and interface sounds, the sets of screens and switching between them, loading the
 // common files and a level's, the game's data (made, shut down, saved and loaded), the menus'
-// navigation from the pads, and the makers for each type of object (registered here, each one makes
-// its own type from a handle). The names are made up.
-// NON-MATCHING: 4 functions
+// navigation from the pads, and registering the maker of each type of object (unk_800C8D9C.h). The
+// names are made up.
 #include "game/system/unk_800C5BDC.h"
-#include "game/players/unk_800B608C.h"
-#include "game/players/unk_800B71D4.h"
-#include "game/objects/unk_800B768C.h"
+#include "game/system/unk_800C8D9C.h"
 #include "game/system/unk_800CB2A0.h"
 #include "game/system/unk_800D1A88.h"
 #include "game/menus/unk_800D1ED8.h"
@@ -25,110 +22,9 @@
 #include "game/system/unk_800DAB78.h"
 #include "game/minigames/bonus/tetheredandweathered/unk_801257B8.h"
 #include "game/system/unk_800FD4DC.h"
-#include "game/minigames/boatingschool/pedalofhonor/unk_801D1B5C.h"
 #include "game/rendering/unk_8010BC20.h"
-#include "game/objects/unk_800B81F8.h"
-#include "game/objects/unk_800B852C.h"
-#include "game/objects/unk_800B962C.h"
-#include "game/objects/unk_800BA4D4.h"
-#include "game/minigames/jellyfishfields/thetidepiper/unk_800DC068.h"
-#include "game/objects/unk_800DF2A8.h"
-#include "game/minigames/chumbucket/charge/unk_800E3840.h"
-#include "game/minigames/jellyfishfields/thetidepiper/unk_800E39AC.h"
-#include "game/minigames/downtown/blisteringbarnacles/unk_800EEFB8.h"
-#include "game/minigames/downtown/blisteringbarnacles/unk_800F4EB0.h"
-#include "game/minigames/chumbucket/charge/unk_800F5918.h"
-#include "game/minigames/bonus/tetheredandweathered/unk_800F5B18.h"
-#include "game/minigames/bonus/tetheredandweathered/unk_800FCFA0.h"
-#include "game/minigames/krustykrab/flippinout/unk_80104A9C.h"
-#include "game/minigames/krustykrab/flippinout/unk_80104C34.h"
-#include "game/minigames/bonus/tetheredandweathered/unk_8011780C.h"
-#include "game/minigames/jail/rubblerabble/unk_8011B588.h"
-#include "game/minigames/jail/rubblerabble/unk_80120C44.h"
-#include "game/minigames/chumbucket/machinemeltdown/unk_80125664.h"
-#include "game/minigames/bonus/tetheredandweathered/unk_80126AE0.h"
-#include "game/objects/unk_80127590.h"
-#include "game/minigames/chumbucket/surfacetension/unk_8012773C.h"
-#include "game/minigames/chumbucket/surfacetension/unk_80138BB8.h"
-#include "game/minigames/downtown/flinginandswingin/unk_80138D50.h"
-#include "game/minigames/downtown/flinginandswingin/unk_8013A068.h"
-#include "game/minigames/downtown/flinginandswingin/unk_8013A2E0.h"
-#include "game/minigames/downtown/flinginandswingin/unk_8014A890.h"
-#include "game/minigames/boatingschool/gooladiators/unk_8014DA88.h"
-#include "game/minigames/boatingschool/gooladiators/unk_8014DBDC.h"
-#include "game/minigames/boatingschool/gooladiators/unk_8015053C.h"
-#include "game/minigames/chumbucket/machinemeltdown/unk_8015C41C.h"
-#include "game/minigames/boatingschool/gooladiators/unk_8015CA78.h"
-#include "game/minigames/krustykrab/orderup/unk_80161B84.h"
-#include "game/minigames/krustykrab/orderup/unk_80161D1C.h"
-#include "game/minigames/krustykrab/orderup/unk_80161E70.h"
-#include "game/minigames/chumbucket/machinemeltdown/unk_8016B314.h"
-#include "game/minigames/boatingschool/gooladiators/unk_8016CE00.h"
-#include "game/minigames/krustykrab/orderup/unk_80175A30.h"
-#include "game/minigames/jellyfishfields/jellyfishjamboree/unk_8017B4CC.h"
-#include "game/minigames/jellyfishfields/jellyfishjamboree/unk_8017BA64.h"
-#include "game/minigames/jellyfishfields/jellyfishjamboree/unk_8017BBC0.h"
-#include "game/minigames/jellyfishfields/jellyfishjamboree/unk_8018C3A0.h"
-#include "game/minigames/downtown/ropeburn/unk_8018D284.h"
-#include "game/minigames/downtown/ropeburn/unk_80190D20.h"
-#include "game/minigames/jellyfishfields/jellyfishjamboree/unk_801935E8.h"
-#include "game/minigames/sandstadium/rockbottom/unk_80195774.h"
-#include "game/minigames/sandstadium/rockbottom/unk_801958F8.h"
-#include "game/minigames/goolagoon/weightandsea/unk_8019D4A4.h"
-#include "game/minigames/goolagoon/weightandsea/unk_8019D5F8.h"
-#include "game/minigames/goolagoon/weightandsea/unk_8019D790.h"
-#include "game/minigames/downtown/ropeburn/unk_801B2488.h"
-#include "game/minigames/downtown/ropeburn/unk_801B54B8.h"
-#include "game/minigames/goolagoon/inflatablepants/unk_801B88D0.h"
-#include "game/minigames/goolagoon/inflatablepants/unk_801B8A2C.h"
-#include "game/camera/unk_801CDD44.h"
-#include "game/minigames/boatingschool/pedalofhonor/unk_801D1CF4.h"
-#include "game/minigames/krustykrab/thebouncers/unk_801D7978.h"
-#include "game/minigames/krustykrab/thebouncers/unk_801D7BC4.h"
-#include "game/minigames/krustykrab/thebouncers/unk_801D8218.h"
-#include "game/minigames/krustykrab/thebouncers/unk_801DFD70.h"
-#include "game/ui/unk_801F85F0.h"
-#include "game/minigames/boatingschool/floorit/unk_80201508.h"
-#include "game/minigames/sandstadium/beatsme/unk_80208D18.h"
-#include "game/minigames/sandstadium/beatsme/unk_80209A88.h"
-#include "game/minigames/boatingschool/floorit/unk_802101E0.h"
-#include "game/minigames/goolagoon/surfrescgoo/unk_802137A4.h"
-#include "game/minigames/goolagoon/surfrescgoo/unk_8021877C.h"
-#include "game/minigames/tiebreakers/rockpaperscissors/unk_8021AC88.h"
-#include "game/minigames/tiebreakers/rockpaperscissors/unk_8021ADE4.h"
-#include "game/minigames/jail/breakinout/unk_802256E0.h"
-#include "game/minigames/jail/breakinout/unk_8022586C.h"
-#include "game/minigames/jail/breakinout/unk_80225A94.h"
-#include "game/minigames/jail/breakinout/unk_80225C48.h"
-#include "game/minigames/jail/breakinout/unk_802263E0.h"
-#include "game/minigames/jail/breakinout/unk_80226574.h"
-#include "game/minigames/bonus/motherofpearl/unk_80243F34.h"
-#include "game/minigames/jellyfishfields/jellyfishswish/unk_80248828.h"
-#include "game/minigames/jellyfishfields/jellyfishswish/unk_802489C0.h"
-#include "game/minigames/bonus/motherofpearl/unk_8024E2E4.h"
-#include "game/minigames/sandstadium/jigonthebrig/unk_80253858.h"
-#include "game/minigames/sandstadium/jigonthebrig/unk_802539AC.h"
-#include "game/minigames/bonus/lootscootin/unk_802695B0.h"
-#include "game/minigames/tiebreakers/twoup/unk_80269F9C.h"
-#include "game/minigames/tiebreakers/twoup/unk_8026DA14.h"
-#include "game/minigames/bonus/hooklineandcheddar/unk_802765C8.h"
-#include "game/minigames/bonus/hooklineandcheddar/unk_802769A0.h"
-#include "game/minigames/bonus/hooklineandcheddar/unk_80276CE4.h"
-#include "game/minigames/bonus/lootscootin/unk_8028B908.h"
-#include "game/minigames/bonus/lootscootin/unk_8028FAF4.h"
-#include "game/minigames/jail/seahorsestampede/unk_8029A528.h"
-#include "game/minigames/jail/seahorsestampede/unk_8029A67C.h"
-#include "game/menus/unk_802A6E24.h"
-#include "game/menus/unk_802AA500.h"
-#include "game/ui/unk_802B08FC.h"
-#include "game/menus/unk_802B0A50.h"
-#include "game/minigames/bonus/hooklineandcheddar/unk_802B4030.h"
-#include "game/minigames/chumbucket/charge/unk_802B6858.h"
-#include "game/minigames/chumbucket/charge/unk_802B69A8.h"
-#include "game/minigames/chumbucket/charge/unk_802B78E8.h"
-#include "game/minigames/jellyfishfields/thetidepiper/unk_802B9E6C.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/camera/unk_80023FF8.h"
 #include "engine/camera/unk_8004CF80.h"
@@ -147,7 +43,8 @@
 #include <string.h>
 
 // What the game keeps: which screen is current, the interface object, the common files, the level's
-// files and its sounds, whether the game is idle and for how long, and the level being loaded
+// files and its sounds, whether the game is idle and for how long, where the front end starts,
+// whether the tournament is over, the profiles, and the level being loaded
 Struct_800D1BE8* lbl_804E69A0;
 Struct_80096234* lbl_804E69A4;
 Struct_80096234* lbl_804E69A8;
@@ -155,12 +52,31 @@ Struct_80097A70* lbl_804E69AC;
 bool lbl_804E69B0;
 bool lbl_804E69B1;
 float lbl_804E69B4;
+int lbl_804E69B8;
+unsigned char lbl_804E69BC;
+Struct_80102F18* lbl_804E69C0;
 const char* lbl_804E69C4;
 
 // What the menus' navigation keeps: what's been pressed, how long the stick's been held, how long
 // it's been since a button was pressed, which pad it reads (-1 for any), what the stick was last
 // held in, and which pads it reads
 Struct_800C7EFC_Nav lbl_804C30D8;
+
+// Nothing pressed, any pad, all four read (it isn't in the game by itself, only as part of the
+// start-up code for lbl_804C30D8)
+Struct_800C7EFC_Nav::Struct_800C7EFC_Nav() {
+    unk0 = 0;
+    unk10 = 0;
+    unk4 = 0.0f;
+    unk8 = 0.0f;
+    unkC = -1;
+    unk15 = true;
+    unk11[0] = true;
+    unk11[1] = true;
+    unk11[2] = true;
+    unk11[3] = true;
+    unk16 = false;
+}
 
 // The mini-games: their names and what they're called, each one's picture and what it's for
 Struct_80397438 lbl_80397438[0x23] = {
@@ -237,946 +153,6 @@ Struct_8039A368 lbl_8039A368[4] = {
     {"ui_change"},
 };
 
-// The makers: each makes the object of its type from its handle
-class Struct_800C8D9C : public Struct_80021628 {
-public:
-    // 0x800C8D9C
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8029A528(h);
-    }
-};
-
-class Struct_800C8DE4 : public Struct_80021628 {
-public:
-    // 0x800C8DE4
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8029A67C(h);
-    }
-};
-
-class Struct_800C8E2C : public Struct_80021628 {
-public:
-    // 0x800C8E2C
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802938FC(h);
-    }
-};
-
-class Struct_800C8E74 : public Struct_80021628 {
-public:
-    // 0x800C8E74
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8028B908(h);
-    }
-};
-
-class Struct_800C8EBC : public Struct_80021628 {
-public:
-    // 0x800C8EBC
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802695B0(h);
-    }
-};
-
-class Struct_800C8F04 : public Struct_80021628 {
-public:
-    // 0x800C8F04
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80248828(h);
-    }
-};
-
-class Struct_800C8F4C : public Struct_80021628 {
-public:
-    // 0x800C8F4C
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802489C0(h);
-    }
-};
-
-class Struct_800C8F94 : public Struct_80021628 {
-public:
-    // 0x800C8F94
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802B08FC(h);
-    }
-};
-
-class Struct_800C8FDC : public Struct_80021628 {
-public:
-    // 0x800C8FDC
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802A6E24(h);
-    }
-};
-
-class Struct_800C9024 : public Struct_80021628 {
-public:
-    // 0x800C9024
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802AA500(h);
-    }
-};
-
-class Struct_800C906C : public Struct_80021628 {
-public:
-    // 0x800C906C
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8024E2E4(h, 0);
-    }
-};
-
-class Struct_800C90B8 : public Struct_80021628 {
-public:
-    // 0x800C90B8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80243F34(h);
-    }
-};
-
-class Struct_800C9100 : public Struct_80021628 {
-public:
-    // 0x800C9100
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802101E0(h);
-    }
-};
-
-class Struct_800C9148 : public Struct_80021628 {
-public:
-    // 0x800C9148
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80201508(h);
-    }
-};
-
-class Struct_800C9190 : public Struct_80021628 {
-public:
-    // 0x800C9190
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_801CED34(h);
-    }
-};
-
-class Struct_800C91D8 : public Struct_80021628 {
-public:
-    // 0x800C91D8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802B0A50(h);
-    }
-};
-
-class Struct_800C9220 : public Struct_80021628 {
-public:
-    // 0x800C9220
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_801F85F0(h);
-    }
-};
-
-class Struct_800C9268 : public Struct_80021628 {
-public:
-    // 0x800C9268
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80253858(h);
-    }
-};
-
-class Struct_800C92B0 : public Struct_80021628 {
-public:
-    // 0x800C92B0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802539AC(h);
-    }
-};
-
-class Struct_800C92F8 : public Struct_80021628 {
-public:
-    // 0x800C92F8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80218B80(h);
-    }
-};
-
-class Struct_800C9340 : public Struct_80021628 {
-public:
-    // 0x800C9340
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802137A4(h);
-    }
-};
-
-class Struct_800C9388 : public Struct_80021628 {
-public:
-    // 0x800C9388
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802256E0(h);
-    }
-};
-
-class Struct_800C93D0 : public Struct_80021628 {
-public:
-    // 0x800C93D0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80226574(h);
-    }
-};
-
-class Struct_800C9418 : public Struct_80021628 {
-public:
-    // 0x800C9418
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80225A94(h);
-    }
-};
-
-class Struct_800C9460 : public Struct_80021628 {
-public:
-    // 0x800C9460
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8022586C(h);
-    }
-};
-
-class Struct_800C94A8 : public Struct_80021628 {
-public:
-    // 0x800C94A8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80225C48(h);
-    }
-};
-
-class Struct_800C94F0 : public Struct_80021628 {
-public:
-    // 0x800C94F0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802263E0(h);
-    }
-};
-
-class Struct_800C9538 : public Struct_80021628 {
-public:
-    // 0x800C9538
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80208D18(h);
-    }
-};
-
-class Struct_800C9580 : public Struct_80021628 {
-public:
-    // 0x800C9580
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80209A88(h);
-    }
-};
-
-class Struct_800C95C8 : public Struct_80021628 {
-public:
-    // 0x800C95C8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_801B88D0(h);
-    }
-};
-
-class Struct_800C9610 : public Struct_80021628 {
-public:
-    // 0x800C9610
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_801B8A2C(h);
-    }
-};
-
-class Struct_800C9658 : public Struct_80021628 {
-public:
-    // 0x800C9658
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_801D1B5C(h);
-    }
-};
-
-class Struct_800C96A0 : public Struct_80021628 {
-public:
-    // 0x800C96A0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_801D1CF4(h);
-    }
-};
-
-class Struct_800C96E8 : public Struct_80021628 {
-public:
-    // 0x800C96E8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8019D5F8(h);
-    }
-};
-
-class Struct_800C9730 : public Struct_80021628 {
-public:
-    // 0x800C9730
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8019D4A4(h);
-    }
-};
-
-class Struct_800C9778 : public Struct_80021628 {
-public:
-    // 0x800C9778
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8019D790(h);
-    }
-};
-
-class Struct_800C97C0 : public Struct_80021628 {
-public:
-    // 0x800C97C0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80195774(h);
-    }
-};
-
-class Struct_800C9808 : public Struct_80021628 {
-public:
-    // 0x800C9808
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_801958F8(h);
-    }
-};
-
-class Struct_800C9850 : public Struct_80021628 {
-public:
-    // 0x800C9850
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_801B54B8(h);
-    }
-};
-
-class Struct_800C9898 : public Struct_80021628 {
-public:
-    // 0x800C9898
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8018D558(h);
-    }
-};
-
-class Struct_800C98E0 : public Struct_80021628 {
-public:
-    // 0x800C98E0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_801B2488(h);
-    }
-};
-
-class Struct_800C9928 : public Struct_80021628 {
-public:
-    // 0x800C9928
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80190D20(h);
-    }
-};
-
-class Struct_800C9970 : public Struct_80021628 {
-public:
-    // 0x800C9970
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_801935E8(h);
-    }
-};
-
-class Struct_800C99B8 : public Struct_80021628 {
-public:
-    // 0x800C99B8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8017B4CC(h);
-    }
-};
-
-class Struct_800C9A00 : public Struct_80021628 {
-public:
-    // 0x800C9A00
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8018C3A0(h);
-    }
-};
-
-class Struct_800C9A48 : public Struct_80021628 {
-public:
-    // 0x800C9A48
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8017BA64(h);
-    }
-};
-
-class Struct_800C9A90 : public Struct_80021628 {
-public:
-    // 0x800C9A90
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8017BBC0(h);
-    }
-};
-
-class Struct_800C9AD8 : public Struct_80021628 {
-public:
-    // 0x800C9AD8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80175A30(h);
-    }
-};
-
-class Struct_800C9B20 : public Struct_80021628 {
-public:
-    // 0x800C9B20
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80161B84(h);
-    }
-};
-
-class Struct_800C9B68 : public Struct_80021628 {
-public:
-    // 0x800C9B68
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80161D1C(h);
-    }
-};
-
-class Struct_800C9BB0 : public Struct_80021628 {
-public:
-    // 0x800C9BB0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80161E70(h);
-    }
-};
-
-class Struct_800C9BF8 : public Struct_80021628 {
-public:
-    // 0x800C9BF8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8016CE00(h, 0);
-    }
-};
-
-class Struct_800C9C44 : public Struct_80021628 {
-public:
-    // 0x800C9C44
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8015CA78(h);
-    }
-};
-
-class Struct_800C9C8C : public Struct_80021628 {
-public:
-    // 0x800C9C8C
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8015053C(h);
-    }
-};
-
-class Struct_800C9CD4 : public Struct_80021628 {
-public:
-    // 0x800C9CD4
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8014DA88(h);
-    }
-};
-
-class Struct_800C9D1C : public Struct_80021628 {
-public:
-    // 0x800C9D1C
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8014DBDC(h);
-    }
-};
-
-class Struct_800C9D64 : public Struct_80021628 {
-public:
-    // 0x800C9D64
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8016B314(h);
-    }
-};
-
-class Struct_800C9DAC : public Struct_80021628 {
-public:
-    // 0x800C9DAC
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8015C41C(h, 0);
-    }
-};
-
-class Struct_800C9DF8 : public Struct_80021628 {
-public:
-    // 0x800C9DF8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80125664(h);
-    }
-};
-
-class Struct_800C9E40 : public Struct_80021628 {
-public:
-    // 0x800C9E40
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80120C44(h);
-    }
-};
-
-class Struct_800C9E88 : public Struct_80021628 {
-public:
-    // 0x800C9E88
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8011B588(h);
-    }
-};
-
-class Struct_800C9ED0 : public Struct_80021628 {
-public:
-    // 0x800C9ED0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800F4EB0(h);
-    }
-};
-
-class Struct_800C9F18 : public Struct_80021628 {
-public:
-    // 0x800C9F18
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800EEFB8(h);
-    }
-};
-
-class Struct_800C9F60 : public Struct_80021628 {
-public:
-    // 0x800C9F60
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80126AE0(h, 0);
-    }
-};
-
-class Struct_800C9FAC : public Struct_80021628 {
-public:
-    // 0x800C9FAC
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8011780C(h);
-    }
-};
-
-class Struct_800C9FF4 : public Struct_80021628 {
-public:
-    // 0x800C9FF4
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800F5B18(h);
-    }
-};
-
-class Struct_800CA03C : public Struct_80021628 {
-public:
-    // 0x800CA03C
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800FCFFC(h);
-    }
-};
-
-class Struct_800CA084 : public Struct_80021628 {
-public:
-    // 0x800CA084
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802B9E6C(h, 0);
-    }
-};
-
-class Struct_800CA0D0 : public Struct_80021628 {
-public:
-    // 0x800CA0D0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800E39AC(h);
-    }
-};
-
-class Struct_800CA118 : public Struct_80021628 {
-public:
-    // 0x800CA118
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80104A9C(h);
-    }
-};
-
-class Struct_800CA160 : public Struct_80021628 {
-public:
-    // 0x800CA160
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80104C34(h);
-    }
-};
-
-class Struct_800CA1A8 : public Struct_80021628 {
-public:
-    // 0x800CA1A8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80138BB8(h);
-    }
-};
-
-class Struct_800CA1F0 : public Struct_80021628 {
-public:
-    // 0x800CA1F0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8012773C(h);
-    }
-};
-
-class Struct_800CA238 : public Struct_80021628 {
-public:
-    // 0x800CA238
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802765C8(h);
-    }
-};
-
-class Struct_800CA280 : public Struct_80021628 {
-public:
-    // 0x800CA280
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802B4030(h);
-    }
-};
-
-class Struct_800CA2C8 : public Struct_80021628 {
-public:
-    // 0x800CA2C8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80276CE4(h);
-    }
-};
-
-class Struct_800CA310 : public Struct_80021628 {
-public:
-    // 0x800CA310
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802769A0(h);
-    }
-};
-
-class Struct_800CA358 : public Struct_80021628 {
-public:
-    // 0x800CA358
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80269F9C(h);
-    }
-};
-
-class Struct_800CA3A0 : public Struct_80021628 {
-public:
-    // 0x800CA3A0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8026DA14(h);
-    }
-};
-
-class Struct_800CA3E8 : public Struct_80021628 {
-public:
-    // 0x800CA3E8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8021ADE4(h);
-    }
-};
-
-class Struct_800CA430 : public Struct_80021628 {
-public:
-    // 0x800CA430
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8021AC88(h);
-    }
-};
-
-class Struct_800CA478 : public Struct_80021628 {
-public:
-    // 0x800CA478
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_801DFD70(h);
-    }
-};
-
-class Struct_800CA4C0 : public Struct_80021628 {
-public:
-    // 0x800CA4C0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_801D8218(h);
-    }
-};
-
-class Struct_800CA508 : public Struct_80021628 {
-public:
-    // 0x800CA508
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_801D7BC4(h);
-    }
-};
-
-class Struct_800CA550 : public Struct_80021628 {
-public:
-    // 0x800CA550
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_801D7978(h);
-    }
-};
-
-class Struct_800CA598 : public Struct_80021628 {
-public:
-    // 0x800CA598
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8013A2E0(h);
-    }
-};
-
-class Struct_800CA5E0 : public Struct_80021628 {
-public:
-    // 0x800CA5E0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8013A068(h);
-    }
-};
-
-class Struct_800CA628 : public Struct_80021628 {
-public:
-    // 0x800CA628
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80138D74(h);
-    }
-};
-
-class Struct_800CA670 : public Struct_80021628 {
-public:
-    // 0x800CA670
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_8014A890(h);
-    }
-};
-
-class Struct_800CA6B8 : public Struct_80021628 {
-public:
-    // 0x800CA6B8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802B78E8(h);
-    }
-};
-
-class Struct_800CA700 : public Struct_80021628 {
-public:
-    // 0x800CA700
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802B6858(h, 0);
-    }
-};
-
-class Struct_800CA74C : public Struct_80021628 {
-public:
-    // 0x800CA74C
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_802B69A8(h);
-    }
-};
-
-class Struct_800CA794 : public Struct_80021628 {
-public:
-    // 0x800CA794
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800F5918(h, 0);
-    }
-};
-
-class Struct_800CA7E0 : public Struct_80021628 {
-public:
-    // 0x800CA7E0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800E3840(h);
-    }
-};
-
-class Struct_800CA828 : public Struct_80021628 {
-public:
-    // 0x800CA828
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_80127590(h, 0);
-    }
-};
-
-class Struct_800CA874 : public Struct_80021628 {
-public:
-    // 0x800CA874
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800DC068(h);
-    }
-};
-
-class Struct_800CA8BC : public Struct_80021628 {
-public:
-    // 0x800CA8BC
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800DF2A8(h);
-    }
-};
-
-class Struct_800CA904 : public Struct_80021628 {
-public:
-    // 0x800CA904
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800B854C(h);
-    }
-};
-
-class Struct_800CA94C : public Struct_80021628 {
-public:
-    // 0x800CA94C
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800B7D34(h);
-    }
-};
-
-class Struct_800CA994 : public Struct_80021628 {
-public:
-    // 0x800CA994
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800B962C(h, 0);
-    }
-};
-
-class Struct_800CA9E0 : public Struct_80021628 {
-public:
-    // 0x800CA9E0
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800BA4D4(h);
-    }
-};
-
-class Struct_800CAA28 : public Struct_80021628 {
-public:
-    // 0x800CAA28
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800B71D4(h);
-    }
-};
-
-class Struct_800CAA70 : public Struct_80021628 {
-public:
-    // 0x800CAA70
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800B81F8(h);
-    }
-};
-
-class Struct_800CAAB8 : public Struct_80021628 {
-public:
-    // 0x800CAAB8
-    // Makes the object of the type from its handle
-    Struct_80021F3C* fn_vt08(const Struct_80026CAC& h) {
-        return new Struct_800B73C8(h, 0);
-    }
-};
-
-// The cookie jar's type, and the game data's
-Struct_80102F18* lbl_804E69C0;
-
 // The names the game compares a mini-game's name to, the ids of their texts (not used), and what
 // the loading does
 const char* lbl_804E5768 = "mg_0003";
@@ -1246,7 +222,6 @@ int fn_800C5D10() {
 
 // Which interface sound has the name (-1 if none)
 inline int fn_findSound(const char* name) {
-    // NON-MATCHING: first draft
     for (int i = 0; i < 4; i++) {
         if (stricmp(lbl_8039A368[i].unk0, name) == 0) {
             return i;
@@ -1272,17 +247,23 @@ void fn_800C5D90(int i) {
     }
 }
 
+// The game's settings for how speed changes a sound's pitch and how near sounds are panned
+static inline void fn_setUpSound(Struct_8007490C* sound) {
+    sound->fn_vt90(1.0f);
+    sound->fn_vt94(6.0f);
+}
+
 // 0x800C5DF0
 // Starts the game up: makes its data and reads it in, and registers each type's maker
 bool fn_800C5DF0() {
-    // NON-MATCHING: first draft
     lbl_804E69A0 = 0;
     lbl_804E69C0 = new Struct_80102F18;
     lbl_804E69C0->fn_800FE4CC();
     lbl_804E69C0->unk8CC.fn_801013F8();
     Struct_800D49D8* save = fn_800D47F0();
     Struct_80098CF0* stream = &save->unk8;
-    if (stream->fn_vt14() != 0) {
+    unsigned int size = stream->fn_vt14();
+    if (size != 0) {
         stream->fn_vtC(0, 0);
         Struct_80098734 buf(stream, false, 0, 0);
         lbl_804E69C0->fn_800FE608(&buf);
@@ -1397,10 +378,8 @@ bool fn_800C5DF0() {
     fn_800213D0(5, 0);
     fn_800213D0(1, 0);
     fn_800213D0(2, 0);
-    Struct_8007490C* sound = lbl_804E6758;
     lbl_804E69A0 = fn_800D35A0();
-    sound->fn_vt90(1.0f);
-    sound->fn_vt94(6.0f);
+    fn_setUpSound(lbl_804E6758);
     fn_800D5EF0();
     fn_8012592C();
     lbl_804E5778 = true;
@@ -1444,7 +423,7 @@ void fn_800C746C(float dt) {
 // 0x800C75C4
 // Shuts the game down
 void fn_800C75C4() {
-    Struct_800C8D3C* s = fn_800213F0(lbl_804E674C);
+    Struct_80061FC8* s = fn_800213F0(lbl_804E674C);
     if (s != 0) {
         s->fn_vt18();
         delete s;
@@ -1463,7 +442,6 @@ void fn_800C75C4() {
 // 0x800C76C8
 // Switches to the screen in slot, making it first if it isn't there
 bool fn_800C76C8(int slot) {
-    // NON-MATCHING: first draft
     bool ok = false;
     if (slot == lbl_804E674C) {
         return true;
@@ -1567,6 +545,8 @@ bool fn_800C76C8(int slot) {
         fn_800213D0(8, s);
         break;
     }
+    case 9:
+        break;
     }
     fn_800213BC(slot);
     return ok;
@@ -1647,13 +627,11 @@ bool fn_800C7D70(int level) {
 
 // Whether a button (its bit) went down this frame
 inline unsigned char fn_newlyDown(Struct_80029550* pad, unsigned int bit) {
-    // NON-MATCHING: first draft
     return (pad->unk18 & bit) != 0 && (pad->unk14 & bit) == 0;
 }
 
 // Whether a button (through the pad's button map) went down this frame
 inline unsigned char fn_newlyPressed(Struct_80029550* pad, unsigned char button) {
-    // NON-MATCHING: first draft
     unsigned char mapped = pad->unkC != 0 ? pad->unkC[button] : button;
     bool down = (pad->unk18 & (1 << mapped)) != 0;
     if (down) {
@@ -1834,16 +812,20 @@ bool fn_800C8668() {
     return true;
 }
 
+// The first profile
+static inline Struct_800FFF6C* fn_firstProfile() {
+    return &lbl_804E69C0->unk38[0];
+}
+
 // 0x800C86D0
 // Sets what the interface object shows for the mini-game (or for none): the pads' picks, the
 // mini-game's name and what the profile's on
 void fn_800C86D0(int game) {
-    // NON-MATCHING: first draft
     Struct_8009A2A8 s;
     if (game >= 0) {
         char codes[6] = {'#', '_', '%', '~', '<', '>'};
         char names[5] = {'^', '^', '^', '^', 0};
-        Struct_800FFF6C* profile = &lbl_804E69C0->unk38[0];
+        Struct_800FFF6C* profile = fn_firstProfile();
         if (profile->fn_80100E3C()) {
             for (unsigned int i = 0; i < 4; i++) {
                 Struct_800FF250* const player = profile->fn_player(i);

@@ -14,7 +14,7 @@ Struct_800F4EB0::~Struct_800F4EB0() {
 // 0x800F4F60
 // Sets it up from its data, and gives it the part that runs the player
 bool Struct_800F4EB0::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
-    Struct_800B73C8::fn_vt24(world, data);
+    Struct_800B608C::fn_vt24(world, data);
     unk34 = fn_800EF1A8(this, data);
     return true;
 }

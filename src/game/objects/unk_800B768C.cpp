@@ -2,24 +2,27 @@
 // A rope between two objects: an object that finds the two (by name), and the part it makes, which
 // keeps a rope held at their positions (or at the first one's and a length away from it) and kept
 // inside a box. The names are made up.
-// NON-MATCHING: 2 functions
 #include "game/objects/unk_800B768C.h"
 #include "game/players/unk_800B608C.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
 #include "engine/animation/unk_8001C9D4.h"
 #include "engine/objects/parts/unk_80042014.h"
+#include "engine/math/unk_80007C74.h"
 #include "engine/memory/unk_8009597C.h"
 #include "engine/files/unk_80063AFC.h"
+#include "engine/world/unk_8005C3B0.h"
 #include <math.h>
 #include <new>
 
+inline Struct_80007C74::Struct_80007C74() {}
+
 extern "C" {
-RwMatrix* RwFrameGetLTM(RwFrame* frame);
+RwMatrixTag* RwFrameGetLTM(RwFrame* frame);
 }
 
 // The position of an object's frame
 static inline void fn_getPosition(Struct_80021F3C* o, Struct_80007C74* pos) {
-    RwV3d* p = &RwFrameGetLTM(o->unk6C)->unk30;
+    RwV3d* p = &RwFrameGetLTM(o->unk6C)->pos;
     pos->x = p->x;
     pos->y = p->y;
     pos->z = p->z;
@@ -28,7 +31,6 @@ static inline void fn_getPosition(Struct_80021F3C* o, Struct_80007C74* pos) {
 // One of a vector's components
 template <class T>
 static inline float& fn_axis(T& v, int axis) {
-    // NON-MATCHING: first draft
     float* f = &v.x;
     return f[axis];
 }
@@ -37,12 +39,13 @@ static inline float& fn_axis(T& v, int axis) {
 // Lays the rope out between its ends (the two objects' positions, or the first one's and a length
 // away from it along the force), and lets it settle
 bool Struct_800B768C::fn_vt14() {
-    // NON-MATCHING: first draft
     Struct_800B7D34* o = static_cast<Struct_800B7D34*>(Struct_80023F8C::unk4);
     Struct_80021F3C* a = fn_getObject(o->unk70);
     Struct_80021F3C* b = fn_getObject(o->unk74);
-    Struct_80007C74 start(0.0f, 0.0f, 0.0f);
-    Struct_80007C74 end(0.0f, 0.0f, 0.0f);
+    Struct_80007C74 start;
+    Struct_80007C74 end;
+    start.x = start.y = start.z = 0.0f;
+    end.x = end.y = end.z = 0.0f;
     if (a != 0) {
         fn_getPosition(a, &start);
     }
@@ -50,12 +53,7 @@ bool Struct_800B768C::fn_vt14() {
         fn_getPosition(b, &end);
     } else if (a != 0) {
         Struct_80007C74 d = unk40;
-        float len = sqrtf(d.fn_lengthSq());
-        if (len == 0.0f) {
-            d = Struct_80007C74(0.0f, 0.0f, 0.0f);
-        } else {
-            d *= 1.0f / len;
-        }
+        fn_normalize(d);
         end = start + d * (unk9C * (float)Struct_80011A9C::unk0.unk4);
     }
     fn_80011D38(&start, &end);
@@ -97,18 +95,6 @@ void Struct_800B768C::fn_800B79C0(int axis, bool min, bool max, float limit) {
     }
 }
 
-// How long v is
-static inline float fn_lengthByPointer(const Struct_80007C74& v) {
-    // NON-MATCHING: first draft
-    const float* f = &v.x;
-    float xx = *f * *f;
-    f++;
-    float yy = *f * *f;
-    f++;
-    float zz = *f * *f;
-    return sqrtf(xx + yy + zz);
-}
-
 // Moves end to the object h is a handle to (if it's there)
 static inline void fn_follow(const Struct_80026CAC& h, Struct_80007C74* end) {
     Struct_80021F3C* o = fn_getObject(h);
@@ -117,35 +103,40 @@ static inline void fn_follow(const Struct_80026CAC& h, Struct_80007C74* end) {
     }
 }
 
+// Keeps the rope's points inside the box
+static inline void fn_keepInBox(Struct_800B768C* rope) {
+    for (int axis = 0; axis < 3; axis++) {
+        if (rope->unkBC[axis]) {
+            for (unsigned int i = 0; i < rope->unk30.unk4; i++) {
+                if (fn_axis(rope->Struct_80011A9C::unk0.unk0[i], axis) < fn_axis(rope->unkA4, axis)) {
+                    fn_axis(rope->Struct_80011A9C::unk0.unk0[i], axis) = fn_axis(rope->unkA4, axis);
+                }
+            }
+        }
+        if (rope->unkBF[axis]) {
+            for (unsigned int i = 0; i < rope->unk30.unk4; i++) {
+                if (fn_axis(rope->Struct_80011A9C::unk0.unk0[i], axis) > fn_axis(rope->unkB0, axis)) {
+                    fn_axis(rope->Struct_80011A9C::unk0.unk0[i], axis) = fn_axis(rope->unkB0, axis);
+                }
+            }
+        }
+    }
+}
+
 // 0x800B79F8
 // Moves the rope's ends to the two objects, steps it, and keeps its points inside the box
 void Struct_800B768C::fn_800B79F8() {
-    // NON-MATCHING: first draft
     Struct_800B7D34* o = static_cast<Struct_800B7D34*>(Struct_80023F8C::unk4);
     fn_follow(o->unk70, &unk4C);
     fn_follow(o->unk74, &unk58);
     if (unkA0 > 0.0f) {
-        Struct_80007C74 d = unk4C - unk58;
-        fn_setLength(unkA0 * (fn_lengthByPointer(d) / (float)(Struct_80011A9C::unk0.unk4 - 1)));
+        unk9C = unkA0 * (fn_distance(unk4C, unk58) / (float)(Struct_80011A9C::unk0.unk4 - 1));
+        for (unsigned int j = 0; j < unk30.unk4; j++) {
+            unk30.unk0[j].unk8 = unk9C;
+        }
     }
     fn_80011E50(0.022222223f);
-    unsigned int i;
-    for (int axis = 0; axis < 3; axis++) {
-        if (unkBC[axis]) {
-            for (i = 0; i < unk30.unk4; i++) {
-                if (fn_axis(Struct_80011A9C::unk0.unk0[i], axis) < fn_axis(unkA4, axis)) {
-                    fn_axis(Struct_80011A9C::unk0.unk0[i], axis) = fn_axis(unkA4, axis);
-                }
-            }
-        }
-        if (unkBF[axis]) {
-            for (i = 0; i < unk30.unk4; i++) {
-                if (fn_axis(Struct_80011A9C::unk0.unk0[i], axis) > fn_axis(unkB0, axis)) {
-                    fn_axis(Struct_80011A9C::unk0.unk0[i], axis) = fn_axis(unkB0, axis);
-                }
-            }
-        }
-    }
+    fn_keepInBox(this);
 }
 
 // 0x800B7D34

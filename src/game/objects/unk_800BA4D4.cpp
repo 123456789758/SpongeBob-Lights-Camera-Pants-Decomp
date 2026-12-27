@@ -4,7 +4,6 @@
 // holds a direction and a speed that wander about a little, and its part makes streaks and drops of
 // rain, moves them with the wind and draws them as lines and quads facing the camera.
 // The names are made up.
-// NON-MATCHING: 4 functions
 #include "game/objects/unk_800BA4D4.h"
 #include "game/rendering/unk_800AD704.h"
 #include "game/objects/unk_800B962C.h"
@@ -26,13 +25,13 @@
 #include <new>
 #include "game/players/unk_800BCC78.h"
 
-// unk_80020014.cpp: how many milliseconds the game has run for, and how long this step is
+// unk_8002096C.cpp: how many milliseconds the game has run for, and how long this step is
 extern unsigned int lbl_804E6784;
 
 extern "C" {
-RwMatrix* RwMatrixOrthoNormalize(RwMatrix* out, const RwMatrix* in);
-RwMatrix* RwMatrixRotate(RwMatrix* m, const RwV3d* axis, float angle, int combine);
-RwV3d* RwV3dTransformVector(RwV3d* out, const RwV3d* in, const RwMatrix* m);
+RwMatrixTag* RwMatrixOrthoNormalize(RwMatrixTag* out, const RwMatrixTag* in);
+RwMatrixTag* RwMatrixRotate(RwMatrixTag* m, const RwV3d* axis, float angle, int combine);
+RwV3d* RwV3dTransformVector(RwV3d* out, const RwV3d* in, const RwMatrixTag* m);
 }
 
 inline Struct_80007C74::Struct_80007C74() {}
@@ -66,15 +65,12 @@ float lbl_804E573C = 0.0f;
 
 // The bigger of two, and x kept between lo and hi
 static inline float fn_max(const float& a, const float& b) {
-    // NON-MATCHING: first draft
     return a > b ? a : b;
 }
 static inline unsigned int fn_max(const unsigned int& a, const unsigned int& b) {
-    // NON-MATCHING: first draft
     return a > b ? a : b;
 }
 static inline unsigned int fn_clamp(const unsigned int& x, const unsigned int& lo, const unsigned int& hi) {
-    // NON-MATCHING: first draft
     if (x < lo) {
         return lo;
     }
@@ -86,7 +82,6 @@ static inline unsigned int fn_clamp(const unsigned int& x, const unsigned int& l
 
 // Makes v a unit vector (one with no length is left as zero), and gives how long it was
 static inline float fn_normalize(RwV3d* v) {
-    // NON-MATCHING: first draft
     float len = sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
     if (len == 0.0f) {
         v->x = v->y = v->z = 0.0f;
@@ -99,16 +94,23 @@ static inline float fn_normalize(RwV3d* v) {
     return len;
 }
 
-// The renderer's pass for primitives in the world
-static inline Struct_801788E0* fn_worldPass() {
-    // NON-MATCHING: first draft
-    return static_cast<Struct_801788E0*>(fn_80176014()->unk0.unk0[6]);
+// The same for the game's own vector
+static inline float fn_normalize(Struct_80007C74& v) {
+    float len = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    if (len == 0.0f) {
+        v.x = v.y = v.z = 0.0f;
+    } else {
+        float inv = 1.0f / len;
+        v.x *= inv;
+        v.y *= inv;
+        v.z *= inv;
+    }
+    return len;
 }
 
-// 0x800BCC50
-// The wind object's type
-unsigned int Struct_800BA4D4::fn_vt44() {
-    return 0x29;
+// The renderer's pass for primitives in the world
+static inline Struct_801788E0* fn_worldPass() {
+    return static_cast<Struct_801788E0*>(fn_80176014()->unk0.unk0[6]);
 }
 
 // 0x800BA4D4
@@ -154,35 +156,32 @@ void Struct_800BA4D4::fn_vt0C() {
 // Moves the wind about with the time: its direction shifts, and it gusts between its weakest and
 // its strongest (each if it's set to)
 void Struct_800BA4D4::fn_800BA69C() {
-    // NON-MATCHING: first draft
-    if (unk88.unk24 || unk88.unk25 || unk88.unkC.x != 0.0f || unk88.unkC.y != 0.0f || unk88.unkC.z != 0.0f) {
+    if (unk88.unk24 || unk88.unk25 || unk88.unkC.x || unk88.unkC.y || unk88.unkC.z) {
         const float phi = 1.618f;
         float time = 0.001f * lbl_804E6784;
-        float slow = 0.1f * (float)sin(0.01f * time);
+        float slow = 0.1f * sinf(0.01f * time);
         float min = unk88.unk1C;
         float max = unk88.unk20;
         float phase = 0.1f * (time * slow);
-        float angle = 0.3f * phase;
-        float a = cos(angle);
-        float b = cos(phi * angle);
+        float a = cosf(0.3f * phase);
+        float b = cosf(phi * (0.3f * phase));
         float speed;
         if (unk88.unk25) {
-            float gust = 2.0f * (phase + slow);
-            float c = cos(phi * gust);
-            float s = sin(gust);
+            float c = cosf(phi * (2.0f * (phase + slow)));
+            float s = sinf(2.0f * (phase + slow));
             speed = 0.25f * (max - min) * ((1.0f + s) + (1.0f + c)) + min;
         } else {
             speed = sqrtf(unk70.fn_lengthSq());
         }
-        float dx = slow * (float)sin(phase * a + b);
-        float dz = slow * (float)cos(phi * (phase * b) - a);
+        float dx = slow * sinf(phase * a + b);
+        float dz = slow * cosf(phi * (phase * b) - a);
         Struct_80007C74 dir(unk70.x, 0.0f, unk70.z);
         if (unk88.unk24) {
             dir.x += dx;
             dir.z += dz;
         }
         fn_normalize((RwV3d*)&dir);
-        dir *= speed;
+        dir = dir * speed;
         unk70.x = dir.x;
         unk70.z = dir.z;
         RwV3dTransformVector((RwV3d*)&unk7C, (RwV3d*)&unk70, RwFrameGetLTM(unk6C));
@@ -235,14 +234,14 @@ void Struct_800BA4D4::fn_800BAD24(Struct_80007C74* out, float a, float b, float 
     *out += side * (0.5f * unk88.unk0 * fn_randRange(-a, a));
     *out += dir * (0.5f * unk88.unk8 * fn_randRange(-a, c));
     Struct_80023FF8* camera = lbl_804E6A18 != 0 ? lbl_804E6A18->fn_8010C1A0() : 0;
-    const RwMatrix* ltm = RwFrameGetLTM(camera->unk6C);
+    const RwMatrixTag* ltm = RwFrameGetLTM(camera->unk6C);
     // The height is that of what the camera follows (a bit below the camera if it follows nothing)
     Struct_80007C74 target;
-    target.y = ltm->unk30.y - 2.0f;
+    target.y = ltm->pos.y - 2.0f;
     camera->fn_80025AB4(&target, 0.0f);
-    out->x += ltm->unk30.x;
+    out->x += ltm->pos.x;
     out->y += target.y;
-    out->z += ltm->unk30.z;
+    out->z += ltm->pos.z;
 }
 
 // 0x800BB0F0
@@ -310,21 +309,18 @@ void Struct_800BAB28::fn_800BB0F0() {
 
 // Sets a vertex's place, colour and texture coordinates
 static inline void fn_setPosition(Struct_800A14C0_Vertex3D* v, float x, float y, float z) {
-    // NON-MATCHING: first draft
     v->unk0.x = x;
     v->unk0.y = y;
     v->unk0.z = z;
 }
 static inline void fn_setColour(Struct_800A14C0_Vertex3D* v, unsigned char r, unsigned char g, unsigned char b,
                                 unsigned char a) {
-    // NON-MATCHING: first draft
     v->unk18.red = r;
     v->unk18.green = g;
     v->unk18.blue = b;
     v->unk18.alpha = a;
 }
 static inline void fn_setUV(Struct_800A14C0_Vertex3D* v, float tu, float tv) {
-    // NON-MATCHING: first draft
     v->unk1C = tu;
     v->unk20 = tv;
 }
@@ -333,10 +329,9 @@ static inline void fn_setUV(Struct_800A14C0_Vertex3D* v, float tu, float tv) {
 // Draws the streaks as lines from their newest point to their oldest, clear at that end, that fade
 // as they get old
 void Struct_800BAB28::fn_800BB60C() {
-    // NON-MATCHING: first draft
     if (0.0f != unk3C->unk88.unk28) {
         if (unk40.fn_count() != 0) {
-            Struct_801788E0* pass = fn_worldPass();
+            Struct_801788E0* pass = static_cast<Struct_801788E0*>(fn_80176014()->unk0.unk0[6]);
             // No texture, both sides drawn, blended (source alpha, inverse source alpha)
             pass->fn_80178CFC(1, 0);
             pass->fn_80178CFC(0x14, 1);
@@ -347,29 +342,28 @@ void Struct_800BAB28::fn_800BB60C() {
                 Struct_800A14C0_Vertex3D* v = pass->fn_80178D84(1, 2, 0x18);
                 float fade = cos(1.5707964f * s->unk0 * s->unk8);
                 float scale = fade * (float)exp(1.0f - fade);
-                const unsigned char alpha = s->unk14.alpha * scale;
+                float alpha = s->unk14.alpha;
+                const unsigned char faded = alpha * scale;
                 Struct_80007C74 first = s->unk10[0];
                 v[0].unk0.x = first.x;
                 v[0].unk0.y = first.y;
                 v[0].unk0.z = first.z;
-                unsigned char r = s->unk14.red;
-                unsigned char g = s->unk14.green;
-                unsigned char b = s->unk14.blue;
-                v[0].unk18.red = r;
-                v[0].unk18.green = g;
-                v[0].unk18.blue = b;
-                v[0].unk18.alpha = alpha;
+                RwRGBA color;
+                color.red = s->unk14.red;
+                color.green = s->unk14.green;
+                color.blue = s->unk14.blue;
+                color.alpha = faded;
+                v[0].unk18 = color;
                 Struct_80007C74 last = s->unk10[s->unkC - 1];
                 v[1].unk0.x = last.x;
                 v[1].unk0.y = last.y;
                 v[1].unk0.z = last.z;
-                r = s->unk14.red;
-                g = s->unk14.green;
-                b = s->unk14.blue;
-                v[1].unk18.red = r;
-                v[1].unk18.green = g;
-                v[1].unk18.blue = b;
-                v[1].unk18.alpha = 0;
+                RwRGBA end;
+                end.red = s->unk14.red;
+                end.green = s->unk14.green;
+                end.blue = s->unk14.blue;
+                end.alpha = 0;
+                v[1].unk18 = end;
             }
         }
     }
@@ -439,7 +433,6 @@ void Struct_800BAB28::fn_800BB8A0() {
 // Fills in a corner of a drop's quad
 static inline void fn_setVertex(Struct_800A14C0_Vertex3D* v, const Struct_80007C74& pos, unsigned char r,
                                 unsigned char g, unsigned char b, unsigned char a, float tu, float tv) {
-    // NON-MATCHING: first draft
     fn_setPosition(v, pos.x, pos.y, pos.z);
     fn_setColour(v, r, g, b, a);
     fn_setUV(v, tu, tv);
@@ -449,12 +442,11 @@ static inline void fn_setVertex(Struct_800A14C0_Vertex3D* v, const Struct_80007C
 // Draws the drops as quads that face the camera, turned by their angles, that fade in and out over
 // their lives
 void Struct_800BAB28::fn_800BBEF0() {
-    // NON-MATCHING: first draft
     if (unk5C == 0 || unk4C == 0 || unk3C->unk88.unk64 == 0.0f) {
         return;
     }
     Struct_80023FF8* camera = lbl_804E6A18 != 0 ? lbl_804E6A18->fn_8010C1A0() : 0;
-    const RwMatrix* ltm = RwFrameGetLTM(camera->unk6C);
+    const RwMatrixTag* ltm = RwFrameGetLTM(camera->unk6C);
     RwV3d axis = {0.0f, 0.0f, 1.0f};
     Struct_801788E0* pass = fn_worldPass();
     pass->fn_80178CFC(0xA, unk3C->unk88.unk78);
@@ -470,18 +462,18 @@ void Struct_800BAB28::fn_800BBEF0() {
     unsigned char b = unk3C->unk88.unk70.blue;
     unsigned char alpha = unk3C->unk88.unk74;
     for (Struct_800BAB28_List<Struct_800BB8A0_Drop>::Iterator d(unk50.unk0); d.unk0 != 0; d.fn_next()) {
-        float fade = sin(3.1415927f * (d->unk18 * d->unk20));
+        Struct_800BB8A0_Drop& drop = *d.unk0;
+        float fade = sin(3.1415927f * (drop.unk18 * drop.unk20));
         float scale = fade * (float)exp(1.0f - fade);
         unsigned char a = alpha * scale;
-        RwMatrix m;
-        fn_800AD910(&m, (RwV3d*)&d->unk0, &ltm->unk30, &ltm->unk10);
-        RwMatrixRotate(&m, &axis, d->unk28, 1);
-        const Struct_80007C74& right = *(Struct_80007C74*)&m.unk0;
-        const Struct_80007C74& up = *(Struct_80007C74*)&m.unk10;
-        Struct_80007C74 corner0 = d->unk0 - right * d->unk24 + up * d->unk24;
-        Struct_80007C74 corner1 = d->unk0 - right * d->unk24 - up * d->unk24;
-        Struct_80007C74 corner2 = d->unk0 + right * d->unk24 + up * d->unk24;
-        Struct_80007C74 corner3 = d->unk0 + right * d->unk24 - up * d->unk24;
+        RwMatrixTag m;
+        fn_800AD910(&m, (RwV3d*)&drop.unk0, &ltm->pos, &ltm->up);
+        RwMatrixRotate(&m, &axis, drop.unk28, 1);
+        // The drop's place, out by its size along the matrix's first two rows
+        Struct_80007C74 corner0 = drop.unk0 - (Struct_80007C74&)m.right * drop.unk24 + (Struct_80007C74&)m.up * drop.unk24;
+        Struct_80007C74 corner1 = drop.unk0 - (Struct_80007C74&)m.right * drop.unk24 - (Struct_80007C74&)m.up * drop.unk24;
+        Struct_80007C74 corner2 = drop.unk0 + (Struct_80007C74&)m.right * drop.unk24 + (Struct_80007C74&)m.up * drop.unk24;
+        Struct_80007C74 corner3 = drop.unk0 + (Struct_80007C74&)m.right * drop.unk24 - (Struct_80007C74&)m.up * drop.unk24;
         fn_setVertex(&v[0], corner0, r, g, b, a, 0.0f, 0.0f);
         fn_setVertex(&v[1], corner1, r, g, b, a, 0.0f, 1.0f);
         fn_setVertex(&v[2], corner2, r, g, b, a, 1.0f, 0.0f);
@@ -502,23 +494,25 @@ void Struct_800BAB28::fn_800BBEF0() {
 // SetWind(dir, speed, min, max): sets the wind's direction and speed, and how strong it is at its
 // weakest and strongest
 int fn_800BC330(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_800BA4D4* o = (Struct_800BA4D4*)a_thread->ThisUser_NoChecks();
     if (o != 0) {
         GM_CHECK_NUM_PARAMS(4);
-        GM_CHECK_USER_PARAM(Struct_80007C74*, GM_VECTOR3, v, 0);
+        GM_CHECK_USER_PARAM(float*, GM_VECTOR3, v, 0);
         GM_CHECK_FLOAT_PARAM(speed, 1);
         GM_CHECK_FLOAT_PARAM(min, 2);
         GM_CHECK_FLOAT_PARAM(max, 3);
+        Struct_80007C74 dir;
         Struct_800BA4D4_Settings settings = o->unk88;
-        Struct_80007C74 dir = *v;
-        fn_normalize((RwV3d*)&dir);
-        Struct_80007C74 wind = dir * speed;
+        for (int i = 0; i < 3; i++) {
+            dir[i] = v[i];
+        }
+        fn_normalize(dir);
+        const Struct_80007C74& wind = dir * speed;
+        RwMatrixTag inv;
         o->unk7C = wind;
-        RwMatrix inv;
         RwMatrixInvert((Struct_80007BC8*)&inv, (const Struct_80007BC8*)RwFrameGetLTM(o->unk6C));
         RwV3dTransformVector((RwV3d*)&o->unk70, (RwV3d*)&wind, &inv);
-        fn_normalize((RwV3d*)&dir);
+        fn_normalize(dir);
         settings.unkC = dir;
         settings.unk1C = min;
         settings.unk20 = max;

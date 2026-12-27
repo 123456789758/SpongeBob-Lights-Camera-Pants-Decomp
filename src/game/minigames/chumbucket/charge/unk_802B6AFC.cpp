@@ -2,7 +2,6 @@
 // OnGoneFlat when it gets there, and keeps a grid of the objects with it (the scripts ask whether
 // it's part of an active grid and how much of the checkpoint's charge is left). The file name and
 // the names in it are made up.
-// NON-MATCHING: 3 functions
 #include "game/minigames/chumbucket/charge/unk_802B6AFC.h"
 #include "game/util/unk_80104D88_Matrix.h"
 #include "game/minigames/chumbucket/charge/unk_802B603C.h"
@@ -11,7 +10,7 @@
 #include "engine/memory/unk_8009597C.h"
 #include "gmCallScript.h"
 
-extern "C" RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrix* m, int combine);
+extern "C" RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrixTag* m, int combine);
 
 // The part of an object of a grid (only the parts used)
 struct Struct_802B7228_Part {
@@ -25,10 +24,10 @@ static inline void fn_rotationY(Struct_80104D88_Matrix* m, float angle)
     m->fn_identity();
     float s = sinf(angle);
     float c = cosf(angle);
-    m->unk0.unk0.x = c;
-    m->unk0.unk0.z = -s;
-    m->unk0.unk20.x = s;
-    m->unk0.unk20.z = c;
+    m->unk0.right.x = c;
+    m->unk0.at.z = c;
+    m->unk0.at.x = s;
+    m->unk0.right.z = -s;
 }
 
 // 0x802B6AFC
@@ -44,7 +43,7 @@ Struct_802B6B64::Struct_802B6B64()
     unk1AC = 0.0f;
     unk1B0[0] = 0;
     for (int i = 0; i < 6; i++) {
-        unk1C0[i] = (Struct_80021F3C*)0;
+        fn_setSlot(unk1C0, i, 0);
     }
     unk34.unk1C = fn_801270A8;
     unk34.unk20 = fn_80127120;
@@ -55,7 +54,6 @@ Struct_802B6B64::Struct_802B6B64()
 // 0x802B6B64
 Struct_802B6B64* fn_802B6B64(Struct_80021F3C* o, Struct_80022270* data)
 {
-    // NON-MATCHING: first draft
     Struct_802B6B64* part = static_cast<Struct_802B6B64*>(fn_800959F4(sizeof(Struct_802B6B64), 0));
     new (part) Struct_802B6B64;
     part->fn_vt10(o);
@@ -84,18 +82,17 @@ bool Struct_802B6B64::fn_vt14()
 // 0x802B6CF4
 void Struct_802B6B64::fn_vt2C(float dt)
 {
-    // NON-MATCHING: first draft
     if (unk1A4 > 0.000001f) {
         Struct_80021F3C* o = Struct_80023F8C::unk4;
         unk1AC += dt * (unk1A8 * unk1A4);
-        unk1AC = fmod(unk1AC, 6.29);
-        Struct_80007C74 pos(o->unk6C->unk10.unk30);
+        unk1AC = fmod(unk1AC, 6.29f);
+        Struct_80007C74 pos(o->unk6C->unk10.pos);
         Struct_80104D88_Matrix m;
         fn_rotationY(&m, unk1AC);
-        m.unk0.unk30.x = pos.x;
-        m.unk0.unk30.y = pos.y;
-        m.unk0.unk30.z = pos.z;
-        m.unk0.unkC &= ~0x20000;
+        m.unk0.pos.x = pos.x;
+        m.unk0.pos.y = pos.y;
+        m.unk0.pos.z = pos.z;
+        m.unk0.flags &= ~0x20000;
         RwFrameTransform(o->unk6C, &m.unk0, 0);
         unk28 = 1.0f - unk1A4;
         unk2C = unk1A4;
@@ -105,7 +102,7 @@ void Struct_802B6B64::fn_vt2C(float dt)
             unk1B0[0] = 0;
             unk28 = 1.0f;
             unk2C = -1.0f;
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0) {
                 if (gmCallScript::BeginObject("OnGoneFlat", &script->unk18, script->fn_8004724C())) {
                     gmCallScript::Thread()->m_user = (int)o;
@@ -128,9 +125,9 @@ void fn_802B70D8(Struct_8002CE84* part, Struct_80021F3C* o)
 // 0x802B7108
 void fn_802B7108(Struct_8002CE84* part, Struct_80021F3C* o)
 {
-    // NON-MATCHING: first draft
+    int i;
     Struct_802B6B64* p = static_cast<Struct_802B6B64*>(part);
-    for (int i = 0; i < 6; i++) {
+    for (i = 0; i < 6; i++) {
         if (fn_getObject(p->unk1C0[i]) == 0) {
             p->unk1C0[i] = o;
             return;
@@ -150,7 +147,7 @@ static inline Struct_802B6B64* fn_getPart(Struct_80021F3C* o)
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x90U) {
+    if (o->fn_vt44() != 0x90) {
         return 0;
     }
     return static_cast<Struct_802B6B64*>(o->unk34);

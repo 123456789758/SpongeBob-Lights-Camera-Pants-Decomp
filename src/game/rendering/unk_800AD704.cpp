@@ -3,43 +3,21 @@
 // atomics, swapping a clump's frame, finding frames by the names in their user data (and a frame's or
 // a material's name), the camera's depth nudge, fading an atomic and ordering two materials. The names
 // are made up.
-// NON-MATCHING: 2 functions
 #include "game/rendering/unk_800AD704.h"
 #include "game/effects/unk_800A6384.h"
 #include "game/effects/unk_800A900C.h"
 #include "game/rendering/unk_800AF0F4.h"
 #include "game/rendering/unk_800AEF4C.h"
 #include "engine/objects/unk_80021BB0.h"
+#include "engine/animation/unk_8037C768.h"
+#include "engine/rendering/unk_803128D8.h"
+#include "engine/rendering/unk_80355C78.h"
+#include "engine/rendering/unk_803538F8.h"
+#include "engine/objects/unk_803508D0.h"
+#include "engine/rendering/unk_80342FBC.h"
 #include <math.h>
 #include <string.h>
 
-// RenderWare (only the parts used)
-struct RpMaterial {
-    /* 0x00 */ struct RpTexture* unk0;
-    /* 0x04 */ unsigned char unk4[4];
-    /* 0x08 */ void* unk8;
-    /* 0x0C */ float unkC;
-    /* 0x10 */ float unk10;
-    /* 0x14 */ float unk14;
-};
-struct RpTexture {
-    /* 0x00 */ int unk0[4];
-    /* 0x10 */ char unk10[32];
-};
-struct RpGeometry {
-    /* 0x00 */ int unk0[2];
-    /* 0x08 */ unsigned int unk8;
-    /* 0x0C */ int unkC[5];
-    /* 0x20 */ RpMaterial** unk20;
-};
-struct RpAtomic {
-    /* 0x00 */ int unk0[6];
-    /* 0x18 */ RpGeometry* unk18;
-};
-struct RpClump {
-    /* 0x00 */ int unk0;
-    /* 0x04 */ RwFrame* unk4;
-};
 struct RpUserDataArray;
 struct RwCamera;
 struct RpHAnimHierarchy;
@@ -50,18 +28,12 @@ struct Struct_800AE198_Search {
     /* 0x04 */ RwFrame* unk4;
 };
 
-// An atomic's colour as RenderWare's particle tank keeps it
-struct RpPTankData {
-    /* 0x00 */ int unk0;
-    /* 0x04 */ int unk4;
-};
-
 extern "C" {
-RwMatrix* RwMatrixInvert(RwMatrix* out, const RwMatrix* in);
-RwMatrix* RwMatrixMultiply(RwMatrix* out, const RwMatrix* a, const RwMatrix* b);
-RwMatrix* RwMatrixOrthoNormalize(RwMatrix* out, const RwMatrix* in);
+RwMatrixTag* RwMatrixInvert(RwMatrixTag* out, const RwMatrixTag* in);
+RwMatrixTag* RwMatrixMultiply(RwMatrixTag* out, const RwMatrixTag* a, const RwMatrixTag* b);
+RwMatrixTag* RwMatrixOrthoNormalize(RwMatrixTag* out, const RwMatrixTag* in);
 RwV3d* RwV3dNormalize(RwV3d* out, const RwV3d* in);
-RwV3d* RwV3dTransformPoint(RwV3d* out, const RwV3d* in, const RwMatrix* m);
+RwV3d* RwV3dTransformPoint(RwV3d* out, const RwV3d* in, const RwMatrixTag* m);
 RwFrame* RwFrameUpdateObjects(RwFrame* frame);
 RwFrame* RwFrameForAllChildren(RwFrame* frame, RwFrame* (*cb)(RwFrame* frame, void* data), void* data);
 RwFrame* RwFrameAddChild(RwFrame* parent, RwFrame* child);
@@ -79,48 +51,28 @@ void GXSetZScaleOffset(float scale, float offset);
 // geometry's and file functions, see the notes). Each array has a name and elements.
 int RpGeometryGetUserDataArrayCount(void* object);
 RpUserDataArray* RpGeometryGetUserDataArray(void* object, int i);
-int RwFwrite(void* material);
-RpUserDataArray* RwFeof(void* material, int i);
-const char* RwFtell(RpUserDataArray* array);
-int fn_8034E908(RpUserDataArray* array);
-int fn_8034E910(RpUserDataArray* array, int i);
-const char* fn_8034E920(RpUserDataArray* array, int i);
+int RpMaterialGetUserDataArrayCount(void* material);
+RpUserDataArray* RpMaterialGetUserDataArray(void* material, int i);
+const char* RpUserDataArrayGetName(RpUserDataArray* array);
+int RpUserDataArrayGetNumElements(RpUserDataArray* array);
+int RpUserDataArrayGetInt(RpUserDataArray* array, int i);
+const char* RpUserDataArrayGetString(RpUserDataArray* array, int i);
 // RenderWare's particle tank and emitters (see unk_800A900C.h)
 // The material effects
 int RpMatFXMaterialGetEffects(RpMaterial* material);
 float RpMatFXMaterialGetEnvMapCoefficient(RpMaterial* material);
-RpTexture* RpMatFXMaterialGetEnvMapTexture(RpMaterial* material);
+RwTexture* RpMatFXMaterialGetEnvMapTexture(RpMaterial* material);
 int RpMatFXMaterialGetEnvMapFrameBufferAlpha(RpMaterial* material);
-RpTexture* RpMatFXMaterialGetDualTexture(RpMaterial* material);
+RwTexture* RpMatFXMaterialGetDualTexture(RpMaterial* material);
 void RpMatFXMaterialGetDualBlendModes(RpMaterial* material, int* src, int* dst);
 // How many animations of the texture coordinates a material has, and one of them
-int fn_803505A0(RpMaterial* material);
-struct Struct_803505A0_Interp* fn_80350588(RpMaterial* material, int i);
+int RpMaterialUVAnimExists(RpMaterial* material);
+RtAnimInterpolator* RpMaterialUVAnimGetInterpolator(RpMaterial* material, int i);
 }
-
-// A texture coordinate animation: its animation, and where it is in it
-struct Struct_803505A0_Info {
-    /* 0x00 */ int unk0;
-    /* 0x04 */ int unk4;
-    // How many bytes a key takes
-    /* 0x08 */ int unk8;
-};
-struct Struct_803505A0_Anim {
-    /* 0x00 */ Struct_803505A0_Info* unk0;
-    /* 0x04 */ int unk4;
-    /* 0x08 */ int unk8;
-    /* 0x0C */ float unkC;
-    /* 0x10 */ unsigned char* unk10;
-};
-struct Struct_803505A0_Interp {
-    /* 0x00 */ Struct_803505A0_Anim* unk0;
-    /* 0x04 */ int unk4[9];
-    /* 0x28 */ int unk28;
-};
 
 // RenderWare's particle emitters (the atomic's emitter and where a property is in it)
 extern "C" {
-RpPrtStdEmitter* fn_80342E30(RpAtomic* atomic);
+Struct_80342E30* RpPrtStdAtomicGetEmitter(RpAtomic* atomic);
 bool RpPTankAtomicLock(RpAtomic* atomic, RpPTankLockStruct* lock, unsigned int fields, unsigned int flags);
 RpAtomic* RpPTankAtomicUnlock(RpAtomic* atomic);
 extern int _rpPTankAtomicDataOffset;
@@ -136,29 +88,29 @@ static inline RwFrame* fn_parent(RwFrame* frame) {
 // 0x800AD704
 // Moves a frame to a place given in the world (a place in its parent's space if it has one)
 void fn_800AD704(RwFrame* frame, const RwV3d* pos) {
-    RwV3d* p = &frame->unk10.unk30;
+    RwV3d* p = &frame->unk10.pos;
     RwFrame* parent = fn_parent(frame);
-    RwMatrix* ltm;
-    if (parent != 0 && !((ltm = RwFrameGetLTM(parent))->unkC & 0x20000)) {
-        RwMatrix inverse;
+    RwMatrixTag* ltm;
+    if (parent != 0 && !((ltm = RwFrameGetLTM(parent))->flags & 0x20000)) {
+        RwMatrixTag inverse;
         RwMatrixInvert(&inverse, ltm);
         RwV3dTransformPoint(p, pos, &inverse);
     } else {
         p->x = pos->x;
         p->y = pos->y;
         p->z = pos->z;
-        frame->unk10.unkC &= ~0x20000;
+        frame->unk10.flags &= ~0x20000;
     }
     RwFrameUpdateObjects(frame);
 }
 
 // 0x800AD7AC
 // Transforms a frame by a matrix given in the world (in its parent's space if it has one)
-RwFrame* fn_800AD7AC(RwFrame* frame, const RwMatrix* m, int combine) {
+RwFrame* fn_800AD7AC(RwFrame* frame, const RwMatrixTag* m, int combine) {
     RwFrame* parent = fn_parent(frame);
-    RwMatrix* ltm;
-    if (parent != 0 && !((ltm = RwFrameGetLTM(parent))->unkC & 0x20000)) {
-        RwMatrix world;
+    RwMatrixTag* ltm;
+    if (parent != 0 && !((ltm = RwFrameGetLTM(parent))->flags & 0x20000)) {
+        RwMatrixTag world;
         if (combine == 2) {
             RwMatrixMultiply(&world, RwFrameGetLTM(frame), m);
         } else if (combine == 1) {
@@ -166,9 +118,9 @@ RwFrame* fn_800AD7AC(RwFrame* frame, const RwMatrix* m, int combine) {
         } else if (combine == 0) {
             world = *m;
         }
-        RwMatrix inverse;
+        RwMatrixTag inverse;
         RwMatrixInvert(&inverse, ltm);
-        RwMatrix local;
+        RwMatrixTag local;
         RwMatrixMultiply(&local, &world, &inverse);
         RwFrameTransform(frame, &local, 0);
     } else {
@@ -183,7 +135,7 @@ static inline float fn_dot(const RwV3d& a, const RwV3d& b) {
 
 // 0x800AD910
 // Points a matrix from a place at another (the way up is the world's if none is given)
-extern "C" void fn_800AD910(RwMatrix* m, const RwV3d* pos, const RwV3d* target, const RwV3d* up) {
+extern "C" void fn_800AD910(RwMatrixTag* m, const RwV3d* pos, const RwV3d* target, const RwV3d* up) {
     if (up == 0) {
         up = &lbl_804C0FA0;
         RwV3d dir;
@@ -201,36 +153,46 @@ extern "C" void fn_800AD910(RwMatrix* m, const RwV3d* pos, const RwV3d* target, 
             lbl_804C0FA0.z = 0.1f;
         }
     }
-    m->unk30.x = pos->x;
-    m->unk30.y = pos->y;
-    m->unk30.z = pos->z;
-    m->unk20.x = target->x - m->unk30.x;
-    m->unk20.y = target->y - m->unk30.y;
-    m->unk20.z = target->z - m->unk30.z;
-    RwV3dNormalize(&m->unk20, &m->unk20);
-    m->unk0.x = up->y * m->unk20.z - up->z * m->unk20.y;
-    m->unk0.y = up->z * m->unk20.x - up->x * m->unk20.z;
-    m->unk0.z = up->x * m->unk20.y - up->y * m->unk20.x;
-    RwV3dNormalize(&m->unk0, &m->unk0);
-    m->unk10.x = m->unk20.y * m->unk0.z - m->unk20.z * m->unk0.y;
-    m->unk10.y = m->unk20.z * m->unk0.x - m->unk20.x * m->unk0.z;
-    m->unk10.z = m->unk20.x * m->unk0.y - m->unk20.y * m->unk0.x;
-    RwV3dNormalize(&m->unk10, &m->unk10);
+    m->pos.x = pos->x;
+    m->pos.y = pos->y;
+    m->pos.z = pos->z;
+    m->at.x = target->x - m->pos.x;
+    m->at.y = target->y - m->pos.y;
+    m->at.z = target->z - m->pos.z;
+    RwV3dNormalize(&m->at, &m->at);
+    m->right.x = up->y * m->at.z - up->z * m->at.y;
+    m->right.y = up->z * m->at.x - up->x * m->at.z;
+    m->right.z = up->x * m->at.y - up->y * m->at.x;
+    RwV3dNormalize(&m->right, &m->right);
+    m->up.x = m->at.y * m->right.z - m->at.z * m->right.y;
+    m->up.y = m->at.z * m->right.x - m->at.x * m->right.z;
+    m->up.z = m->at.x * m->right.y - m->at.y * m->right.x;
+    RwV3dNormalize(&m->up, &m->up);
     RwMatrixOrthoNormalize(m, m);
 }
 
 // 0x800ADB1C
 // Points a frame from a place at another
 extern "C" void fn_800ADB1C(RwFrame* frame, const RwV3d* pos, const RwV3d* target, const RwV3d* up) {
-    RwMatrix* m = &frame->unk10;
+    RwMatrixTag* m = &frame->unk10;
     fn_800AD910(m, pos, target, up);
     RwFrameUpdateObjects(frame);
+}
+
+// The middle of two numbers (this and the next one aren't in the game by themselves, only as part of
+// the functions that use them; their names are ours)
+static float fn_middle(float a, float b) {
+    return (a + b) / 2.0f;
+}
+
+// Draws what follows a little nearer than it is
+static void fn_nudgeDepth() {
+    GXSetZScaleOffset(1.0f, -0.0001f);
 }
 
 // 0x800ADD1C
 // Grows a sphere to take in an atomic's (the atomics of a clump are all given it)
 static RpAtomic* fn_800ADD1C(RpAtomic* atomic, void* data) {
-    // NON-MATCHING: first draft
     RwSphere* sphere = (RwSphere*)data;
     const RwSphere* other = RpAtomicGetWorldBoundingSphere(atomic);
     if (sphere->radius == 0.0f) {
@@ -265,7 +227,7 @@ static RpAtomic* fn_800ADD1C(RpAtomic* atomic, void* data) {
         sphere->center.x = c0.x - sphere->center.x;
         sphere->center.y = c0.y - sphere->center.y;
         sphere->center.z = c0.z - sphere->center.z;
-        sphere->radius = (r0 + (dist + r1)) * 0.5f;
+        sphere->radius = fn_middle(r0, dist + r1);
     }
     return atomic;
 }
@@ -273,10 +235,10 @@ static RpAtomic* fn_800ADD1C(RpAtomic* atomic, void* data) {
 // 0x800ADF84
 // Finds the sphere a clump's atomics fit in (0 if it has none)
 RpClump* fn_800ADF84(RpClump* clump, RwSphere* sphere) {
-    RwMatrix* ltm = RwFrameGetLTM(clump->unk4);
-    sphere->center.x = ltm->unk30.x;
-    sphere->center.y = ltm->unk30.y;
-    sphere->center.z = ltm->unk30.z;
+    RwMatrixTag* ltm = RwFrameGetLTM(static_cast<RwFrame*>(clump->object.parent));
+    sphere->center.x = ltm->pos.x;
+    sphere->center.y = ltm->pos.y;
+    sphere->center.z = ltm->pos.z;
     sphere->radius = 0.0f;
     if (RpClumpForAllAtomics(clump, fn_800ADD1C, sphere) != 0) {
         return clump;
@@ -311,9 +273,9 @@ static void* fn_800AE050(void* object, void* data) {
 // 0x800AE094
 // Swaps a clump's frame for another (what hung on the old one hangs on the new one), and gives the old
 RwFrame* fn_800AE094(RpClump* clump, RwFrame* frame) {
-    RwFrame* old = clump->unk4;
+    RwFrame* old = static_cast<RwFrame*>(clump->object.parent);
     RwFrameForAllChildren(old, fn_800AE008, frame);
-    clump->unk4 = frame;
+    clump->object.parent = frame;
     Struct_800AE050_Swap swap;
     swap.unk0 = old;
     swap.unk4 = frame;
@@ -327,8 +289,8 @@ int fn_800AE10C(void* bone) {
     int count = RpGeometryGetUserDataArrayCount(bone);
     for (int i = 0; i < count; i++) {
         RpUserDataArray* array = RpGeometryGetUserDataArray(bone, i);
-        if (array != 0 && strcmp("BoneID", RwFtell(array)) == 0) {
-            return fn_8034E910(array, 0);
+        if (array != 0 && strcmp("BoneID", RpUserDataArrayGetName(array)) == 0) {
+            return RpUserDataArrayGetInt(array, 0);
         }
     }
     return -1;
@@ -340,10 +302,10 @@ static RwFrame* fn_800AE198(RwFrame* frame, Struct_800AE198_Search* search) {
     int count = RpGeometryGetUserDataArrayCount(frame);
     for (int i = 0; i < count; i++) {
         RpUserDataArray* array = RpGeometryGetUserDataArray(frame, i);
-        if (array != 0 && strcmp("name", RwFtell(array)) == 0) {
-            int n = fn_8034E908(array);
+        if (array != 0 && strcmp("name", RpUserDataArrayGetName(array)) == 0) {
+            int n = RpUserDataArrayGetNumElements(array);
             for (int j = 0; j < n; j++) {
-                if (strcmp(fn_8034E920(array, j), search->unk0) == 0) {
+                if (strcmp(RpUserDataArrayGetString(array, j), search->unk0) == 0) {
                     search->unk4 = frame;
                     return 0;
                 }
@@ -370,7 +332,7 @@ RwFrame* fn_800AE288(RwFrame* frame, const char* name) {
 // 0x800AE368
 // Finds the frame with a name in a clump (0 if there isn't one)
 void* fn_800AE368(void* clump, const char* name) {
-    RwFrame* root = ((RpClump*)clump)->unk4;
+    RwFrame* root = static_cast<RwFrame*>(((RpClump*)clump)->object.parent);
     if (root != 0) {
         return fn_800AE288(root, name);
     }
@@ -383,9 +345,9 @@ const char* fn_800AE45C(RwFrame* frame) {
     int count = RpGeometryGetUserDataArrayCount(frame);
     for (int i = 0; i < count; i++) {
         RpUserDataArray* array = RpGeometryGetUserDataArray(frame, i);
-        if (array != 0 && strcmp("name", RwFtell(array)) == 0) {
-            fn_8034E908(array);
-            return fn_8034E920(array, 0);
+        if (array != 0 && strcmp("name", RpUserDataArrayGetName(array)) == 0) {
+            RpUserDataArrayGetNumElements(array);
+            return RpUserDataArrayGetString(array, 0);
         }
     }
     return "";
@@ -394,12 +356,12 @@ const char* fn_800AE45C(RwFrame* frame) {
 // 0x800AE4F8
 // A material's name ("" if it has none)
 const char* fn_800AE4F8(RpMaterial* material) {
-    int count = RwFwrite(material);
+    int count = RpMaterialGetUserDataArrayCount(material);
     for (int i = 0; i < count; i++) {
-        RpUserDataArray* array = RwFeof(material, i);
-        if (array != 0 && strcmp("name", RwFtell(array)) == 0) {
-            fn_8034E908(array);
-            return fn_8034E920(array, 0);
+        RpUserDataArray* array = RpMaterialGetUserDataArray(material, i);
+        if (array != 0 && strcmp("name", RpUserDataArrayGetName(array)) == 0) {
+            RpUserDataArrayGetNumElements(array);
+            return RpUserDataArrayGetString(array, 0);
         }
     }
     return "";
@@ -416,7 +378,7 @@ RwCamera* fn_800AE594(RwCamera* camera) {
 // 0x800AE5D0
 // Starts a camera's update with the depth nudged forward
 void fn_800AE5D0(RwCamera* camera) {
-    GXSetZScaleOffset(1.0f, -0.0001f);
+    fn_nudgeDepth();
     RwCameraBeginUpdate(camera);
 }
 
@@ -436,7 +398,7 @@ static RwFrame* fn_800AE60C(RwFrame* frame, void* data) {
 // The hierarchy a clump's frames have
 RpHAnimHierarchy* fn_800AE670(RpClump* clump) {
     RpHAnimHierarchy* h = 0;
-    RwFrameForAllChildren(clump->unk4, fn_800AE60C, &h);
+    RwFrameForAllChildren(static_cast<RwFrame*>(clump->object.parent), fn_800AE60C, &h);
     return h;
 }
 
@@ -449,10 +411,10 @@ static inline unsigned int& fn_materialFlags(RpMaterial* material) {
 // Dims an atomic: rgba is the colour it fades to (it's not faded if it's 0)
 RpAtomic* fn_800AE6AC(RpAtomic* atomic, void* data) {
     const unsigned char* rgba = (const unsigned char*)data;
-    atomic->unk18->unk8 |= 0x40;
+    atomic->geometry->flags |= 0x40;
     Struct_800AF0F4* d = fn_atomicData(atomic);
     if (!(d->unk10 & 0x4000)) {
-        unsigned int& flags = fn_materialFlags(atomic->unk18->unk20[0]);
+        unsigned int& flags = fn_materialFlags(atomic->geometry->matList.materials[0]);
         if (rgba != 0) {
             d->unk10 |= 0x40;
             d->unk18 = rgba[0];
@@ -487,11 +449,11 @@ RpAtomic* fn_800AE6AC(RpAtomic* atomic, void* data) {
         }
     } else {
         // The particle tank keeps each particle's colour
-        RpPrtStdEmitter* emitter = fn_80342E30(atomic);
-        RpPrtStdEmitterPTank* tank = (RpPrtStdEmitterPTank*)((char*)emitter + fn_8033E8E8(emitter->unkC->unk10, 6));
+        Struct_80342E30* emitter = RpPrtStdAtomicGetEmitter(atomic);
+        Struct_80342E30_PTank* tank = (Struct_80342E30_PTank*)((char*)emitter + RpPrtStdPropTabGetPropOffset(emitter->unkC->unk10, 6));
         RpPTankLockStruct lock;
         RpPTankAtomicLock(tank->unk18, &lock, 2, 0xC0000000);
-        unsigned int n = (*(RpPTankData**)((char*)tank->unk18 + _rpPTankAtomicDataOffset))->unk4;
+        unsigned int n = (*(RpPTankAtomicExtPrv**)((char*)tank->unk18 + _rpPTankAtomicDataOffset))->actPCount;
         unsigned char* p = lock.data;
         int stride = lock.stride;
         if (stride != 0) {
@@ -509,101 +471,102 @@ RpAtomic* fn_800AE6AC(RpAtomic* atomic, void* data) {
 }
 
 // A texture's name ("" if there's no texture)
-static inline const char* fn_textureName(RpTexture* texture) {
-    return texture != 0 ? texture->unk10 : "";
+static inline const char* fn_textureName(RwTexture* texture) {
+    return texture != 0 ? texture->name : "";
 }
 
 // What's in the key an animation is at (after the key's time)
-static inline const unsigned char* fn_key(const Struct_803505A0_Interp* interp) {
-    return interp->unk0->unk10 + interp->unk28 + sizeof(float);
+static inline const unsigned char* fn_key(RtAnimInterpolator* interp) {
+    return static_cast<const unsigned char*>(interp->pCurrentAnim->pFrames) + interp->currentAnimKeyFrameSize
+           + sizeof(float);
 }
 
 // 0x800AE9F4
 // Orders two materials by their texture, colour, surface, animations, effects and pipeline (0 if
 // they're the same; strict also tells copies apart)
 int fn_800AE9F4(RpMaterial* a, RpMaterial* b, unsigned char strict) {
-    // NON-MATCHING: first draft
     if (a == b) {
         return 0;
     }
-    RpTexture* texA = a->unk0;
-    RpTexture* texB = b->unk0;
+    RwTexture* texA = a->texture;
+    RwTexture* texB = b->texture;
     const char* nameA = fn_textureName(texA);
     const char* nameB = fn_textureName(texB);
     int r = stricmp(nameA, nameB);
     if (r != 0) {
         return r;
     }
-    int red = a->unk4[0] - b->unk4[0];
+    int red = a->color.red - b->color.red;
     if (labs(red) > 5) {
         return red;
     }
-    int green = a->unk4[1] - b->unk4[1];
+    int green = a->color.green - b->color.green;
     if (labs(green) > 5) {
         return green;
     }
-    int blue = a->unk4[2] - b->unk4[2];
+    int blue = a->color.blue - b->color.blue;
     if (labs(blue) > 5) {
         return blue;
     }
-    int alpha = a->unk4[3] - b->unk4[3];
+    int alpha = a->color.alpha - b->color.alpha;
     if (labs(alpha) > 5) {
         return alpha;
     }
-    float f = a->unk14 - b->unk14;
+    float f = a->surfaceProps.diffuse - b->surfaceProps.diffuse;
     if (5.0f / 256.0f < fabsf(f)) {
         return (int)(255.0f * f);
     }
-    f = a->unkC - b->unkC;
+    f = a->surfaceProps.ambient - b->surfaceProps.ambient;
     if (5.0f / 256.0f < fabsf(f)) {
         return (int)(255.0f * f);
     }
-    f = a->unk10 - b->unk10;
+    f = a->surfaceProps.specular - b->surfaceProps.specular;
     if (5.0f / 256.0f < fabsf(f)) {
         return (int)(255.0f * f);
     }
     // The animations of the texture coordinates
-    int na = fn_803505A0(a);
-    int nb = fn_803505A0(b);
+    int na = RpMaterialUVAnimExists(a);
+    int nb = RpMaterialUVAnimExists(b);
     if (na != nb) {
         return na - nb;
     }
     if (na != 0 && nb != 0) {
+        int k;
         for (int i = 0; i < 8; i++) {
-            Struct_803505A0_Interp* ia = fn_80350588(a, i);
-            Struct_803505A0_Interp* ib = fn_80350588(b, i);
+            RtAnimInterpolator* ia = RpMaterialUVAnimGetInterpolator(a, i);
+            RtAnimInterpolator* ib = RpMaterialUVAnimGetInterpolator(b, i);
             if (ia != 0 && ib != 0) {
-                Struct_803505A0_Anim* anima = ia->unk0;
-                Struct_803505A0_Anim* animb = ib->unk0;
-                int typeA = anima->unk0->unk0;
-                int typeB = animb->unk0->unk0;
+                RtAnimAnimation* anima = ia->pCurrentAnim;
+                RtAnimAnimation* animb = ib->pCurrentAnim;
+                int typeA = anima->interpInfo->typeID;
+                int typeB = animb->interpInfo->typeID;
                 if (typeA != typeB) {
                     return typeA - typeB;
                 }
-                int keysA = anima->unk4;
-                int keysB = animb->unk4;
+                int keysA = anima->numFrames;
+                int keysB = animb->numFrames;
                 if (keysA != keysB) {
                     return keysA - keysB;
                 }
-                float timeA = anima->unkC;
-                float timeB = animb->unkC;
+                float timeA = anima->duration;
+                float timeB = animb->duration;
                 if (timeA != timeB) {
                     if (timeA < timeB) {
                         return -1;
                     }
                     return 1;
                 }
-                for (int k = 0; k < ia->unk0->unk4; k++) {
+                for (k = 0; k < ia->pCurrentAnim->numFrames; k++) {
                     int c = memcmp(fn_key(ia), fn_key(ib),
-                                   ia->unk0->unk0->unk8 - 4);
+                                   ia->pCurrentAnim->interpInfo->animKeyFrameSize - 4);
                     if (c != 0) {
                         return c;
                     }
                 }
             } else if (ia != 0 || ib != 0) {
-                int hasA = ia != 0;
-                int hasB = ib != 0;
-                return hasA - hasB;
+                int d = ia != 0;
+                d -= ib != 0;
+                return d;
             }
         }
     }
@@ -627,8 +590,8 @@ int fn_800AE9F4(RpMaterial* a, RpMaterial* b, unsigned char strict) {
         if (0.1f < fabsf(f)) {
             return (int)(255.0f * f);
         }
-        RpTexture* ta = RpMatFXMaterialGetEnvMapTexture(a);
-        RpTexture* tb = RpMatFXMaterialGetEnvMapTexture(b);
+        RwTexture* ta = RpMatFXMaterialGetEnvMapTexture(a);
+        RwTexture* tb = RpMatFXMaterialGetEnvMapTexture(b);
         const char* nameA = fn_textureName(ta);
         const char* nameB = fn_textureName(tb);
         int c = stricmp(nameA, nameB);
@@ -647,8 +610,8 @@ int fn_800AE9F4(RpMaterial* a, RpMaterial* b, unsigned char strict) {
     }
     case 4:
     case 6: {
-        RpTexture* ta = RpMatFXMaterialGetDualTexture(a);
-        RpTexture* tb = RpMatFXMaterialGetDualTexture(b);
+        RwTexture* ta = RpMatFXMaterialGetDualTexture(a);
+        RwTexture* tb = RpMatFXMaterialGetDualTexture(b);
         const char* nameA = fn_textureName(ta);
         const char* nameB = fn_textureName(tb);
         int c = stricmp(nameA, nameB);
@@ -670,8 +633,8 @@ int fn_800AE9F4(RpMaterial* a, RpMaterial* b, unsigned char strict) {
         break;
     }
     }
-    void* pipeA = a->unk8;
-    void* pipeB = b->unk8;
+    void* pipeA = a->pipeline;
+    void* pipeB = b->pipeline;
     if (pipeA != pipeB) {
         return (int)pipeA - (int)pipeB;
     }

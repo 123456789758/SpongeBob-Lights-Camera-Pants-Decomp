@@ -2,7 +2,6 @@
 // The part drawing an object's model: it sets up the model's animation when it's loaded (starting
 // the object's animation, at a random point if it says so), and keeps the model's bounding sphere
 // where the object is; then its script function (GetClumpResourceName). The names are made up.
-// NON-MATCHING: the factory's ctor-result register, and register allocation in fn_vt2C, fn_vt48 and fn_vt54 (about 98.6% overall).
 #include "engine/objects/parts/unk_8004273C.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
 #include "engine/objects/parts/unk_80039F30.h"
@@ -11,21 +10,24 @@
 #include "engine/memory/unk_8009597C.h"
 #include "gmThread.h"
 #include "gmMachine.h"
+#include "engine/objects/unk_803508D0.h"
 #include <stdlib.h>
 #include <new>
 
 inline Struct_80007C74::Struct_80007C74() {}
 
 extern "C" {
-RwV3d* RwV3dTransformPoint(RwV3d* out, const RwV3d* p, const RwMatrix* m);
+RwV3d* RwV3dTransformPoint(RwV3d* out, const RwV3d* p, const RwMatrixTag* m);
 }
 
 // Where a clump's plugin keeps its bounding sphere
 extern int lbl_804E6944;
 
+#pragma explicit_zero_data on
 // What an animation's blend is kept between
 float lbl_804E54E0 = 0.0f;
 float lbl_804E54E4 = 1.0f;
+#pragma explicit_zero_data off
 
 // The engine's vector and RenderWare's are laid out the same
 static inline Struct_80007C74* fn_vector(RwV3d* v) {
@@ -34,29 +36,30 @@ static inline Struct_80007C74* fn_vector(RwV3d* v) {
 
 // The object's render part
 static inline Struct_80042090* fn_renderPart(Struct_80021F3C* o) {
-    return reinterpret_cast<Struct_80042090*>(o->unk38);
+    return o->unk38;
 }
 
 // The model part
 
 // What the object's data gives the part
 struct Struct_80042848_Data {
-    int unk0[3];
+    /* 0x00 */ int unk0[3];
     // The animation's name
-    const char* unkC;
+    /* 0x0C */ const char* unkC;
     // Whether it starts at a random point, loops, moves the object physically, and keeps playing
     // while it's not shown
-    unsigned char unk10;
-    unsigned char unk11;
-    unsigned char unk12;
-    unsigned char unk13;
+    /* 0x10 */ unsigned char unk10;
+    /* 0x11 */ unsigned char unk11;
+    /* 0x12 */ unsigned char unk12;
+    /* 0x13 */ unsigned char unk13;
     // Its speed
-    float unk14;
+    /* 0x14 */ float unk14;
 };
 
+// 0x8004273C
 Struct_80042090* fn_8004273C(Struct_80021F3C* o, Struct_80024768* data) {
-    // NON-MATCHING: register moves; register allocation (1 more instruction than the original)
-    Struct_800427D4* p = new (fn_800959F4(sizeof(Struct_800427D4), 0)) Struct_800427D4(0);
+    Struct_800427D4* p = (Struct_800427D4*)fn_800959F4(sizeof(Struct_800427D4), 0);
+    new (p) Struct_800427D4(0);
     if (!p->fn_80042848(o, data)) {
         p->~Struct_800427D4();
         fn_80095A24(p);
@@ -65,6 +68,7 @@ Struct_80042090* fn_8004273C(Struct_80021F3C* o, Struct_80024768* data) {
     return p;
 }
 
+// 0x800427D4
 Struct_800427D4::Struct_800427D4(Struct_80021F3C* o) : Struct_8011B778(o, 4) {
     unk4C = -1;
     unk74 = 0;
@@ -73,6 +77,7 @@ Struct_800427D4::Struct_800427D4(Struct_80021F3C* o) : Struct_8011B778(o, 4) {
     unk60 = 0.0f;
 }
 
+// 0x80042848
 bool Struct_800427D4::fn_80042848(Struct_80021F3C* o, Struct_80024768* data) {
     if (!fn_8011B87C(o, data)) {
         return false;
@@ -87,19 +92,21 @@ bool Struct_800427D4::fn_80042848(Struct_80021F3C* o, Struct_80024768* data) {
     return true;
 }
 
+// 0x80042938
 void Struct_800427D4::fn_vt0C() {
     this->~Struct_800427D4();
     fn_80095A24(this);
 }
 
+// 0x8004297C
 bool Struct_800427D4::fn_vt14() {
     if (Struct_8011B778::fn_vt14()) {
         // The model's loaded: animate it, if it has bones
         fn_vt58();
-        RpHAnimHierarchy* skin = fn_8002BF78(static_cast<RpClump*>(fn_vt58()));
+        RpSkin* skin = fn_8002BF78(fn_vt58());
         if (Struct_80023F8C::unk4->unk30 == 0) {
             Struct_8001DA18* anim = fn_8002A828();
-            anim->fn_8002A8C0(Struct_80023F8C::unk4, unk74, reinterpret_cast<RpSkin*>(skin), skin == 0);
+            anim->fn_8002A8C0(Struct_80023F8C::unk4, unk74, skin, skin == 0);
             if (unk48_10) {
                 anim->Struct_8002CE84::unk24 |= 8;
             } else {
@@ -113,13 +120,10 @@ bool Struct_800427D4::fn_vt14() {
     return false;
 }
 
+// 0x80042A70
 // Gives each of the clump's atomics the bounding sphere
 static RpAtomic* fn_80042A70(RpAtomic* a, void* data) {
-    struct Atomic {
-        int unk0[11];
-        Struct_80042090_Sphere unk2C;
-    };
-    reinterpret_cast<Atomic*>(a)->unk2C = *static_cast<const Struct_80042090_Sphere*>(data);
+    a->worldBoundingSphere = *static_cast<const RwSphere*>(data);
     return a;
 }
 
@@ -129,17 +133,23 @@ static inline int fn_biggest(const Struct_80007C74& v) {
     float y = fabsf(v.y);
     float z = fabsf(v.z);
     if (x > y) {
-        return x > z ? 0 : 2;
+        if (x > z) {
+            return 0;
+        }
+        return 2;
     }
-    return y > z ? 1 : 2;
+    if (y > z) {
+        return 1;
+    }
+    return 2;
 }
 
+// 0x80042A94
 void Struct_800427D4::fn_vt2C(float dt) {
-    // NON-MATCHING: instruction order; register allocation (integer and float)
     Struct_8001DA18* anim = Struct_80023F8C::unk4->unk30;
     if (anim != 0) {
         anim->fn_8001C794(fn_vector(&unk64.unk0), &unk64.unkC);
-        RwMatrix* m = RwFrameGetLTM(Struct_80023F8C::unk4->unk6C);
+        RwMatrixTag* m = RwFrameGetLTM(Struct_80023F8C::unk4->unk6C);
         RwV3dTransformPoint(&unk64.unk0, &unk64.unk0, m);
         Struct_80007C74 scale;
         fn_80094F10(m, &scale);
@@ -150,8 +160,8 @@ void Struct_800427D4::fn_vt2C(float dt) {
     }
 }
 
+// 0x80042BB4
 bool Struct_800427D4::fn_vt48(Struct_80042090_Sphere* s) {
-    // NON-MATCHING: instruction order; float register allocation
     Struct_8001DA18* anim = Struct_80023F8C::unk4->unk30;
     if (anim != 0) {
         float radius;
@@ -160,7 +170,7 @@ bool Struct_800427D4::fn_vt48(Struct_80042090_Sphere* s) {
         unk64.unk0.x = center.x;
         unk64.unk0.y = center.y;
         unk64.unk0.z = center.z;
-        RwMatrix* m = RwFrameGetLTM(Struct_80023F8C::unk4->unk6C);
+        RwMatrixTag* m = RwFrameGetLTM(Struct_80023F8C::unk4->unk6C);
         RwV3dTransformPoint(&unk64.unk0, &unk64.unk0, m);
         Struct_80007C74 scale;
         fn_80094F10(m, &scale);
@@ -172,32 +182,37 @@ bool Struct_800427D4::fn_vt48(Struct_80042090_Sphere* s) {
     return true;
 }
 
+// 0x80042CF0
 bool Struct_800427D4::fn_vt54(void* data) {
-    // NON-MATCHING: instruction order; register allocation
     if (Struct_8011B778::fn_vt54(data)) {
-        unk74 = fn_8002BE98(static_cast<RpClump*>(fn_vt58()));
+        unk74 = fn_8002BE98(fn_vt58());
         RpHAnimHierarchy* h = unk74;
         if (h != 0) {
-            fn_8002BF04(static_cast<RpClump*>(fn_vt58()), h);
+            fn_8002BF04(fn_vt58(), h);
             Struct_8011B778::fn_vt48(&unk64);
             // The sphere local to the object
-            RwMatrix inverse;
+            RwMatrixTag inverse;
             RwMatrixInvert(reinterpret_cast<Struct_80007BC8*>(&inverse),
                            reinterpret_cast<const Struct_80007BC8*>(RwFrameGetLTM(Struct_80023F8C::unk4->unk6C)));
             RwV3dTransformPoint(&unk54, &unk64.unk0, &inverse);
             unk60 = unk64.unkC;
-            *reinterpret_cast<Struct_80042090_Sphere**>(static_cast<char*>(fn_vt58()) + lbl_804E6944) = &unk64;
+            // Points the clump's plugin data at the sphere
+            Struct_80042090_Sphere** sphere = reinterpret_cast<Struct_80042090_Sphere**>(
+                reinterpret_cast<char*>(fn_vt58()) + lbl_804E6944);
+            *sphere = &unk64;
             return true;
         }
     }
     return false;
 }
 
+// 0x80042DD8
 void Struct_800427D4::fn_vt64() {
     Struct_8011B778::fn_vt64();
     unk74 = 0;
 }
 
+// 0x80042E0C
 void Struct_800427D4::fn_80042E0C() {
     if (unk4C >= 0 && Struct_80023F8C::unk4->unk30 != 0) {
         Struct_80021F3C* o = Struct_80023F8C::unk4;
@@ -245,6 +260,7 @@ static inline Struct_800427D4* fn_modelPart(Struct_80021F3C* o) {
     return 0;
 }
 
+// 0x80042FC0
 // GetClumpResourceName(): its model's resource name
 int fn_80042FC0(gmThread* a_thread) {
     Struct_800427D4* p = fn_modelPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
@@ -264,6 +280,7 @@ gmFunctionEntry lbl_804E54E8[] = {
     {"GetClumpResourceName", fn_80042FC0},
 };
 
+// 0x800430EC
 void fn_800430EC(gmMachine* a_machine, int a_type) {
     a_machine->RegisterTypeLibrary(a_type, lbl_804E54E8, 1);
 }

@@ -2,12 +2,10 @@
 // Oriented box tests: a box's extents through a rotation, box vs box by separating axes, and sphere vs
 // box; and the out-of-line constructor of the vector type Struct_80007C74. The functions keep their
 // address names.
-// NON-MATCHING: all 4 functions match, but .sdata2 doesn't: the original pools 0.0f before 0.999999f
-// (something before fn_80007C78 used 0.0f, probably a function the linker stripped), and sqrtf's
-// doubles from <math.h> come first.
 #include <math.h>
 #include "engine/unk_types.h"
 
+// 0x80007BC8
 // The half extents along the world axes of a box with these half extents (extent), rotated by m
 void fn_80007BC8(const Struct_800059D4* extent, const float (*m)[4], Struct_800059D4* out) {
     out->x = extent->x * fabsf(m[0][0]) + extent->y * fabsf(m[1][0]) + extent->z * fabsf(m[2][0]);
@@ -15,8 +13,16 @@ void fn_80007BC8(const Struct_800059D4* extent, const float (*m)[4], Struct_8000
     out->z = extent->x * fabsf(m[0][2]) + extent->y * fabsf(m[1][2]) + extent->z * fabsf(m[2][2]);
 }
 
+// 0x80007C74
 Struct_80007C74::Struct_80007C74() {}
 
+// This function isn't in the game. The linker stripped whatever used 0.0f here: what it did is
+// unknown, and the name and the body are a guess
+static float dummy() {
+    return 0.0f;
+}
+
+// 0x80007C78
 // Box a vs box b, by separating axes: each box's three axes, then (unless two axes are nearly
 // parallel, when those tests are unreliable and the boxes count as touching) the nine crosses
 bool fn_80007C78(const Struct_80007C78* a, const Struct_80007C78* b) {
@@ -179,6 +185,7 @@ bool fn_80007C78(const Struct_80007C78* a, const Struct_80007C78* b) {
     return true;
 }
 
+// 0x800083E4
 // Sphere (center p, radius) vs box: true when the box's nearest point is within the radius
 bool fn_800083E4(float radius, const Struct_800059D4* p, const Struct_80007C78* box) {
     Struct_800059D4 l;

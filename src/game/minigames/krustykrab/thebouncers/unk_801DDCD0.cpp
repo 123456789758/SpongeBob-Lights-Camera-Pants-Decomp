@@ -2,7 +2,6 @@
 // steered by the pad or by the computer, watch the next object coming and hop between the path's
 // points. Also the last of the object spawner's script functions. The file name and the names in it
 // are made up.
-// NON-MATCHING: 5 functions
 #include "game/minigames/krustykrab/thebouncers/unk_801DDCD0.h"
 #include "game/minigames/krustykrab/thebouncers/unk_801DC55C.h"
 #include "game/util/unk_80104D88_Matrix.h"
@@ -14,7 +13,7 @@
 #include "engine/world/unk_8006E550.h"
 #include "engine/world/unk_8005C3B0.h"
 #include "engine/input/unk_80029550.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/memory/unk_8009597C.h"
 #include "gmCallScript.h"
 #include "gmThread.h"
@@ -33,6 +32,12 @@ static inline Struct_801D8004* fn_foodPart(const Struct_80026CAC& h)
 {
     Struct_80021F3C* o = fn_getObject(h);
     return o != 0 ? static_cast<Struct_801D8004*>(o->unk34) : 0;
+}
+
+// Which bounce a piece of falling food is on
+static inline int fn_foodBounce(const Struct_80026CAC& h)
+{
+    return fn_foodPart(h)->unk208;
 }
 
 // 0x801DDCD0
@@ -166,7 +171,7 @@ void Struct_801DDCD0::fn_vt58()
 // Runs the object's script function with the given name, with a number
 void Struct_801DDCD0::fn_801DE588(const Struct_8009A2A8& name, int i)
 {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+    Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
     if (gmCallScript::BeginObject(name.unk0, &script->unk18, script->fn_8004724C())) {
         gmCallScript::AddParamInt(i);
         gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
@@ -178,9 +183,9 @@ void Struct_801DDCD0::fn_801DE588(const Struct_8009A2A8& name, int i)
 // The same, with an object and a number
 void Struct_801DDCD0::fn_801DE7E0(const Struct_8009A2A8& name, Struct_80021F3C* o, int i)
 {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+    Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
     if (gmCallScript::BeginObject(name.unk0, &script->unk18, script->fn_8004724C())) {
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(o->fn_80022D64())->fn_8004724C());
+        gmCallScript::AddParamUser(o->fn_80022D64()->fn_8004724C());
         gmCallScript::AddParamInt(i);
         gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
         gmCallScript::End();
@@ -213,10 +218,10 @@ void Struct_801DDCD0::fn_801DEAE4(int i)
 void Struct_801DDCD0::fn_801DEB88(const Struct_80007C74* p)
 {
     Struct_80031DC8_Matrix m = Struct_80023F8C::unk4->fn_matrix();
-    m.unk30.x = p->x;
-    m.unk30.y = p->y;
-    m.unk30.z = p->z;
-    m.unkC &= ~0x20000;
+    m.pos.x = p->x;
+    m.pos.y = p->y;
+    m.pos.z = p->z;
+    m.flags &= ~0x20000;
     RwFrameTransform(Struct_80023F8C::unk4->unk6C, &m, 0);
 }
 
@@ -224,7 +229,7 @@ void Struct_801DDCD0::fn_801DEB88(const Struct_80007C74* p)
 // Where the player is
 Struct_80007C74 Struct_801DDCD0::fn_801DEC6C()
 {
-    Struct_80007C74 p(RwFrameGetLTM(Struct_80023F8C::unk4->unk6C)->unk30);
+    Struct_80007C74 p(RwFrameGetLTM(Struct_80023F8C::unk4->unk6C)->pos);
     return p;
 }
 
@@ -240,10 +245,10 @@ void Struct_801DDCD0::fn_801DECB8()
     int i = unk454;
     Struct_80007C74 p = fn_pathPart(unk44C)->fn_801E066C(i);
     Struct_80031DC8_Matrix m = Struct_80023F8C::unk4->fn_matrix();
-    m.unk30.x = p.x;
-    m.unk30.y = p.y;
-    m.unk30.z = p.z;
-    m.unkC &= ~0x20000;
+    m.pos.x = p.x;
+    m.pos.y = p.y;
+    m.pos.z = p.z;
+    m.flags &= ~0x20000;
     RwFrameTransform(Struct_80023F8C::unk4->unk6C, &m, 0);
     unk45C = unk460;
     unk460 = i;
@@ -271,7 +276,7 @@ void Struct_801DDCD0::fn_801DEE60()
         o->unk50->fn_vt48(o->unk88.unk0, 0, o->unk60[0]->unk2C->unk8, true);
     o->fn_80022E30()->fn_8002D240(tray->fn_80022E30(), 0);
     Struct_80104D88_Matrix m(1.0f);
-    m.unk0.unkC &= ~0x20000;
+    m.unk0.flags &= ~0x20000;
     RwFrameTransform(tray->unk6C, &m.unk0, 0);
     unk450 = tray;
 }
@@ -280,25 +285,28 @@ void Struct_801DDCD0::fn_801DEE60()
 // Keeps the tray on the bone
 void Struct_801DDCD0::fn_801DEF70()
 {
-    // NON-MATCHING: first draft
     Struct_801D8218* o = fn_player();
     int bone = o->fn_80022E30()->fn_8002D820(o->unk8C.unk0);
-    Struct_80021F3C* tray = fn_getObject(unk450);
+    Struct_80021F3C* tray = fn_findObject(unk450);
     RwFrameTransform(tray->unk6C, o->unk30->fn_8002B2E4(bone, true).fn_changed(), 0);
+}
+
+// How many points the path has
+static inline int fn_count(const Struct_801E00A8* path) {
+    return path->unk3C.unk4;
 }
 
 // 0x801DF024
 // Reads the pad, and starts a move along the path
 void Struct_801DDCD0::fn_801DF024()
 {
-    // NON-MATCHING: first draft
     Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
     if (pad != 0 && unk468) {
         float x = (float)pad->fn_80029FFC(0) / 127.0f;
         unk458 = -1;
         if (x > 0.3f) {
             if (fn_pathPart(unk44C)->fn_801E07A0()) {
-                if (unk460 < (int)fn_pathPart(unk44C)->unk3C.unk4 - 2) {
+                if (unk460 < fn_count(fn_pathPart(unk44C)) - 2) {
                     unk458 = 1;
                 }
             } else if (unk460 > 1) {
@@ -313,7 +321,7 @@ void Struct_801DDCD0::fn_801DF024()
                 if (unk460 > 1) {
                     unk458 = 0;
                 }
-            } else if (unk460 < (int)fn_pathPart(unk44C)->unk3C.unk4 - 2) {
+            } else if (unk460 < fn_count(fn_pathPart(unk44C)) - 2) {
                 unk458 = 1;
             }
             if (unk458 != -1) {
@@ -332,12 +340,16 @@ void Struct_801DDCD0::fn_801DF318()
     unk46C.unk0 = 0;
 }
 
+// How fast the path's food goes
+static inline float fn_speed(const Struct_801E00A8* path) {
+    return path->unk38;
+}
+
 // 0x801DF32C
 // The Idle step: the computer watches the next object and moves when its partner can't, the pad is
 // read for a player, and the animation is kept going
 void Struct_801DDCD0::fn_801DF32C(float dt)
 {
-    // NON-MATCHING: first draft
     Struct_801D8218* o = fn_player();
     unk478 -= dt;
     if (unk448 == 1) {
@@ -349,18 +361,20 @@ void Struct_801DDCD0::fn_801DF32C(float dt)
                 bool other = unk454 % 2 == 0;
                 Struct_80026CAC next =
                     static_cast<Struct_801D7BC4*>(fn_pathPart(unk44C)->fn_801E0500())->fn_801D80C4(other);
-                if (fn_getObject(unk46C) != fn_getObject(next)) {
+                Struct_80021F3C* found = fn_findObject(next);
+                if (found != fn_getObject(unk46C)) {
                     unk46C = next;
                     if (fn_getObject(unk46C) != 0) {
-                        if (fn_foodPart(unk46C)->unk208 != unk460) {
+                        int point = fn_foodBounce(unk46C);
+                        if (point != unk460) {
                             unk474 = 1.0f - fn_800BF968(0, true, unk150);
                             float r = fn_randRange(1.0f, 2.0f);
-                            unk474 = unk474 * r * fn_pathPart(unk44C)->unk38;
+                            unk474 = unk474 * r * fn_speed(fn_pathPart(unk44C));
                         }
                     }
                 }
                 if (fn_getObject(unk46C) != 0) {
-                    int point = fn_foodPart(unk46C)->unk208;
+                    int point = fn_foodBounce(unk46C);
                     if ((unk454 % 2 == 0 && point % 2 == 1) || (unk454 % 2 != 0 && point % 2 == 0)) {
                         unk46C.unk0 = 0;
                     } else if (point != unk460) {
@@ -409,7 +423,6 @@ void Struct_801DDCD0::fn_801DF32C(float dt)
 // Entering Move: picks the point to hop to, tells the script and starts the hop
 void Struct_801DDCD0::fn_801DF944()
 {
-    // NON-MATCHING: first draft
     Struct_801D8218* o = fn_player();
     if (fn_vt48()) {
         if (unk458 == 1) {
@@ -426,8 +439,11 @@ void Struct_801DDCD0::fn_801DF944()
             unk458 = 1;
         }
     }
-    RwMatrix* m = RwFrameGetLTM(Struct_80023F8C::unk4->unk6C);
-    Struct_80007C74 from(m->unk30.x, m->unk30.y, m->unk30.z);
+    RwMatrixTag* m = RwFrameGetLTM(Struct_80023F8C::unk4->unk6C);
+    float x = m->pos.x;
+    float y = m->pos.y;
+    float z = m->pos.z;
+    Struct_80007C74 from(x, y, z);
     fn_800C21E4(&from, &fn_pathPart(unk44C)->fn_801E066C(unk464), o->unk98, o->unk9C, 0.0f);
     fn_801DE588("OnMove", unk464);
 }
@@ -436,7 +452,6 @@ void Struct_801DDCD0::fn_801DF944()
 // The Move step: hops along, and goes back to Idle at the end
 void Struct_801DDCD0::fn_801DFB04(float dt)
 {
-    // NON-MATCHING: first draft
     Struct_801D8218* o = fn_player();
     if (fn_800C222C(dt)) {
         unk45C = unk460;
@@ -447,7 +462,7 @@ void Struct_801DDCD0::fn_801DFB04(float dt)
         } else {
             fn_machine().fn_vt0C("Idle", true, 0.0f);
             float k = 1.0f - fn_800BF968(0, true, unk150);
-            unk478 = k * (rand() / 32767.0f * 0.4f + 0.4f);
+            unk478 = k * fn_randRange(0.4f, 0.8f);
             return;
         }
     }

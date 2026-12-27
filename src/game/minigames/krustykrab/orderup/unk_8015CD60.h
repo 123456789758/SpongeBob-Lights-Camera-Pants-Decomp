@@ -6,6 +6,8 @@
 #include "engine/physics/unk_80007BC8.h"
 #include "engine/objects/parts/unk_80031DC8.h"
 #include "game/players/unk_800BE874.h"
+#include "game/util/unk_80104D88_Matrix.h"
+#include "engine/world/unk_8005C3B0.h"
 
 // Order Up: The kitchen hand's part (unk_8015CD60.cpp): the character that walks along four places,
 // takes the burger, fries and drink trays' food and serves it, with seventeen animations and nine
@@ -17,62 +19,25 @@ class Struct_8016275C;
 class Struct_80161FC4;
 struct Struct_80165060_Order;
 
-// Makes m a matrix that scales by d (the identity for 1, all zeroes for 0)
-// (inlined wherever it's used; it has no address of its own)
-inline void fn_setScale(RwMatrix& m, float d) {
-    // NON-MATCHING: first draft
-    m.unk0.x = d;
-    m.unk10.x = 0.0f;
-    m.unk20.x = 0.0f;
-    m.unk30.x = 0.0f;
-    m.unk0.y = 0.0f;
-    m.unk10.y = d;
-    m.unk20.y = 0.0f;
-    m.unk30.y = 0.0f;
-    m.unk0.z = 0.0f;
-    m.unk10.z = 0.0f;
-    m.unk20.z = d;
-    m.unk30.z = 0.0f;
-    m.unkC = 0;
-    m.unk1C = 0;
-    m.unk2C = 0;
-    m.unk3C = 0;
-}
-
-// Copies a RenderWare matrix into the engine's matrix class
-// (inlined wherever it's used; it has no address of its own)
-inline void fn_copyMatrix(Struct_80007BC8* out, const RwMatrix* m) {
-    // NON-MATCHING: first draft
-    out->unk0.x = m->unk0.x;
-    out->unk0.y = m->unk0.y;
-    out->unk0.z = m->unk0.z;
-    out->unkC = m->unkC;
-    out->unk10.x = m->unk10.x;
-    out->unk10.y = m->unk10.y;
-    out->unk10.z = m->unk10.z;
-    out->unk1C = m->unk1C;
-    out->unk20.x = m->unk20.x;
-    out->unk20.y = m->unk20.y;
-    out->unk20.z = m->unk20.z;
-    out->unk2C = m->unk2C;
-    out->unk30.x = m->unk30.x;
-    out->unk30.y = m->unk30.y;
-    out->unk30.z = m->unk30.z;
-    out->unk3C = m->unk3C;
-}
-
 // A place the kitchen hand walks to: the name of the object that marks it, and where that is
 struct Struct_8015CDE4_Point {
     // (inlined into the makers; it has no address of its own)
     Struct_8015CDE4_Point(const char* name) {
-        // NON-MATCHING: first draft
-        unk10.unkC = 0;
         unk0 = name;
-        fn_setScale(unk10, 0.0f);
+        unk10.fn_set(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        unk10.fn_setFlags(0);
     }
     /* 0x00 */ const char* unk0;
-    /* 0x10 */ Struct_80031DC8_Matrix unk10;
+    /* 0x10 */ Struct_80104D88_Matrix unk10;
 };
+
+// Finds the object that marks a place, and keeps where it is
+inline void fn_findPoint(Struct_8015CDE4_Point* pt) {
+    Struct_80021F3C* o = lbl_804E67C8->fn_8005E4E0(pt->unk0);
+    if (o != 0) {
+        pt->unk10 = Struct_80104D88_Matrix(*RwFrameGetLTM(o->unk6C));
+    }
+}
 
 // How long one of the three food stations takes to serve, how far in it is, whether it has started
 // (until then it's still waiting), and the food it put on the tray
@@ -124,9 +89,6 @@ class Struct_8015CD60 : public Struct_800BE874 {
 public:
     // (inlined into the maker; it has no address of its own)
     Struct_8015CD60() {
-        // NON-MATCHING: first draft
-        unk3F0.unkC = 0;
-        unk448.unk0 = 0;
         unk39C = 8;
         unk440 = 0;
         unk3D4 = 0;
@@ -138,8 +100,12 @@ public:
         unk490 = 0.0f;
         unk498 = false;
     }
-    // Its animations (and how many). Declared first: the vtable is emitted where this is defined
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x80161B74
+    // Its animations (and how many)
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 0x11;
+        return unk49C;
+    }
     virtual ~Struct_8015CD60();
     // Steps it on by dt: runs the state it's in
     virtual void fn_vt2C(float dt);
@@ -156,8 +122,8 @@ public:
     void fn_8015D77C(int kind, Struct_8015CDE4_Station* station);
     void fn_8015D888();
     void fn_8015DA74();
-    void fn_8015DBF0();
-    void fn_8015E0DC();
+    void fn_8015DBF0(float dt);
+    void fn_8015E0DC(float dt);
     void fn_8015E3D4(float dt);
     void fn_8015EC28(float dt);
     void fn_8015F42C(float dt);
@@ -189,7 +155,7 @@ public:
     /* 0x3E0 */ const char* unk3E0;
     /* 0x3E4 */ const char* unk3E4;
     /* 0x3E8 */ const char* unk3E8;
-    /* 0x3F0 */ Struct_80031DC8_Matrix unk3F0;
+    /* 0x3F0 */ Struct_80104D88_Matrix unk3F0;
     /* 0x430 */ Struct_80007C74 unk430;
     /* 0x43C */ const char* unk43C;
     /* 0x440 */ int unk440;

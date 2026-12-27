@@ -59,8 +59,12 @@ public:
     virtual bool fn_vt14();
     // Releases it
     virtual void fn_vt0C();
+    // 0x80138BA8
     // Its animations (and how many), and names them
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 17;
+        return unk4C4;
+    }
     virtual void fn_vt58();
     // Starts a footstep sound when a walking animation says so
     virtual void fn_vt5C(Struct_8001C9D4* s, const char* event);
@@ -123,7 +127,6 @@ public:
     // How far into the animation of slot i it is (0 to 1)
     float fn_phase(int i) { return unk4C4[i].fn_phase(); }
     // The mover of its object
-    // NON-MATCHING: first draft
     Struct_800331EC* fn_mover() const {
         return static_cast<Struct_800331EC*>(fn_object()->unk28);
     }

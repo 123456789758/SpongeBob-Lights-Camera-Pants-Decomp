@@ -3,11 +3,9 @@
 // its order and its food (nodding off if it takes long), eat what it's served and walk out again,
 // calling the scripts at each step, and blends its walking animation by how fast it goes. The file
 // name and the names in it are made up.
-// NON-MATCHING: 7 functions
 #include "game/minigames/krustykrab/orderup/unk_80172180.h"
 #include "game/minigames/krustykrab/orderup/unk_80161FC4.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
 #include "engine/objects/parts/unk_80030B20.h"
 #include "engine/objects/parts/unk_80032EE0.h"
@@ -15,6 +13,7 @@
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/world/unk_800604C0.h"
 #include "engine/memory/unk_8009597C.h"
+#include "engine/world/unk_8005C3B0.h"
 #include "gmCallScript.h"
 #include "gmThread.h"
 #include "gmMachine.h"
@@ -25,26 +24,15 @@
 
 // How far through its animation a is (0 if it isn't playing)
 static inline float fn_progress(const Struct_8001C9D4& a) {
-    // NON-MATCHING: first draft
     return a.unk4 != 0 ? a.unk4->fn_phase() : 0.0f;
 }
 
 // Plays a in full
 static inline void fn_play(Struct_8001C9D4& a) {
-    // NON-MATCHING: first draft
     a.unkC = 1.0f;
 }
 
-// A seat is at the origin until its object is found
-Struct_80172180_Seat::Struct_80172180_Seat(const char* name) {
-    // NON-MATCHING: first draft
-    unk0 = name;
-    unk10.fn_set(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-    unk10.fn_setFlags(0);
-}
-
 inline Struct_80172180::Struct_80172180() {
-    // NON-MATCHING: first draft
     unk39C = 2;
     unk3B0 = 0;
     unk3C0 = -1;
@@ -57,7 +45,7 @@ inline Struct_80172180::Struct_80172180() {
 // unk_800AB6D8.cpp
 extern int lbl_804E6944;
 // The frame's time
-// unk_80020014.cpp
+// unk_8002096C.cpp
 extern unsigned int lbl_804E6784;
 // The customer's script functions, registered for its type (the table is below)
 extern gmFunctionEntry lbl_8039D18C[];
@@ -70,10 +58,9 @@ Struct_80172180::~Struct_80172180() {
 // Makes the part for o from its data: it takes the object, finds its seats' names and the manager
 // it belongs to, and puts its scripts' functions in
 Struct_80172180* fn_80172204(Struct_80021F3C* o, Struct_80022270* data) {
-    // NON-MATCHING: first draft
-    Struct_80172180_Data* d = static_cast<Struct_80172180_Data*>(data);
     Struct_80172180* part = (Struct_80172180*)fn_800959F4(sizeof(Struct_80172180), 0);
     new (part) Struct_80172180;
+    Struct_80172180_Data* d = static_cast<Struct_80172180_Data*>(data);
     part->fn_vt10(o);
     part->fn_80172390(d);
     part->unk3B8 = d->unkC4;
@@ -93,14 +80,14 @@ Struct_80172180* fn_80172204(Struct_80021F3C* o, Struct_80022270* data) {
 void Struct_80172180::fn_80172390(Struct_80172180_Data* data) {
     fn_800BF7F4();
     if (fn_object()->unk28 != 0 && fn_object()->unk28->fn_vt4C() == 3) {
-        static_cast<Struct_800331EC*>(fn_object()->unk28)->fn_vt64(9);
+        fn_object()->unk28->fn_vt64(9);
         unk144 = static_cast<Struct_800331EC*>(fn_object()->unk28)->fn_vt94();
         static_cast<Struct_800331EC*>(fn_object()->unk28)->fn_vt98(0.0f);
     }
     memcpy(&unk140, &data->unk78, 4);
     unk40 = data->unkB8;
-    unk320 = data->unkA4;
-    unk324 = data->unkA8;
+    unk310.unk10 = data->unkA4;
+    unk310.unk14 = data->unkA8;
 }
 
 // 0x80172470
@@ -113,17 +100,20 @@ void Struct_80172180::fn_vt0C() {
     fn_80095A24(this);
 }
 
+// Takes a seat's matrix from the object it's named after
+static inline void fn_findSeat(Struct_80172180_Seat* seat) {
+    Struct_80021F3C* o = lbl_804E67C8->fn_8005E4E0(seat->unk0);
+    if (o != 0) {
+        seat->unk10 = Struct_80104D88_Matrix(*RwFrameGetLTM(o->unk6C));
+    }
+}
+
 // 0x801724E8
 // Switches it on, and puts each seat where its object is
 bool Struct_80172180::fn_vt14() {
-    // NON-MATCHING: first draft
     bool on = Struct_800BE874::fn_vt14();
     for (int i = 0; i < 3; i++) {
-        Struct_80172180_Seat* seat = unk3A0[i];
-        Struct_80021F3C* o = lbl_804E67C8->fn_8005E4E0(seat->unk0);
-        if (o != 0) {
-            seat->unk10 = Struct_80104D88_Matrix(*RwFrameGetLTM(o->unk6C));
-        }
+        fn_findSeat(unk3A0[i]);
     }
     return on;
 }
@@ -184,7 +174,6 @@ void Struct_80172180::fn_8017266C(int state, bool force) {
 // 0x801728F0
 // Steps it on by dt: plays what its state has it doing
 void Struct_80172180::fn_vt2C(float dt) {
-    // NON-MATCHING: first draft
     switch (unk39C) {
     case 0:
         fn_80172A2C();
@@ -193,11 +182,10 @@ void Struct_80172180::fn_vt2C(float dt) {
         fn_80172A74();
         break;
     case 2: {
-        Struct_80021F3C* o = fn_object();
-        unk68.fn_8001CE00(o->unk30);
+        unk68.fn_8001CE00(fn_object()->unk30);
         unk3F8[0].unkC = 1.0f;
         unk68.fn_8001CE54();
-        Struct_80021F3C* manager = o->unk50->fn_8005E4E0(unk3B8);
+        Struct_80021F3C* manager = fn_object()->unk50->fn_8005E4E0(unk3B8);
         if (manager != 0 && manager->fn_vt44() == 0x4D) {
             Struct_8016275C* mgr = static_cast<Struct_8016275C*>(manager->unk34);
             if (mgr != 0 && mgr->unk48 && unk3F8[1].unk0 != 0) {
@@ -258,7 +246,7 @@ void Struct_80172180::fn_80172AA0(float dt) {
             unk3DC = false;
             fn_8017266C(4, false);
             Struct_80021F3C* o = fn_object();
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0 && gmCallScript::BeginObject("OnSit", &script->unk18,
                                                           script->fn_8004724C(), true)) {
                 gmCallScript::Thread()->m_user = (int)o;
@@ -290,7 +278,7 @@ void Struct_80172180::fn_80172DB8(float dt) {
     } else if (unk3C8 == 4 || unk3C8 == 6) {
         if (unk3F4 > unk3F0) {
             unk3C8++;
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0 && gmCallScript::BeginObject("OnWaitingSleepy", &script->unk18,
                                                           script->fn_8004724C(), true)) {
                 gmCallScript::Thread()->m_user = (int)o;
@@ -308,7 +296,6 @@ void Struct_80172180::fn_80172DB8(float dt) {
 // Eating: it takes an item every so often (telling the scripts), and when it's had the last it
 // stands up to go
 void Struct_80172180::fn_801730FC(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
     Struct_8001DA18* anim = o->unk30;
     unk3D8 += dt;
@@ -316,8 +303,8 @@ void Struct_80172180::fn_801730FC(float dt) {
         unk3D8 = 0.0f;
         unk3E8++;
         int index = 0;
-        Struct_80021F3C* item = fn_getObject(unk3E0->fn_801622DC(&index));
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_80021F3C* item = fn_findObject(unk3E0->fn_801622DC(&index));
+        Struct_8004729C* script = o->unk24;
         if (script != 0 && gmCallScript::BeginObject("OnEatItem", &script->unk18,
                                                       script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
@@ -333,7 +320,7 @@ void Struct_80172180::fn_801730FC(float dt) {
                 mgr->fn_80164914(unk3C0, true);
             }
             fn_80173C88(false);
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0 && gmCallScript::BeginObject("OnFinishedEating", &script->unk18,
                                                           script->fn_8004724C(), true)) {
                 gmCallScript::Thread()->m_user = (int)o;
@@ -341,7 +328,7 @@ void Struct_80172180::fn_801730FC(float dt) {
                 gmCallScript::End();
             }
         } else {
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0 && gmCallScript::BeginObject("OnStartEating", &script->unk18,
                                                           script->fn_8004724C(), true)) {
                 const Struct_80161FC4_Item& next =
@@ -377,7 +364,7 @@ void Struct_80172180::fn_8017396C(float dt) {
     if (fn_80173D44(dt)) {
         fn_8017266C(0, false);
         Struct_80021F3C* o = fn_object();
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_8004729C* script = o->unk24;
         if (script != 0 && gmCallScript::BeginObject("OnFinishMoveOut", &script->unk18,
                                                       script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
@@ -396,7 +383,7 @@ void Struct_80172180::fn_80173C88(bool in) {
     Struct_80062440* waypoints = o->unk50->unk5C;
     if (waypoints != 0) {
         if (in) {
-            Struct_80007C74 pos = o->unk6C->unk10.unk30;
+            Struct_80007C74 pos = o->unk6C->unk10.pos;
             unk3CC = waypoints->fn_800626D4(&pos, 0, -1, true);
         } else {
             unk3CC = waypoints->fn_80062820(unk3EC);
@@ -413,19 +400,19 @@ void Struct_80172180::fn_80173C88(bool in) {
 // Walks it along the waypoints: at each it picks the next (a free seat's, where the way splits, if
 // it's going in), and it stops when the way ends
 bool Struct_80172180::fn_80173D44(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
+    Struct_8001DA18* anim;
+    Struct_80062440* waypoints;
+    Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
     bool arrived = false;
-    Struct_80031DC8* base = o->unk28;
-    Struct_8001DA18* anim = o->unk30;
-    Struct_800331EC* mover = static_cast<Struct_800331EC*>(base);
-    if (base != 0) {
-        fn_800C0580(static_cast<Struct_800331EC*>(base));
+    anim = o->unk30;
+    if (mover != 0) {
+        fn_800C0580(mover);
         if (mover->fn_vt50() == 0) {
-            Struct_80062440* waypoints = fn_object()->unk50->unk5C;
+            waypoints = fn_object()->unk50->unk5C;
             if (waypoints != 0) {
                 Struct_80062440_Point* point = &waypoints->unk14[(unsigned short)unk3CC];
-                const RwV3d& pos = o->unk6C->unk10.unk30;
+                const RwV3d& pos = o->unk6C->unk10.pos;
                 if (sqrtf(Struct_80007C74(point->unk0 - pos.x, point->unk4 - pos.y, point->unk8 - pos.z).fn_lengthSq()) < 0.3f) {
                     point = &waypoints->unk14[(unsigned short)unk3CC];
                     int links = point->unk10;
@@ -439,10 +426,10 @@ bool Struct_80172180::fn_80173D44(float dt) {
                             }
                             if (seat >= 0 && seat < 3) {
                                 unk3C0 = seat;
-                                Struct_80007C74 p(unk3A0[seat]->unk10.unk0.unk30);
+                                Struct_80007C74 p(unk3A0[seat]->unk10.unk0.pos);
                                 next = waypoints->fn_800626D4(&p, 0, -1, true);
                             } else {
-                                Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                                Struct_8004729C* script = o->unk24;
                                 if (script != 0 && gmCallScript::BeginObject("OnNoFreeSeat", &script->unk18,
                                                                               script->fn_8004724C(), true)) {
                                     gmCallScript::Thread()->m_user = (int)o;
@@ -470,16 +457,16 @@ bool Struct_80172180::fn_80173D44(float dt) {
                 }
             }
         } else if (!unk3D0) {
-            Struct_80062440* waypoints = fn_object()->unk50->unk5C;
+            waypoints = fn_object()->unk50->unk5C;
             if (waypoints != 0) {
                 Struct_80062440_Point* point = &waypoints->unk14[(unsigned short)unk3CC];
-                const RwV3d& pos = o->unk6C->unk10.unk30;
+                const RwV3d& pos = o->unk6C->unk10.pos;
                 if (sqrtf(Struct_80007C74(point->unk0 - pos.x, point->unk4 - pos.y, point->unk8 - pos.z).fn_lengthSq()) < 0.5f) {
                     mover->fn_vt54(0);
                 }
             }
         }
-        fn_800BFA38(static_cast<Struct_800331EC*>(base), false, dt);
+        fn_800BFA38(mover, false, dt);
     }
     fn_80174F30(mover, anim);
     return arrived;
@@ -488,7 +475,6 @@ bool Struct_80172180::fn_80173D44(float dt) {
 // 0x80174450
 // Starts it eating what it's served: it takes the entries and the last one's value, then eats
 void Struct_80172180::fn_80174450(Struct_80161FC4* order) {
-    // NON-MATCHING: first draft
     int last;
     if (order != 0) {
         unk3E0 = order;
@@ -500,8 +486,8 @@ void Struct_80172180::fn_80174450(Struct_80161FC4* order) {
         unk3E4 = 1;
     }
     unk3E8 = 0;
-    Struct_80021F3C* o = fn_object();
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_800BE874_Object* o = fn_object();
+    Struct_8004729C* script = o->unk24;
     if (script != 0 && gmCallScript::BeginObject("OnStartEating", &script->unk18,
                                                   script->fn_8004724C(), true)) {
         gmCallScript::Thread()->m_user = (int)o;
@@ -517,7 +503,7 @@ void Struct_80172180::fn_80174450(Struct_80161FC4* order) {
 void Struct_80172180::fn_8017474C() {
     unk3DC = true;
     Struct_80021F3C* o = fn_object();
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = o->unk24;
     if (script != 0 && gmCallScript::BeginObject("OnGiveOrder", &script->unk18,
                                                   script->fn_8004724C(), true)) {
         gmCallScript::Thread()->m_user = (int)o;
@@ -532,7 +518,7 @@ void Struct_80172180::fn_8017474C() {
 void Struct_80172180::fn_801749B4() {
     unk3C8 = 8;
     Struct_80021F3C* o = fn_object();
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = o->unk24;
     if (script != 0 && gmCallScript::BeginObject("OnGiveOrderIncorrect", &script->unk18,
                                                   script->fn_8004724C(), true)) {
         gmCallScript::Thread()->m_user = (int)o;
@@ -544,7 +530,7 @@ void Struct_80172180::fn_801749B4() {
 // 0x80174C28
 // Sits it at a free seat of the manager's, if there is one
 bool Struct_80172180::fn_80174C28() {
-    // NON-MATCHING: first draft
+    Struct_8001DA18* anim;
     int seat = -1;
     Struct_8016275C* mgr = fn_801759BC();
     if (mgr != 0) {
@@ -552,7 +538,7 @@ bool Struct_80172180::fn_80174C28() {
     }
     if (seat >= 0 && seat < 3) {
         Struct_80021F3C* o = fn_object();
-        Struct_8001DA18* anim = o->unk30;
+        anim = o->unk30;
         unk3C0 = seat;
         o->unk50->fn_8005F8B8(o, o->unk60[0], &unk3A0[unk3C0]->unk10.unk0);
         unk68.fn_8001CE00(anim);
@@ -562,7 +548,7 @@ bool Struct_80172180::fn_80174C28() {
         mgr->fn_80164840(unk3C0, &h);
         unk3DC = false;
         fn_8017266C(4, false);
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_8004729C* script = o->unk24;
         if (script != 0 && gmCallScript::BeginObject("OnSit", &script->unk18,
                                                       script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
@@ -629,11 +615,10 @@ void Struct_80172180::fn_vt58() {
 
 // The object's customer part (0 if it isn't a customer)
 inline Struct_80172180* fn_toCustomer(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     if (o == 0) {
         return 0;
     }
-    if ((unsigned int)o->fn_vt44() != 0x50) {
+    if (o->fn_vt44() != 0x50) {
         return 0;
     }
     return static_cast<Struct_80172180*>(o->unk34);
@@ -694,7 +679,7 @@ static inline void fn_moveCustomer(Struct_80172180* p, bool in) {
     Struct_80062440* waypoints = o->unk50->unk5C;
     if (waypoints != 0) {
         if (in) {
-            Struct_80007C74 pos = o->unk6C->unk10.unk30;
+            Struct_80007C74 pos = o->unk6C->unk10.pos;
             p->unk3CC = waypoints->fn_800626D4(&pos, 0, -1, true);
         } else {
             p->unk3CC = waypoints->fn_80062820(p->unk3EC);
@@ -712,7 +697,7 @@ static inline Struct_80172180* fn_toCustomerObject(Struct_80021F3C* o) {
     if (o == 0) {
         return 0;
     }
-    if ((unsigned int)o->fn_vt44() != 0x50) {
+    if (o->fn_vt44() != 0x50) {
         return 0;
     }
     return static_cast<Struct_80172180*>(o->unk34);
@@ -773,7 +758,7 @@ void fn_8017598C(gmMachine* a_machine) {
 
 // 0x801759BC
 Struct_8016275C* Struct_80172180::fn_801759BC() {
-    Struct_80021F3C* o = fn_getObject(unk3BC);
+    Struct_80021F3C* o = fn_findObject(unk3BC);
     if (o != 0) {
         return reinterpret_cast<Struct_8016275C*>(o->unk34);
     }

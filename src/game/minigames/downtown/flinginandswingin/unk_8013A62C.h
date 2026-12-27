@@ -24,13 +24,11 @@ public:
     virtual void fn_vt18();
 
     // The object it's a part of
-    // NON-MATCHING: first draft
     Struct_8014A890* fn_object() const {
         return static_cast<Struct_8014A890*>(Struct_80023F8C::unk4);
     }
 
     // Its state machine (its own fn_vt0C hides the machine's)
-    // NON-MATCHING: first draft
     Struct_80125D00& fn_machine() { return *this; }
 
     // Calls the function with that name in its object's script, giving it up to two objects

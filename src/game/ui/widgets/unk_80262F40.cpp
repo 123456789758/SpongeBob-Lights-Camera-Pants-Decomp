@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // The menu tree widget, which keeps the states of a set of menus with the functions to call as the
 // player moves between them, and two widget colour flashes. The names are made up.
-// NON-MATCHING: 2 functions
 
 #include "game/ui/widgets/unk_80262F40.h"
 #include "game/ui/widgets/unk_801F4F98.h"
@@ -227,35 +226,29 @@ Struct_80263620* Struct_80262F40::fn_80263700(const Struct_8009A2A8& name)
 
 // 0x8026377C
 // Flashes the widget white, growing and throbbing
-void Struct_801E8300::fn_8026377C()
+void fn_8026377C(void* widget)
 {
-    // NON-MATCHING: first draft
+    Struct_801E8300* w = (Struct_801E8300*)widget;
     Struct_801F_Color color;
     color.unk0 = lbl_8038F4F0[0];
     color.unk1 = lbl_8038F4F0[1];
     color.unk2 = lbl_8038F4F0[2];
     color.unk3 = 0;
-    fn_801E8E20(&color, 0.0f);
-    fn_801E96B8(1.0f, 1.0f, 0.125f, 3);
-    fn_801E9B18(1.0f, 1.2f, 0.3f, 0.125f);
+    w->fn_801E8E20(&color, 0.0f);
+    w->fn_801E96B8(1.0f, 1.0f, 0.125f, 3);
+    w->fn_801E9B18(1.0f, 1.2f, 0.3f, 0.125f);
 }
 
 // 0x80263808
 // Turns it orange and stops it throbbing
-void Struct_801E8300::fn_80263808()
+void fn_80263808(void* widget)
 {
-    // NON-MATCHING: first draft
+    Struct_801E8300* w = (Struct_801E8300*)widget;
     Struct_801F_Color color;
     color.unk0 = lbl_8038F4FC[0];
     color.unk1 = lbl_8038F4FC[1];
     color.unk2 = lbl_8038F4FC[2];
     color.unk3 = 0;
-    fn_801E8E20(&color, 0.0f);
-    fn_801E9C80(0.0f);
-}
-
-// The menu tree widget's kind
-// 0x80263948
-int Struct_80262F40::fn_vt2C() {
-    return 7;
+    w->fn_801E8E20(&color, 0.0f);
+    w->fn_801E9C80(0.0f);
 }

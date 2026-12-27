@@ -16,6 +16,12 @@ struct Struct_802B6B64_Data : public Struct_80022270 {
     /* 0x80 */ float unk80;  // its turning speed (degrees a second)
 };
 
+// Makes slot i of the handles h a handle to o
+inline void fn_setSlot(Struct_80026CAC* h, int i, Struct_80021F3C* o)
+{
+    h[i] = o;
+}
+
 // The flattening part: its object is stood flat (a weight that wears off) while turning
 class Struct_802B6B64 : public Struct_80126BF0 {
 public:

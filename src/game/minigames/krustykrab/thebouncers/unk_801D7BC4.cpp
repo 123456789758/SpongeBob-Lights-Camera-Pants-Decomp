@@ -1,7 +1,6 @@
 // The Bouncers: The spawner of the food that falls onto the three trays (type 102): it drops new
 // pieces of food, keeps the list of the falling ones and says which kind the next one is. The file
 // name and the names in it are made up.
-// NON-MATCHING: 4 functions
 
 #include "engine/objects/parts/unk_8002A6E8.h"
 #include "engine/objects/parts/unk_80042014.h"
@@ -11,6 +10,7 @@
 #include "engine/world/unk_8006E550.h"
 #include "game/minigames/krustykrab/thebouncers/unk_801D8218.h"
 #include "game/minigames/krustykrab/thebouncers/unk_801DC55C.h"
+#include "engine/world/unk_8005C3B0.h"
 
 // 0x801D7BC4
 Struct_801D7BC4::Struct_801D7BC4(const Struct_80026CAC& h) : Struct_80027A14(h, 0) {
@@ -27,7 +27,6 @@ Struct_801D7BC4::~Struct_801D7BC4() {
 
 // 0x801D7D88
 bool Struct_801D7BC4::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
-    // NON-MATCHING: first draft
     Struct_80027A14::fn_vt24(world, data);
     Struct_801D7BC4_Data* d = static_cast<Struct_801D7BC4_Data*>(data);
     unk80 = d->unk78;
@@ -36,15 +35,20 @@ bool Struct_801D7BC4::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
         unk88[i] = d->unk80[i];
     }
     unk94 = d->unk8C;
-    unk34 = Struct_801DC5E8::fn_801DC5E8(this, data);
+    unk34 = Struct_801DC5E8::fn_801DC5E8(this, d);
     return true;
+}
+
+// The name of the room an object is in
+static inline const char* fn_roomOf(const Struct_80021F3C* o)
+{
+    return o->unk60[0]->unk2C->unk8;
 }
 
 // 0x801D7E20
 void Struct_801D7BC4::fn_vt0C() {
-    // NON-MATCHING: first draft
     Struct_80021F3C::fn_vt0C();
-    const char* room = unk60[0]->unk2C->unk8;
+    const char* room = fn_roomOf(this);
     for (int i = 0; i < 3; i++) {
         Struct_80021F3C* o = unk50->fn_vt48(unk88[i].fn_80069074(), 0, room, true);
         unk98[i] = o;
@@ -56,7 +60,6 @@ void Struct_801D7BC4::fn_vt0C() {
 
 // 0x801D7ED8
 Struct_80021F3C* Struct_801D7BC4::fn_801D7ED8(int i) {
-    // NON-MATCHING: first draft
     if (i < 0 || i >= 3) {
         return 0;
     }
@@ -90,8 +93,7 @@ void Struct_801D7BC4::fn_801D8004(const Struct_80026CAC& h) {
 }
 
 // 0x801D80C4
-Struct_80026CAC Struct_801D7BC4::fn_801D80C4(bool other) {
-    // NON-MATCHING: first draft
+Struct_80026CAC Struct_801D7BC4::fn_801D80C4(int other) {
     Struct_801DC5E8* part = static_cast<Struct_801DC5E8*>(unk34);
     int n = part->fn_801DD134(0);
     Struct_801DC55C* s = part->fn_801DD144(0);
@@ -109,9 +111,4 @@ Struct_80026CAC Struct_801D7BC4::fn_801D80C4(bool other) {
 // 0x801D81F8
 int Struct_801D7BC4::fn_801D81F8() {
     return unk70.unk4;
-}
-
-// 0x801D8210
-unsigned int Struct_801D7BC4::fn_vt44() {
-    return 102;
 }

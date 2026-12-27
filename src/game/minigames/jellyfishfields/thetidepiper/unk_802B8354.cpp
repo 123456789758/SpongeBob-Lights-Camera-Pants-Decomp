@@ -1,7 +1,6 @@
 // The Tide Piper: King Jellyfish's part: it hovers, wanders about, zaps the best target in reach,
 // saves the others near it, and flies the sentinel hover for the scripts. With the scripts'
 // functions. The file name and the names in it are made up.
-// NON-MATCHING: 3 functions
 #include "game/minigames/jellyfishfields/thetidepiper/unk_802B8354.h"
 #include "game/system/unk_800CB2A0.h"
 #include "game/system/unk_800DA9D0.h"
@@ -13,7 +12,7 @@
 #include "game/unk_ids.h"
 #include "gmCallScript.h"
 
-extern "C" RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrix* m, int combine);
+extern "C" RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrixTag* m, int combine);
 
 // The part of the objects on the world's second list (only the parts used)
 struct Struct_802B8994_Thing {
@@ -85,7 +84,7 @@ Struct_802B83BC* fn_802B83BC(Struct_80021F3C* o, Struct_80022270* data)
 void Struct_802B83BC::fn_vt2C(float dt)
 {
     if (unk10C[0].unk0 == 0) {
-        unk34.fn_8001CE00(static_cast<Struct_8001DA18*>(fn_owner()->unk30));
+        unk34.fn_8001CE00(fn_owner()->unk30);
         unk10C[0].unkC = 1.0f;
         unk34.fn_8001CE54();
     } else {
@@ -143,14 +142,21 @@ bool Struct_802B83BC::fn_vt14()
         unk1C8 = w.x;
         unk1D0 = w.z;
     }
-    static_cast<Struct_800331EC*>(fn_owner()->unk28)->fn_vt64(2);
+    fn_owner()->unk28->fn_vt64(2);
     Struct_80031DC8_Matrix m = o->fn_matrix();
     unk1B0.y += o->unk74;
-    m.unk30 = unk1B0;
-    m.unkC &= ~0x20000;
+    m.pos = unk1B0;
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
     unk1D8 = 0.0f;
     return true;
+}
+
+// Picks a random place in the area it hovers over
+void Struct_802B83BC::fn_randomPlace(float* x, float* z)
+{
+    *x = fn_randRange(unk1C8, unk1CC);
+    *z = fn_randRange(unk1D0, unk1D4);
 }
 
 // 0x802B888C
@@ -171,25 +177,51 @@ void Struct_802B83BC::fn_802B88D0(float dt, Struct_800331EC* mover)
     unk1D8 = fmod(unk1D8, 6.3f);
     float y = o->unk78 * (float)cos(unk1D8);
     Struct_80007C74 v(0.0f, y, 0.0f);
-    float at = fn_owner()->unk6C->unk10.unk30.y;
+    float at = fn_owner()->unk6C->unk10.pos.y;
     v.y += unk1B0.y;
     v.y -= at;
     mover->fn_vt118(&v, false);
 }
 
+// The score of a target that plays the flute, on top of score: d (made a unit vector here) goes from
+// it to the king, itsDir and dir are where the two of them face
+static inline float fn_fluteScore(float score, const Struct_802B9E6C* o, Struct_80007C74& d,
+                                  const Struct_80007C74& itsDir, const Struct_80007C74& dir)
+{
+    float len = fn_normalize(d);
+    score -= o->unkD0 * len;
+    score += o->unkD4 * fn_dot(d, itsDir);
+    score -= o->unkD8 * fn_dot(d, dir);
+    return score;
+}
+
+// The same for c, one with a net: it counts more the more jellyfish it's got
+static inline float fn_netScore(float score, const Struct_802B9E6C* o, const Struct_800E3B9C* c,
+                                Struct_80007C74& d, const Struct_80007C74& itsDir, const Struct_80007C74& dir)
+{
+    if (c->unk648 > 0) {
+        score += o->unkBC * c->unk648 + o->unkB8;
+    }
+    float len = fn_normalize(d);
+    score += o->unkC0 * len;
+    score += o->unkC4 * fn_dot(d, itsDir);
+    score += o->unkC8 * fn_dot(d, dir);
+    return score;
+}
+
 // 0x802B8994
 void Struct_802B83BC::fn_802B8994(float dt, Struct_800331EC* mover)
 {
-    // NON-MATCHING: first draft
-    Struct_802B9E6C* o = fn_owner();
-    Struct_800CB2A0* world = (Struct_800CB2A0*)o->unk50;
+    Struct_80021F3C* base = fn_owner();
+    Struct_800CB2A0* world = (Struct_800CB2A0*)base->unk50;
+    Struct_802B9E6C* o = (Struct_802B9E6C*)base;
     if (unk1E4 > 0.0f) {
         unk1E4 -= dt;
-        static_cast<Struct_800331EC*>(o->unk28)->fn_vt54(0);
+        o->unk28->fn_vt54(0);
         return;
     }
-    Struct_80007C74 dir(o->unk6C->unk10.unk20);
-    Struct_80007C74 pos(o->unk6C->unk10.unk30);
+    Struct_80007C74 pos(o->unk6C->unk10.pos);
+    Struct_80007C74 dir(o->unk6C->unk10.at);
     fn_normalize(dir);
     if (!unk1EF) {
         unk1E0 += dt;
@@ -202,8 +234,8 @@ void Struct_802B83BC::fn_802B8994(float dt, Struct_800331EC* mover)
         unk1DC += dt;
         if (unk1DC > o->unkA4) {
             unk1DC = 0.0f;
-            float x = fn_randRange(unk1C8, unk1CC);
-            float z = fn_randRange(unk1D0, unk1D4);
+            float x, z;
+            fn_randomPlace(&x, &z);
             unk1A4 = Struct_80007C74(x, pos.y, z);
             mover->fn_vt8C(&unk1A4);
             mover->fn_vt54(1);
@@ -212,12 +244,12 @@ void Struct_802B83BC::fn_802B8994(float dt, Struct_800331EC* mover)
         if (unk1EF) {
             Struct_80026CAC bestH;
             float best = -100000.0f;
-            for (unsigned int i = 0; i < world->unk18C.unk4; i++) {
-                Struct_80026CAC h = world->unk18C.unk0[i];
+            for (int i = 0; i < world->unk18C.unk4; i++) {
+                Struct_80026CAC h = world->unk18C[i];
                 Struct_80021F3C* other = fn_getObject(h);
                 if (o != 0) {  // (it doesn't look at other)
-                    Struct_80007C74 otherDir(other->unk6C->unk10.unk20);
-                    Struct_80007C74 at(other->unk6C->unk10.unk30);
+                    Struct_80007C74 otherDir(other->unk6C->unk10.at);
+                    Struct_80007C74 at(other->unk6C->unk10.pos);
                     fn_normalize(otherDir);
                     Struct_80007C74 d(pos.x - at.x, at.y - at.y, pos.z - at.z);
                     if (fn_length(d) <= o->unk98) {
@@ -232,21 +264,12 @@ void Struct_802B83BC::fn_802B8994(float dt, Struct_800331EC* mover)
                                     if (h == unk1A0) {
                                         score += o->unkB4;
                                     }
-                                    float len = fn_normalize(d);
-                                    score -= o->unkD0 * len;
-                                    score += o->unkD4 * fn_dot(d, otherDir);
-                                    score -= o->unkD8 * fn_dot(d, dir);
+                                    score = fn_fluteScore(score, o, d, otherDir, dir);
                                 } else {
                                     if (h == unk1A0) {
                                         score += o->unkB4;
                                     }
-                                    if (c->unk648 > 0) {
-                                        score += o->unkBC * c->unk648 + o->unkB8;
-                                    }
-                                    float len = fn_normalize(d);
-                                    score += o->unkC0 * len;
-                                    score += o->unkC4 * fn_dot(d, otherDir);
-                                    score += o->unkC8 * fn_dot(d, dir);
+                                    score = fn_netScore(score, o, c, d, otherDir, dir);
                                 }
                                 if (score > best) {
                                     best = score;
@@ -258,10 +281,10 @@ void Struct_802B83BC::fn_802B8994(float dt, Struct_800331EC* mover)
                 }
             }
             if (bestH.unk0 != 0) {
-                unk1A0 = bestH;
+                unk1A0.unk0 = bestH.unk0;
                 Struct_80021F3C* target = fn_getObject(unk1A0);
                 if (target != 0) {
-                    fn_copy(&unk1A4, &target->unk6C->unk10.unk30);
+                    fn_copy(&unk1A4, &target->unk6C->unk10.pos);
                     mover->fn_vt8C(&unk1A4);
                     mover->fn_vt54(1);
                 } else {
@@ -269,13 +292,13 @@ void Struct_802B83BC::fn_802B8994(float dt, Struct_800331EC* mover)
                 }
             }
         }
-        for (unsigned int i = 0; i < world->unk19C.unk4; i++) {
-            Struct_80026CAC h = world->unk19C.unk0[i];
+        for (int i = 0; i < world->unk19C.unk4; i++) {
+            Struct_80026CAC h = world->unk19C[i];
             Struct_80021F3C* other = fn_getObject(h);
             if (other != 0) {
                 Struct_802B8994_Thing* thing = (Struct_802B8994_Thing*)other->unk34;
                 if (thing != 0 && (thing->unk50 == 1 || thing->unk50 == 2)) {
-                    Struct_80007C74 at(other->unk6C->unk10.unk30);
+                    Struct_80007C74 at(other->unk6C->unk10.pos);
                     Struct_80007C74 d(pos.x - at.x, at.y - at.y, pos.z - at.z);
                     if (fn_length(d) <= o->unk88) {
                         fn_802B9BEC(o, "OnSave", other);
@@ -309,7 +332,7 @@ bool Struct_802B83BC::fn_802B96F4(RwV3d* out, const char* name)
 {
     Struct_80021F3C* o = fn_owner()->unk50->fn_8005E4E0(name);
     if (o != 0) {
-        *out = o->unk6C->unk10.unk30;
+        *out = o->unk6C->unk10.pos;
         return true;
     }
     return false;
@@ -318,7 +341,7 @@ bool Struct_802B83BC::fn_802B96F4(RwV3d* out, const char* name)
 // King Jellyfish's part of the scripts' object (0 if it isn't King Jellyfish)
 static inline Struct_802B83BC* fn_getKingPart(Struct_80021F3C* o)
 {
-    if (o != 0 && o->fn_vt44() == 0x92u) {
+    if (o != 0 && o->fn_vt44() == 0x92) {
         return static_cast<Struct_802B83BC*>(o->unk34);
     }
     return 0;
@@ -334,7 +357,7 @@ int fn_802B975C(gmThread* a_thread)
         return GM_EXCEPTION;
     }
     if ((on != 0) != part->unk1EC) {
-        static_cast<Struct_800331EC*>(part->fn_owner()->unk28)->fn_vt54(0);
+        part->fn_owner()->unk28->fn_vt54(0);
         part->unk1EC = on != 0;
     }
     return GM_OK;
@@ -343,15 +366,18 @@ int fn_802B975C(gmThread* a_thread)
 // 0x802B9860
 int fn_802B9860(gmThread* a_thread)
 {
-    // NON-MATCHING: first draft
-    Struct_802B83BC* part = fn_getKingPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
+    Struct_802B83BC* part;
+    Struct_800331EC* mover;
+    Struct_80021F3C* o;
+    o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+    part = fn_getKingPart(o);
     if (part == 0) {
         return GM_EXCEPTION;
     }
-    float x = fn_randRange(part->unk1C8, part->unk1CC);
-    float z = fn_randRange(part->unk1D0, part->unk1D4);
-    Struct_800331EC* mover = static_cast<Struct_800331EC*>(part->fn_owner()->unk28);
-    Struct_80007C74 pos(x, part->fn_owner()->unk6C->unk10.unk30.y, z);
+    float x, z;
+    part->fn_randomPlace(&x, &z);
+    mover = static_cast<Struct_800331EC*>(part->fn_owner()->unk28);
+    Struct_80007C74 pos(x, part->fn_owner()->unk6C->unk10.pos.y, z);
     mover->fn_vt8C(&pos);
     mover->fn_vt54(1);
     part->unk1ED = true;
@@ -361,12 +387,15 @@ int fn_802B9860(gmThread* a_thread)
 // 0x802B9A00
 int fn_802B9A00(gmThread* a_thread)
 {
-    // NON-MATCHING: first draft
-    Struct_802B83BC* part = fn_getKingPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
+    Struct_802B83BC* part;
+    Struct_800331EC* mover;
+    Struct_80021F3C* o;
+    o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+    part = fn_getKingPart(o);
     if (part == 0) {
         return GM_EXCEPTION;
     }
-    Struct_800331EC* mover = static_cast<Struct_800331EC*>(part->fn_owner()->unk28);
+    mover = static_cast<Struct_800331EC*>(part->fn_owner()->unk28);
     mover->fn_vt8C((const Struct_80007C74*)&part->unk1BC);
     mover->fn_vt54(1);
     part->unk1ED = false;
@@ -389,15 +418,6 @@ int fn_802B9AD4(gmThread* a_thread)
 void fn_802B9BA4(gmMachine* a_machine)
 {
     a_machine->RegisterTypeLibrary(lbl_804E6800, lbl_803A22B0, 4);
-}
-
-// 0x802B9BEC
-void fn_802B9BEC(const Struct_80021F3C* o, const char* name, Struct_80021F3C* other)
-{
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(other->unk24)->fn_8004724C());
-        gmCallScript::End();
-    }
 }
 
 gmFunctionEntry lbl_803A22B0[] = {

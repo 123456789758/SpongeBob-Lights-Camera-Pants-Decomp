@@ -9,14 +9,14 @@
 #include "game/rendering/unk_8010BC20.h"
 #include "game/system/unk_800C5BDC.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/memory/unk_8009597C.h"
 #include "gmMachine.h"
 #include "gmThread.h"
 #include <new>
 
 extern gmFunctionEntry lbl_8039F288[];
-// unk_80020014.cpp
+// unk_8002096C.cpp
 extern RwCamera* lbl_804E6754;
 // unk_801F377C.cpp
 extern void (*lbl_804E6A70)();
@@ -84,7 +84,6 @@ int fn_801F7AC8(gmThread* a_thread) {
 
 // Whether a menu button was pressed for the thread's display object (not while the game's menu is
 // up)
-// NON-MATCHING: first draft
 inline bool fn_displayButtonPressed(gmThread* a_thread, int bit) {
     Struct_800C8D3C* screen = fn_800213F0(lbl_804E674C);
     if (screen != 0) {
@@ -212,10 +211,6 @@ int fn_801F84C4(gmThread* a_thread) {
 // Registers the display object's script functions
 void fn_801F8538(gmMachine* machine) {
     machine->RegisterTypeLibrary(lbl_804E6800, lbl_8039F288, 10);
-}
-
-// 0x801F8588
-Struct_801F79D4::~Struct_801F79D4() {
 }
 
 gmFunctionEntry lbl_8039F288[] = {

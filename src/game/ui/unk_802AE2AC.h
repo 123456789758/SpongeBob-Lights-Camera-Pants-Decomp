@@ -4,63 +4,13 @@
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/physics/unk_80007BC8.h"
 #include "engine/memory/unk_8009597C.h"
+#include "game/util/unk_802B05DC.h"
 
 // The mini map part (unk_802AE2AC.cpp). The names are made up.
 
 class gmMachine;
 class Struct_801F4F98;
 struct Struct_801F_Size;
-
-// A hash table of the game's: a power-of-two number of buckets, each a chain of nodes from the
-// engine heap kept in key order (the engine's Struct_8001B084, but its nodes are constructed)
-template <class K, class V>
-struct Struct_802B05DC {
-    struct Node {
-        Node() : unk0(0) {
-            // NON-MATCHING: first draft
-        }
-
-        /* 0x00 */ K unk0;
-        /* 0x10 */ V unk10;
-        /* 0x40 */ Node* unk40;
-    };
-
-    // Goes through every node
-    struct Iterator {
-        // NON-MATCHING: first draft
-        Iterator(Struct_802B05DC* t) : unk0(t), unk4(0), unk8(0) { fn_skip(); }
-        // NON-MATCHING: first draft
-        void fn_skip() {
-            while (unk4 == 0 && unk8 < unk0->unk8) {
-                unk4 = unk0->unk0[unk8++];
-            }
-        }
-        // NON-MATCHING: first draft
-        void fn_next() {
-            if (unk4 != 0) {
-                unk4 = unk4->unk40;
-            }
-            fn_skip();
-        }
-
-        /* 0x00 */ Struct_802B05DC* unk0;
-        /* 0x04 */ Node* unk4;
-        /* 0x08 */ unsigned int unk8;
-    };
-
-    Struct_802B05DC(unsigned int size);
-    ~Struct_802B05DC();
-    // The value stored under key (0 if none)
-    V* fn_802B06A4(const K& key);
-    // Adds a node for key (false if there is one already)
-    bool fn_802B0700(const K& key, const V& value);
-    // Frees every node
-    void fn_802B0860();
-
-    /* 0x00 */ Node** unk0;
-    /* 0x04 */ unsigned int unk4;  // how many nodes there are
-    /* 0x08 */ unsigned int unk8;  // how many buckets
-};
 
 // Four texture coordinates
 struct Struct_802AE2AC_UV {
@@ -69,7 +19,6 @@ struct Struct_802AE2AC_UV {
         : unk0(u0), unk4(v0), unk8(u1), unkC(v1) {}
     Struct_802AE2AC_UV(const Struct_802AE2AC_UV& uv)
         : unk0(uv.unk0), unk4(uv.unk4), unk8(uv.unk8), unkC(uv.unkC) {}
-    // NON-MATCHING: first draft
     Struct_802AE2AC_UV& operator=(const Struct_802AE2AC_UV& uv) {
         unk0 = uv.unk0;
         unk4 = uv.unk4;
@@ -86,9 +35,7 @@ struct Struct_802AE2AC_UV {
 
 // A width and height
 struct Struct_802AE2AC_Size {
-    // NON-MATCHING: first draft
     Struct_802AE2AC_Size() { unk0 = unk4 = 0.0f; }
-    // NON-MATCHING: first draft
     Struct_802AE2AC_Size& operator=(const Struct_802AE2AC_Size& s) {
         unk0 = s.unk0;
         unk4 = s.unk4;
@@ -102,6 +49,8 @@ struct Struct_802AE2AC_Size {
 // An object shown on the map
 struct Struct_802AE2AC_Item {
     Struct_802AE2AC_Item() : unk24(0), unk28(0.0f), unk2C(false), unk2D(true) {}
+
+    ~Struct_802AE2AC_Item() {}
 
     /* 0x00 */ Struct_802AE2AC_Size unk0;  // its size on the map
     /* 0x10 */ Struct_802AE2AC_UV unk10;
@@ -133,21 +82,27 @@ struct Struct_802AE46C_Data {
 
 // The camera over the map: starts as the identity
 struct Struct_802AE2AC_Camera : public Struct_80007BC8 {
-    // NON-MATCHING: first draft
     Struct_802AE2AC_Camera() {
-        // Column by column
-        unk0.x = 1.0f;
-        unk10.x = 0.0f;
-        unk20.x = 0.0f;
-        unk30.x = 0.0f;
-        unk0.y = 0.0f;
-        unk10.y = 1.0f;
-        unk20.y = 0.0f;
-        unk30.y = 0.0f;
-        unk0.z = 0.0f;
-        unk10.z = 0.0f;
-        unk20.z = 1.0f;
-        unk30.z = 0.0f;
+        fn_setColumns(1.0f, 0.0f, 0.0f, 0.0f,
+                      0.0f, 1.0f, 0.0f, 0.0f,
+                      0.0f, 0.0f, 1.0f, 0.0f);
+    }
+
+    // Sets it from its three columns (the name is ours: it's only used in the constructor)
+    void fn_setColumns(float x0, float x1, float x2, float x3, float y0, float y1, float y2, float y3,
+                       float z0, float z1, float z2, float z3) {
+        unk0.x = x0;
+        unk10.x = x1;
+        unk20.x = x2;
+        unk30.x = x3;
+        unk0.y = y0;
+        unk10.y = y1;
+        unk20.y = y2;
+        unk30.y = y3;
+        unk0.z = z0;
+        unk10.z = z1;
+        unk20.z = z2;
+        unk30.z = z3;
         unkC = 0;
         unk1C = 0;
         unk2C = 0;
@@ -157,13 +112,14 @@ struct Struct_802AE2AC_Camera : public Struct_80007BC8 {
 
 // Its inverse (only its flags are set)
 struct Struct_802AE2AC_Inverse : public Struct_80007BC8 {
-    // NON-MATCHING: first draft
     Struct_802AE2AC_Inverse() { unkC = 0; }
+    void operator=(const Struct_80007BC8& m) {
+        *reinterpret_cast<Struct_800331EC_Copy*>(this) = reinterpret_cast<const Struct_800331EC_Copy&>(m);
+    }
 };
 
 // A direction that may not be set
 struct Struct_802AE2AC_Axis {
-    // NON-MATCHING: first draft
     Struct_802AE2AC_Axis() : unkC(false) {}
 
     /* 0x00 */ RwV3d unk0;

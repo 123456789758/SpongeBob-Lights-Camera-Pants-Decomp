@@ -13,6 +13,7 @@
 #include "engine/sound/unk_8004C728.h"
 #include "engine/util/unk_8009C08C.h"
 
+class Struct_801F4F98;
 class gmThread;
 class gmUserObject;
 class gmMachine;
@@ -21,24 +22,37 @@ class Struct_800477D4;
 // The classes of the loading screen module and the game's system (unk_801F8B5C.cpp), with local
 // declarations of the menu classes they use. The names are made up.
 
-extern int lbl_804E674C;  // unk_80020014.cpp
+extern int lbl_804E674C;  // unk_8002096C.cpp
 
 // A colour made from its parts
 struct Struct_801F8B5C_Color : public RwRGBAReal {
-    // NON-MATCHING: first draft
     Struct_801F8B5C_Color(float r, float g, float b, float a) {
         red = r;
         green = g;
         blue = b;
         alpha = a;
     }
-    // NON-MATCHING: first draft
     Struct_801F8B5C_Color(const Struct_801F8B5C_Color& c) {
         red = c.red;
         green = c.green;
         blue = c.blue;
         alpha = c.alpha;
     }
+};
+
+// The rehearsal menu's widgets
+struct Struct_801F8B5C_Widgets {
+    Struct_801F8B5C_Widgets() {
+        unk8 = 0;
+        unk0 = 0;
+        unkC[0] = 0;
+        unkC[1] = 0;
+    }
+
+    /* 0x00 */ Struct_801E8300* unk0;
+    /* 0x04 */ Struct_801F4F98* unk4;
+    /* 0x08 */ int unk8;
+    /* 0x0C */ Struct_801E8300* unkC[2];
 };
 
 // The loading screen module
@@ -72,13 +86,10 @@ public:
     void fn_801FC110(bool set);
     int fn_801FC12C();
     // Whether the rehearsal menu or the continue prompt is up
-    // NON-MATCHING: first draft
     bool fn_isWaiting() const { return unk84 == 2 || unk88 == 1; }
     // Whether the game may be told that it can be skipped
-    // NON-MATCHING: first draft
     bool fn_isSkippable() const { return !unk110 && unk88 >= 4 && unk84 == 2; }
     // Whether its screen is the one that's up
-    // NON-MATCHING: first draft
     bool fn_isShown() {
         int screen = lbl_804E674C;
         return screen == fn_801FC12C();
@@ -94,7 +105,7 @@ public:
     /* 0x88 */ int unk88;  // the phase
     /* 0x8C */ bool unk8C;
     /* 0x8D */ bool unk8D;
-    /* 0x8E */ unsigned char unk8E;
+    /* 0x8E */ bool unk8E;
     /* 0x8F */ char unk8F[0x98 - 0x8F];
     /* 0x98 */ Struct_801F8B5C_Color unk98;
     /* 0xA8 */ Struct_801F8B5C_Color unkA8;
@@ -119,10 +130,7 @@ public:
     /* 0x110 */ bool unk110;
     /* 0x114 */ Struct_801E1A2C* unk114;  // the rehearsal menu
     /* 0x118 */ Struct_80262F40* unk118;
-    /* 0x11C */ Struct_801E8300* unk11C;
-    /* 0x120 */ Struct_801E8300* unk120;
-    /* 0x124 */ int unk124;
-    /* 0x128 */ Struct_801E8300* unk128[2];
+    /* 0x11C */ Struct_801F8B5C_Widgets unk11C;  // its widgets
     /* 0x130 */ bool unk130;
     /* 0x131 */ bool unk131;
     /* 0x132 */ bool unk132;

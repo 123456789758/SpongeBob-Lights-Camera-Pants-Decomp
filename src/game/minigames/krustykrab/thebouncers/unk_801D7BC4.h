@@ -23,14 +23,17 @@ public:
     virtual ~Struct_801D7BC4();
     virtual bool fn_vt24(Struct_8005DF84* world, Struct_80022270* data);
     virtual void fn_vt0C();
-    virtual unsigned int fn_vt44();
+    // 0x801D8210
+    virtual unsigned int fn_vt44() {
+        return 102;
+    }
 
     // Drops a new piece of food for tray i (0 if it's too soon or there's none to make)
     Struct_80021F3C* fn_801D7ED8(int i);
     // Takes a piece of food off the list of the falling ones
     void fn_801D8004(const Struct_80026CAC& h);
     // A falling piece of food of the given kind (on a bad tray or not)
-    Struct_80026CAC fn_801D80C4(bool other);
+    Struct_80026CAC fn_801D80C4(int other);
     // How many pieces of food are falling
     int fn_801D81F8();
 

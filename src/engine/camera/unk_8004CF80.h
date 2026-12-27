@@ -10,9 +10,11 @@
 class Struct_8004CF80 : public Struct_8002CE84 {
 public:
     Struct_8004CF80();
+    // 0x8004D7E8
     virtual ~Struct_8004CF80() {}
     // Moves it on by dt (blending in)
     virtual void fn_vt2C(float dt);
+    // 0x8004D850
     // Shows or hides it
     virtual void fn_vt1C(bool show) {}
     // Gives it to a camera (starting where the camera is)
@@ -27,28 +29,28 @@ public:
     // Where the camera is, and what it looks at (blended, and placed by what the camera's
     // attached to), and its roll
     Struct_80007C74 fn_8004D47C();
-    RwV3d fn_8004D5FC();
+    Struct_80007C74 fn_8004D5FC();
     float fn_8004D77C();
 
     // The camera it moves
     Struct_80023FF8* fn_camera() { return static_cast<Struct_80023FF8*>(Struct_80023F8C::unk4); }
 
     // Whether the target jumps to where it's to be next (instead of moving there)
-    bool unk28;
+    /* 0x28 */ bool unk28;
     // How far it's blended in (it's done at 1), and how fast
-    float unk2C;
-    float unk30;
+    /* 0x2C */ float unk2C;
+    /* 0x30 */ float unk30;
     // The field of view, and the one it blends from
-    float unk34;
-    float unk38;
+    /* 0x34 */ float unk34;
+    /* 0x38 */ float unk38;
     // The roll it blends from, and the roll
-    float unk3C;
-    float unk40;
+    /* 0x3C */ float unk3C;
+    /* 0x40 */ float unk40;
     // Where the camera is and what it looks at, and the ones it blends from
-    Struct_80007C74 unk44;
-    Struct_80007C74 unk50;
-    Struct_80007C74 unk5C;
-    Struct_80007C74 unk68;
+    /* 0x44 */ Struct_80007C74 unk44;
+    /* 0x50 */ Struct_80007C74 unk50;
+    /* 0x5C */ Struct_80007C74 unk5C;
+    /* 0x68 */ Struct_80007C74 unk68;
 };
 
 // The camera's mode
@@ -57,17 +59,17 @@ inline Struct_8004CF80* Struct_80023FF8::fn_mode() {
 }
 
 // p placed by a RenderWare matrix
-inline void fn_place(Struct_80007C74* out, const Struct_80007C74& p, const RwMatrix* m) {
-    out->x = m->unk30.x + (p.x * m->unk0.x + p.y * m->unk10.x + p.z * m->unk20.x);
-    out->y = m->unk30.y + (p.x * m->unk0.y + p.y * m->unk10.y + p.z * m->unk20.y);
-    out->z = m->unk30.z + (p.x * m->unk0.z + p.y * m->unk10.z + p.z * m->unk20.z);
+inline void fn_place(Struct_80007C74* out, const Struct_80007C74& p, const RwMatrixTag* m) {
+    out->x = m->pos.x + (p.x * m->right.x + p.y * m->up.x + p.z * m->at.x);
+    out->y = m->pos.y + (p.x * m->right.y + p.y * m->up.y + p.z * m->at.y);
+    out->z = m->pos.z + (p.x * m->right.z + p.y * m->up.z + p.z * m->at.z);
 }
 
 // v placed by a RenderWare matrix, in place
-inline void fn_placeHere(Struct_80007C74* v, const RwMatrix* m) {
-    float x = m->unk30.x + (v->x * m->unk0.x + v->y * m->unk10.x + v->z * m->unk20.x);
-    float y = m->unk30.y + (v->x * m->unk0.y + v->y * m->unk10.y + v->z * m->unk20.y);
-    float z = m->unk30.z + (v->x * m->unk0.z + v->y * m->unk10.z + v->z * m->unk20.z);
+inline void fn_placeHere(Struct_80007C74* v, const RwMatrixTag* m) {
+    float x = m->pos.x + (v->x * m->right.x + v->y * m->up.x + v->z * m->at.x);
+    float y = m->pos.y + (v->x * m->right.y + v->y * m->up.y + v->z * m->at.y);
+    float z = m->pos.z + (v->x * m->right.z + v->y * m->up.z + v->z * m->at.z);
     v->x = x;
     v->y = y;
     v->z = z;

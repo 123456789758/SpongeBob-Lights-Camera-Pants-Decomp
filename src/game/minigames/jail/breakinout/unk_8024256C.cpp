@@ -1,7 +1,6 @@
 // Breakin' Out: The mode part of a springpad, which the inmates bounce off over the wall: it moves
 // between the spots the manager keeps, runs off when a light spooks it, and plays its animations by
 // how it moves. The file name and the names in it are made up.
-// NON-MATCHING: 5 functions
 
 #include "game/minigames/jail/breakinout/unk_8024256C.h"
 #include "game/system/unk_800DA790.h"
@@ -31,59 +30,43 @@ void fn_80243F18();
 
 // The distance between a and b along the ground
 static inline float fn_flatDistance(const Struct_80007C74& a, const Struct_80007C74& b) {
-    // NON-MATCHING: first draft
     float x = a.x - b.x;
     float z = a.z - b.z;
     return sqrtf(x * x + z * z);
 }
 
-// Whether f, or both halves of a direction along the ground, are 0
-static inline bool fn_isZero(float f) {
-    // NON-MATCHING: first draft
-    return 0.0f == f;
-}
-static inline bool fn_isZero(float x, float z) {
-    // NON-MATCHING: first draft
-    bool zero = false;
-    if (fn_isZero(x) && fn_isZero(z)) {
-        zero = true;
-    }
-    return zero;
-}
 // Whether a and b are the same
 static inline bool fn_isEqual(const Struct_80007C74& a, const Struct_80007C74& b) {
-    // NON-MATCHING: first draft
     return a.x == b.x && a.y == b.y && a.z == b.z;
 }
 
 // Makes m a turn about y
 static inline void fn_setRotationY(Struct_80031DC8_Matrix* m, float angle) {
-    // NON-MATCHING: first draft
-    m->unkC = 0;
-    m->unk0.x = 1.0f;
-    m->unk10.x = 0.0f;
-    m->unk20.x = 0.0f;
-    m->unk30.x = 0.0f;
-    m->unk0.y = 0.0f;
-    m->unk10.y = 1.0f;
-    m->unk20.y = 0.0f;
-    m->unk30.y = 0.0f;
-    m->unk0.z = 0.0f;
-    m->unk10.z = 0.0f;
-    m->unk20.z = 1.0f;
-    m->unk30.z = 0.0f;
-    m->unkC = m->unk1C = m->unk2C = m->unk3C = 0;
+    m->flags = 0;
+    m->right.x = 1.0f;
+    m->up.x = 0.0f;
+    m->at.x = 0.0f;
+    m->pos.x = 0.0f;
+    m->right.y = 0.0f;
+    m->up.y = 1.0f;
+    m->at.y = 0.0f;
+    m->pos.y = 0.0f;
+    m->right.z = 0.0f;
+    m->up.z = 0.0f;
+    m->at.z = 1.0f;
+    m->pos.z = 0.0f;
+    m->pad3 = m->pad2 = m->pad1 = m->flags = 0;
     float s = sinf(angle);
     float c = cosf(angle);
-    m->unk20.x = s;
-    m->unk0.x = c;
-    m->unk20.z = c;
-    m->unk0.z = -s;
+    m->at.x = s;
+    m->right.x = c;
+    m->at.z = c;
+    m->right.z = -s;
 }
 
 // Whether the mover has stopped or is turning
-static inline bool fn_isIdle(Struct_800331EC* mover) {
-    // NON-MATCHING: first draft
+static inline bool fn_isIdle(Struct_80031DC8* part) {
+    Struct_800331EC* mover = static_cast<Struct_800331EC*>(part);
     return mover->fn_vt50() == 0 || mover->fn_vt50() == 2;
 }
 
@@ -91,8 +74,7 @@ static inline bool fn_isIdle(Struct_800331EC* mover) {
 const char* lbl_804E5FC0 = "OnSpringPadBounce";
 
 // 0x8024256C
-Struct_8024256C::Struct_8024256C() : Struct_8002CE84(0, 4, 0) {
-    // NON-MATCHING: first draft
+Struct_8024256C::Struct_8024256C() : Struct_8002CE84(0, 4, 0), unk28C(false) {
     unk1AC.fn_8001CC78(0.25f, 0.25f);
     unk1AC.unk24 = reinterpret_cast<Struct_8001D32C*>(this);
     unk1AC.unk1C = fn_80243B34;
@@ -141,30 +123,26 @@ Struct_8024256C* fn_802427E0(Struct_80021F3C* o, Struct_80022270* data) {
     return p;
 }
 
+// Gives the spot back to the arena's list of its kind
+static inline void fn_leaveSpot(Struct_80225C48* manager, Struct_80007C74*& spot, int kind) {
+    Struct_80007C74* p = spot;
+    if (p != 0) {
+        manager->fn_80225E2C()->fn_80235768(p, kind);
+        spot = 0;
+    }
+}
+
 // 0x80242878
 void Struct_8024256C::fn_80242878(int state, bool force) {
-    // NON-MATCHING: first draft
     if (unk28 != state || force) {
         Struct_80225C48* manager = fn_80243884();
         switch (unk28) {
-        case 2:
-            break;
         case 1: {
-            Struct_80007C74* spot = unk38;
-            if (spot != 0) {
-                Struct_802350B4* arena = manager->fn_80225E2C();
-                arena->fn_80235768(spot, 0);
-                unk38 = 0;
-            }
+            fn_leaveSpot(manager, unk38, 0);
             break;
         }
         case 0: {
-            Struct_80007C74* spot = unk40;
-            if (spot != 0) {
-                Struct_802350B4* arena = manager->fn_80225E2C();
-                arena->fn_80235768(spot, 1);
-                unk40 = 0;
-            }
+            fn_leaveSpot(manager, unk40, 1);
             break;
         }
         case 3:
@@ -173,12 +151,7 @@ void Struct_8024256C::fn_80242878(int state, bool force) {
         switch (state) {
         case 1: {
             fn_800DA790(fn_object(), "OnSpooked");
-            Struct_80007C74* spot = unk3C;
-            if (spot != 0) {
-                Struct_802350B4* arena = manager->fn_80225E2C();
-                arena->fn_80235768(spot, 1);
-                unk3C = 0;
-            }
+            fn_leaveSpot(manager, unk3C, 1);
             break;
         }
         }
@@ -193,10 +166,9 @@ void Struct_8024256C::fn_80242878(int state, bool force) {
 // 0x802429B4
 // Moves it about
 void Struct_8024256C::fn_802429B4(float dt) {
-    // NON-MATCHING: first draft
     fn_80243884();
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(fn_object()->unk28);
-    Struct_80007C74 pos(fn_object()->unk6C->unk10.unk30);
+    Struct_80007C74 pos(fn_object()->unk6C->unk10.pos);
     switch (unk28) {
     case 0:
         fn_80243128(dt);
@@ -240,16 +212,17 @@ void Struct_8024256C::fn_802429B4(float dt) {
         }
     }
     if (mover->fn_vt50() != 0) {
-        RwMatrix& frame = fn_object()->unk6C->unk10;
+        RwMatrixTag& frame = fn_object()->unk6C->unk10;
         Struct_80007C74* target = mover->fn_vt80();
-        float z = target->z - frame.unk30.z;
-        float x = target->x - frame.unk30.x;
-        const RwV3d& forward = fn_object()->fn_matrix().unk20;
-        Struct_80007C74 dir(forward.x, 0.0f, forward.z);
-        dir = fn_normalized(dir);
-        if (!fn_isZero(x, z) && !fn_isZero(dir)) {
+        Struct_80007C74 to(target->x - frame.pos.x, 0.0f, target->z - frame.pos.z);
+        const RwV3d& forward = fn_object()->fn_matrix().at;
+        Struct_80007C74 dir(forward);
+        dir.y = 0.0f;
+        fn_normalize(dir);
+        if (!fn_isZero(to) && !fn_isZero(dir)) {
             Struct_80031DC8_Matrix m;
-            fn_setRotationY(&m, -fn_8018D2C8(dir.x, dir.z, x, z));
+            float angle = fn_8018D2C8(dir.x, dir.z, to.x, to.z);
+            fn_setRotationY(&m, -angle);
             mover->fn_vtC0(&m);
         }
     }
@@ -280,7 +253,7 @@ void Struct_8024256C::fn_80243128(float dt) {
 void Struct_8024256C::fn_802431CC(float dt) {
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(fn_object()->unk28);
     Struct_80225C48* manager = fn_80243884();
-    Struct_80007C74 pos(fn_object()->unk6C->unk10.unk30);
+    Struct_80007C74 pos(fn_object()->unk6C->unk10.pos);
     if (unk3C == 0) {
         unk3C = manager->fn_80225E2C()->fn_802356CC(&pos, 1);
         if (unk3C != 0) {
@@ -306,7 +279,7 @@ void Struct_8024256C::fn_802431CC(float dt) {
             }
         }
     }
-    if (fn_isIdle(static_cast<Struct_800331EC*>(fn_object()->unk28))) {
+    if (fn_isIdle(fn_object()->unk28)) {
         if ((!unk4C && fn_isEqual(*mover->fn_vt80(), spot)) || arrived) {
             fn_80242878(0, false);
         } else {
@@ -316,11 +289,21 @@ void Struct_8024256C::fn_802431CC(float dt) {
     }
 }
 
+// o's mover part
+static inline Struct_80031DC8* fn_moverPart(Struct_80021F3C* o) {
+    return o->unk28;
+}
+
+// The part as the kind of mover the springpad has
+static inline Struct_800331EC* fn_moverOf(Struct_80031DC8* part) {
+    return static_cast<Struct_800331EC*>(part);
+}
+
 // 0x80243530
 // Picks its animation by how it moves
 void Struct_8024256C::fn_80243530(float dt) {
-    // NON-MATCHING: first draft
-    Struct_800331EC* mover = static_cast<Struct_800331EC*>(fn_object()->unk28);
+    Struct_80031DC8* part = fn_moverPart(fn_object());
+    Struct_800331EC* mover = fn_moverOf(part);
     Struct_8001DA18* anim = fn_object()->unk30;
     unk1AC.fn_8001CE00(anim);
     bool blend = true;
@@ -347,16 +330,19 @@ void Struct_8024256C::fn_80243530(float dt) {
         }
         unk290 += dt;
         which = unk288;
-        if ((mover->fn_vt50() & 4) != 0) {
+        if ((part->fn_vt50() & 4) != 0) {
             unkA8[0].unkC = 1.0f;
-        } else if (unk1AC.fn_8001CF74(speed, &unkA8[0], &unkA8[which])) {
-            if (speed > 0.001f) {
-                unkA8[which].unkC = 1.0f;
-                unkA8[0].unkC = -1.0f;
+        } else {
+            Struct_8001C9D4* a = &unkA8[which];
+            if (unk1AC.fn_8001CF74(speed, &unkA8[0], a)) {
+                if (speed > 0.001f) {
+                    a->unkC = 1.0f;
+                    unkA8[0].unkC = -1.0f;
+                    anim->fn_vt64(speed, 8);
+                }
+            } else if (unk1AC.fn_8001CF74(speed, a, 0)) {
                 anim->fn_vt64(speed, 8);
             }
-        } else if (unk1AC.fn_8001CF74(speed, &unkA8[which], 0)) {
-            anim->fn_vt64(speed, 8);
         }
     }
     unk1AC.fn_8001CE54();
@@ -364,7 +350,7 @@ void Struct_8024256C::fn_80243530(float dt) {
 
 // 0x80243858
 void Struct_8024256C::fn_80243858(const Struct_80007C74* spot) {
-    unk34 = spot->z < fn_object()->unk6C->unk10.unk30.z ? 1 : 2;
+    unk34 = spot->z < fn_object()->unk6C->unk10.pos.z ? 1 : 2;
 }
 
 // 0x80243884
@@ -445,10 +431,11 @@ void fn_80243B34(void* data) {
 
 // 0x80243BF0
 bool Struct_8024256C::fn_80243BF0(const Struct_80007C74* v) {
-    // NON-MATCHING: first draft
-    RwMatrix& m = fn_object()->unk6C->unk10;
-    float z = m.unk30.z - v->z;
-    float x = m.unk30.x - v->x;
+    RwMatrixTag& m = fn_object()->unk6C->unk10;
+    float z = m.pos.z;
+    float x = m.pos.x;
+    z -= v->z;
+    x -= v->x;
     return x * x + z * z <= unk198 * unk198;
 }
 
@@ -467,8 +454,7 @@ void Struct_8024256C::fn_80243C48() {
 
 // The mode part of a springpad (0 if o isn't one)
 static inline Struct_8024256C* fn_partOf(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
-    if (o != 0 && o->fn_vt44() == 0x73u) {
+    if (o != 0 && o->fn_vt44() == 0x73) {
         return static_cast<Struct_8024256C*>(o->unk34);
     }
     return 0;
@@ -476,7 +462,6 @@ static inline Struct_8024256C* fn_partOf(Struct_80021F3C* o) {
 
 // Starts a move to one of the manager's spots, taking time
 static inline bool fn_begin(Struct_8024256C* part, float time) {
-    // NON-MATCHING: first draft
     if (part->unk40 != 0) {
         return false;
     }
@@ -484,7 +469,7 @@ static inline bool fn_begin(Struct_8024256C* part, float time) {
         return false;
     }
     Struct_80225C48* manager = part->fn_80243884();
-    Struct_80007C74 pos = part->fn_object()->unk6C->unk10.unk30;
+    Struct_80007C74 pos = part->fn_object()->unk6C->unk10.pos;
     part->unk40 = manager->fn_80225E2C()->fn_802356CC(&pos, 1);
     if (part->unk40 == 0) {
         return false;

@@ -3,7 +3,6 @@
 // new ones) and an acceleration, bounces it off what its collision hits, follows its animation's
 // root motion, and turns it to a rotation or to look at a point over time. Then the scripts'
 // functions for it (IMoveSetSpin, IMoveThrow, IMoveLookAt and the rest). The names are made up.
-// NON-MATCHING: fn_8004006C (constant folding), fn_vt90, and register allocation in fn_vtA0, fn_8003D610, fn_vt2C and the script functions (about 94% overall).
 #include "engine/objects/parts/unk_8003CA18.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
 #include "engine/objects/parts/unk_80030B20.h"
@@ -20,13 +19,13 @@ inline Struct_80007C74::Struct_80007C74() {}
 extern gmType GM_VECTOR3;
 
 extern "C" {
-RwMatrix* RwFrameGetLTM(RwFrame* frame);
+RwMatrixTag* RwFrameGetLTM(RwFrame* frame);
 }
 // Inverts m; orthonormalises m (giving its axes' scales); the scales of m's axes; m rotated by r
 void fn_80094788(Struct_80007BC8* m);
 void fn_80094B58(Struct_80007BC8* m, Struct_80007C74* scale);
-void fn_80094F10(const RwMatrix* m, Struct_80007C74* scale);
-void fn_800953D0(RwMatrix* m, const RwMatrix* r);
+void fn_80094F10(const RwMatrixTag* m, Struct_80007C74* scale);
+void fn_800953D0(RwMatrixTag* m, const RwMatrixTag* r);
 
 static inline float fn_lengthSq(const RwV3d& v) {
     return v.z * v.z + v.x * v.x + v.y * v.y;
@@ -34,25 +33,25 @@ static inline float fn_lengthSq(const RwV3d& v) {
 
 // What the object's data gives the part
 struct Struct_8003CB24_Data {
-    int unk0;
+    /* 0x00 */ int unk0;
     // Whether its spin is random (up to the one given), and whether it starts turned randomly
-    bool unk4;
-    bool unk5;
-    unsigned char unk6;
-    float unk8;
-    float unkC;
-    Struct_80007C74 unk10;
-    Struct_80007C74 unk1C;
-    Struct_80007C74 unk28;
-    Struct_8003272C unk34;
+    /* 0x04 */ bool unk4;
+    /* 0x05 */ bool unk5;
+    /* 0x06 */ unsigned char unk6;
+    /* 0x08 */ float unk8;
+    /* 0x0C */ float unkC;
+    /* 0x10 */ Struct_80007C74 unk10;
+    /* 0x1C */ Struct_80007C74 unk1C;
+    /* 0x28 */ Struct_80007C74 unk28;
+    /* 0x34 */ Struct_8003272C unk34;
 };
 
+// 0x8003CB24
 Struct_80031DC8* fn_8003CB24(Struct_80021F3C* o, Struct_80024768* data) {
-    // NON-MATCHING: float register allocation
     Struct_8003D0B4* p = new (fn_800959F4(sizeof(Struct_8003D0B4), 0)) Struct_8003D0B4;
     p->fn_vt10(o);
     if (data != 0) {
-        const Struct_8003CB24_Data* d = reinterpret_cast<const Struct_8003CB24_Data*>(data);
+        Struct_8003CB24_Data* d = reinterpret_cast<Struct_8003CB24_Data*>(data);
         if (d->unk5) {
             // Starts turned randomly about each axes it spins about
             Struct_80031DC8_Matrix m;
@@ -87,40 +86,49 @@ Struct_80031DC8* fn_8003CB24(Struct_80021F3C* o, Struct_80024768* data) {
     return p;
 }
 
+// 0x8003D0B4
 void Struct_8003D0B4::fn_vt0C() {
     Struct_80031DC8::fn_vt0C();
 }
 
+// from moved back towards to, t of the way (1 leaves it)
+static inline void fn_blend(Struct_80007C74& from, const Struct_80007C74& to, float t) {
+    from.x = t * (from.x - to.x) + to.x;
+    from.y = t * (from.y - to.y) + to.y;
+    from.z = t * (from.z - to.z) + to.z;
+}
+
+// out set to v scaled by s
+static inline void fn_scale(Struct_80007C74& out, const Struct_80007C74& v, float s) {
+    out.x = v.x * s;
+    out.y = v.y * s;
+    out.z = v.z * s;
+}
+
+// 0x8003D0D4
 void Struct_8003D0B4::fn_vt84(float time, const Struct_80007C74* spin) {
-    // NON-MATCHING: instruction order; float register allocation
     unk108 = false;
     unk109 = false;
     unkA0 = 0.0f;
     if (time < 0.01f) {
         float length = sqrtf(spin->x * spin->x + spin->y * spin->y + spin->z * spin->z);
         unk105 = length > 0.0001f;
-        unk80.x = spin->x * 0.017453292f;
-        unk80.y = spin->y * 0.017453292f;
-        unk80.z = spin->z * 0.017453292f;
+        fn_scale(unk80, *spin, 0.017453292f);
         unk98 = 0.0f;
     } else {
         if (unk105 && unk98 > 0.0f) {
-            float t = unk98 / unk9C;
-            unk8C.x = t * (unk8C.x - unk80.x) + unk80.x;
-            unk8C.y = t * (unk8C.y - unk80.y) + unk80.y;
-            unk8C.z = t * (unk8C.z - unk80.z) + unk80.z;
+            fn_blend(unk8C, unk80, unk98 / unk9C);
         } else {
             unk8C = unk80;
         }
         unk105 = true;
-        unk80.x = spin->x * 0.017453292f;
-        unk80.y = spin->y * 0.017453292f;
-        unk80.z = spin->z * 0.017453292f;
+        fn_scale(unk80, *spin, 0.017453292f);
         unk98 = time;
         unk9C = time;
     }
 }
 
+// 0x8003D2EC
 void Struct_8003D0B4::fn_vt88(float time, float ease, const Struct_80007C74* angles) {
     const float k = 0.017453292f;
     unk108 = false;
@@ -130,11 +138,11 @@ void Struct_8003D0B4::fn_vt88(float time, float ease, const Struct_80007C74* ang
         unk109 = false;
         RtQuat q;
         fn_8004006C(k * angles->x, k * angles->y, k * angles->z, &q);
-        Struct_80007C74 pos(m.unk30);
+        Struct_80007C74 pos(m.pos);
         fn_80093DFC(&m, &q);
-        m.unk30.x = pos.x;
-        m.unk30.y = pos.y;
-        m.unk30.z = pos.z;
+        m.pos.x = pos.x;
+        m.pos.y = pos.y;
+        m.pos.z = pos.z;
         RwFrameTransform(Struct_80023F8C::unk4->unk6C, &m, 0);
     } else {
         unk109 = true;
@@ -146,19 +154,20 @@ void Struct_8003D0B4::fn_vt88(float time, float ease, const Struct_80007C74* ang
     }
 }
 
+// 0x8003D4AC
 void Struct_8003D0B4::fn_vt90(float time, const Struct_80007C74* v) {
-    // NON-MATCHING: float loads and stores; float register allocation (3 fewer instructions than the original)
     if (time < 0.01f) {
         unk104 = v->fn_lengthSq() > 0.01f;
-        unkD0 = *v;
+        // The cast drops const, so v's fields are read again after the test
+        Struct_80007C74* from = (Struct_80007C74*)v;
+        unkD0.x = from->x;
+        unkD0.y = from->y;
+        unkD0.z = from->z;
         unkE8 = 0.0f;
         return;
     }
     if (unkE8 > 0.0f) {
-        float t = unkE8 / unkEC;
-        unkDC.x = t * (unkDC.x - unkD0.x) + unkD0.x;
-        unkDC.y = t * (unkDC.y - unkD0.y) + unkD0.y;
-        unkDC.z = t * (unkDC.z - unkD0.z) + unkD0.z;
+        fn_blend(unkDC, unkD0, unkE8 / unkEC);
     } else {
         unkDC = unkD0;
     }
@@ -168,6 +177,7 @@ void Struct_8003D0B4::fn_vt90(float time, const Struct_80007C74* v) {
     unkE8 = time;
 }
 
+// 0x8003D5A8
 void Struct_8003D0B4::fn_vt94(const Struct_80007C74* v) {
     unkD0.x += v->x;
     unkD0.y += v->y;
@@ -175,97 +185,110 @@ void Struct_8003D0B4::fn_vt94(const Struct_80007C74* v) {
     unk104 = unkD0.fn_lengthSq() > 0.01f;
 }
 
-// v made one unit long (zero stays zero); gives its old length
-static inline float fn_normalize(Struct_80007C74& v) {
-    float length = sqrtf(v.fn_lengthSq());
+// The direction x, y, z made one unit long (zero stays zero); gives its old length
+static inline float fn_normalize(float& x, float& y, float& z) {
+    float length = sqrtf(x * x + y * y + z * z);
     if (length == 0.0f) {
-        v.x = 0.0f;
-        v.y = 0.0f;
-        v.z = 0.0f;
+        x = y = z = 0.0f;
     } else {
-        float inv = 1.0f / length;
-        v.x = v.x * inv;
-        v.y = v.y * inv;
-        v.z = v.z * inv;
+        float r = 1.0f / length;
+        x *= r;
+        y *= r;
+        z *= r;
     }
     return length;
 }
 
+static inline float fn_normalize(Struct_80007C74& v) {
+    return fn_normalize(v.x, v.y, v.z);
+}
+
+// Sets v's components
+static inline void fn_set(Struct_80007C74& v, float x, float y, float z) {
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+// Sets v to the cross product of a and b
+static inline void fn_setCross(Struct_80007C74& v, const Struct_80007C74& a, const Struct_80007C74& b) {
+    fn_set(v, a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+
+// 0x8003D610
 void Struct_8003D0B4::fn_8003D610(float time, const Struct_80007C74* target) {
-    // NON-MATCHING: multiply-adds fused differently, float arithmetic; register allocation (integer and float), stack layout (3 fewer instructions than the original)
-    RwMatrix* ltm = RwFrameGetLTM(Struct_80023F8C::unk4->unk6C);
-    Struct_80007C74 g(unkF0);
-    float dz = target->z - ltm->unk30.z;
-    float glen = fn_normalize(g);
-    float dy = target->y - ltm->unk30.y;
-    float dx = target->x - ltm->unk30.x;
+    RwMatrixTag* ltm = RwFrameGetLTM(Struct_80023F8C::unk4->unk6C);
+    Struct_80007C74 d(target->x - ltm->pos.x, target->y - ltm->pos.y,
+                      target->z - ltm->pos.z);
+    float x = unkF0.x;
+    float y = unkF0.y;
+    float z = unkF0.z;
+    float length = fn_normalize(x, y, z);
+    Struct_80007C74 g(x, y, z);
     // Across, and along the ground towards the target
-    Struct_80007C74 c(g.y * dz - g.z * dy, g.z * dx - g.x * dz, g.x * dy - g.y * dx);
+    Struct_80007C74 c;
+    fn_setCross(c, g, d);
     fn_normalize(c);
-    Struct_80007C74 h(c.y * g.z - c.z * g.y, c.z * g.x - c.x * g.z, c.x * g.y - c.y * g.x);
-    float along = (h.z * dz + (h.x * dx + h.y * dy)) / time;
-    float fall = -(time * ((0.5f * -glen) * time) - -(g.z * dz + (g.x * dx + g.y * dy))) / time;
-    Struct_80007C74 v = g * -fall + h * along;
+    Struct_80007C74 h;
+    fn_setCross(h, c, g);
+    Struct_80007C74 up = -g;
+    // How fast it goes along the ground, and up to land there after time
+    float along = fn_dot(h, d) / time;
+    float rise = (-fn_dot(g, d) - 0.5f * -length * time * time) / time;
+    Struct_80007C74 v = up * rise + h * along;
     fn_vt90(0.0f, &v);
 }
 
+// 0x8003D9A4
 void Struct_8003D0B4::fn_vt98(const Struct_80007C74* a) {
     unkF0 = *a;
     unk106 = unkF0.fn_lengthSq() > 0.01f;
 }
 
+// 0x8003D9F4
 void Struct_8003D0B4::fn_vt9C(float bounce, bool on) {
     unk107 = on;
     unkFC = bounce;
 }
 
 // v moved by m into out
-template <class Out, class In>
-static inline void fn_transformPoint(Out* out, const In* v, const RwMatrix* m) {
-    float x = v->x;
-    float y = v->y;
-    float z = v->z;
-    out->x = m->unk30.x + (x * m->unk0.x + y * m->unk10.x + z * m->unk20.x);
-    out->y = m->unk30.y + (x * m->unk0.y + y * m->unk10.y + z * m->unk20.y);
-    out->z = m->unk30.z + (x * m->unk0.z + y * m->unk10.z + z * m->unk20.z);
+static inline void fn_transform(Struct_80007C74* out, const Struct_80007C74* v, const RwMatrixTag* m) {
+    out->x = m->pos.x + (v->x * m->right.x + v->y * m->up.x + v->z * m->at.x);
+    out->y = m->pos.y + (v->x * m->right.y + v->y * m->up.y + v->z * m->at.y);
+    out->z = m->pos.z + (v->x * m->right.z + v->y * m->up.z + v->z * m->at.z);
 }
 
+// The angle of (x, y)
+static inline float fn_angle(float y, float x) {
+    return atan2(y, x);
+}
+
+// 0x8003DA00
 void Struct_8003D0B4::fn_vtA0(float time, float ease, float minPitch, float maxPitch,
                               const Struct_80007C74* target) {
-    // NON-MATCHING: float loads and stores, loads and stores; register allocation (integer and float), stack layout (4 fewer instructions than the original)
     unk105 = false;
     unk109 = false;
     RwFrame* frame = Struct_80023F8C::unk4->unk6C;
-    RwMatrix* local = &frame->unk10;
+    RwMatrixTag* local = &frame->unk10;
     // The target in the frame's parent's space (m holds the parent's matrix first)
-    Struct_80031DC8_Matrix m;
+    Struct_800331EC_Matrix m;
     if ((RwFrame*)frame->unk0[1] != 0) {
         fn_copyMatrix(m, *RwFrameGetLTM((RwFrame*)frame->unk0[1]));
         fn_80094788((Struct_80007BC8*)&m);
     } else {
         fn_identity(&m);
     }
-    RwV3d p;
-    fn_transformPoint(&p, target, &m);
-    float dz = local->unk30.z - p.z;
-    float dx = local->unk30.x - p.x;
-    float h = sqrtf(dz * dz + dx * dx);
-    float pitch = atan2(local->unk30.y - p.y, h);
-    float yaw = atan2(dz, dx);
-    m.unk0.x = 1.0f;
-    m.unk10.x = 0.0f;
-    m.unk20.x = 0.0f;
-    m.unk0.y = 0.0f;
-    m.unk10.y = 1.0f;
-    m.unk20.y = 0.0f;
-    m.unk0.z = 0.0f;
-    m.unk10.z = 0.0f;
-    m.unk20.z = 1.0f;
-    m.unkC = 0;
-    m.unk1C = 0;
-    m.unk2C = 0;
-    m.unk3C = 0;
-    m.unk30 = local->unk30;
+    Struct_80007C74 p;
+    fn_transform(&p, target, &m);
+    Struct_80007C74 d(local->pos);
+    d -= p;
+    float h = sqrtf(d.x * d.x + d.z * d.z);
+    float pitch = fn_angle(d.y, h);
+    float yaw = fn_angle(d.z, d.x);
+    Struct_80007C74 pos(local->pos);
+    fn_identity(&m);
+    m.pos.x = pos.x;
+    m.pos.y = pos.y;
+    m.pos.z = pos.z;
     fn_turnY(m, -1.5707964f - yaw);
     fn_turnX(m, -fn_clamp(-pitch, minPitch, maxPitch));
     if (time < 0.01f) {
@@ -300,42 +323,74 @@ static inline void fn_reciprocal(RtQuat& q) {
 }
 
 // q times a
-static inline void fn_multiply(RtQuat& q, const RtQuat& a) {
-    float x = q.real * a.imag.x + q.imag.x * a.real + q.imag.y * a.imag.z - q.imag.z * a.imag.y;
-    float y = q.real * a.imag.y - q.imag.x * a.imag.z + q.imag.y * a.real + q.imag.z * a.imag.x;
-    float z = q.real * a.imag.z + q.imag.x * a.imag.y - q.imag.y * a.imag.x + q.imag.z * a.real;
-    float w = q.real * a.real - q.imag.x * a.imag.x - q.imag.y * a.imag.y - q.imag.z * a.imag.z;
-    q.imag.x = x;
-    q.imag.y = y;
-    q.imag.z = z;
-    q.real = w;
+static inline void fn_multiply(RtQuat* q, const RtQuat* a) {
+    float x = q->imag.x;
+    float w = q->real;
+    float z = q->imag.z;
+    float y = q->imag.y;
+    q->imag.x = w * a->imag.x + x * a->real + y * a->imag.z - z * a->imag.y;
+    q->imag.y = w * a->imag.y - x * a->imag.z + y * a->real + z * a->imag.x;
+    q->imag.z = w * a->imag.z + x * a->imag.y - y * a->imag.x + z * a->real;
+    q->real = w * a->real - x * a->imag.x - y * a->imag.y - z * a->imag.z;
 }
 
+// v moved by m into out
+template <class Out, class In>
+static inline void fn_transformPoint(Out* out, const In* v, const RwMatrixTag* m) {
+    float rx = m->pos.x + (v->x * m->right.x + v->y * m->up.x + v->z * m->at.x);
+    float ry = m->pos.y + (v->x * m->right.y + v->y * m->up.y + v->z * m->at.y);
+    float rz = m->pos.z + (v->x * m->right.z + v->y * m->up.z + v->z * m->at.z);
+    out->x = rx;
+    out->y = ry;
+    out->z = rz;
+}
+
+// Moves the object's frame to m
+static inline void fn_place(Struct_80021F3C* o, RwMatrixTag* m) {
+    m->flags &= ~0x20000;
+    RwFrameTransform(o->unk6C, m, 0);
+}
+
+// Where the object's frame is
+static inline const RwMatrixTag& fn_matrix(const Struct_80021F3C* o) {
+    return o->unk6C->unk10;
+}
+
+// Whether the collision part has flag set
+static inline bool fn_hasFlag(const Struct_80009DAC* c, int flag) {
+    return (c->unk9C & flag) == flag;
+}
+
+// The speed left of v after a bounce that takes loss (0-1) of it
+static inline float fn_bounceSpeed(float v, float loss) {
+    return (1.0f - loss) * v;
+}
+
+// 0x8003DF34
 void Struct_8003D0B4::fn_vt2C(float dt) {
-    // NON-MATCHING: float loads and stores, register moves, loads and stores; register allocation (integer and float), stack layout (5 more instructions than the original)
     Struct_80031DC8::fn_vt2C(dt);
     if (fn_vt4C() == 1) {
         // Follows the parts of the object's animation that move it
         Struct_80031DC8_Matrix m = Struct_80023F8C::unk4->unk6C->unk10;
         fn_80096AAC(&unk40, &m, 1);
-        unk50 = m.unk30;
+        unk50 = m.pos;
         if (unk3C & 0x20) {
             // Takes the animation's last turn back out
             RtQuat q;
             fn_80096AAC(&q, &m, 1);
             fn_reciprocal(unk68);
-            fn_multiply(q, unk68);
-            Struct_80007C74 pos(m.unk30);
+            fn_multiply(&q, &unk68);
+            Struct_80007C74 pos(m.pos);
             fn_80093DFC(&m, &q);
-            m.unk30.x = pos.x;
-            m.unk30.y = pos.y;
-            m.unk30.z = pos.z;
+            m.pos.x = pos.x;
+            m.pos.y = pos.y;
+            m.pos.z = pos.z;
         } else if (!unk7C) {
             unk7C = true;
             unk68.imag.x = unk68.imag.y = unk68.imag.z = 0.0f;
             unk68.real = 1.0f;
         }
-        Struct_80007C74 pos(m.unk30);
+        Struct_80007C74 pos(m.pos);
         if (unk3C & 0x10) {
             Struct_8001DA18* anim = fn_anim(Struct_80023F8C::unk4);
             if (anim != 0 && (anim->Struct_8001BF64::unk2C & 1)) {
@@ -344,13 +399,13 @@ void Struct_8003D0B4::fn_vt2C(float dt) {
                 pos.y -= unk5C.y;
                 pos.z -= unk5C.z;
                 anim->fn_8001C1EC();
-                unk5C.x = anim->Struct_8001BF64::unk14;
-                unk5C.y = anim->Struct_8001BF64::unk18;
-                unk5C.z = anim->Struct_8001BF64::unk1C;
-                RwMatrix r = m;
-                r.unk30.x = 0.0f;
-                r.unk30.y = 0.0f;
-                r.unk30.z = 0.0f;
+                unk5C.x = anim->Struct_8001BF64::unk14.x;
+                unk5C.y = anim->Struct_8001BF64::unk14.y;
+                unk5C.z = anim->Struct_8001BF64::unk14.z;
+                RwMatrixTag r = m;
+                r.pos.x = 0.0f;
+                r.pos.y = 0.0f;
+                r.pos.z = 0.0f;
                 fn_transformPoint(&unk5C, &unk5C, &r);
                 pos.x += unk5C.x;
                 pos.y += unk5C.y;
@@ -367,43 +422,31 @@ void Struct_8003D0B4::fn_vt2C(float dt) {
             Struct_8001DA18* anim = fn_anim(Struct_80023F8C::unk4);
             if (anim != 0 && (anim->Struct_8001BF64::unk2C & 2)) {
                 anim->fn_8001C1EC();
-                Struct_80031DC8_Matrix r;
-                r.unkC = 0;
+                Struct_800331EC_Matrix r;
                 unk68.imag.x = anim->Struct_8001BF64::unk30;
                 unk68.imag.y = anim->Struct_8001BF64::unk34;
                 unk68.imag.z = anim->Struct_8001BF64::unk38;
                 unk68.real = anim->Struct_8001BF64::unk3C;
                 fn_80093DFC(&r, &unk68);
-                m.unk30.x = 0.0f;
-                m.unk30.y = 0.0f;
-                m.unk30.z = 0.0f;
+                m.pos.x = 0.0f;
+                m.pos.y = 0.0f;
+                m.pos.z = 0.0f;
                 fn_800953D0(&m, &r);
             }
         }
-        m.unk30.x = pos.x;
-        m.unk30.y = pos.y;
-        m.unk30.z = pos.z;
-        m.unkC &= ~0x20000;
-        RwFrameTransform(Struct_80023F8C::unk4->unk6C, &m, 0);
+        m.pos.x = pos.x;
+        m.pos.y = pos.y;
+        m.pos.z = pos.z;
+        fn_place(Struct_80023F8C::unk4, &m);
     }
     Struct_80030D80* collision = Struct_80023F8C::unk4->unk2C;
-    if (unk107 && unk104 && collision != 0 && (collision->unk14->unk9C & 2) == 2) {
+    if (unk107 && unk104 && collision != 0 && fn_hasFlag(collision->unk14, 2)) {
         // Bounces off what it hit
         collision->unk14->unk9C &= ~2;
         float speed = sqrtf(unkD0.fn_lengthSq());
-        float s = (1.0f - unkFC) * (speed - unk100);
         Struct_80007C74 n = collision->unk14->unk18;
-        float length = sqrtf(n.fn_lengthSq());
-        if (length == 0.0f) {
-            n.x = 0.0f;
-            n.y = 0.0f;
-            n.z = 0.0f;
-        } else {
-            float inv = 1.0f / length;
-            n.x = n.x * inv;
-            n.y = n.y * inv;
-            n.z = n.z * inv;
-        }
+        float s = fn_bounceSpeed(speed - unk100, unkFC);
+        float length = fn_normalize(n);
         if (length == 0.0f || s < 0.0f) {
             unkE8 = 0.0f;
             unk106 = false;
@@ -431,10 +474,8 @@ void Struct_8003D0B4::fn_vt2C(float dt) {
             unk104 = sqrtf(unkD0.fn_lengthSq()) > 0.0001f;
         } else {
             unkE8 = unkE8 - dt;
-            float t = unkE8 / unkEC;
-            v.x = t * (unkDC.x - unkD0.x) + unkD0.x;
-            v.y = t * (unkDC.y - unkD0.y) + unkD0.y;
-            v.z = t * (unkDC.z - unkD0.z) + unkD0.z;
+            v = unkDC;
+            fn_blend(v, unkD0, unkE8 / unkEC);
         }
     }
     if (unk105) {
@@ -446,39 +487,35 @@ void Struct_8003D0B4::fn_vt2C(float dt) {
                 unk105 = sqrtf(unk80.fn_lengthSq()) > 0.0001f;
             } else {
                 unk98 = unk98 - dt;
-                float t = unk98 / unk9C;
-                spin.x = t * (unk8C.x - unk80.x) + unk80.x;
-                spin.y = t * (unk8C.y - unk80.y) + unk80.y;
-                spin.z = t * (unk8C.z - unk80.z) + unk80.z;
+                spin = unk8C;
+                fn_blend(spin, unk80, unk98 / unk9C);
             }
         }
-        float ax = spin.x * dt;
-        float ay = spin.y * dt;
-        float az = spin.z * dt;
+        spin *= dt;
         RwFrame* frame = Struct_80023F8C::unk4->unk6C;
         Struct_80031DC8_Matrix m;
         fn_copyMatrix(m, frame->unk10);
-        float px = frame->unk10.unk30.x;
-        float py = frame->unk10.unk30.y;
-        float pz = frame->unk10.unk30.z;
-        m.unk30.x = m.unk30.y = m.unk30.z = 0.0f;
-        if (fabsf(ax) > 1e-6f) {
-            fn_turnX(m, ax);
+        Struct_80007C74 pos(m.pos);
+        m.pos.x = 0.0f;
+        m.pos.y = 0.0f;
+        m.pos.z = 0.0f;
+        if (fabsf(spin.x) > 1e-6f) {
+            fn_turnX(m, spin.x);
         }
-        if (fabsf(ay) > 1e-6f) {
-            fn_turnY(m, ay);
+        if (fabsf(spin.y) > 1e-6f) {
+            fn_turnY(m, spin.y);
         }
-        if (fabsf(az) > 1e-6f) {
-            fn_turnZ(m, az);
+        if (fabsf(spin.z) > 1e-6f) {
+            fn_turnZ(m, spin.z);
         }
         if (unk104) {
-            px = v.x * dt + px;
-            py = v.y * dt + py;
-            pz = v.z * dt + pz;
+            pos.x += v.x * dt;
+            pos.y += v.y * dt;
+            pos.z += v.z * dt;
         }
-        m.unk30.x = px;
-        m.unk30.y = py;
-        m.unk30.z = pz;
+        m.pos.x = pos.x;
+        m.pos.y = pos.y;
+        m.pos.z = pos.z;
         // Straightens its axes up now and then
         unkA0 += dt;
         if (unkA0 > 5.0f) {
@@ -486,38 +523,36 @@ void Struct_8003D0B4::fn_vt2C(float dt) {
             Struct_80007C74 scale;
             fn_80094F10(&m, &scale);
             fn_80094B58((Struct_80007BC8*)&m, 0);
-            Struct_80007C74 at(m.unk20);
-            Struct_80007C74 up(m.unk10);
+            Struct_80007C74 at(m.at);
+            Struct_80007C74 up(m.up);
             fn_normalize(at);
             fn_normalize(up);
-            float rz = up.x * at.y - up.y * at.x;
-            float ry = up.z * at.x - up.x * at.z;
-            float rx = up.y * at.z - up.z * at.y;
-            m.unk0.x = rx;
-            m.unk0.y = ry;
-            m.unk0.z = rz;
-            m.unk10.x = at.y * rz - at.z * ry;
-            m.unk10.y = at.z * rx - at.x * rz;
-            m.unk10.z = at.x * ry - at.y * rx;
-            m.unk20.x = at.x;
-            m.unk20.y = at.y;
-            m.unk20.z = at.z;
+            Struct_80007C74 right(up.y * at.z - up.z * at.y, up.z * at.x - up.x * at.z,
+                                  up.x * at.y - up.y * at.x);
+            m.right.x = right.x;
+            m.right.y = right.y;
+            m.right.z = right.z;
+            m.up.x = at.y * right.z - at.z * right.y;
+            m.up.y = at.z * right.x - at.x * right.z;
+            m.up.z = at.x * right.y - at.y * right.x;
+            m.at.x = at.x;
+            m.at.y = at.y;
+            m.at.z = at.z;
             // Puts the scales back
-            m.unk0.x *= scale.x;
-            m.unk0.y *= scale.x;
-            m.unk0.z *= scale.x;
-            m.unk10.x *= scale.y;
-            m.unk10.y *= scale.y;
-            m.unk10.z *= scale.y;
-            m.unk20.x *= scale.z;
-            m.unk20.y *= scale.z;
-            m.unk20.z *= scale.z;
+            m.right.x *= scale.x;
+            m.right.y *= scale.x;
+            m.right.z *= scale.x;
+            m.up.x *= scale.y;
+            m.up.y *= scale.y;
+            m.up.z *= scale.y;
+            m.at.x *= scale.z;
+            m.at.y *= scale.z;
+            m.at.z *= scale.z;
         }
         if (collision != 0) {
             collision->fn_80030BD8(&m, true, !unk104);
         } else {
-            m.unkC &= ~0x20000;
-            RwFrameTransform(Struct_80023F8C::unk4->unk6C, &m, 0);
+            fn_place(Struct_80023F8C::unk4, &m);
         }
     } else if (unk108 || unk109) {
         // Turning
@@ -526,8 +561,8 @@ void Struct_8003D0B4::fn_vt2C(float dt) {
         const RtQuat* to = &unkB4;
         unkC4 = unkC4 + dt;
         if (unkC4 < unkC8) {
-            float t = unkC4 / unkC8;
             float ease = unkCC;
+            float t = unkC4 / unkC8;
             if (ease > 0.01f) {
                 float c = cos(3.1415927f * t);
                 t = ease * ((-0.5f * c + 0.5f) - t) + t;
@@ -542,26 +577,24 @@ void Struct_8003D0B4::fn_vt2C(float dt) {
             q.imag.z = to->imag.z;
             q.real = to->real;
         }
-        Struct_80031DC8_Matrix m;
-        m.unkC = 0;
+        Struct_800331EC_Matrix m;
         fn_80093DFC(&m, &q);
         RwFrame* frame = Struct_80023F8C::unk4->unk6C;
-        float px = frame->unk10.unk30.x;
-        float py = frame->unk10.unk30.y;
-        float pz = frame->unk10.unk30.z;
+        float px = frame->unk10.pos.x;
+        float py = frame->unk10.pos.y;
+        float pz = frame->unk10.pos.z;
         if (unk104) {
             px = v.x * dt + px;
             py = v.y * dt + py;
             pz = v.z * dt + pz;
         }
-        m.unk30.x = px;
-        m.unk30.y = py;
-        m.unk30.z = pz;
+        m.pos.x = px;
+        m.pos.y = py;
+        m.pos.z = pz;
         if (collision != 0) {
             collision->fn_80030BD8(&m, true, !unk104);
         } else {
-            m.unkC &= ~0x20000;
-            RwFrameTransform(Struct_80023F8C::unk4->unk6C, &m, 0);
+            fn_place(Struct_80023F8C::unk4, &m);
         }
     } else if (unk104) {
         // Moving
@@ -570,36 +603,42 @@ void Struct_8003D0B4::fn_vt2C(float dt) {
         float dy = v.y * dt;
         float dz = v.z * dt;
         Struct_80031DC8_Matrix m;
-        fn_copyMatrix(m, o->unk6C->unk10);
-        m.unk30.x = o->unk6C->unk10.unk30.x + dx;
-        m.unk30.y = o->unk6C->unk10.unk30.y + dy;
-        m.unk30.z = o->unk6C->unk10.unk30.z + dz;
+        fn_copyMatrix(m, fn_matrix(o));
+        m.pos.x += dx;
+        m.pos.y += dy;
+        m.pos.z += dz;
         if (o->unk2C != 0) {
             o->unk2C->fn_80030BD8(&m, false, false);
         } else {
-            m.unkC &= ~0x20000;
-            RwFrameTransform(o->unk6C, &m, 0);
+            fn_place(o, &m);
         }
     }
 }
 
 // The scripts' functions (on objects with this part)
 
-// Whether o has this part
-static inline bool fn_hasPart(Struct_80021F3C* o) {
-    if (o->unk28 == 0) {
-        return false;
-    }
-    return o->unk28->fn_vt4C() == 1;
+// p as the movement part it is
+static inline Struct_80031DC8* fn_part(Struct_8003D0B4* p) {
+    return p;
 }
 
+// Whether o has this part
+static inline bool fn_hasPart(Struct_80021F3C* o) {
+    if (o != 0 && o->unk28 != 0) {
+        return o->unk28->fn_vt4C() == 1;
+    }
+    return false;
+}
+
+// 0x8003F358
 // IMoveSetSpin(spin = 0, time = 0)
 int fn_8003F358(gmThread* a_thread) {
-    // NON-MATCHING: branch layout; stack layout (1 fewer instruction than the original)
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && fn_hasPart(o)) {
         Struct_80007C74 spin;
-        spin.x = spin.y = spin.z = 0.0f;
+        spin.x = 0.0f;
+        spin.y = 0.0f;
+        spin.z = 0.0f;
         if (a_thread->GetNumParams() != 0) {
             GM_CHECK_USER_PARAM(Struct_80007C74*, GM_VECTOR3, v, 0);
             spin = *v;
@@ -612,13 +651,15 @@ int fn_8003F358(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x8003F50C
 // IMoveSetVelocity(v = 0, time = 0)
 int fn_8003F50C(gmThread* a_thread) {
-    // NON-MATCHING: branch layout; stack layout (1 fewer instruction than the original)
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && fn_hasPart(o)) {
         Struct_80007C74 velocity;
-        velocity.x = velocity.y = velocity.z = 0.0f;
+        velocity.x = 0.0f;
+        velocity.y = 0.0f;
+        velocity.z = 0.0f;
         if (a_thread->GetNumParams() != 0) {
             GM_CHECK_USER_PARAM(Struct_80007C74*, GM_VECTOR3, v, 0);
             velocity = *v;
@@ -631,13 +672,15 @@ int fn_8003F50C(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x8003F6C0
 // IMoveApplyImpulse(v = 0)
 int fn_8003F6C0(gmThread* a_thread) {
-    // NON-MATCHING: branch layout; stack layout (1 fewer instruction than the original)
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && fn_hasPart(o)) {
         Struct_80007C74 impulse;
-        impulse.x = impulse.y = impulse.z = 0.0f;
+        impulse.x = 0.0f;
+        impulse.y = 0.0f;
+        impulse.z = 0.0f;
         if (a_thread->GetNumParams() != 0) {
             GM_CHECK_USER_PARAM(Struct_80007C74*, GM_VECTOR3, v, 0);
             impulse = *v;
@@ -649,13 +692,15 @@ int fn_8003F6C0(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x8003F808
 // IMoveSetAcceleration(a = 0)
 int fn_8003F808(gmThread* a_thread) {
-    // NON-MATCHING: branch layout; stack layout (1 fewer instruction than the original)
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && fn_hasPart(o)) {
         Struct_80007C74 accel;
-        accel.x = accel.y = accel.z = 0.0f;
+        accel.x = 0.0f;
+        accel.y = 0.0f;
+        accel.z = 0.0f;
         if (a_thread->GetNumParams() != 0) {
             GM_CHECK_USER_PARAM(Struct_80007C74*, GM_VECTOR3, v, 0);
             accel = *v;
@@ -667,13 +712,15 @@ int fn_8003F808(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x8003F950
 // IMoveThrow(target, time = 1): throws it to land on target after time
 int fn_8003F950(gmThread* a_thread) {
-    // NON-MATCHING: register moves, loads and stores; register allocation (1 fewer instruction than the original)
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0) {
-        if (o->unk28 != 0 && o->unk28->fn_vt4C() == 1) {
-            Struct_8003D0B4* p = static_cast<Struct_8003D0B4*>(o->unk28);
+        Struct_8003D0B4* physical = static_cast<Struct_8003D0B4*>(o->unk28);
+        Struct_80031DC8* part;
+        if (physical != 0 && (part = fn_part(physical))->fn_vt4C() == 1) {
+            Struct_8003D0B4* p = static_cast<Struct_8003D0B4*>(part);
             GM_CHECK_NUM_PARAMS(2);
             GM_CHECK_USER_PARAM(Struct_80007C74*, GM_VECTOR3, target, 0);
             float time = a_thread->ParamFloat(1, 1.0f);
@@ -684,13 +731,15 @@ int fn_8003F950(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x8003FA78
 // IMoveSetBounce(on = 1, bounce = 0.1)
 int fn_8003FA78(gmThread* a_thread) {
-    // NON-MATCHING: register moves, loads and stores; register allocation (1 fewer instruction than the original)
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0) {
-        if (o->unk28 != 0 && o->unk28->fn_vt4C() == 1) {
-            Struct_8003D0B4* p = static_cast<Struct_8003D0B4*>(o->unk28);
+        Struct_8003D0B4* physical = static_cast<Struct_8003D0B4*>(o->unk28);
+        Struct_80031DC8* part;
+        if (physical != 0 && (part = fn_part(physical))->fn_vt4C() == 1) {
+            Struct_8003D0B4* p = static_cast<Struct_8003D0B4*>(part);
             int on = a_thread->ParamInt(0, 1);
             float bounce = a_thread->ParamFloat(1, 0.1f);
             p->fn_vt9C(bounce, on != 0);
@@ -700,14 +749,16 @@ int fn_8003FA78(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x8003FBC4
 // IMoveLookAt(target, time = 0, ease = 0, minPitch = -90, maxPitch = 90): turns it to look at target,
 // returning its handle (signalled DONE when it's done) if it takes time
 int fn_8003FBC4(gmThread* a_thread) {
-    // NON-MATCHING: register moves, loads and stores; register allocation
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0) {
-        if (o->unk28 != 0 && o->unk28->fn_vt4C() == 1) {
-            Struct_8003D0B4* p = static_cast<Struct_8003D0B4*>(o->unk28);
+        Struct_8003D0B4* physical = static_cast<Struct_8003D0B4*>(o->unk28);
+        Struct_80031DC8* part;
+        if (physical != 0 && (part = fn_part(physical))->fn_vt4C() == 1) {
+            Struct_8003D0B4* p = static_cast<Struct_8003D0B4*>(part);
             GM_CHECK_USER_PARAM(Struct_80007C74*, GM_VECTOR3, target, 0);
             float time = a_thread->ParamFloat(1, 0.0f);
             float ease = a_thread->ParamFloat(2, 0.0f);
@@ -715,7 +766,7 @@ int fn_8003FBC4(gmThread* a_thread) {
             float maxPitch = a_thread->ParamFloat(4, 90.0f);
             p->fn_vtA0(time, ease, 0.017453292f * minPitch, 0.017453292f * maxPitch, target);
             if (time >= 0.01f) {
-                a_thread->PushUser(p->fn_8006CA14());
+                a_thread->PushUser(part->fn_8006CA14());
             }
             return GM_OK;
         }
@@ -723,20 +774,22 @@ int fn_8003FBC4(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x8003FE5C
 // IMoveSetRotate(angles, time = 0, ease = 0): turns it to a rotation, returning its handle if it
 // takes time
 int fn_8003FE5C(gmThread* a_thread) {
-    // NON-MATCHING: register moves, loads and stores; register allocation
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0) {
-        if (o->unk28 != 0 && o->unk28->fn_vt4C() == 1) {
-            Struct_8003D0B4* p = static_cast<Struct_8003D0B4*>(o->unk28);
+        Struct_8003D0B4* physical = static_cast<Struct_8003D0B4*>(o->unk28);
+        Struct_80031DC8* part;
+        if (physical != 0 && (part = fn_part(physical))->fn_vt4C() == 1) {
+            Struct_8003D0B4* p = static_cast<Struct_8003D0B4*>(part);
             GM_CHECK_USER_PARAM(Struct_80007C74*, GM_VECTOR3, angles, 0);
             float time = a_thread->ParamFloat(1, 0.0f);
             float ease = a_thread->ParamFloat(2, 0.0f);
             p->fn_vt88(time, ease, angles);
             if (time >= 0.01f) {
-                a_thread->PushUser(p->fn_8006CA14());
+                a_thread->PushUser(part->fn_8006CA14());
             }
             return GM_OK;
         }
@@ -755,51 +808,46 @@ gmFunctionEntry lbl_80393B70[] = {
     {"IMoveSetRotate", fn_8003FE5C},
 };
 
+// 0x80040040
 void fn_80040040(gmMachine* a_machine, int a_type) {
     a_machine->RegisterTypeLibrary(a_type, lbl_80393B70, 8);
 }
 
-// v turned about x, y and z (by an angle with sine s and cosine c)
-static inline void fn_turnAboutX(RwV3d& v, float s, float c) {
-    float a = v.y;
-    v.y = a * c + v.z * -s;
-    v.z = a * s + v.z * c;
-}
-
+// A row of a matrix turned about y and about z
 static inline void fn_turnAboutY(RwV3d& v, float s, float c) {
-    float a = v.x;
-    v.x = a * c + v.z * s;
-    v.z = a * -s + v.z * c;
+    float x = v.x;
+    v.x = v.x * c + v.z * s;
+    v.z = x * -s + v.z * c;
 }
 
 static inline void fn_turnAboutZ(RwV3d& v, float s, float c) {
-    float a = v.x;
-    v.x = a * c + v.y * -s;
-    v.y = a * s + v.y * c;
+    float x = v.x;
+    v.x = v.x * c + v.y * -s;
+    v.y = x * s + v.y * c;
 }
 
+// 0x8004006C
 void fn_8004006C(float x, float y, float z, RtQuat* q) {
-    // NON-MATCHING: multiply-adds fused differently, float loads and stores, loads and stores, float arithmetic; float register allocation, stack layout (27 more instructions than the original)
-    Struct_80031DC8_Matrix m;
+    Struct_800331EC_Matrix m;
     fn_identity(&m);
     // Turned about x, then y, then z
     float s = sin(x);
-    float c = cos(x);
-    fn_turnAboutX(m.unk0, s, c);
-    fn_turnAboutX(m.unk10, s, c);
-    fn_turnAboutX(m.unk20, s, c);
-    fn_turnAboutX(m.unk30, s, c);
+    double c = cos(x);
+    m.up.y = c;
+    m.up.z = s;
+    m.at.z = c;
+    m.at.y = -s;
     s = sin(y);
     c = cos(y);
-    fn_turnAboutY(m.unk0, s, c);
-    fn_turnAboutY(m.unk10, s, c);
-    fn_turnAboutY(m.unk20, s, c);
-    fn_turnAboutY(m.unk30, s, c);
+    fn_turnAboutY(m.right, s, c);
+    fn_turnAboutY(m.up, s, c);
+    fn_turnAboutY(m.at, s, c);
+    fn_turnAboutY(m.pos, s, c);
     s = sin(z);
     c = cos(z);
-    fn_turnAboutZ(m.unk0, s, c);
-    fn_turnAboutZ(m.unk10, s, c);
-    fn_turnAboutZ(m.unk20, s, c);
-    fn_turnAboutZ(m.unk30, s, c);
+    fn_turnAboutZ(m.right, s, c);
+    fn_turnAboutZ(m.up, s, c);
+    fn_turnAboutZ(m.at, s, c);
+    fn_turnAboutZ(m.pos, s, c);
     fn_80096AAC(q, &m, 0);
 }

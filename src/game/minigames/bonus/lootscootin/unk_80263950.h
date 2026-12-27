@@ -7,6 +7,7 @@
 #include "game/players/unk_800BE874.h"
 #include "engine/objects/parts/unk_80032EE0.h"
 
+class Struct_8028B908;
 class Struct_802AA670;
 class Struct_8028FAF4;
 
@@ -43,7 +44,6 @@ struct Struct_80263950_Data : public Struct_800BEBE8_Data {
 
 // The stack of ingots on his head
 struct Struct_80263950_Stack {
-    // NON-MATCHING: first draft
     Struct_80263950_Stack() {
         unk4 = 0;
         unk8 = 0.0f;
@@ -68,22 +68,24 @@ public:
     virtual bool fn_vt14();
     virtual void fn_vt0C();
     virtual void fn_vt18();
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x802695A0
+    // Its animations (and how many)
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 14;
+        return unk3A0;
+    }
     // Names its animations
     virtual void fn_vt58();
 
     Struct_800331EC* fn_mover() const {
-        // NON-MATCHING: first draft
         return static_cast<Struct_800331EC*>(fn_object()->unk28);
     }
     // Whether animation a is the one playing
     bool fn_isPlaying(const int& a) const {
-        // NON-MATCHING: first draft
         return unk684 && unk680 == a;
     }
     // Changes what it's doing (0 playing, 1 scripted, 2 loading, 3 unloading, 4 dropping)
     void fn_setState(int state) {
-        // NON-MATCHING: first draft
         if (unk39C == state) {
             return;
         }
@@ -164,7 +166,7 @@ public:
     bool fn_80267D58();
     Struct_80007C74 fn_80267DF4();
     // The chest
-    Struct_80021F3C* fn_80267E18();
+    Struct_8028B908* fn_80267E18();
     Struct_80021F3C* fn_80267EBC() const;
     Struct_8028FAF4* fn_80267EC4();
     Struct_80007C74 fn_80267F6C();

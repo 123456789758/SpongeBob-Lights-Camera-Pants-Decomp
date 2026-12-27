@@ -1,12 +1,11 @@
 // Two Up: The player part, and the script functions of the manager and the players. The file name
 // and the names in it are made up.
-// NON-MATCHING: 1 function
 
 #include "game/minigames/tiebreakers/twoup/unk_8026C7D4.h"
 #include "game/minigames/tiebreakers/twoup/unk_80269F9C.h"
 #include "game/minigames/tiebreakers/twoup/unk_8026A104.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/world/unk_8005C3B0.h"
@@ -19,7 +18,6 @@
 
 // The manager part of the object the player part knows (0 if it's gone)
 static inline Struct_8026A104* fn_getManager(const Struct_80026CAC& h) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_getObject(h);
     return o != 0 ? static_cast<Struct_8026A104*>(o->unk34) : 0;
 }
@@ -87,18 +85,21 @@ void Struct_8026C7D4::fn_vt0C() {
     fn_80095A24(this);
 }
 
+// The state a machine is in ("None" if there isn't one)
+static inline const Struct_80125D00_State* fn_stateOf(const Struct_80125D00& m) {
+    const Struct_80125D00_State* s = m.unk10;
+    if (s == 0) {
+        s = m.unk8->fn_801258F4("None");
+    }
+    return s;
+}
+
 // 0x8026CED8
 // Runs the states; holds the idle animation when stopped
 void Struct_8026C7D4::fn_vt2C(float dt) {
-    // NON-MATCHING: first draft
-    Struct_80125D00_State* s;
     Struct_80021F3C* o = Struct_80023F8C::unk4;
     fn_80125EE0(dt);
-    s = Struct_80125D00::unk10;
-    if (s == 0) {
-        s = Struct_80125D00::unk8->fn_801258F4("None");
-    }
-    if (fn_8012586C(s, "None")) {
+    if (fn_8012586C(fn_stateOf(*this), "None")) {
         unk68.fn_8001CE00(o->unk30);
         unk3B8[0].unkC = 1.0f;
         unk68.fn_8001CE54();
@@ -141,7 +142,7 @@ void Struct_8026C7D4::fn_vt58() {
 // 0x8026D110
 // Calls the script function name on the player's object with v
 void Struct_8026C7D4::fn_8026D110(const Struct_8009A2A8& name, int v) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+    Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
     if (gmCallScript::BeginObject(name.unk0, &script->unk18, script->fn_8004724C())) {
         gmCallScript::AddParamInt(v);
         gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
@@ -285,12 +286,4 @@ gmFunctionEntry lbl_803A0D90[] = {
 void fn_8026D948(gmMachine* m) {
     m->RegisterTypeLibrary(lbl_804E6800, lbl_803A0D90,
                            sizeof(lbl_803A0D90) / sizeof(lbl_803A0D90[0]));
-}
-
-// 0x8026DA04
-// The player part's animation controllers, and how many there are
-Struct_8001C9D4* Struct_8026C7D4::fn_vt54(int* count)
-{
-    *count = 6;
-    return reinterpret_cast<Struct_8001C9D4*>(unk3B8);
 }

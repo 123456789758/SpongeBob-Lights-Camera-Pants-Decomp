@@ -9,7 +9,7 @@
 #include "engine/math/unk_80093884.h"
 
 extern "C" {
-RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 }
 
 // The jellyfish's scale at each size
@@ -83,17 +83,17 @@ void Struct_8017B4CC::fn_8017B74C(float scale) {
     unk84 = scale;
     Struct_80031DC8_Matrix m = unk6C->unk10;
     fn_80094B58(reinterpret_cast<Struct_80007BC8*>(&m), 0);
-    m.unk0.x *= scale;
-    m.unk0.y *= scale;
-    m.unk0.z *= scale;
-    m.unk10.x *= scale;
-    m.unk10.y *= scale;
-    m.unk10.z *= scale;
-    m.unk20.x *= scale;
-    m.unk20.y *= scale;
-    m.unk20.z *= scale;
+    m.right.x *= scale;
+    m.right.y *= scale;
+    m.right.z *= scale;
+    m.up.x *= scale;
+    m.up.y *= scale;
+    m.up.z *= scale;
+    m.at.x *= scale;
+    m.at.y *= scale;
+    m.at.z *= scale;
     RwMatrixOptimize(&m, 0);
-    m.unkC &= ~0x20000;
+    m.flags &= ~0x20000;
     RwFrameTransform(unk6C, &m, 0);
     fn_800DC20C();
 }
@@ -103,17 +103,17 @@ void Struct_8017B4CC::fn_8017B74C(float scale) {
 void fn_8017B8C8(Struct_80021F3C* o, const Struct_80007C74* scale) {
     Struct_80031DC8_Matrix m = o->unk6C->unk10;
     fn_80094B58(reinterpret_cast<Struct_80007BC8*>(&m), 0);
-    m.unk0.x *= scale->x;
-    m.unk0.y *= scale->x;
-    m.unk0.z *= scale->x;
-    m.unk10.x *= scale->y;
-    m.unk10.y *= scale->y;
-    m.unk10.z *= scale->y;
-    m.unk20.x *= scale->z;
-    m.unk20.y *= scale->z;
-    m.unk20.z *= scale->z;
+    m.right.x *= scale->x;
+    m.right.y *= scale->x;
+    m.right.z *= scale->x;
+    m.up.x *= scale->y;
+    m.up.y *= scale->y;
+    m.up.z *= scale->y;
+    m.at.x *= scale->z;
+    m.at.y *= scale->z;
+    m.at.z *= scale->z;
     RwMatrixOptimize(&m, 0);
-    m.unkC &= ~0x20000;
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
 }
 

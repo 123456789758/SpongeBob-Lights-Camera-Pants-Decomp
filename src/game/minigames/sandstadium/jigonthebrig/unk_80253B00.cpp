@@ -2,7 +2,6 @@
 // timeline of button presses for the four dancers, scrolls the arrows down their lanes, keeps the
 // combos and plays its own animations. With the helpers that call the objects' scripts and the
 // scripts' functions. The file name and the names in it are made up.
-// NON-MATCHING: 10 functions
 #include "game/minigames/sandstadium/jigonthebrig/unk_80253B00.h"
 #include "game/minigames/bonus/motherofpearl/unk_80244088.h"
 #include "game/minigames/sandstadium/jigonthebrig/unk_802578C4.h"
@@ -13,6 +12,7 @@
 #include "engine/files/unk_8009EB0C.h"
 #include "game/ui/unk_801F65A4.h"
 #include "game/system/unk_800DA790.h"
+#include "engine/world/unk_8005C3B0.h"
 #include "gmArrayLib.h"
 #include "gmMachine.h"
 
@@ -34,6 +34,22 @@ int fn_80253B00(int min, int max, int avoid) {
 
 // 0x80253BD4
 Struct_80253BD4::Struct_80253BD4() {
+}
+
+// Constructor (inlined where the part is made)
+Struct_80253BD8::Struct_80253BD8() {
+    unk400 = false;
+    unk3DC = false;
+    unk3E0 = 0;
+    unk6F0 = 0;
+    for (int i = 0; i < 4; i++) {
+        unk610[i] = 0;
+    }
+    unk60C = 0;
+    unk468 = 1.0f;
+    unk46C = 1.0f;
+    unk470 = 1;
+    unk3FC = -1;
 }
 
 // 0x80253BD8
@@ -96,11 +112,10 @@ bool Struct_80253BD8::fn_vt14() {
 // 0x80254030
 // Reads the dance's file
 void Struct_80253BD8::fn_80254030() {
-    // NON-MATCHING: first draft
     Struct_8009F1C0 doc;
     Struct_80099910 file;
     if (file.fn_800999C8(unk3D0, 1) && doc.fn_8009F884(&file)) {
-        Struct_8009F0C0* root = doc.unk0;
+        Struct_8009F0C0* const root = doc.unk0;
         const char* version = root->unk8.fn_8009EB0C("version");
         if (version != 0 && atoi(version) != 4) {
             return;
@@ -109,19 +124,21 @@ void Struct_80253BD8::fn_80254030() {
         Struct_8009F0C0* events = root->fn_8009F040("Events");
         if (events != 0) {
             if (events->unk8.fn_8009EB0C("count") != 0) {
-                unk3E4.fn_800218DC(atoi(events->unk8.fn_8009EB0C("count")));
+                int count = atoi(events->unk8.fn_8009EB0C("count"));
+                unk3E4.fn_800218DC(count);
                 int i = 0;
+                Struct_80254D8C* ev;
                 for (Struct_8009F0C0* e = events->fn_800A0220(); e != 0; e = e->fn_8009F0C0()) {
-                    Struct_80254D8C& ev = unk3E4.unk0[i++];
-                    ev.unk0 = atof(e->unk8.fn_8009EB0C("time"));
-                    ev.unk4 = e->unk8.fn_8009EB0C("data");
-                    int space = ev.unk4.fn_8009B318(' ');
+                    ev = &unk3E4.unk0[i++];
+                    ev->unk0 = atof(e->unk8.fn_8009EB0C("time"));
+                    ev->unk4 = e->unk8.fn_8009EB0C("data");
+                    int space = ev->unk4.fn_8009B318(' ');
                     if (space >= 0) {
-                        ev.unk8 = ev.unk4.fn_8009AB30(space + 1);
-                        ev.unk8.fn_8009AFB8();
-                        ev.unk4.fn_8009B250(space, -1);
+                        ev->unk8 = ev->unk4.fn_8009AB30(space + 1);
+                        ev->unk8.fn_8009AFB8();
+                        ev->unk4.fn_8009B250(space, -1);
                     } else {
-                        ev.unk8 = "";
+                        ev->unk8 = "";
                     }
                 }
             }
@@ -165,13 +182,12 @@ void Struct_80253BD8::fn_802542D0() {
 // 0x80254344
 // Runs the file's events and the set's timeline
 void Struct_80253BD8::fn_80254344(float dt) {
-    // NON-MATCHING: first draft
     unk3F8 += dt;
     if (unk400) {
         fn_80256530();
-        while (unk414 < unk404.unk4 && unk404.unk0[unk414].unk0 < unk3F8) {
-            if (strcmp(unk404.unk0[unk414].unk4.fn_80069074(), "PlayerSignal") == 0) {
-                Struct_802562B4 icon = unk4C0[unk404.unk0[unk414].unk14];
+        while (unk414 < unk404.unk4 && unk404[unk414].unk0 < unk3F8) {
+            if (strcmp(unk404[unk414].unk4.fn_80069074(), "PlayerSignal") == 0) {
+                Struct_802562B4 icon = unk4C0[unk404[unk414].unk14];
                 Struct_802578C4* d = fn_80256234(icon.unkC);
                 if (d != 0) {
                     d->fn_80258C70();
@@ -179,28 +195,28 @@ void Struct_80253BD8::fn_80254344(float dt) {
                         d->fn_80258F38(unk428[icon.unkC].unk0[i]);
                     }
                 }
-            } else if (strcmp(unk404.unk0[unk414].unk4.fn_80069074(), "StartScrollMove") == 0) {
-                fn_8025648C(unk404.unk0[unk414].unk14);
-            } else if (strcmp(unk404.unk0[unk414].unk4.fn_80069074(), "StartPointAnim") == 0) {
+            } else if (strcmp(unk404[unk414].unk4.fn_80069074(), "StartScrollMove") == 0) {
+                fn_8025648C(unk404[unk414].unk14);
+            } else if (strcmp(unk404[unk414].unk4.fn_80069074(), "StartPointAnim") == 0) {
                 if (unk6F0 == 2 && unk630[2].unk4 != 0) {
                     unk630[2].unk4->fn_setPhase(0.0f);
                 }
                 unk6F0 = 2;
-            } else if (strcmp(unk404.unk0[unk414].unk4.fn_80069074(), "PressStart") == 0) {
-                Struct_802562B4 icon = unk4C0[unk404.unk0[unk414].unk14];
+            } else if (strcmp(unk404[unk414].unk4.fn_80069074(), "PressStart") == 0) {
+                Struct_802562B4 icon = unk4C0[unk404[unk414].unk14];
                 fn_80257084(fn_object(), "OnPressStart", icon.unk4->unk20);
                 Struct_802578C4* d = fn_80256234(icon.unkC);
                 if (d != 0) {
-                    d->fn_80258E28(unk404.unk0[unk414].unkC);
+                    d->fn_80258E28(unk404[unk414].unkC);
                 }
-            } else if (strcmp(unk404.unk0[unk414].unk4.fn_80069074(), "BotPress") == 0) {
-                Struct_802562B4 icon = unk4C0[unk404.unk0[unk414].unk14];
+            } else if (strcmp(unk404[unk414].unk4.fn_80069074(), "BotPress") == 0) {
+                Struct_802562B4 icon = unk4C0[unk404[unk414].unk14];
                 Struct_802578C4* d = fn_80256234(icon.unkC);
                 if (d != 0) {
-                    d->fn_80258ED0(unk404.unk0[unk414].unkC);
+                    d->fn_80258ED0(unk404[unk414].unkC);
                 }
-            } else if (strcmp(unk404.unk0[unk414].unk4.fn_80069074(), "PressEnd") == 0) {
-                Struct_802562B4 icon = unk4C0[unk404.unk0[unk414].unk14];
+            } else if (strcmp(unk404[unk414].unk4.fn_80069074(), "PressEnd") == 0) {
+                Struct_802562B4 icon = unk4C0[unk404[unk414].unk14];
                 fn_80257084(fn_object(), "OnPressEnd", icon.unk4->unk20);
                 Struct_802578C4* d = fn_80256234(icon.unkC);
                 if (d != 0) {
@@ -210,11 +226,11 @@ void Struct_80253BD8::fn_80254344(float dt) {
             unk414++;
         }
     }
-    while (unk3F4 < unk3E4.unk4 && unk3E4.unk0[unk3F4].unk0 < unk3F8) {
-        if (strcmp(unk3E4.unk0[unk3F4].unk4.fn_80069074(), "Display") == 0) {
+    while (unk3F4 < unk3E4.unk4 && unk3E4[unk3F4].unk0 < unk3F8) {
+        if (strcmp(unk3E4[unk3F4].unk4.fn_80069074(), "Display") == 0) {
             fn_802552AC(unk3F4);
             Struct_80021F3C* o = fn_object();
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0 && gmCallScript::BeginObject("OnDisplaySet", &script->unk18,
                                                          script->fn_8004724C(), true)) {
                 gmCallScript::Thread()->m_user = (int)o;
@@ -229,12 +245,12 @@ void Struct_80253BD8::fn_80254344(float dt) {
                 gmCallScript::End();
             }
             unk6F0 = 1;
-        } else if (strcmp(unk3E4.unk0[unk3F4].unk4.fn_80069074(), "StartSet") == 0) {
+        } else if (strcmp(unk3E4[unk3F4].unk4.fn_80069074(), "StartSet") == 0) {
             unk400 = true;
             fn_800DA790(fn_object(), "OnStartSet");
             unk6F0 = 0;
-        } else if (strcmp(unk3E4.unk0[unk3F4].unk4.fn_80069074(), "Move") == 0) {
-            char c = unk3E4.unk0[unk3F4].unk8.fn_80069074()[0];
+        } else if (strcmp(unk3E4[unk3F4].unk4.fn_80069074(), "Move") == 0) {
+            const char c = unk3E4[unk3F4].unk8.fn_80069074()[0];
             if (c == 'S') {
                 unk60C = unk600;
             } else if (c == 'M') {
@@ -242,19 +258,19 @@ void Struct_80253BD8::fn_80254344(float dt) {
             } else {
                 unk60C = unk608;
             }
-            fn_80257084(fn_object(), "OnMoveEvent", unk3E4.unk0[unk3F4].unk8);
+            fn_80257084(fn_object(), "OnMoveEvent", unk3E4[unk3F4].unk8);
             for (int p = 0; p < 4; p++) {
                 Struct_802578C4* d = fn_80256234(p);
                 if (d != 0) {
-                    d->fn_802587EC(unk3E4.unk0[unk3F4].unk10);
+                    d->fn_802587EC(unk3E4[unk3F4].unk10);
                 }
             }
-        } else if (strcmp(unk3E4.unk0[unk3F4].unk4.fn_80069074(), "EndSet") == 0) {
+        } else if (strcmp(unk3E4[unk3F4].unk4.fn_80069074(), "EndSet") == 0) {
             unk400 = false;
             fn_80256680();
             fn_800DA790(fn_object(), "OnEndSet");
-        } else if (strcmp(unk3E4.unk0[unk3F4].unk4.fn_80069074(), "SpeedChange") == 0) {
-            float speed = atof(unk3E4.unk0[unk3F4].unk8.fn_80069074());
+        } else if (strcmp(unk3E4[unk3F4].unk4.fn_80069074(), "SpeedChange") == 0) {
+            float speed = atof(unk3E4[unk3F4].unk8.fn_80069074());
             for (int p = 0; p < 4; p++) {
                 Struct_802578C4* d = fn_80256234(p);
                 if (d != 0) {
@@ -262,11 +278,11 @@ void Struct_80253BD8::fn_80254344(float dt) {
                 }
             }
             fn_80257084(fn_object(), "OnSpeedChange", speed);
-        } else if (strcmp(unk3E4.unk0[unk3F4].unk4.fn_80069074(), "TimeChangeAnim") == 0) {
+        } else if (strcmp(unk3E4[unk3F4].unk4.fn_80069074(), "TimeChangeAnim") == 0) {
             unk6F0 = 3;
             fn_800DA790(fn_object(), "OnTimeChangeAnim");
         } else {
-            fn_80257084(fn_object(), unk3E4.unk0[unk3F4].unk4.fn_80069074(), unk3E4.unk0[unk3F4].unk8);
+            fn_80257084(fn_object(), unk3E4[unk3F4].unk4.fn_80069074(), unk3E4[unk3F4].unk8);
         }
         unk3F4++;
     }
@@ -282,12 +298,16 @@ void Struct_80253BD8::fn_80254344(float dt) {
     unk68.fn_8001CE54();
 }
 
+// The place of player
+static inline Struct_80256D48& fn_place(Struct_80253BD8* set, int player) {
+    return set->unk3A0[player];
+}
+
 // 0x80254D30
 // Puts a dancer in place player, if it's free
 void Struct_80253BD8::fn_80254D30(const Struct_80026CAC& h, int player, bool cpu,
                                   float strength) {
-    // NON-MATCHING: first draft
-    Struct_80256D48& place = unk3A0[player];
+    Struct_80256D48& place = fn_place(this, player);
     if (fn_getObject(place.unk0) == 0) {
         place.unk0 = h;
         unk3A0[player].unk4 = strength;
@@ -298,16 +318,15 @@ void Struct_80253BD8::fn_80254D30(const Struct_80026CAC& h, int player, bool cpu
 // 0x80254D8C
 // Adds an event to the set's timeline, keeping it in order of time
 void Struct_80253BD8::fn_80254D8C(Struct_80254D8C e) {
-    // NON-MATCHING: first draft
     if (unk404.unk4 == 0) {
         unk404.fn_push(e);
-    } else if (e.unk0 >= unk404.unk0[unk404.unk4 - 1].unk0) {
+    } else if (e.unk0 >= unk404[unk404.unk4 - 1].unk0) {
         unk404.fn_push(e);
     } else if (e.unk0 < unk404.unk0[0].unk0) {
         unk404.fn_8001FC14(0, e);
     } else {
         int i = unk404.unk4 - 1;
-        while (e.unk0 < unk404.unk0[i].unk0) {
+        while (e.unk0 < unk404[i].unk0) {
             i--;
         }
         unk404.fn_8001FC14(i + 1, e);
@@ -317,7 +336,6 @@ void Struct_80253BD8::fn_80254D8C(Struct_80254D8C e) {
 // 0x802552AC
 // Makes the timeline of the set from event index of the file
 void Struct_80253BD8::fn_802552AC(unsigned int index) {
-    // NON-MATCHING: first draft
     unk404.fn_8001FE08();
     unk414 = 0;
     unk418.fn_clear();
@@ -335,7 +353,8 @@ void Struct_80253BD8::fn_802552AC(unsigned int index) {
     if (unk3E4.unk0[i].unk0 - start < (unk470 - 1) * unk46C + unk468) {
         return;
     }
-    float half = (unk630[2].unk0 != 0 ? unk630[2].unk0->unk8 : 0.0f) * 0.5f;
+    float half = unk630[2].unk0 != 0 ? unk630[2].unk0->unk8 : 0.0f;
+    half *= 0.5f;
     if (atoi(unk3E4.unk0[i].unk8.fn_80069074()) > 0) {
         int button = (int)fn_randRange(0.0f, 8.0f);
         unk418.fn_insert(0, button);
@@ -358,14 +377,15 @@ void Struct_80253BD8::fn_802552AC(unsigned int index) {
             fn_80254D8C(scroll);
         }
     } else {
-        unsigned char c = unk3E4.unk0[i].unk8.fn_80069074()[0];
-        if (c == 'S') {
-            unk3E4.unk0[i].unk10 = fn_80253B00(1, 5, unk3FC);
-        } else if (c == 'M') {
-            unk3E4.unk0[i].unk10 = fn_80253B00(5, 9, unk3FC);
-        } else if (c == 'F') {
-            unk3E4.unk0[i].unk8.fn_8009B050('F');
-            int move = atoi(unk3E4.unk0[i].unk8.fn_80069074());
+        const char* text = unk3E4[i].unk8.fn_80069074();
+        char c = text[0];
+        if (text[0] == 'S') {
+            unk3E4[i].unk10 = fn_80253B00(1, 4, unk3FC);
+        } else if (text[0] == 'M') {
+            unk3E4[i].unk10 = fn_80253B00(5, 8, unk3FC);
+        } else if (text[0] == 'F') {
+            unk3E4[i].unk8.fn_8009B050('F');
+            int move = atoi(unk3E4[i].unk8.fn_80069074());
             if (move >= 5 && move <= 8) {
                 c = 'M';
             } else if (move >= 9 && move <= 12) {
@@ -374,12 +394,12 @@ void Struct_80253BD8::fn_802552AC(unsigned int index) {
                 c = 'L';
                 move = 12;
             }
-            unk3E4.unk0[i].unk8 = c;
-            unk3E4.unk0[i].unk10 = move;
+            unk3E4[i].unk8 = c;
+            unk3E4[i].unk10 = move;
         } else {
-            unk3E4.unk0[i].unk10 = fn_80253B00(9, 13, unk3FC);
+            unk3E4[i].unk10 = fn_80253B00(9, 12, unk3FC);
         }
-        unk3FC = unk3E4.unk0[i].unk10;
+        unk3FC = unk3E4[i].unk10;
         for (int j = 0; j < unk470; j++) {
             int button;
             if (c == 'L') {
@@ -397,7 +417,6 @@ void Struct_80253BD8::fn_802552AC(unsigned int index) {
             if (window < 0.01f) {
                 window = 0.01f;
             }
-            float window2 = 2.0f * window;
             for (int j = 0; j < unk470; j++) {
                 float when = unk3E4.unk0[i].unk0 - j * unk46C;
                 int icon = fn_802562F0(p, when - unk468);
@@ -407,8 +426,8 @@ void Struct_80253BD8::fn_802552AC(unsigned int index) {
                 unk428[p].fn_insert(0, icon);
                 Struct_80254D8C press;
                 float d = window;
-                if (j != unk470 - 1 && unk470 > 1 && window2 > unk46C) {
-                    d = unk46C * 0.5f - 0.01f;
+                if (j != unk470 - 1 && unk470 > 1 && 2.0f * window > unk46C) {
+                    d = unk46C / 2.0f - 0.01f;
                 }
                 press.unk0 = when - d;
                 press.unk4 = "PressStart";
@@ -421,8 +440,8 @@ void Struct_80253BD8::fn_802552AC(unsigned int index) {
                 Struct_80254D8C end = press;
                 end.unk4 = "PressEnd";
                 d = window;
-                if (j != 0 && unk470 > 1 && window2 > unk46C) {
-                    d = unk46C * 0.5f - 0.01f;
+                if (j != 0 && unk470 > 1 && 2.0f * window > unk46C) {
+                    d = unk46C / 2.0f - 0.01f;
                 }
                 end.unk0 = when + d;
                 if (j == unk470 - 1) {
@@ -436,7 +455,8 @@ void Struct_80253BD8::fn_802552AC(unsigned int index) {
                 if (unk3A0[p].unk8) {
                     Struct_80254D8C bot = press;
                     bot.unk4 = "BotPress";
-                    bot.unk0 = fn_randRange(0.2f, 0.8f) * (end.unk0 - press.unk0) + press.unk0;
+                    float t = fn_randRange(0.2f, 0.8f);
+                    bot.unk0 = t * (end.unk0 - press.unk0) + press.unk0;
                     fn_80254D8C(bot);
                 }
                 fn_80254D8C(end);
@@ -489,11 +509,12 @@ const char* Struct_80253BD8::fn_802562B4(int i) {
 
 // Frees every icon and finds its widget
 void Struct_80253BD8::fn_findIcons() {
+    Struct_801E1A2C* screen;
     for (int i = 0; i < 20; i++) {
         unk4C0[i].unk0 = false;
         unk4C0[i].unk8 = 0.0f;
         unk4C0[i].unkC = 0;
-        Struct_801E1A2C* screen = fn_801F66E8()->unk54;
+        screen = fn_801F66E8()->unk54;
         Struct_8009A2A8 name;
         name.fn_8009B4D8("%s%d", unk47C, i + 1);
         Struct_801E8300* w = screen->fn_801E1E7C(name);
@@ -543,7 +564,6 @@ void Struct_80253BD8::fn_8025648C(int i) {
 // 0x80256530
 // Moves the scrolling icons down their lanes
 void Struct_80253BD8::fn_80256530() {
-    // NON-MATCHING: first draft
     for (int i = 0; i < 20; i++) {
         if (unk4C0[i].unk0 && unk4C0[i].unk1) {
             if (unk4C0[i].unk4 != 0) {
@@ -558,8 +578,8 @@ void Struct_80253BD8::fn_80256530() {
                     fn_80257084(fn_object(), "OnStopIconScroll", unk4C0[i].unk4->unk20);
                 } else {
                     int lane = unk4C0[i].unkC;
-                    Struct_802466C0_Vec2 at =
-                        unk480[lane].unk0 + (unk480[lane].unk8 - unk480[lane].unk0) * f;
+                    Struct_802466C0_Vec2 from = unk480[lane].unk0;
+                    Struct_802466C0_Vec2 at = from + (unk480[lane].unk8 - from) * f;
                     unk4C0[i].unk4->fn_801E8F3C(at.x, at.y, 0.0f, 3);
                 }
             } else {
@@ -631,7 +651,6 @@ void Struct_80253BD8::fn_vt5C(Struct_8001C9D4* s, const char* event) {
 // 0x80256940
 // Finds the icons' widgets and loads the music
 int fn_80256940(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(0);
     Struct_80253BD8* mgr = fn_80256CA0(a_thread);
     if (mgr == 0) {
@@ -706,15 +725,8 @@ Struct_80253BD8* fn_80256CA0(gmThread* a_thread) {
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x81u) {
+    if (o->fn_vt44() != 0x81) {
         return 0;
     }
     return static_cast<Struct_80253BD8*>(o->unk34);
-}
-
-// 0x802578B4
-// The manager's animations
-Struct_8001C9D4* Struct_80253BD8::fn_vt54(int* count) {
-    *count = 4;
-    return unk630;
 }

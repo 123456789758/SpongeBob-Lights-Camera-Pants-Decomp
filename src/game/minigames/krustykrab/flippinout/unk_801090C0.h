@@ -74,14 +74,6 @@ struct Struct_801090C0_Queue {
             }
         }
     }
-    // Where the move at the start goes to (-1 if there isn't one)
-    int fn_first() const {
-        int to = -1;
-        if (unk0 != 0) {
-            to = unk0->unk0;
-        }
-        return to;
-    }
 
     /* 0x00 */ Struct_801090C0_Node* unk0;
     /* 0x04 */ Struct_801090C0_Node* unk4;
@@ -140,7 +132,12 @@ public:
     virtual void fn_vt0C();
     virtual bool fn_vt14();
     virtual void fn_vt2C(float dt);
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x8010BC10
+    // Its animations (and how many)
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 4;
+        return unk438;
+    }
     virtual void fn_vt58();
 
     // The object it's a part of
@@ -161,9 +158,9 @@ public:
     void fn_8010B56C(Struct_80031DC8* move, Struct_8001DA18* anim);
     // Where the food is for a place (the character's own if there is no such place)
     Struct_80007C74 fn_place(int lane) {
-        Struct_80007C74 p = fn_object()->unk6C->unk10.unk30;
-        p.y += unk3E0;
+        Struct_80007C74 p = fn_object()->unk6C->unk10.pos;
         p.z += unk3DC;
+        p.y += unk3E0;
         if (lane >= 0 && lane < 3) {
             p.x = unk3F4[lane].x;
             p.z = unk3F4[lane].z + unk3DC;

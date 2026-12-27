@@ -7,6 +7,7 @@
 
 #include "game/ui/unk_801E47AC.h"
 
+class Struct_80023FF8;
 class Struct_801F4F98;
 class Struct_801F377C;
 class Struct_801F65A4;
@@ -16,7 +17,6 @@ struct Struct_80397438;
 
 // A thumbnail of the carousel: its sprites and the game it shows
 struct Struct_8027264C {
-    // NON-MATCHING: first draft
     Struct_8027264C() : unk0(0), unk4(0), unk8(0), unkC(0) {}
 
     /* 0x00 */ Struct_801F4F98* unk0;  // the game's picture
@@ -38,7 +38,6 @@ struct Struct_802765B4 {
 
 // The magnifier over the middle thumbnail
 struct Struct_8026FD28_Magnifier {
-    // NON-MATCHING: first draft
     Struct_8026FD28_Magnifier()
     {
         unk0 = 0;
@@ -57,7 +56,6 @@ struct Struct_8026FD28_Magnifier {
 
 // The menu's widgets, and where its carousel is
 struct Struct_8026FD28_Menu {
-    // NON-MATCHING: first draft
     Struct_8026FD28_Menu()
     {
         unk0 = 0;
@@ -129,8 +127,10 @@ public:
     void fn_802727BC();
     // The game at a place in the list (0 if there's none)
     Struct_80397438* fn_8027290C(int i);
+    // How many games can be picked
+    int fn_gameCount() const { return unkEC.unk4; }
     // Sets a sprite up
-    void fn_8027294C(Struct_801F4F98* w, float x, float y, const char* texture, float* uv,
+    void fn_8027294C(Struct_801F4F98* w, const char* texture, float x, float y, float* uv,
                      float width, float height, int justify, bool layout, int addressMode);
     // Plays a sound event of the level
     void fn_80272A4C(const char* name, float time, bool restore, bool x);
@@ -138,6 +138,8 @@ public:
     void fn_80272A78();
     // Moves a thumbnail to the middle
     void fn_80272B74(int i);
+    // How long the pictures take to slide
+    float fn_slideTime();
     // Lays the carousel out after it has turned, moving a thumbnail from one end to the other
     void fn_80272C58(float dt);
     void fn_setNext(Struct_8027264C* item, int neighbour);

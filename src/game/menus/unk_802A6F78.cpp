@@ -2,10 +2,8 @@
 // The collection browser's mode part: a shelf of trading cards, figurines or developers' figurines
 // that is moved about with the pad, with the camera zooming on an unlocked entry, which can then be
 // turned around. With its scripts' functions. The names are made up.
-// NON-MATCHING: 3 functions
 #include "game/menus/unk_802A6F78.h"
 #include "game/menus/unk_802A6B50.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/sound/unk_80047788.h"
 #include "engine/camera/unk_80023FF8.h"
@@ -61,45 +59,55 @@ static inline void fn_setSpacing(Struct_801F377C* text, float spacing) {
 }
 
 // Turns a matrix about its up axis
-static inline void fn_turn(RwMatrix* m, float angle) {
-    // NON-MATCHING: first draft
-    float s = sin(angle);
-    float c = cos(angle);
-    float right = m->unk0.x;
-    m->unk0.x = right * c + m->unk20.x * -s;
-    m->unk20.x = right * s + m->unk20.x * c;
-    right = m->unk0.y;
-    m->unk0.y = right * c + m->unk20.y * -s;
-    m->unk20.y = right * s + m->unk20.y * c;
-    right = m->unk0.z;
-    m->unk0.z = right * c + m->unk20.z * -s;
-    m->unk20.z = right * s + m->unk20.z * c;
+static inline void fn_turn(RwMatrixTag* m, float angle) {
+    float s = sinf(angle);
+    float c = cosf(angle);
+    float x = m->right.x;
+    m->right.x = m->right.x * c + m->at.x * -s;
+    m->at.x = x * s + m->at.x * c;
+    float y = m->right.y;
+    m->right.y = m->right.y * c + m->at.y * -s;
+    m->at.y = y * s + m->at.y * c;
+    float z = m->right.z;
+    m->right.z = m->right.z * c + m->at.z * -s;
+    m->at.z = z * s + m->at.z * c;
 }
 
 // Puts an object at a matrix
-static inline void fn_setMatrix(Struct_80021F3C* o, RwMatrix* m) {
-    m->unkC &= ~0x20000;
+static inline void fn_setMatrix(Struct_80021F3C* o, RwMatrixTag* m) {
+    m->flags &= ~0x20000;
     RwFrameTransform(o->unk6C, m, 0);
 }
 
 // Moves a matrix
-static inline void fn_setPos(RwMatrix* m, const Struct_80007C74& pos) {
-    m->unk30.x = pos.x;
-    m->unk30.y = pos.y;
-    m->unk30.z = pos.z;
+static inline void fn_setPos(RwMatrixTag* m, const Struct_80007C74& pos) {
+    m->pos.x = pos.x;
+    m->pos.y = pos.y;
+    m->pos.z = pos.z;
 }
 
 // Scales the axes of a matrix
-static inline void fn_scale(RwMatrix* m, float x, float y, float z) {
-    m->unk0.x *= x;
-    m->unk0.y *= x;
-    m->unk0.z *= x;
-    m->unk10.x *= y;
-    m->unk10.y *= y;
-    m->unk10.z *= y;
-    m->unk20.x *= z;
-    m->unk20.y *= z;
-    m->unk20.z *= z;
+static inline void fn_scale(RwMatrixTag* m, float x, float y, float z) {
+    m->right.x *= x;
+    m->right.y *= x;
+    m->right.z *= x;
+    m->up.x *= y;
+    m->up.y *= y;
+    m->up.z *= y;
+    m->at.x *= z;
+    m->at.y *= z;
+    m->at.z *= z;
+}
+
+// Gives a matrix new scales
+static inline void fn_setScale(RwMatrixTag* m, float x, float y, float z) {
+    fn_80094B58(reinterpret_cast<Struct_80007BC8*>(m), 0);
+    fn_scale(m, x, y, z);
+}
+
+// Sizes the spotlight's matrix for an entry that has the size scale
+static inline void fn_fitSpotlight(RwMatrixTag* m, const Struct_80007C74& scale) {
+    fn_setScale(m, 0.7f * scale.x, 0.7f * scale.y, 1.0f);
 }
 
 // 0x802A6F78
@@ -187,7 +195,6 @@ bool Struct_802A6F78::fn_vt14() {
 // 0x802A723C
 // Sets the browser up: its screen, the entries, the title and number, and the spotlight
 void Struct_802A6F78::fn_802A723C() {
-    // NON-MATCHING: first draft
     unk24C = fn_801F66E8();
     unk248 = unk24C->fn_vt58(lbl_804E6298, Struct_8009A2A8::fn_empty());
     if (unk248 == 0) {
@@ -224,7 +231,8 @@ void Struct_802A6F78::fn_802A723C() {
             if (unk1F8 == -1) {
                 unk1F8 = 0;
             }
-            text.fn_8009B4D8("%i-%i", 0x3ED, fn_number(unk1F8));
+            // The number of the first one (99 while it's locked)
+            text.fn_8009B4D8("%i-%i", 0x3ED, unk2C[unk1F8]->unk4 ? unk1F8 + 1 + unk23C : 0x63);
             unk230->unk68 = 5;
             unk230->unk6E = false;
             unk230->fn_801E8F3C(0.5f, 0.925f, 0.0f, 3);
@@ -262,7 +270,7 @@ void Struct_802A6F78::fn_802A723C() {
     Struct_80104D88_Matrix dummyMatrix;
     if (dummy != 0) {
         dummyMatrix = fn_matrix(dummy);
-        pos = dummyMatrix.unk0.unk30;
+        pos = dummyMatrix.unk0.pos;
     }
     if (unk240 != 0) {
         Struct_80104D88_Matrix m = fn_matrix(unk240);
@@ -282,7 +290,6 @@ void Struct_802A6F78::fn_802A723C() {
 // 0x802A7A44
 // Moves the selection, zooms in and out, and turns the entry
 void Struct_802A6F78::fn_vt2C(float dt) {
-    // NON-MATCHING: first draft
     if (!unk268) {
         return;
     }
@@ -299,12 +306,16 @@ void Struct_802A6F78::fn_vt2C(float dt) {
         if (camera != 0 && (!unk208 || (unk208 && unk28 == 1) || (unk208 && unk28 == 2))) {
             bool moved = false;
             if (unk28 == 0) {
-                if (nav.unk10 == 4 && unk1F4 != 9 && unk1F4 != 0x12 && unk1F4 != 0x1B) {
-                    moved = true;
-                    unk1F4++;
-                } else if (nav.unk10 == 3 && unk1F4 != 0 && unk1F4 != 0xA && unk1F4 != 0x13) {
-                    moved = true;
-                    unk1F4--;
+                if (nav.unk10 == 4) {
+                    if (unk1F4 != 9 && unk1F4 != 0x12 && unk1F4 != 0x1B) {
+                        moved = true;
+                        unk1F4++;
+                    }
+                } else if (nav.unk10 == 3) {
+                    if (unk1F4 != 0 && unk1F4 != 0xA && unk1F4 != 0x13) {
+                        moved = true;
+                        unk1F4--;
+                    }
                 } else if (nav.unk10 == 1 && unk1F4 > 9) {
                     if (unk1F4 >= 0xA && unk1F4 <= 0xD) {
                         moved = true;
@@ -388,8 +399,7 @@ void Struct_802A6F78::fn_vt2C(float dt) {
                 if (!unk254) {
                     if (turned) {
                         if (unk250 == 0) {
-                            unk250 = static_cast<Struct_80047DF8*>(
-                                         Struct_80023F8C::unk4->fn_80022EF4())
+                            unk250 = Struct_80023F8C::unk4->fn_80022EF4()
                                          ->fn_80047F68(lbl_804E629C, false, 0.0f);
                         }
                     } else if (unk250 != 0) {
@@ -437,17 +447,14 @@ void Struct_802A6F78::fn_vt2C(float dt) {
                 Struct_80021F3C* o = fn_getObject(unk2C.unk0[unk1F4]->unk0);
                 if (o != 0) {
                     Struct_80031DC8_Matrix objectMatrix = o->unk6C->unk10;
-                    Struct_80007C74 pos = objectMatrix.unk30;
+                    Struct_80007C74 pos = objectMatrix.pos;
                     Struct_80104D88_Matrix m = fn_matrix(unk240);
                     if (unk1F4 == 9 && unk28 == 1) {
                         fn_setPos(&m.unk0, Struct_80007C74(0.7f + pos.x, pos.y, pos.z));
                     } else {
                         fn_setPos(&m.unk0, Struct_80007C74(0.5f + pos.x, pos.y, pos.z));
                     }
-                    float sy = 0.7f * scale.y;
-                    float sx = 0.7f * scale.x;
-                    fn_80094B58(reinterpret_cast<Struct_80007BC8*>(&m), 0);
-                    fn_scale(&m.unk0, sx, sy, 1.0f);
+                    fn_fitSpotlight(&m.unk0, scale);
                     fn_setMatrix(unk240, &m.unk0);
                     fn_802A98F0(&pos);
                 }
@@ -561,7 +568,7 @@ void Struct_802A6F78::fn_vt2C(float dt) {
             unk260 += 0.025f;
             fn_setMatrix(unk234, &m.unk0);
             if (unk250 == 0) {
-                unk250 = static_cast<Struct_80047DF8*>(Struct_80023F8C::unk4->fn_80022EF4())
+                unk250 = Struct_80023F8C::unk4->fn_80022EF4()
                              ->fn_80047F68(lbl_804E629C, false, 0.0f);
             }
         }
@@ -629,12 +636,24 @@ void Struct_802A6F78::fn_802A9124() {
     }
 }
 
+// Not in the game (the linker stripped it): its strings come before "Card_" in the pool. What it did
+// is a guess: finds a figurine's model.
+Struct_80021F3C* fn_figurine(Struct_8005DF84* world, int i) {
+    Struct_8009A2A8 name;
+    name.fn_8009B4D8("%s%i", "Figurine_", i + 1);
+    Struct_80021F3C* o = world->fn_vt48(name.fn_80069074(), 0, "zpw", false);
+    if (o == 0) {
+        o = world->fn_vt48("Unattained_Card", 0, "zpw", false);
+    }
+    return o;
+}
+
 // 0x802A91F4
 // Makes entry i: its object, put where its dummy is
 Struct_802A91F4_Entry* Struct_802A6F78::fn_802A91F4(int i) {
-    // NON-MATCHING: first draft
     Struct_8005DF84* world = Struct_80023F8C::unk4->unk50;
     Struct_802A91F4_Entry* entry = new Struct_802A91F4_Entry;
+    entry->unk4 = false;
     const char* game;
     int award;
     switch (unk28) {
@@ -716,7 +735,7 @@ Struct_802A91F4_Entry* Struct_802A6F78::fn_802A91F4(int i) {
         Struct_80021F3C* dummy = world->fn_8005E4E0(dummyName.fn_80069074());
         if (dummy != 0) {
             Struct_80031DC8_Matrix dummyMatrix = dummy->unk6C->unk10;
-            Struct_80007C74 pos = dummyMatrix.unk30;
+            Struct_80007C74 pos = dummyMatrix.pos;
             if (o != 0) {
                 Struct_80104D88_Matrix m = fn_matrix(o);
                 fn_setPos(&m.unk0, pos);
@@ -836,7 +855,7 @@ void Struct_802A6F78::fn_802A98F0(const Struct_80007C74* pos) {
             Struct_80021F3C* o = fn_getObject(unk2C[i]->unk0);
             if (o != 0) {
                 Struct_80031DC8_Matrix m = o->unk6C->unk10;
-                if (sqrtf((*pos - m.unk30).fn_lengthSq()) > 3.0f) {
+                if (sqrtf((*pos - m.pos).fn_lengthSq()) > 3.0f) {
                     o->fn_80022FC8(false);
                 } else {
                     o->fn_80023128(false);
@@ -1041,7 +1060,7 @@ static inline Struct_802A6F78* fn_thisBrowser(gmThread* a_thread) {
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x88u) {
+    if (o->fn_vt44() != 0x88) {
         return 0;
     }
     return static_cast<Struct_802A6F78*>(o->unk34);

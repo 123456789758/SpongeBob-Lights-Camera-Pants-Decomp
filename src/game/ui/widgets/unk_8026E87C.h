@@ -8,7 +8,6 @@
 // Fades to an alpha over time
 class Struct_8026E87C : public Struct_801EB0E0 {
 public:
-    // NON-MATCHING: first draft
     Struct_8026E87C(Struct_801E8300* w) : Struct_801EB0E0(w) {}
     virtual int fn_vt08();
     virtual int fn_vt0C();

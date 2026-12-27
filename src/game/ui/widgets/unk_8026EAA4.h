@@ -8,7 +8,6 @@
 // Moves a widget to a position over time
 class Struct_8026EAA4 : public Struct_801EB0E0 {
 public:
-    // NON-MATCHING: first draft
     Struct_8026EAA4(Struct_801E8300* w) : Struct_801EB0E0(w) {}
     virtual int fn_vt08();
     virtual int fn_vt0C();

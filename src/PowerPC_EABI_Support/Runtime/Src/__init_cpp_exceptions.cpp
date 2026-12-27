@@ -47,11 +47,14 @@ void __fini_cpp_exceptions(void) {
     }
 }
 
-__declspec(section ".ctors")
+#pragma section ".ctors$10"
+__declspec(section ".ctors$10")
 extern void* const __init_cpp_exceptions_reference = __init_cpp_exceptions;
 
-__declspec(section ".dtors")
+#pragma section ".dtors$10"
+__declspec(section ".dtors$10")
 extern void* const __destroy_global_chain_reference = __destroy_global_chain;
 
-__declspec(section ".dtors")
+#pragma section ".dtors$15"
+__declspec(section ".dtors$15")
 extern void* const __fini_cpp_exceptions_reference = __fini_cpp_exceptions;

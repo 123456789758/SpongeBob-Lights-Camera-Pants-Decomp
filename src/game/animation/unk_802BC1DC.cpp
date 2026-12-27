@@ -2,7 +2,6 @@
 // The game's second compressed key frame scheme: making a matrix from a frame, interpolating,
 // blending and adding frames, reading and writing the animation, turning frames into differences
 // from a start frame, and registering the scheme with RenderWare. The names are made up.
-// NON-MATCHING: 1 function (how a float is rounded to 16 bits).
 #include "game/animation/unk_802BC1DC.h"
 
 // A float's bits
@@ -26,7 +25,8 @@ static inline float fn_fromHalf(unsigned short h)
 // Rounds to the 16 bit float; too large becomes the largest, too small becomes zero
 static inline unsigned short fn_toHalf(float x)
 {
-    Struct_802BC1DC_Bits v;
+    // volatile: the value is stored and immediately read back
+    volatile Struct_802BC1DC_Bits v;
     v.unk0 = x;
     if ((v.unk0i & 0xFFF) >= 0x800) {
         int e = (v.unk0i >> 23) & 0xFF;
@@ -148,7 +148,7 @@ static inline void fn_multiply(RtQuat* o, RtQuat* a, RtQuat* b)
 }
 
 // m from a unit quaternion
-static inline void fn_toMatrix(RwMatrix* m, const RtQuat* q)
+static inline void fn_toMatrix(RwMatrixTag* m, const RtQuat* q)
 {
     RwV3d square;
     square.x = q->imag.x * q->imag.x;
@@ -162,26 +162,26 @@ static inline void fn_toMatrix(RwMatrix* m, const RtQuat* q)
     w.x = q->real * q->imag.x;
     w.y = q->real * q->imag.y;
     w.z = q->real * q->imag.z;
-    m->unk0.x = 1.0f - 2.0f * (square.y + square.z);
-    m->unk0.y = 2.0f * (cross.z + w.z);
-    m->unk0.z = 2.0f * (cross.y - w.y);
-    m->unk10.x = 2.0f * (cross.z - w.z);
-    m->unk10.y = 1.0f - 2.0f * (square.x + square.z);
-    m->unk10.z = 2.0f * (cross.x + w.x);
-    m->unk20.x = 2.0f * (cross.y + w.y);
-    m->unk20.y = 2.0f * (cross.x - w.x);
-    m->unk20.z = 1.0f - 2.0f * (square.x + square.y);
-    m->unk30.x = 0.0f;
-    m->unk30.y = 0.0f;
-    m->unk30.z = 0.0f;
-    m->unkC = 3;
+    m->right.x = 1.0f - 2.0f * (square.y + square.z);
+    m->right.y = 2.0f * (cross.z + w.z);
+    m->right.z = 2.0f * (cross.y - w.y);
+    m->up.x = 2.0f * (cross.z - w.z);
+    m->up.y = 1.0f - 2.0f * (square.x + square.z);
+    m->up.z = 2.0f * (cross.x + w.x);
+    m->at.x = 2.0f * (cross.y + w.y);
+    m->at.y = 2.0f * (cross.x - w.x);
+    m->at.z = 1.0f - 2.0f * (square.x + square.y);
+    m->pos.x = 0.0f;
+    m->pos.y = 0.0f;
+    m->pos.z = 0.0f;
+    m->flags = 3;
 }
 
 // 0x802BC1DC
-void fn_802BC1DC(RwMatrix* m, Struct_802BC1DC_Interp* f)
+void fn_802BC1DC(RwMatrixTag* m, Struct_802BC1DC_Interp* f)
 {
     fn_toMatrix(m, &f->unk8);
-    m->unk30 = f->unk18;
+    m->pos = f->unk18;
 }
 
 // 0x802BC2F0
@@ -224,10 +224,10 @@ void fn_802BC694(Struct_802BC1DC_Interp* out, Struct_802BC1DC_Interp* a,
 // 0x802BC8A4
 RtAnimAnimation* fn_802BC8A4(RwStream* stream, RtAnimAnimation* anim)
 {
-    Struct_802BC1DC_Key* frames = (Struct_802BC1DC_Key*)anim->unk10;
+    Struct_802BC1DC_Key* frames = (Struct_802BC1DC_Key*)anim->pFrames;
     Struct_802BC1DC_Key* f = frames;
     int i;
-    for (i = 0; i < anim->unk4; f++, i++) {
+    for (i = 0; i < anim->numFrames; f++, i++) {
         int offset;
         if (!RwStreamReadInt32(stream, &offset, sizeof(offset))) {
             return 0;
@@ -244,13 +244,13 @@ RtAnimAnimation* fn_802BC8A4(RwStream* stream, RtAnimAnimation* anim)
         if (offset < 0) {
             f->unk0 = 0;
         } else {
-            f->unk0 = frames + offset / sizeof(Struct_802BC1DC_Key);
+            f->unk0 = &frames[offset / sizeof(Struct_802BC1DC_Key)];
         }
     }
     // The first frames have none before them
-    if (anim->unk4 > 0 && frames->unk0 != 0) {
+    if (anim->numFrames > 0 && frames->unk0 != 0) {
         f = frames;
-        for (i = 0; i < anim->unk4; f++, i++) {
+        for (i = 0; i < anim->numFrames; f++, i++) {
             if (f->unk0 == frames) {
                 break;
             }
@@ -263,10 +263,10 @@ RtAnimAnimation* fn_802BC8A4(RwStream* stream, RtAnimAnimation* anim)
 // 0x802BCA00
 int fn_802BCA00(const RtAnimAnimation* anim, RwStream* stream)
 {
-    int n = anim->unk4;
+    int n = anim->numFrames;
     Struct_802BC1DC_Key* f;
     int i;
-    Struct_802BC1DC_Key* frames = (Struct_802BC1DC_Key*)anim->unk10;
+    Struct_802BC1DC_Key* frames = (Struct_802BC1DC_Key*)anim->pFrames;
     for (f = frames, i = 0; i < n; f++, i++) {
         int offset;
         if (f->unk0 == 0) {
@@ -294,14 +294,13 @@ int fn_802BCA00(const RtAnimAnimation* anim, RwStream* stream)
 int fn_802BCAEC(const RtAnimAnimation* anim)
 {
     int size = sizeof(Struct_802BC1DC_Key);
-    size *= anim->unk4;
+    size *= anim->numFrames;
     return size;
 }
 
 // 0x802BCAFC
 void fn_802BCAFC(Struct_802BC1DC_Key* f, Struct_802BC1DC_Key* start)
 {
-    // NON-MATCHING: first draft
     RtQuat from;
     from.imag.x = fn_fromHalf(start->unk8[0]);
     from.imag.y = fn_fromHalf(start->unk8[1]);
@@ -339,18 +338,18 @@ void fn_802BD150(Struct_802BC1DC_Interp* out, Struct_802BC1DC_Interp* a,
 bool fn_802BD284()
 {
     RtAnimInterpolatorInfo info;
-    info.unk0 = 0x103;
-    info.unk8 = sizeof(Struct_802BC1DC_Key);
-    info.unk4 = sizeof(Struct_802BC1DC_Interp);
-    info.unkC = fn_802BC1DC;
-    info.unk10 = fn_802BC694;
-    info.unk14 = fn_802BC2F0;
-    info.unk18 = fn_802BD150;
-    info.unk1C = fn_802BCAFC;
-    info.unk20 = fn_802BC8A4;
-    info.unk24 = fn_802BCA00;
-    info.unk28 = fn_802BCAEC;
-    info.unk2C = 0;
+    info.typeID = 0x103;
+    info.animKeyFrameSize = sizeof(Struct_802BC1DC_Key);
+    info.interpKeyFrameSize = sizeof(Struct_802BC1DC_Interp);
+    info.keyFrameApplyCB = (void (*)(void*, void*))fn_802BC1DC;
+    info.keyFrameBlendCB = (void (*)(void*, void*, void*, float))fn_802BC694;
+    info.keyFrameInterpolateCB = (void (*)(void*, void*, void*, float, void*))fn_802BC2F0;
+    info.keyFrameAddCB = (void (*)(void*, void*, void*))fn_802BD150;
+    info.keyFrameMulRecipCB = (void (*)(void*, void*))fn_802BCAFC;
+    info.keyFrameStreamReadCB = fn_802BC8A4;
+    info.keyFrameStreamWriteCB = (int (*)(RtAnimAnimation*, RwStream*))fn_802BCA00;
+    info.keyFrameStreamGetSizeCB = (int (*)(RtAnimAnimation*))fn_802BCAEC;
+    info.customDataSize = 0;
     if (!RtAnimRegisterInterpolationScheme(&info)) {
         return false;
     }

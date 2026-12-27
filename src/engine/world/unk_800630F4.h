@@ -7,9 +7,9 @@
 class Struct_800630F4 {
 public:
     struct Entry {
-        const char* key;
-        int value;
-        Entry* next;
+        /* 0x00 */ const char* key;
+        /* 0x04 */ int value;
+        /* 0x08 */ Entry* next;
     };
 
     Struct_800630F4(unsigned int size);
@@ -30,9 +30,9 @@ public:
         return &unk0[(unk8 - 1) & h];
     }
 
-    Entry** unk0;
-    unsigned int unk4;
-    unsigned int unk8;
+    /* 0x00 */ Entry** unk0;
+    /* 0x04 */ unsigned int unk4;
+    /* 0x08 */ unsigned int unk8;
 };
 
 #endif

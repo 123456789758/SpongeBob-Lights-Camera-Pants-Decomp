@@ -14,15 +14,12 @@ class gmThread;
 
 class Struct_800331EC;
 
-// A matrix whose flags start cleared
-struct Struct_802A07B4 {
-    // 0x802A07B4
-    Struct_802A07B4() {
-        unk0.unkC = 0;
-    }
-
-    /* 0x00 */ RwMatrix unk0;
-} __attribute__((aligned(16)));
+// A goal's transform: the matrix with its flags cleared. That it's a class of its own is a guess from
+// where its constructor stands, right after the last function of unk_8029A7D0.cpp
+struct Struct_802A07B4 : public Struct_800331EC_Matrix {
+    Struct_802A07B4();
+    using Struct_800331EC_Matrix::operator=;
+};
 
 // What the objects of the ball's type are made from
 struct Struct_8029A838_Data : public Struct_80027AC4 {
@@ -57,28 +54,80 @@ struct Struct_8029A838_Data : public Struct_80027AC4 {
     /* 0xD8 */ const char* unkD8;
 };
 
+// The players, the goals and the goal keepers
+struct Struct_8029A7D0_Teams {
+    Struct_8029A7D0_Teams() {
+        unk0 = 0;
+        unk166 = false;
+        unk14C = 0.0f;
+        unk150[0] = unk150[1] = unk150[2] = unk150[3] = -1.0f;
+        unk164[0] = unk164[1] = true;
+        unk167 = false;
+        unk168 = 0;
+    }
+
+    // The players, their handles and teams
+    /* 0x00 */ int unk0;
+    /* 0x04 */ Struct_80026CAC unk4[4];
+    /* 0x14 */ int unk14[4];
+    // The goals' transforms, and the goal areas'
+    /* 0x30 */ Struct_802A07B4 unk30[2];
+    /* 0xB0 */ Struct_802A07B4 unkB0[2];
+    // Where the ball started
+    /* 0x130 */ Struct_80007C74 unk130;
+    // The goal keepers and their speeds
+    /* 0x13C */ Struct_80026CAC unk13C[2];
+    /* 0x144 */ float unk144[2];
+    // How long the keepers have waited
+    /* 0x14C */ float unk14C;
+    // How long each player is knocked over for
+    /* 0x150 */ float unk150[4];
+    // Whether each player has the ball
+    /* 0x160 */ bool unk160[4];
+    /* 0x164 */ bool unk164[2];
+    // Whether a goal was scored
+    /* 0x166 */ bool unk166;
+    /* 0x167 */ bool unk167;
+    // The last player with the ball
+    /* 0x168 */ Struct_80026CAC unk168;
+    // How hard the ball is kicked away
+    /* 0x16C */ float unk16C;
+};
+
+// How the ball moves and who has it
+struct Struct_8029A7D0_Ball {
+    Struct_8029A7D0_Ball() {
+        unk0 = Struct_80007C74(0.0f, 0.0f, 0.0f);
+        unkC = Struct_80007C74(0.0f, 0.0f, 0.0f);
+        unk18 = Struct_80007C74(0.0f, 0.0f, 0.0f);
+        unk24 = 0.0f;
+        unk28 = 0;
+        unk2C = 0;
+        unk30 = false;
+        unk31 = true;
+        unk32 = false;
+        unk33 = false;
+    }
+
+    // Its velocity, one it's to be given, and the sum (and count) of this frame's pushes
+    /* 0x00 */ Struct_80007C74 unk0;
+    /* 0x0C */ Struct_80007C74 unkC;
+    /* 0x18 */ Struct_80007C74 unk18;
+    /* 0x24 */ float unk24;
+    // The player holding it (dribbling), and the team that last had it
+    /* 0x28 */ Struct_80026CAC unk28;
+    /* 0x2C */ int unk2C;
+    // Whether it was just kicked, is simulated, is shot at a goal, and will be scored
+    /* 0x30 */ bool unk30;
+    /* 0x31 */ bool unk31;
+    /* 0x32 */ bool unk32;
+    /* 0x33 */ bool unk33;
+};
+
 // The mode part of the ball: the game itself
 class Struct_8029A7D0 : public Struct_8002CE84 {
 public:
-    Struct_8029A7D0() : Struct_8002CE84(0, 4, 0) {
-        unk30 = 0;
-        unk196 = false;
-        unk17C = 0.0f;
-        unk180[0] = unk180[1] = unk180[2] = unk180[3] = -1.0f;
-        unk194[0] = unk194[1] = true;
-        unk197 = false;
-        unk198 = 0;
-        unk204 = Struct_80007C74(0.0f, 0.0f, 0.0f);
-        unk210 = Struct_80007C74(0.0f, 0.0f, 0.0f);
-        unk21C = Struct_80007C74(0.0f, 0.0f, 0.0f);
-        unk228 = 0.0f;
-        unk22C = 0;
-        unk230 = 0;
-        unk234 = false;
-        unk235 = true;
-        unk236 = false;
-        unk237 = false;
-    }
+    Struct_8029A7D0() : Struct_8002CE84(0, 4, 0) {}
     virtual ~Struct_8029A7D0();
     virtual void fn_vt2C(float dt);
     virtual bool fn_vt14();
@@ -125,46 +174,21 @@ public:
 
     // A team's goal keeper (0 if it's gone)
     Struct_80021F3C* fn_goal(int team) const {
-        Struct_80026CAC h = unk16C[team];
+        Struct_80026CAC h = unk30.unk13C[team];
         return fn_getObject(h);
     }
 
     // Stops the ball and takes it from whoever holds it
     void fn_stop() {
-        unk204 = Struct_80007C74(0.0f, 0.0f, 0.0f);
-        unk22C = 0;
-        unk236 = false;
-        unk237 = false;
-        unk21C = Struct_80007C74(0.0f, 0.0f, 0.0f);
-        unk210 = Struct_80007C74(0.0f, 0.0f, 0.0f);
+        unk204.unk0 = Struct_80007C74(0.0f, 0.0f, 0.0f);
+        unk204.unk28 = 0;
+        unk204.unk32 = false;
+        unk204.unk33 = false;
+        unk204.unk18 = Struct_80007C74(0.0f, 0.0f, 0.0f);
+        unk204.unkC = Struct_80007C74(0.0f, 0.0f, 0.0f);
     }
 
-    /* 0x28 */ char unk28[0x30 - 0x28];
-    // The players, their handles and teams
-    /* 0x30 */ int unk30;
-    /* 0x34 */ Struct_80026CAC unk34[4];
-    /* 0x44 */ int unk44[4];
-    // The goals' transforms, and the goal areas'
-    /* 0x60 */ Struct_802A07B4 unk60[2];
-    /* 0xE0 */ Struct_802A07B4 unkE0[2];
-    // Where the ball started
-    /* 0x160 */ Struct_80007C74 unk160;
-    // The goal keepers and their speeds
-    /* 0x16C */ Struct_80026CAC unk16C[2];
-    /* 0x174 */ float unk174[2];
-    // How long the keepers have waited
-    /* 0x17C */ float unk17C;
-    // How long each player is knocked over for
-    /* 0x180 */ float unk180[4];
-    // Whether each player has the ball
-    /* 0x190 */ bool unk190[4];
-    /* 0x194 */ bool unk194[2];
-    // Whether a goal was scored
-    /* 0x196 */ bool unk196;
-    /* 0x197 */ bool unk197;
-    // The last player with the ball
-    /* 0x198 */ Struct_80026CAC unk198;
-    /* 0x19C */ float unk19C;
+    /* 0x30 */ Struct_8029A7D0_Teams unk30;
     /* 0x1A0 */ float unk1A0;
     /* 0x1A4 */ float unk1A4;
     /* 0x1A8 */ float unk1A8;
@@ -191,19 +215,7 @@ public:
     /* 0x1F8 */ float unk1F8;
     /* 0x1FC */ float unk1FC;
     /* 0x200 */ float unk200;
-    // Its velocity, one it's to be given, and the sum (and count) of this frame's pushes
-    /* 0x204 */ Struct_80007C74 unk204;
-    /* 0x210 */ Struct_80007C74 unk210;
-    /* 0x21C */ Struct_80007C74 unk21C;
-    /* 0x228 */ float unk228;
-    // The player holding it (dribbling), and the team that last had it
-    /* 0x22C */ Struct_80026CAC unk22C;
-    /* 0x230 */ int unk230;
-    // Whether it was just kicked, is simulated, is shot at a goal, and will be scored
-    /* 0x234 */ bool unk234;
-    /* 0x235 */ bool unk235;
-    /* 0x236 */ bool unk236;
-    /* 0x237 */ bool unk237;
+    /* 0x204 */ Struct_8029A7D0_Ball unk204;
 };
 
 // Makes the game from the ball's data

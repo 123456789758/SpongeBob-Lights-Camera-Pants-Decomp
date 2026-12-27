@@ -7,27 +7,27 @@
 
 // What a boss mode is made from
 struct Struct_8004D874_Data {
-    int unk0;
+    /* 0x00 */ int unk0;
     // How long the target and the camera take to catch up
-    float unk4;
-    float unk8;
+    /* 0x04 */ float unk4;
+    /* 0x08 */ float unk8;
     // How far the camera stays from the target, and how high
-    float unkC;
-    float unk10;
+    /* 0x0C */ float unkC;
+    /* 0x10 */ float unk10;
     // How fast it turns towards the boss (degrees a second)
-    float unk14;
+    /* 0x14 */ float unk14;
     // The boss's name
-    const char* unk18;
+    /* 0x18 */ const char* unk18;
     // How high above the boss it looks
-    float unk1C;
+    /* 0x1C */ float unk1C;
     // How far the stick turns it across (degrees) and how long that takes, and the same up and down
-    float unk20;
-    float unk24;
-    float unk28;
-    float unk2C;
+    /* 0x20 */ float unk20;
+    /* 0x24 */ float unk24;
+    /* 0x28 */ float unk28;
+    /* 0x2C */ float unk2C;
     // Whether the stick's up and down is followed (not added up), and whether it's inverted
-    bool unk30;
-    bool unk31;
+    /* 0x30 */ bool unk30;
+    /* 0x31 */ unsigned char unk31;
 };
 
 // The boss mode: it follows the object the camera tracks from behind, turning to keep a boss (found
@@ -57,35 +57,35 @@ public:
     virtual ~Struct_8004DA30();
     virtual void fn_vt2C(float dt);
     // Sets a property from text (false if it has no such property)
-    virtual bool fn_vt38(const char* name, const char* value);
+    virtual int fn_vt38(const char* name, const char* value);
 
     // How long the target and the camera take to catch up
-    float unk74;
-    float unk78;
+    /* 0x74 */ float unk74;
+    /* 0x78 */ float unk78;
     // How far the camera stays from the target, how high, and how fast it turns
-    float unk7C;
-    float unk80;
-    float unk84;
+    /* 0x7C */ float unk7C;
+    /* 0x80 */ float unk80;
+    /* 0x84 */ float unk84;
     // The way the camera faces (across)
-    Struct_80007C74 unk88;
+    /* 0x88 */ Struct_80007C74 unk88;
     // The boss: its name, a handle to it, where it was last seen, and whether it's been seen
-    Struct_8009A2A8 unk94;
-    Struct_80026CAC unk98;
-    Struct_80007C74 unk9C;
-    bool unkA8;
+    /* 0x94 */ Struct_8009A2A8 unk94;
+    /* 0x98 */ Struct_80026CAC unk98;
+    /* 0x9C */ Struct_80007C74 unk9C;
+    /* 0xA8 */ bool unkA8;
     // How high above the boss it looks
-    float unkAC;
+    /* 0xAC */ float unkAC;
     // The stick, across and up and down (smoothed)
-    float unkB0;
-    float unkB4;
+    /* 0xB0 */ float unkB0;
+    /* 0xB4 */ float unkB4;
     // How far the stick turns it across and how long that takes, and the same up and down
-    float unkB8;
-    float unkBC;
-    float unkC0;
-    float unkC4;
+    /* 0xB8 */ float unkB8;
+    /* 0xBC */ float unkBC;
+    /* 0xC0 */ float unkC0;
+    /* 0xC4 */ float unkC4;
     // Whether the stick's up and down is added up, and whether it's inverted
-    bool unkC8;
-    bool unkC9;
+    /* 0xC8 */ bool unkC8;
+    /* 0xC9 */ bool unkC9;
 };
 
 // Makes a boss mode for the camera

@@ -48,6 +48,6 @@ void Struct_80225A94::fn_vt28() {
 
 // 0x80225C28
 // Its mode part
-Struct_8023009C* Struct_80225A94::fn_80225C28() {
+Struct_8023009C* Struct_80225A94::fn_80225C28() const {
     return static_cast<Struct_8023009C*>(unk34);
 }

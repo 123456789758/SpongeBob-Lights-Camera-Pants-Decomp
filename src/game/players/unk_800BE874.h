@@ -9,6 +9,7 @@
 #include "engine/sound/unk_8004C728.h"
 #include "engine/memory/unk_8009597C.h"
 #include "engine/util/unk_8009A140.h"
+#include "game/players/unk_800C25D8.h"
 #include "game/system/unk_800CACC4.h"
 #include <math.h>
 #include <new>
@@ -108,6 +109,14 @@ struct Struct_800C28CC_List {
         }
         return n;
     }
+    // How likely they all are together
+    float fn_total() const {
+        float total = 0.0f;
+        for (Struct_800C28CC_Entry* e = unk0; e != 0; e = fn_next(e)) {
+            total += e->unkC;
+        }
+        return total;
+    }
     // Adds n at the end
     void fn_link(Struct_800C28CC_Entry* n) {
         if (unk4 == 0) {
@@ -123,13 +132,14 @@ struct Struct_800C28CC_List {
     // Adds an empty one at the end, and a copy of e
     Struct_800C0C10* fn_add() {
         Struct_800C28CC_Entry* n =
-            new (fn_800959F4(sizeof(Struct_800C28CC_Entry), 0)) Struct_800C28CC_Entry;
+            new (fn_alloc<Struct_800C28CC_Entry>()) Struct_800C28CC_Entry;
+        Struct_800C0C10* value = n;
         fn_link(n);
-        return n;
+        return value;
     }
     void fn_add(const Struct_800C0C10& e) {
         Struct_800C28CC_Entry* n =
-            new (fn_800959F4(sizeof(Struct_800C28CC_Entry), 0)) Struct_800C28CC_Entry;
+            new (fn_alloc<Struct_800C28CC_Entry>()) Struct_800C28CC_Entry;
         *static_cast<Struct_800C0C10*>(n) = e;
         fn_link(n);
     }
@@ -161,31 +171,68 @@ struct Struct_800C2814_List : public Struct_800C28CC_List {
     /* 0x0C */ bool unkC;
 };
 
-// One of the probes: which way it looks, how much it's blocked in that way, how far, and whether
-// it's clear
-struct Struct_800BE874_Probe {
-    // 0x800C25D8
-    Struct_800BE874_Probe() {}
-    // Which way it looks
-    void fn_way(Struct_80007C74* v) const {
-        v->x = unk0;
-        v->y = unk4;
-        v->z = unk8;
-    }
-    /* 0x00 */ float unk0;
-    /* 0x04 */ float unk4;
-    /* 0x08 */ float unk8;
-    /* 0x0C */ float unkC;
-    /* 0x10 */ float unk10;
-    /* 0x14 */ bool unk14;
-};
-
 // An object that's lit up because the character's near it: which, the look it was last near in, and
 // how far it's faded in
 struct Struct_800BE874_Attached {
     /* 0x00 */ Struct_80026CAC unk0;
     /* 0x04 */ unsigned int unk4;
     /* 0x08 */ float unk8;
+};
+
+// The effect kept on the character
+struct Struct_800BE874_Effect {
+    Struct_800BE874_Effect() {
+        unk0 = 0;
+        unkA = false;
+        unk8 = true;
+        unk9 = false;
+        unk4 = -1;
+        unkC = 0.0f;
+    }
+    // Which, the bone it's on, whether there is one, and how long it's been there
+    /* 0x00 */ Struct_80026CAC unk0;
+    /* 0x04 */ int unk4;
+    /* 0x08 */ bool unk8;
+    /* 0x09 */ bool unk9;
+    /* 0x0A */ bool unkA;
+    /* 0x0C */ float unkC;
+};
+
+// A move of the character from one place to another
+struct Struct_800BE874_Move {
+    Struct_800BE874_Move() {
+        unk0.x = unk0.y = unk0.z = 0.0f;
+        unkC.x = unkC.y = unkC.z = 0.0f;
+        unk18 = 0.0f;
+        unk1C = 1.0f;
+        unk20 = 0.0f;
+        unk24 = 1.0f;
+    }
+    // The places, how far along it is, how long it takes, the easing and the scale
+    /* 0x00 */ Struct_80007C74 unk0;
+    /* 0x0C */ Struct_80007C74 unkC;
+    /* 0x18 */ float unk18;
+    /* 0x1C */ float unk1C;
+    /* 0x20 */ float unk20;
+    /* 0x24 */ float unk24;
+};
+
+// What it needs to steer round the things in its way
+struct Struct_800BE874_Steer {
+    Struct_800BE874_Steer() {
+        unk10 = -1.0f;
+        unk14 = 0.0f;
+        unkC = false;
+        unk24 = -1.0f;
+    }
+    // The place its mover was given and whether that has to be put back, the size of the probes and
+    // how far off the ground they're cast, the place it's easing to and how long it goes on easing
+    /* 0x00 */ Struct_80007C74 unk0;
+    /* 0x0C */ bool unkC;
+    /* 0x10 */ float unk10;
+    /* 0x14 */ float unk14;
+    /* 0x18 */ Struct_80007C74 unk18;
+    /* 0x24 */ float unk24;
 };
 
 class Struct_800BE874 : public Struct_8002CE84 {
@@ -200,18 +247,40 @@ public:
     virtual void fn_vt0C();
     virtual void fn_vt18();
     // Whether it can't be hurt, and whether it's steered by a pad
-    virtual bool fn_vt44();
-    virtual bool fn_vt48();
+    // 0x800C26D8
+    virtual bool fn_vt44() {
+        return fn_object()->unk74 == 0.0f;
+    }
+    // 0x800C26F4
+    virtual bool fn_vt48() {
+        bool r = false;
+        if (unk148 >= 0 && !fn_vt44()) {
+            r = true;
+        }
+        return r;
+    }
     // The animation controller's blend time and speed
-    virtual float fn_vt4C();
-    virtual float fn_vt50();
+    // 0x800C26D0
+    virtual float fn_vt4C() {
+        return 0.1f;
+    }
+    // 0x800C26C8
+    virtual float fn_vt50() {
+        return 0.1f;
+    }
     // Its animations (and how many)
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x800C26B8
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 0;
+        return 0;
+    }
     // Called by the animation controller before an animation is taken out
-    virtual void fn_vt58();
+    // 0x800C26B4
+    virtual void fn_vt58() {}
     // Called with each event an animation passes
     virtual void fn_vt5C(Struct_8001C9D4* s, const char* event);
-    virtual void fn_vt60();
+    // 0x800C2748
+    virtual void fn_vt60() {}
     // Puts an effect on the character, and keeps it there; takes one off
     virtual void fn_vt64(Struct_80021F3C* effect, int bone, float t);
     virtual void fn_vt68(Struct_80021F3C* effect, int bone, float t, float dt);
@@ -266,8 +335,9 @@ public:
         }
         return false;
     }
+    float fn_elapsed() const { return unk28; }
     float fn_timeLeft() const {
-        return unk2C + unk28 >= unk30 ? 0.0f : (unk30 - unk2C) + unk28;
+        return unk2C + unk28 >= unk30 ? 0.0f : (unk30 - unk2C) + fn_elapsed();
     }
     bool fn_invincible() const { return !fn_timeOver(); }
     // Makes it so for a while
@@ -301,26 +371,11 @@ public:
     /* 0x168 */ float unk168[5];
     /* 0x17C */ float unk17C[5];
     /* 0x190 */ Struct_800BE874_Probe unk190[16];
-    /* 0x310 */ Struct_80007C74 unk310;
-    /* 0x31C */ bool unk31C;
-    /* 0x320 */ float unk320;
-    /* 0x324 */ float unk324;
-    /* 0x328 */ Struct_80007C74 unk328;
-    /* 0x334 */ float unk334;
+    /* 0x310 */ Struct_800BE874_Steer unk310;
     /* 0x338 */ const char* unk338;
     /* 0x33C */ bool unk33C;
-    /* 0x340 */ Struct_80026CAC unk340;
-    /* 0x344 */ int unk344;
-    /* 0x348 */ bool unk348;
-    /* 0x349 */ bool unk349;
-    /* 0x34A */ bool unk34A;
-    /* 0x34C */ float unk34C;
-    /* 0x350 */ Struct_80007C74 unk350;
-    /* 0x35C */ Struct_80007C74 unk35C;
-    /* 0x368 */ float unk368;
-    /* 0x36C */ float unk36C;
-    /* 0x370 */ float unk370;
-    /* 0x374 */ float unk374;
+    /* 0x340 */ Struct_800BE874_Effect unk340;
+    /* 0x350 */ Struct_800BE874_Move unk350;
     /* 0x378 */ Struct_800CAF40<Struct_800C2814_List> unk378;
     /* 0x384 */ Struct_8004C728 unk384;
     /* 0x394 */ Struct_8009A2A8 unk394;

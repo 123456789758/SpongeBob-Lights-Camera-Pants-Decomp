@@ -4,13 +4,13 @@
 // (MM_Machine_...) read and change its efficiency, repair and decay. Also a character's destructor
 // and the helpers that call an object's script functions with other objects, vectors and numbers.
 // The file name and the names in it are made up.
-// NON-MATCHING: 3 functions
 #include "game/minigames/chumbucket/machinemeltdown/unk_8015B4D4.h"
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/files/unk_80097604.h"
 #include "engine/memory/unk_8009597C.h"
 #include "game/players/unk_800BE874.h"
 #include "game/minigames/chumbucket/machinemeltdown/unk_8016A718.h"
+#include "engine/world/unk_8005C3B0.h"
 #include "gmCallScript.h"
 #include "gmThread.h"
 #include "gmMachine.h"
@@ -25,7 +25,6 @@ Struct_8015B4D4::~Struct_8015B4D4() {
 // Makes the machine part for o from data: how well it works to start with and how fast it wears
 // out, the names of the objects it works with, and the curve its efficiency is shown through
 Struct_8015B4D4* fn_8015B53C(Struct_80021F3C* o, Struct_8015B53C_Data* data) {
-    // NON-MATCHING: first draft
     Struct_8015B4D4* m = (Struct_8015B4D4*)fn_800959F4(sizeof(Struct_8015B4D4), 0);
     new (m) Struct_8015B4D4;
     m->fn_vt10(o);
@@ -33,8 +32,7 @@ Struct_8015B4D4* fn_8015B53C(Struct_80021F3C* o, Struct_8015B53C_Data* data) {
     m->unk1A8 = data->unk84;
     m->unk1AC = data->unk88;
     m->unk1C0 = data->unk80;
-    m->unk1CC = data->unk7C;
-    m->unk1D4 = data->unk7C;
+    m->unk1D4 = m->unk1CC = data->unk7C;
     m->unk1B0 = data->unk8C;
     m->unk1B4 = data->unk90;
     m->unk1C4 = 0;
@@ -91,12 +89,17 @@ bool Struct_8015B4D4::fn_vt14() {
 void Struct_8015B4D4::fn_vt18() {
 }
 
+// How much of a difference one step covers
+static inline float fn_step(float diff, float rate) {
+    diff *= rate;
+    return diff;
+}
+
 // 0x8015B834
 // Wears the machine out, and blends its animations by how well it works. It stops when the machine
 // it takes its work from has stopped, or once it has gone unrepaired and decayed away; it tells its
 // script when it stops and when it starts again
 void Struct_8015B4D4::fn_vt2C(float dt) {
-    // NON-MATCHING: first draft
     bool stopped = false;
     Struct_80021F3C* source = fn_getObject(unk1A4);
     if (source != 0 && source->fn_vt44() == 0x47 &&
@@ -124,13 +127,13 @@ void Struct_8015B4D4::fn_vt2C(float dt) {
         fn_8015BB08(this, "OnStart");
     }
     unk1C8 = unk1CC;
-    unk1D4 = unk1D4 + (unk1CC - unk1D4) * (2.0f * dt);
+    unk1D4 += fn_step(unk1CC - unk1D4, 2.0f * dt);
     unk34.fn_8001CE00(Struct_80023F8C::unk4->unk30);
     float v = unk1D4;
     if (unk1C4 != 0) {
-        if (v > 0.99f) {
+        if (v > 0.99) {
             v = 0.99f;
-        } else if (v < 0.01f) {
+        } else if (v < 0.01) {
             v = 0.01f;
         }
         v = unk1C4->fn_8002A578(1.0f - v);
@@ -172,21 +175,18 @@ void Struct_8015B4D4::fn_vt2C(float dt) {
 // 0x8015BB08
 // Calls the script function name of the machine's object's script, with the object as this
 void fn_8015BB08(Struct_8015B4D4* m, const char* name) {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = m->Struct_80023F8C::unk4;
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = m->Struct_80023F8C::unk4->unk24;
     if (script == 0) {
         return;
     }
     if (gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C(), true)) {
-        gmCallScript::Thread()->m_user = (int)o;
+        gmCallScript::Thread()->m_user = (int)m->Struct_80023F8C::unk4;
         gmCallScript::End();
     }
 }
 
 // The machine part of the object a script function is called on (0 if it isn't a machine)
 static inline Struct_8015B4D4* fn_getMachine(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o == 0) {
         return 0;

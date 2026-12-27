@@ -16,6 +16,7 @@ void fn_800994B4();
 void fn_800978BC();
 void fn_800978F4();
 
+// 0x800A0260
 // Starts the systems
 void fn_800A0260() {
     fn_8009597C();
@@ -26,6 +27,7 @@ void fn_800A0260() {
     fn_800978BC();
 }
 
+// 0x800A0294
 // Shuts them down
 void fn_800A0294() {
     fn_800978F4();

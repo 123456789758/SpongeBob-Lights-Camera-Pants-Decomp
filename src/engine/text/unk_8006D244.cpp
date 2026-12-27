@@ -1,8 +1,6 @@
 // The file name is made up (the original's isn't known).
 // String tables: .stb files of 16-bit text (and the sound waves that go with it), looked up by
 // "group-number" ids. The names are made up.
-// NON-MATCHING: 2 of 9 functions (fn_8006D494 92.7% - the file loader's stack temporaries and the
-// loop registers; fn_8006DCBC 86.7% - the copy loop's registers).
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/scripts/unk_8006D004.h"
 #include "engine/physics/unk_8000B700.h"
@@ -22,21 +20,42 @@ static inline void fn_read(Struct_80098734* r, void* buf, unsigned int size) {
     }
 }
 
-// Reads a word (and a half word), turned round if the file's the other way round
-static inline void fn_read32(Struct_80098734* r, unsigned int* v) {
-    fn_read(r, v, 4);
-    if (r->unk10 != 0) {
-        *v = (*v << 24) | ((*v & 0xFF00) << 8) | ((*v >> 8) & 0xFF00) | (*v >> 24);
+// Reads words, half words and bytes (the first two turned round if the file's the other way
+// round)
+static inline Struct_80098734& operator>>(Struct_80098734& r, unsigned int& v) {
+    fn_read(&r, &v, 4);
+    if (r.unk10 != 0) {
+        v = (v << 24) | ((v & 0xFF00) << 8) | ((v >> 8) & 0xFF00) | (v >> 24);
+    }
+    return r;
+}
+
+static inline Struct_80098734& operator>>(Struct_80098734& r, unsigned short& v) {
+    fn_read(&r, &v, 2);
+    if (r.unk10 != 0) {
+        v = (v << 8) | ((unsigned int)v >> 8);
+    }
+    return r;
+}
+
+static inline Struct_80098734& operator>>(Struct_80098734& r, unsigned char& v) {
+    fn_read(&r, &v, 1);
+    return r;
+}
+
+static inline Struct_80098734& operator>>(Struct_80098734& r, float& v) {
+    return r >> (unsigned int&)v;
+}
+
+// Reads length 16-bit characters
+static inline void fn_readText(Struct_80098734& r, unsigned short* c, unsigned int length) {
+    for (unsigned int i = 0; i < length; i++) {
+        r >> *c;
+        c++;
     }
 }
 
-static inline void fn_read16(Struct_80098734* r, unsigned short* v) {
-    fn_read(r, v, 2);
-    if (r->unk10 != 0) {
-        *v = (*v << 8) | (*v >> 8);
-    }
-}
-
+// 0x8006D244
 Struct_8006D244::Struct_8006D244() {
     unk0 = 0;
     unk4 = 0;
@@ -44,6 +63,7 @@ Struct_8006D244::Struct_8006D244() {
     unkC = 0;
 }
 
+// 0x8006D25C
 Struct_8006D244::~Struct_8006D244() {
     if (unk4 != 0) {
         delete[] unk4;
@@ -59,6 +79,7 @@ Struct_8006D244::~Struct_8006D244() {
     }
 }
 
+// 0x8006D2F0
 bool Struct_8006D244::fn_8006D2F0(unsigned int id, const unsigned short** text,
                                   Struct_8004C728* waves) {
     Struct_8006DBF8* e = fn_8006DBF8(id);
@@ -84,6 +105,7 @@ bool Struct_8006D244::fn_8006D2F0(unsigned int id, const unsigned short** text,
     return false;
 }
 
+// 0x8006D408
 bool Struct_8006D244::fn_8006D408(unsigned int id, const unsigned short** text, float* value) {
     Struct_8006DBF8* e = fn_8006DBF8(id);
     if (e != 0) {
@@ -99,8 +121,8 @@ bool Struct_8006D244::fn_8006D408(unsigned int id, const unsigned short** text, 
     return false;
 }
 
+// 0x8006D494
 bool Struct_8006D244::fn_8006D494(const char* name) {
-    // NON-MATCHING: register moves, loads and stores, integer arithmetic; register allocation, stack layout (4 fewer instructions than the original)
     unk0 = 0;
     if (unk4 != 0) {
         delete[] unk4;
@@ -119,31 +141,25 @@ bool Struct_8006D244::fn_8006D494(const char* name) {
         return false;
     }
     Struct_80098734 r(&file, false, 0x1000, 0);
+    // Every chunk starts with its tag and size (the first has the number of entries too)
     unsigned int magic;
     unsigned int size;
-    unsigned int count;
-    fn_read32(&r, &magic);
-    fn_read32(&r, &size);
-    fn_read32(&r, &count);
+    unsigned int n;
+    r >> magic >> size >> n;
     if (magic != 'stab') {
         return false;
     }
     // The entries
-    unk0 = count;
+    unk0 = n;
     unkC = new Struct_8006DBF8[unk0];
-    for (int i = 0; i < (int)unk0; i++) {
+    for (int i = 0; i < unk0; i++) {
         unsigned int id;
         unsigned int offset;
         unsigned char waves;
         unsigned char pad;
         unsigned short waveOffset;
         float value;
-        fn_read32(&r, &id);
-        fn_read32(&r, &offset);
-        fn_read(&r, &waves, 1);
-        fn_read(&r, &pad, 1);
-        fn_read16(&r, &waveOffset);
-        fn_read32(&r, (unsigned int*)&value);
+        r >> id >> offset >> waves >> pad >> waveOffset >> value;
         unkC[i].unk0 = id;
         unkC[i].unk4 = offset;
         unkC[i].unk8 = waves;
@@ -152,29 +168,24 @@ bool Struct_8006D244::fn_8006D494(const char* name) {
     }
     // The text
     r.fn_800988D8(4, 0);
-    fn_read32(&r, &magic);
-    fn_read32(&r, &size);
+    r >> magic >> n;
     if (magic != 'strs') {
         return false;
     }
-    unk4 = (unsigned short*)new char[size & ~1];
-    unsigned short* c = unk4;
-    for (unsigned int i = 0; i < size >> 1; i++) {
-        fn_read16(&r, c);
-        c++;
-    }
+    unk4 = (unsigned short*)new char[n & ~1];
+    fn_readText(r, unk4, n >> 1);
     // The sound names
     r.fn_800988D8(4, 0);
-    fn_read32(&r, &magic);
-    fn_read32(&r, &size);
+    r >> magic >> n;
     if (magic != 'wavs') {
         return false;
     }
-    unk8 = new char[size];
-    fn_read(&r, unk8, size);
+    unk8 = new char[n];
+    fn_read(&r, unk8, n);
     return true;
 }
 
+// 0x8006DBF8
 Struct_8006DBF8* Struct_8006D244::fn_8006DBF8(unsigned int id) {
     int lo = 0;
     int hi = unk0 - 1;
@@ -193,6 +204,7 @@ Struct_8006DBF8* Struct_8006D244::fn_8006DBF8(unsigned int id) {
     return 0;
 }
 
+// 0x8006DC58
 bool fn_8006DC58(const char* s, unsigned int* id) {
     int group;
     unsigned int number;
@@ -203,17 +215,17 @@ bool fn_8006DC58(const char* s, unsigned int* id) {
     return false;
 }
 
+// 0x8006DCBC
 int fn_8006DCBC(unsigned short* out, const unsigned short* s) {
-    // NON-MATCHING: instruction order
-    unsigned short* p = out;
-    int n = 0;
-    for (; *s != 0; s++, p++, n++) {
-        *p = *s;
+    int n;
+    for (n = 0; s[n] != 0; n++) {
+        out[n] = s[n];
     }
     out[n] = 0;
     return n;
 }
 
+// 0x8006DCF8
 int fn_8006DCF8(const unsigned short* s) {
     int n = 0;
     for (; *s != 0; s++, n++) {

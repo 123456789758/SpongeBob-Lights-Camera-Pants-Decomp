@@ -2,7 +2,6 @@
 // The character select screen: up to four players join, pick their characters and the computer
 // players' characters and skills, which are saved in the profile before going on to the level
 // select. The names are made up.
-// NON-MATCHING: 9 functions
 
 #include "game/menus/unk_80293A48.h"
 #include "game/menus/unk_80179FA4.h"
@@ -17,7 +16,7 @@
 #include "engine/input/unk_8006FB30.h"
 #include "game/system/unk_800C5BDC.h"
 #include "game/system/unk_800CB2A0.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "game/system/unk_800FD4DC.h"
 #include "game/ui/widgets/unk_801F377C.h"
 #include "game/ui/widgets/unk_801F4F98.h"
@@ -146,7 +145,6 @@ Struct_80293A48::~Struct_80293A48() {
 // Makes a widget on a screen
 template <class T>
 static inline T* fn_addWidget(Struct_801E1A2C* screen, const Struct_8009A2A8& name) {
-    // NON-MATCHING: first draft
     T* w = new T(name);
     screen->fn_801E1A2C(w, -1);
     w->fn_vt10();
@@ -155,15 +153,13 @@ static inline T* fn_addWidget(Struct_801E1A2C* screen, const Struct_8009A2A8& na
 
 // Loads a screen's texture
 static inline void fn_loadTexture(Struct_801E1A2C* screen, const char* name) {
-    // NON-MATCHING: first draft
     screen->fn_801E243C(name, "texture");
 }
 
 // 0x80293D38
 // Makes the screen: its textures and each place's widgets
 bool Struct_80293A48::fn_vt0C() {
-    // NON-MATCHING: first draft
-    unk1CC = unk1D0->fn_vt58(lbl_804E61C4, Struct_8009A2A8());
+    unk1CC = unk1D0->fn_vt58(lbl_804E61C4, Struct_8009A2A8::fn_empty());
     if (unk1CC == 0) {
         return false;
     }
@@ -215,14 +211,19 @@ bool Struct_80293A48::fn_vt0C() {
     return true;
 }
 
+// Whether any of a pad's inputs in mask happened
+static inline bool fn_pressed(unsigned int input, unsigned int mask)
+{
+    return input & mask ? true : false;
+}
+
 // 0x80294210
 // Reads the pads, and moves each place on
 bool Struct_80293A48::fn_vt10(float dt) {
-    // NON-MATCHING: first draft
     if (!unk20C) {
         return false;
     }
-    if (unk210 == 3) {
+    if (fn_phase() == 3) {
         static_cast<Struct_80179FA4*>(unk10)->fn_vt2C(7);
         unk210 = 4;
         return true;
@@ -234,7 +235,7 @@ bool Struct_80293A48::fn_vt10(float dt) {
     if (unk214 >= 0) {
         return true;
     }
-    if (unk20B && unk210 == 1 && unk1CC->unk3C == 0) {
+    if (unk20B && fn_phase() == 1 && unk1CC->unk3C == 0) {
         for (int i = 0; i < 4; i++) {
             char name[64];
             unk1D8.fn_80298364(dt, i);
@@ -243,7 +244,7 @@ bool Struct_80293A48::fn_vt10(float dt) {
                 unk28[i].unk40 = false;
             }
             lbl_804E675C->fn_vt0C(i, 0x40000);
-            if (unk1C0 == 4 && (unk1D8.unk0[i] & 0x2000) != 0 && unk28[i].unk41 == 3) {
+            if (unk1C0 == 4 && fn_pressed(unk1D8.unk0[i], 0x2000) && unk28[i].unk41 == 3) {
                 if (lbl_804E69C0->unkB10 == 0) {
                     fn_802974F0();
                     fn_800C8668();
@@ -259,22 +260,23 @@ bool Struct_80293A48::fn_vt10(float dt) {
             }
             switch (unk28[i].unk41) {
             case 0:
-                if ((unk1D8.unk0[i] & 0x8000) != 0) {
+                if (fn_pressed(unk1D8.unk0[i], 0x8000)) {
                     fn_800C5D18("ui_accept");
                     fn_80296A0C(i, 1);
                     if (unk1BC == unk200) {
                         fn_802970BC();
                     }
-                } else if ((unk1D8.unk0[i] & 0x10000) != 0 && unk1BC == 0) {
+                } else if (fn_pressed(unk1D8.unk0[i], 0x10000) && unk1BC == 0) {
                     fn_800C5D18("ui_cancel");
                     fn_80298880();
                 }
                 break;
-            case 5:
-                if ((unk1D8.unk0[unk28[i].unk28] & 4) != 0 || (unk1D8.unk0[unk28[i].unk28] & 8) != 0) {
+            case 5: {
+                int chooser = unk28[i].unk28;
+                if (fn_pressed(unk1D8.unk0[chooser], 4) || fn_pressed(unk1D8.unk0[chooser], 8)) {
                     fn_80298338("css_changecharacter", false, false, 0.0f);
                     int c;
-                    if ((unk1D8.unk0[unk28[i].unk28] & 8) != 0) {
+                    if (fn_pressed(unk1D8.unk0[chooser], 8)) {
                         c = fn_80297FD8(i, true);
                     } else {
                         c = fn_80297FD8(i, false);
@@ -282,19 +284,20 @@ bool Struct_80293A48::fn_vt10(float dt) {
                     fn_80297D50(c, name);
                     unk28[i].unk20 = name;
                     unk28[i].unk8->fn_802628E4(c, true);
-                } else if ((unk1D8.unk0[unk28[i].unk28] & 0x2000) != 0) {
+                } else if (fn_pressed(unk1D8.unk0[chooser], 0x2000)) {
                     fn_80298338(lbl_804E6254, false, false, 0.0f);
                     fn_80296A0C(i, 6);
-                } else if ((unk1D8.unk0[unk28[i].unk28] & 0x10000) != 0) {
+                } else if (fn_pressed(unk1D8.unk0[chooser], 0x10000)) {
                     fn_800C5D18("ui_cancel");
                     fn_80294E6C();
                 }
                 break;
+            }
             case 1:
-                if ((unk1D8.unk0[i] & 4) != 0 || (unk1D8.unk0[i] & 8) != 0) {
+                if (fn_pressed(unk1D8.unk0[i], 4) || fn_pressed(unk1D8.unk0[i], 8)) {
                     fn_80298338("css_changecharacter", false, false, 0.0f);
                     int c;
-                    if ((unk1D8.unk0[i] & 8) != 0) {
+                    if (fn_pressed(unk1D8.unk0[i], 8)) {
                         c = fn_80297FD8(i, true);
                     } else {
                         c = fn_80297FD8(i, false);
@@ -302,66 +305,69 @@ bool Struct_80293A48::fn_vt10(float dt) {
                     fn_80297D50(c, name);
                     unk28[i].unk20 = name;
                     unk28[i].unk8->fn_802628E4(c, true);
-                } else if ((unk1D8.unk0[i] & 0x2000) != 0) {
+                } else if (fn_pressed(unk1D8.unk0[i], 0x2000)) {
                     fn_80298338(lbl_804E6254, false, false, 0.0f);
                     fn_80296A0C(i, 2);
-                } else if ((unk1D8.unk0[i] & 0x10000) != 0) {
+                } else if (fn_pressed(unk1D8.unk0[i], 0x10000)) {
                     fn_800C5D18("ui_cancel");
                     fn_80294E6C();
                 }
                 break;
-            case 6:
-                if ((unk1D8.unk0[unk28[i].unk28] & 4) != 0 || (unk1D8.unk0[unk28[i].unk28] & 8) != 0) {
+            case 6: {
+                int chooser = unk28[i].unk28;
+                if (fn_pressed(unk1D8.unk0[chooser], 4) || fn_pressed(unk1D8.unk0[chooser], 8)) {
                     fn_80298338("css_changeskill", false, false, 0.0f);
-                    if ((unk1D8.unk0[unk28[i].unk28] & 8) != 0) {
+                    if (fn_pressed(unk1D8.unk0[chooser], 8)) {
                         unk28[i].unk14->fn_80263414(1);
                     } else {
                         unk28[i].unk14->fn_80263414(0);
                     }
-                } else if ((unk1D8.unk0[unk28[i].unk28] & 0x2000) != 0) {
+                } else if (fn_pressed(unk1D8.unk0[chooser], 0x2000)) {
                     fn_800C5D18("ui_accept");
                     fn_80296A0C(i, 7);
-                } else if ((unk1D8.unk0[unk28[i].unk28] & 0x10000) != 0) {
+                } else if (fn_pressed(unk1D8.unk0[chooser], 0x10000)) {
                     fn_800C5D18("ui_cancel");
                     fn_80294E6C();
                 }
                 break;
+            }
             case 2:
-                if ((unk1D8.unk0[i] & 4) != 0 || (unk1D8.unk0[i] & 8) != 0) {
+                if (fn_pressed(unk1D8.unk0[i], 4) || fn_pressed(unk1D8.unk0[i], 8)) {
                     fn_800C5D18("ui_change");
-                    if ((unk1D8.unk0[i] & 8) != 0) {
+                    if (fn_pressed(unk1D8.unk0[i], 8)) {
                         unk28[i].unk14->fn_80263414(1);
                     } else {
                         unk28[i].unk14->fn_80263414(0);
                     }
-                } else if ((unk1D8.unk0[i] & 0x2000) != 0) {
+                } else if (fn_pressed(unk1D8.unk0[i], 0x2000)) {
                     fn_80298338("css_changeskill", false, false, 0.0f);
                     fn_80296A0C(i, 3);
-                } else if ((unk1D8.unk0[i] & 0x10000) != 0) {
+                } else if (fn_pressed(unk1D8.unk0[i], 0x10000)) {
                     fn_800C5D18("ui_cancel");
                     fn_80294E6C();
                 }
                 break;
             case 7:
-                if ((unk1D8.unk0[unk28[i].unk28] & 0x10000) != 0) {
+                if (fn_pressed(unk1D8.unk0[unk28[i].unk28], 0x10000)) {
                     fn_800C5D18("ui_cancel");
                     fn_80294E6C();
                 }
                 break;
             case 3:
-                if ((unk1D8.unk0[i] & 0x8000) != 0 && unk1C0 >= unk200 && i == unk204) {
+                if (fn_pressed(unk1D8.unk0[i], 0x8000) && unk1C0 >= unk200 && i == unk204) {
                     for (int j = 0; j < 4; j++) {
-                        int n = unk28[i].unk2C.unk4;
-                        if (unk28[j].unk41 == 4 &&
-                            (n == 0 || unk28[unk28[i].unk2C[n - 1]].unk41 == 7)) {
-                            unk28[i].unk2C.fn_80009A94(j);
-                            unk28[j].unk28 = i;
-                            fn_80296A0C(j, 5);
-                            break;
+                        if (unk28[j].unk41 == 4) {
+                            int n = unk28[i].unk2C.unk4;
+                            if (n == 0 || unk28[unk28[i].unk2C[n - 1]].unk41 == 7) {
+                                unk28[i].unk2C.fn_80009A94(j);
+                                unk28[j].unk28 = i;
+                                fn_80296A0C(j, 5);
+                                break;
+                            }
                         }
                     }
                 }
-                if ((unk1D8.unk0[i] & 0x10000) != 0 && unk28[i].unk2C.unk4 == 0) {
+                if (fn_pressed(unk1D8.unk0[i], 0x10000) && unk28[i].unk2C.unk4 == 0) {
                     fn_80294E6C();
                 }
                 break;
@@ -412,11 +418,10 @@ bool Struct_80293A48::fn_vt18() {
 // 0x80294A74
 void fn_80294A74(Struct_80293A48* select, Struct_801F65A4* hud) {
     if (select->unk1D0 != 0) {
-        Struct_801E47AC* old = reinterpret_cast<Struct_801E47AC*>(select->unk1CC->unk1C);
+        Struct_801E47AC* old = select->unk1CC->unk1C;
         if (hud != old) {
             old->fn_801E5770(select->unk1CC->unk18, hud);
-            select->unk1D0 =
-                static_cast<Struct_801F65A4*>(reinterpret_cast<Struct_801E47AC*>(select->unk1CC->unk1C));
+            select->unk1D0 = static_cast<Struct_801F65A4*>(select->unk1CC->unk1C);
         }
     } else {
         select->unk1D0 = hud;
@@ -596,10 +601,24 @@ bool Struct_80293A48::fn_8029521C(int i) {
     return true;
 }
 
+// Pops the computer's thought bubble up (a little aside for the first character, on the left). The
+// function isn't in the game by itself, only as part of fn_80296A0C; its name is ours
+void Struct_80293A48::fn_showThought(int i, const char* character) {
+    float off = 0.0f;
+    if (i == 0 || i == 2) {
+        if (stricmp(character, fn_800C5C6C(0)->unk0) == 0) {
+            off = 0.08f;
+        }
+    }
+    fn_setAnchor(unk28[i].unk10, 0.5f + off, 0.4f);
+    unk28[i].unk10->fn_vt28(true);
+    unk28[i].unk10->fn_801E96B8(0.3f, 0.3f, 0.0f, 3);
+    unk28[i].unk10->fn_801E96B8(1.0f, 1.0f, 0.25f, 3);
+}
+
 // 0x802953C8
 // Makes the character spinner with its portraits, and the thought bubble
 bool Struct_80293A48::fn_802953C8(int i) {
-    // NON-MATCHING: first draft
     Struct_8009A2A8 num;
     num.fn_8009B4D8("%d", i);
     unk28[i].unk8 = fn_addWidget<Struct_80262414>(unk1CC, Struct_8009A2A8(lbl_804E61D8 + num));
@@ -613,23 +632,24 @@ bool Struct_80293A48::fn_802953C8(int i) {
     fn_setAnchor(unk28[i].unk8, 0.5f, 0.55f);
     unk28[i].unk8->unk90 = 0.04f;
     unk28[i].unk0->fn_vt38(unk28[i].unk8);
-    Struct_80009A94<Struct_801F4F98*>& portraits = unk28[i].unk44;
-    portraits.fn_resize(fn_800C5C80());
+    unk28[i].fn_portraits().fn_resize(fn_800C5C80());
     for (int c = 0; c < fn_800C5C80(); c++) {
         Struct_8009A2A8 key;
         key.fn_8009B4D8("%d%d", i, c);
-        portraits[c] = fn_addWidget<Struct_801F4F98>(unk1CC, Struct_8009A2A8(lbl_804E61DC + key));
-        if (portraits[c] == 0) {
+        unk28[i].fn_portraits()[c] =
+            fn_addWidget<Struct_801F4F98>(unk1CC, Struct_8009A2A8(lbl_804E61DC + key));
+        if (unk28[i].fn_portraits()[c] == 0) {
             return false;
         }
         char texture[64];
         fn_80297E30(c, texture, false);
-        fn_8029791C(portraits[c], texture, lbl_80390630, 4, false, 2, 0.0f, 0.0f, 132.0f, 132.0f);
-        portraits[c]->fn_801EAACC(true, true);
-        fn_setAnchor(portraits[c], 0.5f, 0.5f);
-        portraits[c]->fn_801E9DB4(0.9f, 1.0f, 0.8f + i / 10.0f, 0.0f);
-        unk28[i].unk8->fn_80262988(portraits[c]);
-        unk28[i].unk8->fn_vt38(portraits[c]);
+        fn_8029791C(unk28[i].fn_portraits()[c], texture, lbl_80390630, 4, false, 2, 0.0f,
+                    0.0f, 132.0f, 132.0f);
+        unk28[i].fn_portraits()[c]->fn_801EAACC(true, true);
+        fn_setAnchor(unk28[i].fn_portraits()[c], 0.5f, 0.5f);
+        unk28[i].fn_portraits()[c]->fn_801E9DB4(0.9f, 1.0f, 0.8f + i / 10.0f, 0.0f);
+        unk28[i].unk8->fn_80262988(unk28[i].fn_portraits()[c]);
+        unk28[i].unk8->fn_vt38(unk28[i].fn_portraits()[c]);
     }
     unk28[i].unk8->fn_802628E4(0, true);
     unk28[i].unk8->fn_vt28(false);
@@ -697,14 +717,14 @@ bool Struct_80293A48::fn_80295944(int i) {
     unk28[i].unk14->fn_8026309C(easy);
     unk28[i].unk14->fn_8026309C(med);
     unk28[i].unk14->fn_8026309C(hard);
-    unk28[i].unk14->fn_802634E8(easy, Struct_8026350C(fn_8026377C__15Struct_801E8300Fv, easy));
-    unk28[i].unk14->fn_80263550(easy, Struct_8026350C(fn_80263808__15Struct_801E8300Fv, easy));
+    unk28[i].unk14->fn_802634E8(easy, Struct_8026350C(fn_8026377C, easy));
+    unk28[i].unk14->fn_80263550(easy, Struct_8026350C(fn_80263808, easy));
     unk28[i].unk14->fn_802635B8(easy, Struct_8026350C(fn_80294E1C, &unk28[i]));
-    unk28[i].unk14->fn_802634E8(med, Struct_8026350C(fn_8026377C__15Struct_801E8300Fv, med));
-    unk28[i].unk14->fn_80263550(med, Struct_8026350C(fn_80263808__15Struct_801E8300Fv, med));
+    unk28[i].unk14->fn_802634E8(med, Struct_8026350C(fn_8026377C, med));
+    unk28[i].unk14->fn_80263550(med, Struct_8026350C(fn_80263808, med));
     unk28[i].unk14->fn_802635B8(med, Struct_8026350C(fn_80294E38, &unk28[i]));
-    unk28[i].unk14->fn_802634E8(hard, Struct_8026350C(fn_8026377C__15Struct_801E8300Fv, hard));
-    unk28[i].unk14->fn_80263550(hard, Struct_8026350C(fn_80263808__15Struct_801E8300Fv, hard));
+    unk28[i].unk14->fn_802634E8(hard, Struct_8026350C(fn_8026377C, hard));
+    unk28[i].unk14->fn_80263550(hard, Struct_8026350C(fn_80263808, hard));
     unk28[i].unk14->fn_802635B8(hard, Struct_8026350C(fn_80294E50, &unk28[i]));
     unk28[i].unk14->fn_80263134(easy, 1, med);
     unk28[i].unk14->fn_80263134(easy, 0, hard);
@@ -780,10 +800,21 @@ void Struct_80293A48::fn_80296474(int i, bool cpu) {
     text->fn_vt54(cpu ? lbl_804E6234 : lbl_804E6240);
 }
 
+// Sets a widget's colour
+static inline void fn_setColor(Struct_801E8300* w, unsigned char r, unsigned char g,
+                               unsigned char b, unsigned char a)
+{
+    Struct_801F_Color color;
+    color.unk0 = r;
+    color.unk1 = g;
+    color.unk2 = b;
+    color.unk3 = a;
+    w->fn_801E8E20(&color, 0.0f);
+}
+
 // 0x8029675C
 // Makes the prompt under place i
 bool Struct_80293A48::fn_8029675C(int i) {
-    // NON-MATCHING: first draft
     Struct_8009A2A8 num;
     num.fn_8009B4D8("%d", i);
     unk28[i].unk1C = fn_addWidget<Struct_801F377C>(unk1CC, Struct_8009A2A8(lbl_804E61E0 + num));
@@ -799,12 +830,7 @@ bool Struct_80293A48::fn_8029675C(int i) {
     unk28[i].unk1C->fn_801E8F3C(0.0f, 0.0f, 0.0f, 3);
     unk28[i].unk1C->fn_801EAACC(true, true);
     fn_setAnchor(unk28[i].unk1C, 0.5f, 0.5f);
-    Struct_801F_Color color;
-    color.unk0 = 255;
-    color.unk1 = 255;
-    color.unk2 = 255;
-    color.unk3 = 0;
-    unk28[i].unk1C->fn_801E8E20(&color, 0.0f);
+    fn_setColor(unk28[i].unk1C, 255, 255, 255, 0);
     unk28[i].unk0->fn_vt38(unk28[i].unk1C);
     return true;
 }
@@ -816,13 +842,27 @@ void Struct_80293A48::fn_80296988(int i, bool show) {
     }
 }
 
+// Gives a place's bubble its picture and fades it
+static inline void fn_setBubble(Struct_802988EC& place, const char* texture, float from, float to)
+{
+    place.unkC->fn_801F5CB0(texture);
+    place.unkC->fn_801E8CDC(from, to);
+}
+
+// Gives the computer's bubble a character's picture
+static inline void fn_setCharacter(Struct_80293A48* screen, Struct_802988EC& place,
+                                   const char* character)
+{
+    char texture[64];
+    screen->fn_80297A1C(character, texture, true);
+    place.unk10->fn_801F5CB0(texture);
+}
+
 // 0x80296A0C
 // Moves place i to a state, and shows it
 void Struct_80293A48::fn_80296A0C(int i, int state) {
-    // NON-MATCHING: first draft
     bool allDone = false;
     switch (state) {
-    unsigned int j;
     case 0:
         unk1C4 = false;
         unk1BC = 0;
@@ -830,15 +870,12 @@ void Struct_80293A48::fn_80296A0C(int i, int state) {
         unk28[i].unk20 = Struct_8009A2A8::lbl_804E68E8;
         unk28[i].unk0->fn_801F5CB0(lbl_804E61E4);
         unk28[i].unk8->fn_802628E4(0, true);
-        for (j = 0; j < unk28[i].unk54.unk4; j++) {
-            unk28[i].unk54.unk0[j]->fn_vt28(false);
-        }
+        fn_80296988(i, false);
         unk28[i].unk10->fn_vt28(false);
         unk28[i].unk10->fn_801E96B8(0.3f, 0.3f, 0.0f, 3);
         unk28[i].unk10->fn_801E96B8(1.0f, 1.0f, 0.25f, 3);
         unk28[i].unk8->fn_vt28(true);
-        unk28[i].unkC->fn_801F5CB0(lbl_804E61F0);
-        unk28[i].unkC->fn_801E8CDC(1.0f, 0.0f);
+        fn_setBubble(unk28[i], lbl_804E61F0, 1.0f, 0.0f);
         unk28[i].unk8->fn_vt28(false);
         unk28[i].unkC->fn_vt28(false);
         unk28[i].unk24 = -1;
@@ -867,29 +904,15 @@ void Struct_80293A48::fn_80296A0C(int i, int state) {
         } else {
             fn_80296474(i, true);
         }
-        for (j = 0; j < unk28[i].unk54.unk4; j++) {
-            unk28[i].unk54.unk0[j]->fn_vt28(true);
-        }
+        fn_80296988(i, true);
         char prompt[32];
         fn_80297BB4(unk28[i].unk20.fn_80069074(), prompt);
         fn_80298338(prompt, false, false, 0.0f);
         const char* character = unk28[i].unk20.fn_80069074();
-        char texture[64];
-        fn_80297A1C(character, texture, true);
-        unk28[i].unk10->fn_801F5CB0(texture);
-        float off = 0.0f;
-        if (i == 0 || i == 2) {
-            if (stricmp(character, fn_800C5C6C(0)->unk0) == 0) {
-                off = 0.08f;
-            }
-        }
-        fn_setAnchor(unk28[i].unk10, 0.5f + off, 0.4f);
-        unk28[i].unk10->fn_vt28(true);
-        unk28[i].unk10->fn_801E96B8(0.3f, 0.3f, 0.0f, 3);
-        unk28[i].unk10->fn_801E96B8(1.0f, 1.0f, 0.25f, 3);
+        fn_setCharacter(this, unk28[i], character);
+        fn_showThought(i, character);
         unk28[i].unk8->fn_vt28(false);
-        unk28[i].unkC->fn_801F5CB0(lbl_804E61F4);
-        unk28[i].unkC->fn_801E8CDC(0.0f, 0.5f);
+        fn_setBubble(unk28[i], lbl_804E61F4, 0.0f, 0.5f);
         break;
     }
     case 3:
@@ -967,9 +990,8 @@ inline void Struct_80293A48::fn_pickChooser() {
 
 // 0x80297194
 void Struct_80293A48::fn_80297194() {
-    // NON-MATCHING: first draft
     fn_pickChooser();
-    int chooser = unk204;
+    int chooser = fn_getChooser();
     for (int i = 0; i < 4; i++) {
         if (unk28[i].unk41 == 4) {
             switch (chooser) {
@@ -1015,11 +1037,11 @@ static inline void fn_setSkill(Struct_800FF250* player, float skill) {
 
 // 0x802974F0
 void Struct_80293A48::fn_802974F0() {
-    // NON-MATCHING: first draft
     for (int i = 0; i < 4; i++) {
-        lbl_804E69C0->fn_profile()->fn_player(i)->unkA8 = unk28[i].unk24;
-        lbl_804E69C0->fn_profile()->fn_player(i)->fn_800FF370(unk28[i].unk20.fn_80069074());
-        switch (unk28[i].unk3C) {
+        Struct_802988EC& place = unk28[i];
+        lbl_804E69C0->fn_profile()->fn_player(i)->unkA8 = place.unk24;
+        lbl_804E69C0->fn_profile()->fn_player(i)->fn_800FF370(place.unk20.fn_80069074());
+        switch (place.unk3C) {
         case 0:
             fn_setSkill(lbl_804E69C0->fn_profile()->fn_player(i), 0.0f);
             break;
@@ -1036,7 +1058,6 @@ void Struct_80293A48::fn_802974F0() {
 
 // 0x802976DC
 void Struct_80293A48::fn_802976DC() {
-    // NON-MATCHING: first draft
     fn_802982D4();
     fn_802974F0();
     fn_800C8668();
@@ -1158,7 +1179,6 @@ void Struct_80293A48::fn_80297E30(int character, char* out, bool out_) {
 
 // The number of the character with a name (-1 if none)
 static inline int fn_characterIndex(const char* name) {
-    // NON-MATCHING: first draft
     if (stricmp(name, fn_800C5C6C(0)->unk0) == 0) {
         return 0;
     }
@@ -1264,12 +1284,11 @@ static inline bool fn_pressedMask(const Struct_80029550* pad, unsigned int mask)
 // 0x80298364
 // Reads pad i into what happened (unless the camera is fading)
 bool Struct_80298364::fn_80298364(float dt, int i) {
-    // NON-MATCHING: first draft
-    float y = 0.0f;
+    float x = 0.0f;
     unk0[i] = 0;
     bool confirm = false;
     bool cancel = false;
-    float x = 0.0f;
+    float y = 0.0f;
     bool fading = false;
     if (lbl_804E6A20->unk18 != 0) {
         Struct_80023FF8* camera = lbl_804E6A20->unk18->fn_8010C1A0();

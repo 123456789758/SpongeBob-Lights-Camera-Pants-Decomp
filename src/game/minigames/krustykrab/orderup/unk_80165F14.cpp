@@ -3,10 +3,9 @@
 // four spots, steps between them with the pad's stick (or by itself, for a computer player), takes
 // orders by pressing the buttons that answer them, collects and delivers trays, and tells its
 // object's script at each step. The file name and the names in it are made up.
-// NON-MATCHING: 11 functions
 #include "game/minigames/krustykrab/orderup/unk_80165F14.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_80031DC8.h"
 #include "engine/objects/parts/unk_800446B4.h"
@@ -23,7 +22,7 @@
 #include <stdlib.h>
 
 extern "C" {
-RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 }
 
 // The pad's stick can't be pushed below this (zero)
@@ -34,7 +33,6 @@ float lbl_804E5A24 = 0.0f;
 
 // Whether a pad's button (as the pad maps it) was pressed this frame
 static inline bool fn_pressed(Struct_80029550* pad, int button) {
-    // NON-MATCHING: first draft
     unsigned char index = pad->unkC != 0 ? pad->unkC[button] : button;
     int bit = 1 << index;
     return (pad->unk18 & bit) != 0 && (pad->unk14 & bit) == 0;
@@ -42,25 +40,16 @@ static inline bool fn_pressed(Struct_80029550* pad, int button) {
 
 // How far through its animation a is (0 if it isn't playing)
 static inline float fn_progress(const Struct_8001C9D4& a) {
-    // NON-MATCHING: first draft
     return a.unk4 != 0 ? a.unk4->fn_phase() : 0.0f;
 }
 
-// Makes m a turn of angle round its right axis
-static inline void fn_setTurnX(Struct_80104D88_Matrix& m, float angle) {
-    // NON-MATCHING: first draft
-    m.fn_identity();
-    float s = sin(angle);
-    float c = cos(angle);
-    m.unk0.unk10.y = c;
-    m.unk0.unk20.z = c;
-    m.unk0.unk10.z = s;
-    m.unk0.unk20.y = -s;
+// o's script (0 if it has none)
+static inline Struct_8004729C* fn_scriptOf(Struct_80021F3C* o) {
+    return o->unk24;
 }
 
 // Turns two components of the axes by the angle with this cosine and sine
 static inline void fn_turn(float& a, float& b, float c, float s) {
-    // NON-MATCHING: first draft
     float t = a;
     a = t * c + b * -s;
     b = t * s + b * c;
@@ -70,10 +59,16 @@ static inline void fn_turn(float& a, float& b, float c, float s) {
 Struct_80165F14::~Struct_80165F14() {
 }
 
+// Turns the two axes a and b round each other, by that angle
+static inline void fn_turnAxes(RwV3d& a, RwV3d& b, float c, float s) {
+    fn_turn(a.x, b.x, c, s);
+    fn_turn(a.y, b.y, c, s);
+    fn_turn(a.z, b.z, c, s);
+}
+
 // 0x80165F98
 // Makes a waiter's part for o from its data: the spots and the matrix its trays are carried in
 Struct_8002CE84* fn_80165F98(Struct_80021F3C* o, Struct_80165F98_Data* data) {
-    // NON-MATCHING: first draft
     Struct_80165F14* w = (Struct_80165F14*)fn_800959F4(sizeof(Struct_80165F14), 0);
     new (w) Struct_80165F14;
     w->fn_vt10(o);
@@ -89,23 +84,24 @@ Struct_8002CE84* fn_80165F98(Struct_80021F3C* o, Struct_80165F98_Data* data) {
     w->unk3D8 = data->unkE8;
 
     // The tray's matrix: turned about each of the axes
-    RwMatrix& m = w->unk3F0.unk0;
-    fn_setTurnX(w->unk3F0, 0.017453292f * data->unkEC);
-    float angle = 0.017453292f * data->unkF0;
-    float s = sin(angle);
-    float c = cos(angle);
-    fn_turn(m.unk0.x, m.unk20.x, c, s);
-    fn_turn(m.unk0.y, m.unk20.y, c, s);
-    fn_turn(m.unk0.z, m.unk20.z, c, s);
-    angle = 0.017453292f * data->unkF4;
-    s = sin(angle);
-    c = cos(angle);
-    fn_turn(m.unk0.x, m.unk10.x, c, -s);
-    fn_turn(m.unk0.y, m.unk10.y, c, -s);
-    fn_turn(m.unk0.z, m.unk10.z, c, -s);
-    m.unk30.x = data->unkF8;
-    m.unk30.y = data->unkFC;
-    m.unk30.z = data->unk100;
+    RwMatrixTag& m = w->unk3F0.unk0;
+    float a = 0.017453292f * data->unkEC;
+    w->unk3F0.fn_identity();
+    float s = sin(a);
+    float c = cos(a);
+    m.up.y = c;
+    m.at.z = c;
+    m.up.z = s;
+    m.at.y = -s;
+    float b = 0.017453292f * data->unkF0;
+    s = sin(b);
+    fn_turnAxes(m.right, m.at, cos(b), s);
+    float d = 0.017453292f * data->unkF4;
+    s = sin(d);
+    fn_turnAxes(m.right, m.up, cos(d), -s);
+    m.pos.x = data->unkF8;
+    m.pos.y = data->unkFC;
+    m.pos.z = data->unk100;
     w->unk3C0 = data->unk104;
     w->unk3C4 = data->unk108;
     w->unk3C8 = data->unk10C;
@@ -130,17 +126,20 @@ void Struct_80165F14::fn_vt0C() {
     fn_80095A24(this);
 }
 
+// Takes a spot's matrix from the object it's named after
+static inline void fn_findSpot(Struct_80165F98_Spot* spot) {
+    Struct_80021F3C* o = lbl_804E67C8->fn_8005E4E0(spot->unk0);
+    if (o != 0) {
+        spot->unk10 = Struct_80104D88_Matrix(*RwFrameGetLTM(o->unk6C));
+    }
+}
+
 // 0x80166444
 // Switches it on: it takes where the objects at its spots are, and lets the pad's cursor rest
 bool Struct_80165F14::fn_vt14() {
-    // NON-MATCHING: first draft
     bool r = Struct_800BE874::fn_vt14();
     for (int i = 0; i < 4; i++) {
-        Struct_80165F98_Spot* spot = unk3B0[i];
-        Struct_80021F3C* o = lbl_804E67C8->fn_8005E4E0(spot->unk0);
-        if (o != 0) {
-            spot->unk10 = Struct_80104D88_Matrix(*RwFrameGetLTM(o->unk6C));
-        }
+        fn_findSpot(unk3B0[i]);
     }
     if (unk148 >= 0) {
         Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
@@ -153,7 +152,6 @@ bool Struct_80165F14::fn_vt14() {
 
 // Stops its object moving, and puts its frame upright
 inline void Struct_80165F14::fn_standUp(Struct_80031DC8* mover) {
-    // NON-MATCHING: first draft
     mover->fn_vt64(0);
     mover->fn_vt54(0);
     Struct_80104D88_Matrix m = fn_matrix(fn_object());
@@ -164,7 +162,6 @@ inline void Struct_80165F14::fn_standUp(Struct_80031DC8* mover) {
 
 // Starts being in a state (one that moves it stands it upright first)
 inline void Struct_80165F14::fn_enterState(int next) {
-    // NON-MATCHING: first draft
     Struct_80031DC8* mover = fn_object()->unk28;
     if (next != unk39C) {
         switch (next) {
@@ -190,7 +187,6 @@ inline void Struct_80165F14::fn_enterState(int next) {
 
 // Changes its state to next (once it's done starting, if it still is)
 inline void Struct_80165F14::fn_changeState(int next) {
-    // NON-MATCHING: first draft
     if (next == 2) {
         next = 0;
     }
@@ -217,7 +213,7 @@ void Struct_80165F14::fn_vt2C(float dt) {
         unk498[0].unkC = 1.0f;
         unk68.fn_8001CE54();
         Struct_80021F3C* target = fn_object()->unk50->fn_8005E4E0(unk3E0);
-        if (target != 0 && target->fn_vt44() == 0x4DU) {
+        if (target != 0 && target->fn_vt44() == 0x4D) {
             Struct_8016275C* mgr = static_cast<Struct_8016275C*>(target->unk34);
             if (mgr != 0 && mgr->unk48) {
                 unk3E4 = target->unk58;
@@ -305,7 +301,7 @@ void Struct_80165F14::fn_80166958(float dt) {
                     unk460[unk488] = 0x47;
                 }
                 if (pressed) {
-                    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                    Struct_8004729C* script = o->unk24;
                     if (script != 0 && gmCallScript::BeginObject("OnOrderKeyPress", &script->unk18,
                                                                   script->fn_8004724C(), true)) {
                         gmCallScript::Thread()->m_user = (int)o;
@@ -335,7 +331,6 @@ void Struct_80165F14::fn_80166958(float dt) {
 // 0x80166EE0
 // What a computer player does at a spot: heads for where it has something to do
 void Struct_80165F14::fn_80166EE0() {
-    // NON-MATCHING: first draft
     if (unk3AC >= 0) {
         if (unk3AC == unk430) {
             if (unk430 == 0 && unk490 != 0) {
@@ -360,7 +355,7 @@ void Struct_80165F14::fn_80166EE0() {
         Struct_8016275C* mgr = fn_8016A6A4();
         if (mgr != 0) {
             int spot = mgr->fn_80163D98(unk3D4->unkC.unk0[0]->unkC);
-            if (unk3D4->unkC.unk0[0]->fn_80161FC4(mgr->fn_80165060(spot, false)) != -1) {
+            if (unk3D4->unkC.unk0[0]->fn_80161FC4(mgr->fn_orderAt(spot)) != -1) {
                 unk3AC = spot + 1;
             }
         }
@@ -390,22 +385,22 @@ void Struct_80165F14::fn_80167038(float dt) {
             unk494 = false;
             if (unk430 == 1) {
                 unk3EC++;
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                Struct_8004729C* script = o->unk24;
                 if (script != 0 && gmCallScript::BeginObject("OnScriptStateMoveDone", &script->unk18,
                                                               script->fn_8004724C(), true)) {
                     gmCallScript::Thread()->m_user = (int)o;
                     gmCallScript::End();
                 }
             } else {
-                Struct_80007C74 from(o->unk6C->unk10.unk30);
-                Struct_80007C74 to(unk3B0[1]->unk10.unk0.unk30);
+                Struct_80007C74 from(o->unk6C->unk10.pos);
+                Struct_80007C74 to(unk3B0[1]->unk10.unk0.pos);
                 fn_800C21E4(&from, &to, unk3C0, unk3C8, unk3C4);
             }
         } else if (fn_800C222C(dt)) {
             Struct_80165F98_Spot* spot = unk3B0[1];
             fn_place(o, spot->unk10);
             unk3EC++;
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0 && gmCallScript::BeginObject("OnScriptStateMoveDone", &script->unk18,
                                                           script->fn_8004724C(), true)) {
                 gmCallScript::Thread()->m_user = (int)o;
@@ -427,7 +422,7 @@ void Struct_80165F14::fn_80167524(float dt) {
     if (fn_800C222C(dt)) {
         Struct_80165F98_Spot* spot = unk3B0[unk430];
         fn_place(o, spot->unk10);
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_8004729C* script = o->unk24;
         if (script != 0 && gmCallScript::BeginObject("OnFinishMove", &script->unk18,
                                                       script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
@@ -447,7 +442,6 @@ void Struct_80165F14::fn_80167524(float dt) {
 // Its state while it hands a tray over: halfway through the animation the tray's put on the
 // order, and the script hears about it
 void Struct_80165F14::fn_80167820(float dt) {
-    // NON-MATCHING: first draft
     unk68.fn_8001CE00(fn_object()->unk30);
     if (unk3EC == 0) {
         if (fn_progress(unk498[4]) > 0.5f) {
@@ -455,14 +449,15 @@ void Struct_80165F14::fn_80167820(float dt) {
             Struct_80161FC4* tray = unk3D4->unkC.unk0[0];
             Struct_8016275C* mgr = fn_8016A6A4();
             if (mgr != 0) {
-                if (tray->fn_80161FC4(mgr->fn_80165060(unk3E8, false)) == 0) {
+                const Struct_80165060_Order* order = mgr->fn_80165060(unk3E8, false);
+                if (tray->fn_80161FC4(order) == 0) {
                     Struct_80161FC4* done = unk3D4->fn_801626C4();
-                    Struct_80021F3C* tray_o = fn_getObject(done->unk14);
+                    Struct_80021F3C* tray_o = fn_findObject(done->unk14);
                     if (tray_o != 0) {
                         tray_o->unk3C->fn_8002D3D4();
                         mgr->fn_80164534(done, unk3E8);
                         Struct_80021F3C* o = fn_object();
-                        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                        Struct_8004729C* script = o->unk24;
                         if (script != 0 && gmCallScript::BeginObject("OnGiveTray", &script->unk18,
                                                                       script->fn_8004724C(), true)) {
                             gmCallScript::Thread()->m_user = (int)o;
@@ -489,7 +484,6 @@ void Struct_80165F14::fn_80167820(float dt) {
 // Its state while it collects a dirty tray: halfway through the animation the tray's picked up and
 // put in its hands, and the script hears about it
 void Struct_80165F14::fn_80167C10(float dt) {
-    // NON-MATCHING: first draft
     unk68.fn_8001CE00(fn_object()->unk30);
     if (unk3EC == 0) {
         if (fn_progress(unk498[3]) > 0.5f) {
@@ -499,15 +493,14 @@ void Struct_80165F14::fn_80167C10(float dt) {
                 Struct_80161FC4* tray = mgr->fn_801644F4(unk3E8);
                 if (tray != 0) {
                     unk3D4->fn_801624C4(tray);
-                    Struct_80021F3C* tray_o = fn_getObject(tray->unk14);
+                    Struct_80021F3C* tray_o = fn_findObject(tray->unk14);
                     if (tray_o != 0) {
                         Struct_80021F3C* o = fn_object();
                         Struct_80104D88_Matrix m = unk3F0;
                         o->fn_80022E30()->fn_8002D88C(unk3D8, &m.unk0);
                         fn_place(tray_o, m);
-                        Struct_8002CF54* child = tray_o->fn_80022E30();
-                        o->fn_80022E30()->fn_8002D240(child, unk3D8);
-                        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                        o->fn_80022E30()->fn_8002D240(tray_o->fn_80022E30(), unk3D8);
+                        Struct_8004729C* script = o->unk24;
                         if (script != 0 && gmCallScript::BeginObject("OnGetDirtyTray", &script->unk18,
                                                                       script->fn_8004724C(), true)) {
                             gmCallScript::Thread()->m_user = (int)o;
@@ -531,7 +524,6 @@ void Struct_80165F14::fn_80167C10(float dt) {
 // 0x80168080
 // Its state while it collects a food tray: the same, with the manager's next food tray
 void Struct_80165F14::fn_80168080(float dt) {
-    // NON-MATCHING: first draft
     unk68.fn_8001CE00(fn_object()->unk30);
     if (unk3EC == 0) {
         if (fn_progress(unk498[7]) > 0.5f) {
@@ -541,15 +533,14 @@ void Struct_80165F14::fn_80168080(float dt) {
                 Struct_80161FC4* tray = mgr->fn_80164054();
                 if (tray != 0) {
                     unk3D4->fn_801624C4(tray);
-                    Struct_80021F3C* tray_o = fn_getObject(tray->unk14);
+                    Struct_80021F3C* tray_o = fn_findObject(tray->unk14);
                     if (tray_o != 0) {
                         Struct_80021F3C* o = fn_object();
                         Struct_80104D88_Matrix m = unk3F0;
                         o->fn_80022E30()->fn_8002D88C(unk3D8, &m.unk0);
                         fn_place(tray_o, m);
-                        Struct_8002CF54* child = tray_o->fn_80022E30();
-                        o->fn_80022E30()->fn_8002D240(child, unk3D8);
-                        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                        o->fn_80022E30()->fn_8002D240(tray_o->fn_80022E30(), unk3D8);
+                        Struct_8004729C* script = o->unk24;
                         if (script != 0 && gmCallScript::BeginObject("OnGetFoodTray", &script->unk18,
                                                                       script->fn_8004724C(), true)) {
                             gmCallScript::Thread()->m_user = (int)o;
@@ -574,9 +565,8 @@ void Struct_80165F14::fn_80168080(float dt) {
 // (a human player presses them, a computer player presses them with the odds it's given), and
 // when they answer the order it's taken
 void Struct_80165F14::fn_801684A8(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object();
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = fn_scriptOf(o);
     if (unk3EC == 0) {
         bool pressed = false;
         if (unk148 >= 0) {
@@ -633,9 +623,9 @@ void Struct_80165F14::fn_801684A8(float dt) {
             unk488++;
         }
         if (unk488 == unk48C) {
-            bool right = true;
+            int right = 1;
             if (!fn_80169C84()) {
-                right = false;
+                right = 0;
                 delete unk490;
                 unk490 = 0;
                 fn_changeState(0);
@@ -680,33 +670,35 @@ void Struct_80165F14::fn_801684A8(float dt) {
 // Its state while it takes an order from a customer's spot: it asks the manager for the order,
 // makes up the buttons that answer it, and the script is told what they are
 void Struct_80165F14::fn_80168F64(float dt) {
-    // NON-MATCHING: first draft
     unk68.fn_8001CE00(fn_object()->unk30);
     if (unk3EC == 0) {
-        if (unk3D4 != 0 && unk3D4->unkC.unk4 == 0 && fn_8016A6A4() != 0) {
-            Struct_80165060_Order* order = fn_8016A6A4()->fn_80165060(unk3E8, true);
-            if (order == 0) {
-                fn_changeState(0);
-            } else {
-                if (unk490 == 0) {
-                    unk490 = new Struct_80165060_Order(*order);
-                    fn_80169CBC();
-                }
-                Struct_80021F3C* o = fn_object();
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
-                if (script != 0 && gmCallScript::BeginObject("OnTakeOrder", &script->unk18,
-                                                              script->fn_8004724C(), true)) {
-                    gmCallScript::Thread()->m_user = (int)o;
-                    gmCallScript::AddParamInt(unk3E8);
-                    gmCallScript::AddParamInt(unk490->unkC);
-                    gmUserArray* colours = gmUserArray_Create(gmCallScript::Thread()->GetMachine(), unk48C);
-                    for (int i = 0; i < unk48C; i++) {
-                        gmVariable v;
-                        v.SetInt(fn_80169E3C(unk438[i]));
-                        colours->SetAt(i, v);
+        if (unk3D4 != 0 && unk3D4->unkC.unk4 == 0) {
+            Struct_8016275C* mgr = fn_8016A6A4();
+            if (mgr != 0) {
+                Struct_80165060_Order* order = mgr->fn_80165060(unk3E8, true);
+                if (order == 0) {
+                    fn_changeState(0);
+                } else {
+                    if (unk490 == 0) {
+                        unk490 = new Struct_80165060_Order(*order);
+                        fn_80169CBC();
                     }
-                    gmCallScript::AddParamUser(colours, GM_ARRAY);
-                    gmCallScript::End();
+                    Struct_80021F3C* o = fn_object();
+                    Struct_8004729C* script = o->unk24;
+                    if (script != 0 && gmCallScript::BeginObject("OnTakeOrder", &script->unk18,
+                                                                  script->fn_8004724C(), true)) {
+                        gmCallScript::Thread()->m_user = (int)o;
+                        gmCallScript::AddParamInt(unk3E8);
+                        gmCallScript::AddParamInt(unk490->unkC);
+                        gmUserArray* colours = gmUserArray_Create(gmCallScript::Thread()->GetMachine(), unk48C);
+                        for (int i = 0; i < unk48C; i++) {
+                            gmVariable v;
+                            v.SetInt(fn_80169E3C(unk438[i]));
+                            colours->SetAt(i, v);
+                        }
+                        gmCallScript::AddParamUser(colours, GM_ARRAY);
+                        gmCallScript::End();
+                    }
                 }
             }
         }
@@ -727,7 +719,6 @@ void Struct_80165F14::fn_80168F64(float dt) {
 // customer's order or the counter's trays at the first spot, handing a tray over or taking an
 // order at the others) and goes to it, or tells the script it has nothing to do
 void Struct_80165F14::fn_80169430(int spot) {
-    // NON-MATCHING: first draft
     bool change = false;
     int next = 0;
     if (spot == 0) {
@@ -763,7 +754,7 @@ void Struct_80165F14::fn_80169430(int spot) {
         fn_changeState(next);
     } else {
         Struct_80021F3C* o = fn_object();
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_8004729C* script = fn_scriptOf(o);
         if (script != 0 && gmCallScript::BeginObject("OnWrongState", &script->unk18,
                                                       script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
@@ -775,7 +766,6 @@ void Struct_80165F14::fn_80169430(int spot) {
 // 0x801698FC
 // Steps to the spot on its left (or right): it heads there, and the script hears about it
 void Struct_80165F14::fn_801698FC(bool left) {
-    // NON-MATCHING: first draft
     if ((!left || unk430 != 0) && (left || unk430 != 3)) {
         unk3CC = unk430;
         int from = unk430;
@@ -784,11 +774,11 @@ void Struct_80165F14::fn_801698FC(bool left) {
         } else {
             unk430++;
         }
-        Struct_80007C74 a(unk3B0[from]->unk10.unk0.unk30);
-        Struct_80007C74 b(unk3B0[unk430]->unk10.unk0.unk30);
+        Struct_80007C74 a(unk3B0[from]->unk10.unk0.pos);
+        Struct_80007C74 b(unk3B0[unk430]->unk10.unk0.pos);
         fn_800C21E4(&a, &b, unk3C0, unk3C8, unk3C4);
-        Struct_80021F3C* o = fn_object();
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_800BE874_Object* o = fn_object();
+        Struct_8004729C* script = o->unk24;
         if (script != 0 && gmCallScript::BeginObject("OnStartMove", &script->unk18,
                                                       script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
@@ -889,20 +879,23 @@ void Struct_80165F14::fn_vt58() {
 }
 
 // The waiter's part of the object a script's function was called on (0 if it isn't a waiter)
+static inline Struct_80021F3C* fn_thisObject(gmThread* a_thread) {
+    return (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+}
+
+// The waiter of a script thread's object (0 if it isn't one)
 static inline Struct_80165F14* fn_waiter(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+    Struct_80021F3C* o = fn_thisObject(a_thread);
     if (o == 0) {
         return 0;
     }
-    return o->fn_vt44() != 0x4CU ? 0 : static_cast<Struct_80165F14*>(o->unk34);
+    return o->fn_vt44() != 0x4C ? 0 : static_cast<Struct_80165F14*>(o->unk34);
 }
 
 // 0x80169FF4
 // Switches the waiter's states on (or off, and it goes back to waiting); a second number says
 // whether it's to wait to be told it's moved
 int fn_80169FF4(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     Struct_80165F14* w = fn_waiter(a_thread);
     if (w == 0) {
@@ -998,16 +991,9 @@ void fn_8016A674(gmMachine* a_machine) {
 // 0x8016A6A4
 // The manager's part (0 if its object is gone)
 Struct_8016275C* Struct_80165F14::fn_8016A6A4() {
-    Struct_80021F3C* o = fn_getObject(unk3E4);
+    Struct_80021F3C* o = fn_findObject(unk3E4);
     if (o != 0) {
         return static_cast<Struct_8016275C*>(o->unk34);
     }
     return 0;
-}
-
-// 0x8016A708
-// Its animations (and how many)
-Struct_8001C9D4* Struct_80165F14::fn_vt54(int* count) {
-    *count = 10;
-    return unk498;
 }

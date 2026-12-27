@@ -1,13 +1,12 @@
 // Charge!: The lightning part of the charge's object (unk_800F5918.cpp): it blends the object's
 // empty and full animations by how full the player's object is, and while that's high enough makes
 // lightning between two of the object's bones. The file name and the names in it are made up.
-// NON-MATCHING: 1 function
 #include "game/minigames/chumbucket/charge/unk_800F5004.h"
 #include "game/minigames/chumbucket/charge/unk_800DF5FC.h"
 #include "game/util/unk_80104D88_Matrix.h"
 #include "engine/objects/parts/unk_80042FC0.h"
-#include "engine/objects/parts/unk_80042014.h"
 #include "engine/objects/parts/unk_80039F30.h"
+#include "engine/objects/parts/unk_80042014.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
 #include <new>
 #include <math.h>
@@ -18,8 +17,19 @@ static void fn_800F57BC(void* data, Struct_8001C9D4* s, const char* event);
 // Whether the render state for the effect is set up (unk_800A6FC4.cpp)
 extern signed char lbl_804E6938;
 
+// Sets m up as a rotation about x by angle
+static inline void fn_rotationX(Struct_80104D88_Matrix* m, float angle)
+{
+    m->fn_identity();
+    float s = sinf(angle);
+    float c = cosf(angle);
+    m->unk0.up.y = c;
+    m->unk0.at.z = c;
+    m->unk0.up.z = s;
+    m->unk0.at.y = -s;
+}
+
 inline Struct_800F5094::Struct_800F5094() : Struct_8002CE84(0, 4, 0) {
-    // NON-MATCHING: first draft
     unk88.unk24 = reinterpret_cast<Struct_8001D32C*>(this);
     unk88.fn_8001CC78(0.25f, 0.25f);
     unk88.unk1C = fn_800F5760;
@@ -28,7 +38,7 @@ inline Struct_800F5094::Struct_800F5094() : Struct_8002CE84(0, 4, 0) {
         unk88.fn_8001CCD4(&unk28[i]);
     }
     unk88.fn_8001CC84();
-    unk180 = static_cast<Struct_80021F3C*>(0);
+    unk180 = 0;
     unk184 = 0.0f;
     unk188 = 0;
 }
@@ -74,7 +84,6 @@ void Struct_800F5094::fn_vt0C() {
 // Switches it on: puts its blender on the object's animation part, and moves the object (turned and
 // shifted as its data says) from where it is to hang from its parent's bone; then loads the effect
 bool Struct_800F5094::fn_vt14() {
-    // NON-MATCHING: first draft
     if (Struct_80023F8C::unk4->unk30 != 0) {
         Struct_80023F8C::unk4->unk30->unkB0 = &unk88;
     }
@@ -85,21 +94,13 @@ bool Struct_800F5094::fn_vt14() {
         tree->fn_8002D3D4();
         parent->fn_8002D240(tree, unk164);
         Struct_80104D88_Matrix m;
-        float angle = 0.017453292f * unk174;
-        m.fn_identity();
-        float s = sin(angle);
-        float c = cos(angle);
-        m.unk0.unk10.y = c;
-        m.unk0.unk10.z = s;
-        m.unk0.unk20.y = -s;
-        m.unk0.unk20.z = c;
+        fn_rotationX(&m, 0.017453292f * unk174);
         fn_turnY(m.unk0, 0.017453292f * unk178);
         fn_turnZ(m.unk0, 0.017453292f * unk17C);
-        m.unk0.unk30.x = unk168;
-        m.unk0.unk30.y = unk16C;
-        m.unk0.unk30.z = unk170;
-        m.unk0.unkC &= ~0x20000;
-        RwFrameTransform(Struct_80023F8C::unk4->unk6C, &m.unk0, 0);
+        m.unk0.pos.x = unk168;
+        m.unk0.pos.y = unk16C;
+        m.unk0.pos.z = unk170;
+        fn_place(Struct_80023F8C::unk4, m);
     }
     if (unk18C != 0) {
         Struct_8006784C* r = fn_8006784C(unk18C);
@@ -108,6 +109,12 @@ bool Struct_800F5094::fn_vt14() {
         }
     }
     return true;
+}
+
+// 0x800F554C
+// Forgets the effect
+void Struct_800F5094::fn_vt18() {
+    unk188 = 0;
 }
 
 // 0x800F5558

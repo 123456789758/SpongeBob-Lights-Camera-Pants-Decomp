@@ -8,6 +8,10 @@ Struct_800CACC4::Struct_800CACC4() : unk8(0x40) {
     unk4 = 0;
 }
 
+// 0x800CAD10
+Struct_800CACC4::~Struct_800CACC4() {
+}
+
 // 0x800CAD74
 void Struct_800CACC4::fn_800CAD74() {
     unk8.fn_clear();
@@ -49,8 +53,4 @@ Struct_800CACC4_Value* Struct_800CACC4::fn_800CAEDC(const char* name) {
         return v;
     }
     return 0;
-}
-
-// 0x800CAD10
-Struct_800CACC4::~Struct_800CACC4() {
 }

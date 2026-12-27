@@ -24,7 +24,7 @@ public:
     // Sets the radius (only while the sphere has no owner)
     bool fn_8000BA20(float radius);
 
-    float unkA0;
+    /* 0xA0 */ float unkA0;
 };
 
 #endif

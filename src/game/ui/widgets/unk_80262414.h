@@ -56,7 +56,6 @@ public:
     }
     // Changes the choice (only inlined in its callers)
     void fn_select(int index, bool show) {
-        // NON-MATCHING: first draft
         if (unk74.unk4 == 0) {
             unk8C = 0;
             return;

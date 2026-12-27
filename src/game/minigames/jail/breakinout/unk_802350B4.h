@@ -2,18 +2,19 @@
 #define GAME_UNK_802350B4_H
 
 #include "engine/objects/unk_80021BB0.h"
+#include "engine/util/unk_8009A140.h"
+#include "engine/world/unk_8005C3B0.h"
 
 // Breakin' Out: The manager's mode part (unk_802350B4.cpp). Placeholder names throughout.
 
+class Struct_80225C48;
 struct Struct_80009DAC;
 struct Struct_8000DCDC;
 class gmMachine;
 
 // A spot a springpad can move to, taken while one is there
 struct Struct_802350B4_Spot {
-    // NON-MATCHING: first draft
     Struct_802350B4_Spot() {}
-    // NON-MATCHING: first draft
     Struct_802350B4_Spot(bool used, const Struct_80007C74& pos) : unk0(used), unk4(pos) {}
 
     /* 0x00 */ bool unk0;              // taken
@@ -22,12 +23,10 @@ struct Struct_802350B4_Spot {
 
 // A marked position and its index
 struct Struct_802350B4_Mark {
-    // NON-MATCHING: first draft
     Struct_802350B4_Mark() {
         unk0.x = unk0.y = unk0.z = 0.0f;
         unkC = 0;
     }
-    // NON-MATCHING: first draft
     Struct_802350B4_Mark(const Struct_80007C74& pos, int index) : unk0(pos), unkC(index) {}
 
     /* 0x00 */ Struct_80007C74 unk0;
@@ -36,9 +35,7 @@ struct Struct_802350B4_Mark {
 
 // Where an inmate climbs down: the position, its index and the nearest of the level's anchors
 struct Struct_802350B4_Home : Struct_802350B4_Mark {
-    // NON-MATCHING: first draft
     Struct_802350B4_Home() {}
-    // NON-MATCHING: first draft
     Struct_802350B4_Home(const Struct_80007C74& pos, int index, const Struct_80026CAC& anchor)
         : Struct_802350B4_Mark(pos, index), unk10(anchor) {}
 
@@ -47,9 +44,7 @@ struct Struct_802350B4_Home : Struct_802350B4_Mark {
 
 // How something goes round what's in its way
 struct Struct_80236024_State {
-    // NON-MATCHING: first draft
-    Struct_80236024_State() : unk0(0), unk4(0.0f, 0.0f, 0.0f), unk10(0.0f), unk14(0.0f) {
-        unk18 = false;
+    Struct_80236024_State() : unk0(0), unk4(0.0f, 0.0f, 0.0f), unk10(0.0f), unk14(0.0f), unk18(false) {
         unk30 = 0.0f;
     }
 
@@ -65,7 +60,6 @@ struct Struct_80236024_State {
 
 // Watches whether where something's going stays put
 struct Struct_802361C0_State {
-    // NON-MATCHING: first draft
     Struct_802361C0_State()
         : unk0(0.0f, 0.0f, 0.0f), unkC(0.0f, 0.0f, 0.0f), unk18(3.4028235e38f), unk1C(0.0f),
           unk20(false) {}
@@ -96,14 +90,7 @@ struct Struct_802350B4_Data {
 // The manager: the springpads' spots, the places the inmates climb down, and the inmates
 class Struct_802350B4 : public Struct_8002CE84 {
 public:
-    // NON-MATCHING: first draft
-    Struct_802350B4() : Struct_8002CE84(0, 4, 0) {
-        unkA8 = 0;
-        unkE0 = 3.4028235e38f;
-        unkE4 = -3.4028235e38f;
-        unkE8 = 3.4028235e38f;
-        unkEC = -3.4028235e38f;
-    }
+    Struct_802350B4();
     virtual ~Struct_802350B4();
     virtual void fn_vt2C(float dt);
     virtual bool fn_vt14();
@@ -131,7 +118,7 @@ public:
     // Whether an inmate is within reach of o
     bool fn_80235C6C(const Struct_80021F3C* o);
     // Whether the springpad h is for is ready
-    static bool fn_80235CB4(const Struct_80026CAC* h, void* context);
+    static bool fn_80235CB4(const Struct_80026CAC* h, Struct_802350B4* context);
     // Counts o as rescued
     void fn_80235D20(Struct_80021F3C* o);
     // The two objects the manager names
@@ -142,7 +129,7 @@ public:
     // Adds an inmate
     void fn_80235FB4(const Struct_80026CAC& h);
     // Its owner, and the squared reach
-    Struct_80021F3C* fn_80236630();
+    Struct_80225C48* fn_80236630();
     float fn_80236638();
     // Hides the lights and rooms
     void fn_80237234();
@@ -195,8 +182,49 @@ Struct_80007C74 fn_80237794(const Struct_80007C74& v);
 // Registers the manager's script functions
 void fn_80237C1C(gmMachine* a_machine);
 
+// 0x80238130
 // Fills out with the objects named prefix followed by first, first + 1, ... (digits long)
-void fn_80238130(Struct_80009A94<Struct_80021F3C*>* out, const char* prefix, int first, int digits,
-                 bool clear);
+template <class T>
+void fn_80238130(Struct_80009A94<T*>* out, const char* prefix, int first, int digits, bool clear) {
+    if (clear) {
+        out->fn_resize(0);
+    }
+    Struct_8009A2A8 format;
+    format.fn_8009B4D8("%%s%%0%dd", digits);
+    Struct_8009A2A8 name;
+    for (;;) {
+        name.fn_8009B4D8((const char*)format.unk0, prefix, first);
+        T* o = lbl_804E67C8->fn_8005E4E0(name.unk0);
+        if (o == 0) {
+            break;
+        }
+        out->fn_80009A94(o);
+        first++;
+    }
+}
+
+// 0x8023826C, 0x80238394
+// The entry of list nearest to pos (flat), taking it out if remove
+template <class T>
+T fn_8023826C(const Struct_80007C74* pos, Struct_80009A94<T>& list, bool remove) {
+    unsigned int best = -1;
+    float bestDist = 3.4028235e38f;
+    for (unsigned int i = 0; i < list.unk4; i++) {
+        Struct_80007C74 d = list.unk0[i].unk0 - *pos;
+        float dist = d.x * d.x + d.z * d.z;
+        if (dist < bestDist) {
+            best = i;
+            bestDist = dist;
+        }
+    }
+    if (best != -1) {
+        T result = list.unk0[best];
+        if (remove) {
+            list.fn_removeAt(best);
+        }
+        return result;
+    }
+    return T();
+}
 
 #endif

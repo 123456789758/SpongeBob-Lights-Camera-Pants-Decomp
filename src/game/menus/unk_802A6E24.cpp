@@ -4,7 +4,6 @@
 
 #include "game/menus/unk_802A6E24.h"
 #include "game/menus/unk_802A6B50.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/sound/unk_80047788.h"
 #include "engine/world/unk_8005C3B0.h"

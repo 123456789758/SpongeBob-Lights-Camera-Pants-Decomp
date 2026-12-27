@@ -9,7 +9,6 @@
 #include "game/ui/widgets/unk_80262F40.h"
 #include "engine/objects/unk_80027A14.h"
 #include "game/ui/unk_801F7948.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/objects/parts/unk_80042014.h"
 #include "engine/world/unk_8005C3B0.h"
 #include "engine/scripts/unk_8006D004.h"
@@ -59,7 +58,7 @@ void Struct_801F85F0::fn_801F8800(float dt) {
     if (unk78) {
         unk70 = dt;
         if (unk7C != 0) {
-            RwMatrix m = *RwFrameGetLTM(unk6C);
+            RwMatrixTag m = *RwFrameGetLTM(unk6C);
             unk7C->fn_801E4E30(&m);
             unk7C->fn_vt10(dt);
         }

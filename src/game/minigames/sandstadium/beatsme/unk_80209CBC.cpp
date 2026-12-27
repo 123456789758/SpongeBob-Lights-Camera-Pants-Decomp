@@ -1,6 +1,5 @@
 // Beats Me: The beat match's mode part: it runs a round, plays the song, loads its tracks and
 // answers the BM_ script functions. The file name and the names in it are made up.
-// NON-MATCHING: 16 functions
 
 #include "game/system/unk_800CB2A0.h"
 #include "game/minigames/sandstadium/beatsme/unk_80209CBC.h"
@@ -9,25 +8,19 @@
 #include "game/minigames/sandstadium/beatsme/unk_80208D18.h"
 #include "game/minigames/sandstadium/beatsme/unk_8020DAE8.h"
 #include "engine/files/unk_8009EB0C.h"
+#include "game/minigames/sandstadium/beatsme/unk_8020CEEC.h"
 #include "game/system/unk_800DA790.h"
 #include "game/unk_ids.h"
 #include <dolphin/os.h>
 
+// The least room the lists take when they grow
+template <class T>
+unsigned int Struct_8020CB64<T>::lbl_804E5EC4 = 2;
+
 // The beat match of the player h is a handle to
 static inline Struct_8020DAE8* fn_getMode(const Struct_80026CAC& h)
 {
-    return static_cast<Struct_8020DAE8*>(fn_getPlayer(h)->fn_80209C90());
-}
-
-// The hardest level a middling and a good player can play
-static int lbl_804E5EBC = 1;
-static int lbl_804E5EC0 = 2;
-
-// Gives a player its turns for the round
-static inline void fn_setTurns(Struct_8020DAE8* m, int turns)
-{
-    m->unk7DC = turns;
-    m->unk7E0 = 0;
+    return fn_getPlayer(h)->fn_80209C90();
 }
 
 // The smaller of the two
@@ -86,7 +79,6 @@ Struct_80209CBC::Struct_80209CBC() : Struct_8002CE84(0, 4, 0)
 // Frees its tracks
 Struct_80209CBC::~Struct_80209CBC()
 {
-    // NON-MATCHING: first draft
     fn_80209FFC();
     fn_8020BF48();
     if (unkD8.unk0 != 0) {
@@ -106,14 +98,14 @@ Struct_80209CBC::~Struct_80209CBC()
 // 0x80209FFC
 void Struct_80209CBC::fn_80209FFC()
 {
-    // NON-MATCHING: first draft
     Struct_8020DAE8* partner = fn_8020BFA8();
     if (partner != 0) {
         partner->fn_8020E880();
     }
     Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
-    for (unsigned int i = 0; i < world->unk18C.unk4; i++) {
-        fn_getMode(world->unk18C.unk0[i])->fn_8020E880();
+    for (int i = 0; i < world->unk18C.unk4; i++) {
+        Struct_80209A88* player = fn_getPlayer(world->unk18C[i]);
+        player->fn_80209C90()->fn_8020E880();
     }
     unk30 = 0;
 }
@@ -181,48 +173,6 @@ void Struct_80209CBC::fn_8020A268(int state, bool force)
     }
 }
 
-// A script function's parameter
-static inline void fn_addParam(int v)
-{
-    gmCallScript::AddParamInt(v);
-}
-static inline void fn_addParam(float v)
-{
-    gmCallScript::AddParamFloat(v);
-}
-static inline void fn_addParam(bool v)
-{
-    gmCallScript::AddParamInt(v ? 1 : 0);
-}
-static inline void fn_addParam(const char* v)
-{
-    gmCallScript::AddParamString(v);
-}
-
-// 0x8020CEEC
-// Calls o's script function name with one parameter
-template <class A>
-void fn_8020CEEC(Struct_80021F3C* o, const char* name, const A& a)
-{
-    // NON-MATCHING: first draft
-    if (fn_beginScript(o, name)) {
-        fn_addParam(a);
-        gmCallScript::End();
-    }
-}
-
-// 0x8020D3D0
-// Calls o's script function name with two parameters
-template <class A, class B>
-void fn_8020D3D0(const Struct_80021F3C* o, const char* name, const A& a, const B& b)
-{
-    if (fn_beginScript(o, name)) {
-        fn_addParam(a);
-        fn_addParam(b);
-        gmCallScript::End();
-    }
-}
-
 // 0x8020A2E4
 void Struct_80209CBC::fn_vt2C(float dt)
 {
@@ -257,14 +207,13 @@ void Struct_80209CBC::fn_vt2C(float dt)
             fn_8020AC80(dt);
             break;
         }
-        fn_8020CEEC(Struct_80023F8C::unk4, "OnUpdate", dt);
+        fn_8020CEEC(fn_object(), "OnUpdate", dt);
     }
 }
 
 // 0x8020A46C
 void Struct_80209CBC::fn_8020A46C()
 {
-    // NON-MATCHING: first draft
     unkA0 = true;
     unk34.fn_resize(0);
     fn_80209FFC();
@@ -273,14 +222,15 @@ void Struct_80209CBC::fn_8020A46C()
         Struct_80009A94<Struct_80026CAC>& players = fn_players();
         int start = 0;
         fn_8020B9E8(&start);
-        for (unsigned int i = 0; i < players.unk4; i++) {
-            fn_setTurns(fn_getMode(players.unk0[i]), start);
+        for (int i = 0; i < players.unk4; i++) {
+            Struct_80209A88* player = fn_getPlayer(players[i]);
+            player->fn_80209C90()->fn_setTurns(start);
         }
         fn_8020AF14(fn_8020B9E8(0));
     }
     Struct_80209CBC_Section* s = unkD8.unk0;
     fn_8020BA64(&unk34);
-    int level = fn_8020B528(unk34, unk28);
+    unsigned int level = fn_8020B528(unk34, unk28);
     Struct_8020CB64<Struct_80209014*>& a = s->unk78[level];
     unk30 = a.unk0[fn_random(a.unk4)];
     unk88 = unk30->unk38 / unkD4;
@@ -288,14 +238,31 @@ void Struct_80209CBC::fn_8020A46C()
     unk64 = 0.0f;
     unk30->fn_80208F98();
     if (first) {
-        fn_800DA790(Struct_80023F8C::unk4, "OnRoundBegin");
+        fn_800DA790(fn_object(), "OnRoundBegin");
     }
-    fn_8020D3D0(Struct_80023F8C::unk4, "OnPhraseBegin", level, unk30->unk40.unk0);
+    const Struct_8009A2A8& name = unk30->unk40;
+    fn_8020D3D0(fn_object(), "OnPhraseBegin", (int)level, name.unk0);
     Struct_8020DAE8* p = fn_8020BFA8();
     if (p != 0) {
-        fn_8020CEEC(Struct_80023F8C::unk4, "OnSquilliamPlayPhrase", true);
+        fn_8020CEEC(fn_object(), "OnSquilliamPlayPhrase", true);
         p->fn_8020E03C(unk30, true);
     }
+}
+
+// Whether the next phrase is due, and when it starts
+bool Struct_80209CBC::fn_isDue(float* out)
+{
+    if (!(unk30->unk0.unk0 - unkCC > 0.5f * fn_length())) {
+        return false;
+    }
+    float len = fn_length();
+    float t = unk70;
+    float r = fmod(t, len);
+    if (r < 0.9f * unkCC) {
+        t -= len;
+    }
+    *out = len + ((t - unkCC) - r);
+    return fn_8020AEF8() > *out;
 }
 
 // 0x8020A730
@@ -313,7 +280,7 @@ void Struct_80209CBC::fn_8020A730(float dt)
         if ((unk30->fn_80208EC0() && partner->fn_8020E770()) || partner->fn_8020E7D4()) {
             if (!unk80) {
                 unk80 = true;
-                fn_8020CEEC(Struct_80023F8C::unk4, "OnSquilliamPlayPhrase", false);
+                fn_8020CEEC(fn_object(), "OnSquilliamPlayPhrase", false);
             }
             unk64 += dt;
             if (unk64 > 0.1f) {
@@ -327,25 +294,9 @@ void Struct_80209CBC::fn_8020A730(float dt)
     }
 }
 
-// Whether the next phrase is due at time t, and when it starts (kept inline, before its users)
-inline bool Struct_80209CBC::fn_isDue(float t, float* out)
-{
-    float len = fn_length();
-    if (!(unk30->unk0.unk0 - unkCC > 0.5f * len)) {
-        return false;
-    }
-    float r = fmod(t, len);
-    if (r < 0.9f * unkCC) {
-        t -= len;
-    }
-    *out = len + ((t - unkCC) - r);
-    return fn_8020AEF8() > *out;
-}
-
 // 0x8020A8C4
 void Struct_80209CBC::fn_8020A8C4(float dt)
 {
-    // NON-MATCHING: first draft
     if (unk5C != 2) {
         return;
     }
@@ -357,14 +308,14 @@ void Struct_80209CBC::fn_8020A8C4(float dt)
     if (unk70 < 0.0f && unk30->unk0.unk0 - unkCC > 0.5f * fn_length()) {
         unk70 = fn_8020AEF8();
     }
-    if (!fn_isDue(unk70, &next)) {
+    if (!fn_isDue(&next)) {
         return;
     }
     if (unk44 == 0) {
         unk44 = unk34.unk4;
         partner->fn_8020F524(&unk34);
     }
-    fn_800DA790(Struct_80023F8C::unk4, "OnPhraseRepeatBegin");
+    fn_800DA790(fn_object(), "OnPhraseRepeatBegin");
     if (unk30 != 0) {
         unk30->fn_80208F98();
         unk74 = next;
@@ -372,7 +323,7 @@ void Struct_80209CBC::fn_8020A8C4(float dt)
     for (unsigned int i = 0; i < unk34.unk4; i++) {
         Struct_80209A88* player = fn_getPlayer(unk34.unk0[i]);
         if (player != 0) {
-            static_cast<Struct_8020DAE8*>(player->fn_80209C90())->fn_8020E03C(unk30, true);
+            player->fn_80209C90()->fn_8020E03C(unk30, true);
         }
     }
     fn_8020A268(3, false);
@@ -381,7 +332,6 @@ void Struct_80209CBC::fn_8020A8C4(float dt)
 // 0x8020AC80
 void Struct_80209CBC::fn_8020AC80(float dt)
 {
-    // NON-MATCHING: first draft
     if (unk30 != 0) {
         if (unk30->fn_80208EC0() && fn_8020AE2C()) {
             unk64 += dt;
@@ -389,7 +339,7 @@ void Struct_80209CBC::fn_8020AC80(float dt)
                 unk30->unk0.unk0 - unkCC > 0.5f * fn_length()) {
                 fn_8020B664();
                 if (fn_8020B790()) {
-                    fn_800DA790(Struct_80023F8C::unk4, "OnRoundEnd");
+                    fn_800DA790(fn_object(), "OnRoundEnd");
                 }
                 fn_8020A268(0, false);
             }
@@ -402,10 +352,10 @@ void Struct_80209CBC::fn_8020AC80(float dt)
 // 0x8020AD7C
 void Struct_80209CBC::fn_8020AD7C()
 {
-    // NON-MATCHING: first draft
     if (unk9C != 0 && !unk9C->fn_isPlaying()) {
         unsigned long long now = OSGetTime();
-        unkB8 = 0.001f * (float)(((now - unkA8) + unkB0) * 1000 / unkC0);
+        unsigned long long played = now - unkA8;
+        unkB8 = 0.001f * (float)((played + unkB0) * 1000 / unkC0);
     }
 }
 
@@ -414,7 +364,7 @@ static inline bool fn_allDone(const Struct_80009A94<Struct_80026CAC>& players)
 {
     for (unsigned int i = 0; i < players.unk4; i++) {
         Struct_80209A88* player = fn_getPlayer(players.unk0[i]);
-        if (player != 0 && !static_cast<Struct_8020DAE8*>(player->fn_80209C90())->fn_8020E770()) {
+        if (player != 0 && !player->fn_80209C90()->fn_8020E770()) {
             return false;
         }
     }
@@ -450,18 +400,18 @@ void Struct_80209CBC::fn_8020AF14(unsigned int n)
 // 0x8020AF9C
 void Struct_80209CBC::fn_8020AF9C(const char* name, int level)
 {
-    // NON-MATCHING: first draft
     Struct_8009F1C0 doc;
     Struct_80099910 file;
     if (file.fn_800999C8(name, 1) && doc.fn_8009F884(&file)) {
-        Struct_8009F0C0* root = doc.unk0;
+        Struct_8009F0C0* const root = doc.unk0;
         const char* version = root->unk8.fn_8009EB0C("version");
         if (version != 0 && atoi(version) != 4) {
             return;
         }
         unkD0 = root->unk8.fn_8009EB0C("music");
         Struct_8009F0C0* sections = root->fn_8009F040("Sections");
-        for (Struct_8009F0C0* e = sections->fn_800A0220(); e != 0; e = e->fn_8009F0C0()) {
+        Struct_8009F0C0* e;
+        for (e = sections->fn_800A0220(); e != 0; e = e->fn_8009F0C0()) {
             Struct_80209CBC_Section* s =
                 new (fn_800959F4(sizeof(Struct_80209CBC_Section), 0)) Struct_80209CBC_Section;
             unkD8.fn_pushBack(s);
@@ -472,20 +422,18 @@ void Struct_80209CBC::fn_8020AF9C(const char* name, int level)
         Struct_8009F0C0* events = root->fn_8009F040("Events");
         if (events != 0 && events->unk8.fn_8009EB0C("count") != 0) {
             atoi(events->unk8.fn_8009EB0C("count"));
-            Struct_80209CBC_Section* s = unkD8.unk0;
+            Struct_80209CBC_SectionIter s(unkD8.unk0);
             unsigned int max = 0;
-            for (Struct_8009F0C0* e = events->fn_800A0220(); e != 0; e = e->fn_8009F0C0()) {
+            for (e = events->fn_800A0220(); e != 0; e = e->fn_8009F0C0()) {
                 const char* data = e->unk8.fn_8009EB0C("data");
                 float time = atof(e->unk8.fn_8009EB0C("time"));
-                if (time >= s->unk4) {
-                    if (s != 0) {
-                        s = s->unk10C;
-                    }
-                    if (s == 0) {
+                if (time >= s.unk0->unk4) {
+                    s.fn_next();
+                    if (s.unk0 == 0) {
                         break;
                     }
                 }
-                fn_8020B320(s, data, time, &max, level);
+                fn_8020B320(s.unk0, data, time, &max, level);
             }
         }
     }
@@ -504,22 +452,22 @@ void Struct_80209CBC::fn_8020AF9C(const char* name, int level)
 void Struct_80209CBC::fn_8020B320(Struct_80209CBC_Section* s, const char* data, float time,
                                   unsigned int* max, int level)
 {
-    // NON-MATCHING: first draft
     int type;
+    const char* name;
     if (strstr(data, "Primary") == data) {
         type = 0;
-        data += strlen("Primary");
+        name = data + strlen("Primary");
     } else if (strstr(data, "Secondary") == data) {
         type = 1;
-        data += strlen("Secondary");
+        name = data + strlen("Secondary");
     } else {
         return;
     }
     Struct_8020D6B0& table = s->unkC[level];
     Struct_8020CB64<Struct_80209014*>& a = s->unk78[level];
-    if (data != 0) {
+    if (name != 0) {
         Struct_80209014* track;
-        int* index = table.fn_8020D878(data);
+        int* index = table.fn_8020D878(name);
         if (index != 0) {
             track = a.unk0[*index];
         } else {
@@ -530,13 +478,18 @@ void Struct_80209CBC::fn_8020B320(Struct_80209CBC_Section* s, const char* data, 
             track->fn_80209710(*max);
             track->fn_802096E0(s->unk4);
             track->unk38 = s->unk8;
-            track->unk40 = data;
-            table.fn_8020D930(data, i);
+            track->unk40 = name;
+            table.fn_8020D930(name, i);
         }
-        track->fn_80209658(type, time + unkCC);
-        *max = *max > track->unk24.unk4 ? *max : track->unk24.unk4;
+        track->fn_80209658(type, unkCC + time);
+        unsigned int count = track->unk24.unk4;
+        *max = *max > count ? *max : count;
     }
 }
+
+// The hardest level a middling and a good player can play
+static int lbl_804E5EBC = 1;
+static int lbl_804E5EC0 = 2;
 
 // 0x8020B528
 int Struct_80209CBC::fn_8020B528(const Struct_80009A94<Struct_80026CAC>& players, int round)
@@ -567,11 +520,11 @@ int Struct_80209CBC::fn_8020B528(const Struct_80009A94<Struct_80026CAC>& players
 // 0x8020B664
 void Struct_80209CBC::fn_8020B664()
 {
-    fn_800DA790(Struct_80023F8C::unk4, "OnPhraseRepeatComplete");
+    fn_800DA790(fn_object(), "OnPhraseRepeatComplete");
     for (unsigned int i = 0; i < unk34.unk4; i++) {
         Struct_80209A88* player = fn_getPlayer(unk34.unk0[i]);
         if (player != 0) {
-            static_cast<Struct_8020DAE8*>(player->fn_80209C90())->fn_8020E03C(unk30, false);
+            player->fn_80209C90()->fn_8020E03C(unk30, false);
         }
     }
 }
@@ -581,7 +534,7 @@ void Struct_80209CBC::fn_8020B740()
 {
     unk44 = 0;
     fn_8020A268(2, false);
-    fn_800DA790(Struct_80023F8C::unk4, "OnBeginSquilliamPointingSequence");
+    fn_800DA790(fn_object(), "OnBeginSquilliamPointingSequence");
 }
 
 // 0x8020B790
@@ -600,14 +553,13 @@ bool Struct_80209CBC::fn_8020B790()
 // 0x8020B804
 void Struct_80209CBC::fn_8020B804()
 {
-    // NON-MATCHING: first draft
     if (unk82 && unk60 > 0.0f && unk28 < 3) {
         bool due = false;
         float next = -3.40282347e+38f;
         if (unk68 <= 0.0f || unk70 <= 0.0f) {
             due = true;
         } else if (unk70 > 0.0f) {
-            due = fn_isDue(unk70, &next);
+            due = fn_isDue(&next);
         }
         if (due) {
             unk70 = -1.0f;
@@ -662,43 +614,50 @@ int Struct_80209CBC::fn_8020B9E8(int* first)
 static int lbl_8039F6E0[6] = {3, 5, 9, 6, 10, 12};
 static int lbl_8039F6F8[4] = {7, 11, 13, 14};
 
+// Whether less than half of the turns have been played
+static inline bool fn_isFirstHalf(Struct_80209CBC* m)
+{
+    int left = m->fn_8020B9E8(0) - m->unk2C;
+    return left > m->fn_8020B9E8(0) / 2;
+}
+
 // 0x8020BA64
 bool Struct_80209CBC::fn_8020BA64(Struct_80009A94<Struct_80026CAC>* out)
 {
-    // NON-MATCHING: first draft
+    unsigned int start;
+    unsigned int i;
+    unsigned int bits;
+    unsigned int picked;
     unsigned int need = 0;
     unsigned int skip = 0;
     Struct_80009A94<Struct_80026CAC>& players = fn_players();
     if (unk28 == 0) {
-        for (unsigned int i = 0; i < players.unk4; i++) {
-            Struct_80209A88* player = fn_getPlayer(players.unk0[i]);
-            int left = fn_8020B9E8(0) - unk2C;
-            if (left > fn_8020B9E8(0) / 2 &&
-                (unsigned int)static_cast<Struct_8020DAE8*>(player->fn_80209C90())->unk7DC <= 1) {
+        for (int i = 0; i < players.unk4; i++) {
+            Struct_80209A88* player = fn_getPlayer(players[i]);
+            if (fn_isFirstHalf(this) && player->fn_80209C90()->unk7DC <= 1) {
                 need |= 1 << i;
             }
         }
     } else {
-        for (unsigned int i = 0; i < players.unk4; i++) {
-            Struct_80209A88* player = fn_getPlayer(players.unk0[i]);
-            if (static_cast<Struct_8020DAE8*>(player->fn_80209C90())->unk7E0 > 0) {
+        for (int i = 0; i < players.unk4; i++) {
+            Struct_80209A88* player = fn_getPlayer(players[i]);
+            if (player->fn_80209C90()->unk7E0 > 0) {
                 int most = 0x7FFFFFFF;
-                int turns = static_cast<Struct_8020DAE8*>(player->fn_80209C90())->unk7DC * 3 + 1;
+                int turns = player->fn_80209C90()->unk7DC * 3 + 1;
                 if (turns <= fn_8020B9E8(0) - unk2C) {
                     most = 1;
                 }
-                if (static_cast<Struct_8020DAE8*>(player->fn_80209C90())->unk7E0 >= most) {
+                if (player->fn_80209C90()->unk7E0 >= most) {
                     need |= 1 << i;
                 }
-            } else if (-static_cast<Struct_8020DAE8*>(player->fn_80209C90())->unk7E0 >= 2) {
+            } else if (-player->fn_80209C90()->unk7E0 >= 2) {
                 skip |= 1 << i;
             }
         }
     }
-    unsigned int start = fn_random(unk48.unk4);
-    unsigned int i = start;
-    unsigned int picked;
-    unsigned int bits;
+    unsigned int n = unk48.fn_count();
+    start = (unsigned int)rand() % n;
+    i = start;
     do {
         picked = i;
         unsigned int k = unk48.unk0[picked];
@@ -708,7 +667,8 @@ bool Struct_80209CBC::fn_8020BA64(Struct_80009A94<Struct_80026CAC>* out)
             bits = 1 << (k & 3);
             break;
         case 1:
-            bits = lbl_8039F6E0[k % 6];
+            k %= 6;
+            bits = lbl_8039F6E0[k];
             break;
         case 2:
             if (k < 12) {
@@ -735,13 +695,13 @@ bool Struct_80209CBC::fn_8020BA64(Struct_80009A94<Struct_80026CAC>* out)
     if (bits == 0) {
         return false;
     }
-    for (unsigned int i = 0; i < players.unk4; i++) {
-        Struct_80209A88* player = fn_getPlayer(players.unk0[i]);
+    for (int i = 0; i < players.unk4; i++) {
+        Struct_80209A88* player = fn_getPlayer(players[i]);
         if ((1 << i) & bits) {
             out->fn_80009A94(player->unk58);
-            static_cast<Struct_8020DAE8*>(player->fn_80209C90())->fn_8020E824(true);
+            player->fn_80209C90()->fn_8020E824(true);
         } else {
-            static_cast<Struct_8020DAE8*>(player->fn_80209C90())->fn_8020E824(false);
+            player->fn_80209C90()->fn_8020E824(false);
         }
     }
     return true;
@@ -758,7 +718,7 @@ void Struct_80209CBC::fn_8020BF48()
 Struct_8020DAE8* Struct_80209CBC::fn_8020BFA8()
 {
     Struct_80209A88* player = fn_getPlayer(unkBC);
-    return player != 0 ? static_cast<Struct_8020DAE8*>(player->fn_80209C90()) : 0;
+    return player != 0 ? player->fn_80209C90() : 0;
 }
 
 // 0x8020C020
@@ -805,7 +765,7 @@ static inline Struct_80209CBC* fn_this(gmThread* a_thread)
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x6Bu) {
+    if (o->fn_vt44() != 0x6B) {
         return 0;
     }
     return static_cast<Struct_80209CBC*>(o->unk34);
@@ -814,7 +774,6 @@ static inline Struct_80209CBC* fn_this(gmThread* a_thread)
 // 0x8020C0E8
 int fn_8020C0E8(gmThread* a_thread)
 {
-    // NON-MATCHING: first draft
     Struct_80209CBC* m = fn_this(a_thread);
     if (m == 0) {
         return GM_EXCEPTION;
@@ -871,12 +830,13 @@ int fn_8020C4DC(gmThread* a_thread)
 // 0x8020C5C0
 int fn_8020C5C0(gmThread* a_thread)
 {
-    // NON-MATCHING: first draft
     Struct_80209CBC* m = fn_this(a_thread);
     if (m == 0) {
         return GM_EXCEPTION;
     }
-    a_thread->PushInt((int)(1000.0f * (m->fn_8020AEF8() / m->unk88 - m->unkCC)));
+    float beats = m->fn_8020AEF8() / m->unk88;
+    beats -= m->unkCC;
+    a_thread->PushInt((int)(1000.0f * beats));
     return GM_OK;
 }
 

@@ -4,6 +4,8 @@
 #include "engine/unk_types.h"
 #include "game/players/unk_800BE874.h"
 #include <stdlib.h>
+#include "game/system/unk_800DA790.h"
+#include "gmCallScript.h"
 
 // The Tide Piper: The jellyfish catcher's part (unk_800E3B00.cpp): a character that either plays
 // the flute (calming the jellyfish around it) or swings a net (catching them), walking to a target
@@ -65,28 +67,7 @@ struct Struct_800E3B9C_Data : public Struct_800BEBE8_Data {
 // The catcher's part
 class Struct_800E3B9C : public Struct_800BE874 {
 public:
-    Struct_800E3B9C() {
-        unk650 = false;
-        unk651 = false;
-        unk652 = false;
-        unk624 = 0.0f;
-        unk648 = 0;
-        unk3A0 = 0;
-        unk3A4 = 0;
-        unk628 = 0.0f;
-        unk653 = false;
-        unk5FC = 0;
-        unk3A8 = 0;
-        unk5F0.x = unk5F0.y = unk5F0.z = 0.0f;
-        unk654 = false;
-        unk62C = 0.0f;
-        unk630 = 0.0f;
-        unk638 = fn_randRange(0.0f, 1.0f);
-        unk63C = 0.0f;
-        unk640 = 0.0f;
-        unk644 = 1000.0f;
-        unk64C = (Struct_80021F3C*)0;
-    }
+    Struct_800E3B9C();
     virtual ~Struct_800E3B9C();
     // Steps it on by dt
     virtual void fn_vt2C(float dt);
@@ -123,7 +104,7 @@ public:
     // Where the middle of the jellyfish in state 3 is
     Struct_80007C74 fn_800E876C();
     // Plays its walking animations (while a script has it)
-    void fn_800E88D4();
+    void fn_800E88D4(float dt);
 
     // What it's going to
     /* 0x39C */ Struct_80026CAC unk39C;
@@ -212,9 +193,7 @@ public:
     /* 0x634 */ float unk634;
     // The time until it looks for the king jellyfish again, and where that is
     /* 0x638 */ float unk638;
-    /* 0x63C */ float unk63C;
-    /* 0x640 */ float unk640;
-    /* 0x644 */ float unk644;
+    /* 0x63C */ Struct_80007C74 unk63C;
     // How many jellyfish it's caught
     /* 0x648 */ int unk648;
     // The object it's walking to
@@ -230,10 +209,6 @@ public:
 // Makes the catcher's part for o from its data
 Struct_800E3B9C* fn_800E3B9C(Struct_80021F3C* o, Struct_800E3B9C_Data* data);
 
-// Calls a script function of o with other as its parameter, and with an int as its parameter
-void fn_800E92A0(Struct_80021F3C* o, const char* name, Struct_80021F3C* other);
-void fn_800E9520(Struct_80021F3C* o, const char* name, int* value);
-
 // The catcher's scripts' functions, and what registers them
 int fn_800E9158(gmThread* a_thread);
 void fn_800E9260(gmMachine* a_machine);
@@ -242,5 +217,23 @@ int fn_800E8D50(gmThread* a_thread);
 int fn_800E8E1C(gmThread* a_thread);
 int fn_800E8FB0(gmThread* a_thread);
 int fn_800E9080(gmThread* a_thread);
+
+// 0x800E92A0
+// Calls o's script function name with other
+inline void fn_800E92A0(const Struct_80021F3C* o, const char* name, Struct_80021F3C* other) {
+    if (fn_beginScript(o, name)) {
+        gmCallScript::AddParamUser(other->unk24->fn_8004724C());
+        gmCallScript::End();
+    }
+}
+
+// 0x800E9520
+// Calls o's script function name with an int
+inline void fn_800E9520(const Struct_80021F3C* o, const char* name, int* value) {
+    if (fn_beginScript(o, name)) {
+        gmCallScript::AddParamInt(*value);
+        gmCallScript::End();
+    }
+}
 
 #endif

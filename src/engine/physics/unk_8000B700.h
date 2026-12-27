@@ -25,7 +25,7 @@ public:
     // Sets the mesh data, and the box from it (only while the object has no owner)
     bool fn_8000B7C0(Struct_8000C478* data);
 
-    Struct_8000C478* unkA0;
+    /* 0xA0 */ Struct_8000C478* unkA0;
 };
 
 #endif

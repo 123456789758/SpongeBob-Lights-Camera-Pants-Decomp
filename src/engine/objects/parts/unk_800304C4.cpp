@@ -6,8 +6,6 @@
 // ICollideGetFloorName, ICollideIsInTrigger, ICollideIgnore, ICollideEnableGM), and telling an
 // object's script when its collision object touches something (OnReact) or is crushed (OnSquash).
 // The names are made up.
-// NON-MATCHING: fn_80030B20..fn_vt20 match (but for 2); fn_80030BD8 (59%, its matrix copy is loaded
-// whole into registers) and fn_80030538/fn_80030604/fn_vt14/fn_80031448/fn_80031734 (92-98%) don't.
 #include "engine/objects/parts/unk_80030B20.h"
 #include "engine/objects/parts/unk_80031170.h"
 #include "engine/world/unk_8005C3B0.h"
@@ -33,6 +31,7 @@ extern gmType lbl_804E6800;
 
 inline Struct_80007C74::Struct_80007C74() {}
 
+// 0x800304C4
 void Struct_80030D80::fn_vt0C() {
     if (unk14->unk4C != 0) {
         unk14->unk4C->fn_800145E8(unk14);
@@ -44,13 +43,15 @@ void Struct_80030D80::fn_vt0C() {
 
 // A new collision part for o, with its collision object (a T, aligned to align) in the same block
 // after it
+static inline void* fn_align(void* p, unsigned int align) {
+    return (void*)(((unsigned int)p + align - 1) & ~(align - 1));
+}
 template <class T>
 static inline Struct_80030D80* fn_newPart(Struct_80021F3C* o, unsigned int align, bool touchScript) {
     void* mem = fn_800959F4(sizeof(Struct_80030D80) + sizeof(T) + align, 0);
-    unsigned int at = ((unsigned int)mem + sizeof(Struct_80030D80) + align - 1) & ~(align - 1);
+    T* c = static_cast<T*>(fn_align(static_cast<Struct_80030D80*>(mem) + 1, align));
     Struct_80030D80* p = (Struct_80030D80*)mem;
     new (p) Struct_80030D80;
-    T* c = (T*)at;
     new (c) T;
     p->fn_vt10(o);
     p->unk14 = c;
@@ -61,28 +62,39 @@ static inline Struct_80030D80* fn_newPart(Struct_80021F3C* o, unsigned int align
     return p;
 }
 
+// 0x80030538
 Struct_80030D80* fn_80030538(Struct_80021F3C* o) {
-    // NON-MATCHING: register moves; register allocation (1 fewer instruction than the original)
-    return fn_newPart<Struct_8000BE94>(o, 8, false);
+    // The collision part, and its collision object after it, aligned to 8
+    char* mem = (char*)fn_800959F4(sizeof(Struct_80030D80) + sizeof(Struct_8000BE94) + 8, 0);
+    Struct_80030D80* p = (Struct_80030D80*)mem;
+    mem += sizeof(Struct_80030D80);
+    mem = (char*)fn_align(mem, 8);
+    Struct_8000BE94* c = (Struct_8000BE94*)mem;
+    new (p) Struct_80030D80;
+    new (c) Struct_8000BE94;
+    p->fn_vt10(o);
+    p->unk14 = c;
+    c->unkC = p;
+    return p;
 }
 
 // The data a collision part is made from: its group (0-9), its shape (a box, sphere, mesh or moving
 // mesh), how it collides, its size, whether it's in the collision world, and its masks
 struct Struct_80030604 {
-    int unk0;
-    int unk4;
-    int unk8;
-    int unkC;
-    Struct_80007C74 unk10;
-    unsigned char unk1C;
-    unsigned char unk1D;
-    unsigned char unk1E;
-    int unk20;
-    int unk24;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ int unk4;
+    /* 0x08 */ int unk8;
+    /* 0x0C */ int unkC;
+    /* 0x10 */ Struct_80007C74 unk10;
+    /* 0x1C */ unsigned char unk1C;
+    /* 0x1D */ unsigned char unk1D;
+    /* 0x1E */ unsigned char unk1E;
+    /* 0x20 */ int unk20;
+    /* 0x24 */ int unk24;
 };
 
-Struct_80030D80* fn_80030604(Struct_80021F3C* o, void* data, RwMatrix* m) {
-    // NON-MATCHING: register moves, branch layout; register allocation (integer and float), stack layout (3 more instructions than the original)
+// 0x80030604
+Struct_80030D80* fn_80030604(Struct_80021F3C* o, void* data, const RwMatrixTag* m) {
     Struct_80030604* d = (Struct_80030604*)data;
     Struct_80030D80* p = 0;
     switch (d->unk8) {
@@ -92,10 +104,9 @@ Struct_80030D80* fn_80030604(Struct_80021F3C* o, void* data, RwMatrix* m) {
         Struct_80007C74 extent(d->unk10);
         box->fn_8000A684(&extent);
         // Its center is half its height up
-        p->unk8.y = d->unk10.y;
-        p->unk8.x = 0.0f;
-        p->unk8.z = 0.0f;
-        Struct_80007C74 at(m->unk30.x + p->unk8.x, m->unk30.y + p->unk8.y, m->unk30.z + p->unk8.z);
+        Struct_80007C74 pos(m->pos);
+        p->unk8 = Struct_80007C74(0.0f, d->unk10.y, 0.0f);
+        Struct_80007C74 at(pos.x + p->unk8.x, pos.y + p->unk8.y, pos.z + p->unk8.z);
         box->fn_80009ECC(&at);
         break;
     }
@@ -103,10 +114,9 @@ Struct_80030D80* fn_80030604(Struct_80021F3C* o, void* data, RwMatrix* m) {
         p = fn_newPart<Struct_8000B97C>(o, 8, true);
         Struct_8000B97C* sphere = static_cast<Struct_8000B97C*>(p->unk14);
         sphere->fn_8000BA20(d->unk10.x);
-        p->unk8.y = d->unk10.y;
-        p->unk8.x = 0.0f;
-        p->unk8.z = 0.0f;
-        Struct_80007C74 at(m->unk30.x + p->unk8.x, m->unk30.y + p->unk8.y, m->unk30.z + p->unk8.z);
+        Struct_80007C74 pos(m->pos);
+        p->unk8 = Struct_80007C74(0.0f, d->unk10.y, 0.0f);
+        Struct_80007C74 at(pos.x + p->unk8.x, pos.y + p->unk8.y, pos.z + p->unk8.z);
         sphere->fn_80009ECC(&at);
         break;
     }
@@ -115,73 +125,75 @@ Struct_80030D80* fn_80030604(Struct_80021F3C* o, void* data, RwMatrix* m) {
         break;
     case 3:
         p = fn_newPart<Struct_8000B398>(o, 16, true);
-        if (d->unk1E) {
-            static_cast<Struct_8000B398*>(p->unk14)->unk130 = true;
+        {
+            Struct_8000B398* mesh = static_cast<Struct_8000B398*>(p->unk14);
+            if (d->unk1E) {
+                mesh->unk130 = true;
+            }
         }
         break;
     }
-    if (p == 0) {
-        return 0;
+    if (p != 0) {
+        int x = d->unk20;
+        int y = d->unk24;
+        int group = 0;
+        switch (d->unk4) {
+        case 0:
+            group = 1;
+            break;
+        case 1:
+            group = 2;
+            break;
+        case 2:
+            group = 4;
+            break;
+        case 3:
+            group = 8;
+            break;
+        case 4:
+            group = 0x10;
+            break;
+        case 5:
+            group = 0x20;
+            break;
+        case 6:
+            group = 0x40;
+            break;
+        case 7:
+            group = 0x80;
+            break;
+        case 8:
+            group = 0x100;
+            break;
+        case 9:
+            group = 0x200;
+            break;
+        }
+        p->unk14->unk58 = group;
+        p->unk14->unk5C = x;
+        p->unk14->unk60 = y;
+        switch (d->unkC) {
+        case 0:
+            p->unk14->unk10 = 0;
+            break;
+        case 1:
+            p->unk14->unk10 = 1;
+            break;
+        case 2:
+            p->unk14->unk10 = 2;
+            break;
+        case 3:
+            p->unk14->unk10 = 3;
+            break;
+        case 4:
+            p->unk14->unk10 = 4;
+            break;
+        default:
+            p->unk14->unk10 = 0;
+            break;
+        }
+        p->unk18 = d->unk1C != 0;
     }
-    int group = 0;
-    int x = d->unk20;
-    int y = d->unk24;
-    switch (d->unk4) {
-    case 0:
-        group = 1;
-        break;
-    case 1:
-        group = 2;
-        break;
-    case 2:
-        group = 4;
-        break;
-    case 3:
-        group = 8;
-        break;
-    case 4:
-        group = 0x10;
-        break;
-    case 5:
-        group = 0x20;
-        break;
-    case 6:
-        group = 0x40;
-        break;
-    case 7:
-        group = 0x80;
-        break;
-    case 8:
-        group = 0x100;
-        break;
-    case 9:
-        group = 0x200;
-        break;
-    }
-    p->unk14->unk58 = group;
-    p->unk14->unk5C = x;
-    p->unk14->unk60 = y;
-    switch (d->unkC) {
-    case 0:
-        p->unk14->unk10 = 0;
-        break;
-    case 1:
-        p->unk14->unk10 = 1;
-        break;
-    case 2:
-        p->unk14->unk10 = 2;
-        break;
-    case 3:
-        p->unk14->unk10 = 3;
-        break;
-    case 4:
-        p->unk14->unk10 = 4;
-        break;
-    default:
-        p->unk14->unk10 = 0;
-        break;
-    }
-    p->unk18 = d->unk1C != 0;
     return p;
 }
 
@@ -190,16 +202,17 @@ extern int lbl_804E6944;
 
 // The collision data in an atomic's plugin data
 struct Struct_804E6944 {
-    int unk0;
-    Struct_8000C478* unk4;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ Struct_8000C478* unk4;
 };
 
 // The engine's transforms are laid out as RenderWare's matrices
-static inline const Struct_80007BC8* fn_transform(const RwMatrix* m) {
+static inline const Struct_80007BC8* fn_transform(const RwMatrixTag* m) {
     return reinterpret_cast<const Struct_80007BC8*>(m);
 }
 
-bool Struct_80030D80::fn_80030B20(const RwMatrix* m) {
+// 0x80030B20
+bool Struct_80030D80::fn_80030B20(const RwMatrixTag* m) {
     Struct_80009DAC* o = unk14;
     if (o->unk4C == 0) {
         switch (o->unk48) {
@@ -208,7 +221,7 @@ bool Struct_80030D80::fn_80030B20(const RwMatrix* m) {
             static_cast<Struct_8000AB58*>(o)->fn_8000B188(fn_transform(m));
             break;
         default:
-            Struct_80007C74 p(m->unk30.x + unk8.x, m->unk30.y + unk8.y, m->unk30.z + unk8.z);
+            Struct_80007C74 p(m->pos.x + unk8.x, m->pos.y + unk8.y, m->pos.z + unk8.z);
             unk14->fn_80009ECC(&p);
             break;
         }
@@ -217,20 +230,26 @@ bool Struct_80030D80::fn_80030B20(const RwMatrix* m) {
     return false;
 }
 
-bool Struct_80030D80::fn_80030BD8(RwMatrix* m, bool axes, bool noMove) {
-    // NON-MATCHING: the original loads the whole matrix (into r21-r28 and the volatile
-    // registers) before storing its copy; ours copies it two words at a time.
+// Writes the engine's vector into RenderWare's
+static inline void fn_toRw(RwV3d& to, const Struct_80007C74 v) {
+    to.x = v.x;
+    to.y = v.y;
+    to.z = v.z;
+}
+
+// 0x80030BD8
+bool Struct_80030D80::fn_80030BD8(const RwMatrixTag* m, bool axes, bool noMove) {
     if (unk14->unk4C == 0) {
-        m->unkC &= ~0x20000;
+        const_cast<RwMatrixTag*>(m)->flags &= ~0x20000;
         RwFrameTransform(unk4->unk6C, m, 0);
         return true;
     }
     if (axes) {
         // m's axes, at the frame's position
-        RwMatrix t __attribute__((aligned(16)));
+        RwMatrixTag t __attribute__((aligned(16)));
         t = *m;
-        t.unkC &= ~0x20000;
-        t.unk30 = unk4->unk6C->unk10.unk30;
+        fn_toRw(t.pos, fn_position(unk4));
+        t.flags &= ~0x20000;
         RwFrameTransform(unk4->unk6C, &t, 0);
     }
     Struct_80009DAC* o = unk14;
@@ -241,16 +260,17 @@ bool Struct_80030D80::fn_80030BD8(RwMatrix* m, bool axes, bool noMove) {
     if (noMove) {
         return true;
     }
-    Struct_80007C74 p(m->unk30.x + unk8.x, m->unk30.y + unk8.y, m->unk30.z + unk8.z);
+    Struct_80007C74 p(m->pos.x + unk8.x, m->pos.y + unk8.y, m->pos.z + unk8.z);
     return o->fn_80009F0C(&p);
 }
 
+// 0x80030D80
 void Struct_80030D80::fn_80030D80() {
     Struct_80009DAC* c = unk14;
     Struct_80021F3C* o = unk4;
     switch (c->unk48) {
     case 5:
-        fn_800AD7AC(o->unk6C, reinterpret_cast<const RwMatrix*>(&static_cast<Struct_8000B398*>(c)->unkA0), 0);
+        fn_800AD7AC(o->unk6C, reinterpret_cast<const RwMatrixTag*>(&static_cast<Struct_8000B398*>(c)->unkA0), 0);
         break;
     default:
         RwV3d p;
@@ -263,8 +283,8 @@ void Struct_80030D80::fn_80030D80() {
     o->fn_vt48();
 }
 
+// 0x80030E20
 bool Struct_80030D80::fn_vt14() {
-    // NON-MATCHING: the mesh and the collision data are in each other's registers.
     // The collision data of the object's model
     Struct_8000C478* data = 0;
     Struct_80042090* model = unk4->unk38;
@@ -274,11 +294,10 @@ bool Struct_80030D80::fn_vt14() {
             data = ((Struct_804E6944*)((char*)atomic + lbl_804E6944))->unk4;
         }
     }
-    Struct_80009DAC* o = unk14;
-    switch (o->unk48) {
+    switch (unk14->unk48) {
     case 3:
     case 5: {
-        Struct_8000AB58* mesh = static_cast<Struct_8000AB58*>(o);
+        Struct_8000AB58* mesh = static_cast<Struct_8000AB58*>(unk14);
         if (data != 0) {
             mesh->fn_8000B118(data);
             mesh->fn_8000B188(fn_transform(RwFrameGetLTM(unk4->unk6C)));
@@ -297,6 +316,7 @@ bool Struct_80030D80::fn_vt14() {
     return true;
 }
 
+// 0x80030F48
 void Struct_80030D80::fn_vt18() {
     if (unk14->unk4C != 0) {
         unk14->unk4C->fn_800145E8(unk14);
@@ -313,6 +333,7 @@ void Struct_80030D80::fn_vt18() {
     }
 }
 
+// 0x80030FC8
 bool Struct_80030D80::fn_vt20(bool in) {
     if (in == unk18) {
         return true;
@@ -343,6 +364,7 @@ bool Struct_80030D80::fn_vt20(bool in) {
     return true;
 }
 
+// 0x80031170
 bool fn_80031170(Struct_80030D80* a, Struct_80030D80* b) {
     if (a->unk14 != 0 && b != 0 && b->unk14 != 0) {
         for (Struct_8000A0B4* c = a->unk14->fn_8000A0B4(); c != 0; c = c->unk2C) {
@@ -359,6 +381,7 @@ static inline Struct_80030D80* fn_collisionPart(Struct_80021F3C* o) {
     return o->unk2C;
 }
 
+// 0x800311F4
 // ICollideType(): whether the object has a collision part
 int fn_800311F4(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -373,6 +396,7 @@ int fn_800311F4(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80031294
 // ICollideEnable(on = 1): puts the object's collision object in the collision world, or takes it
 // out
 int fn_80031294(gmThread* a_thread) {
@@ -387,6 +411,7 @@ int fn_80031294(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80031344
 // ICollideGetFloorName(): the name of the object the object stands on ("zpw" if that isn't an
 // object)
 int fn_80031344(gmThread* a_thread) {
@@ -409,19 +434,20 @@ int fn_80031344(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80031448
 // ICollideIsInTrigger(trigger): whether the object is in the trigger object's trigger
 int fn_80031448(gmThread* a_thread) {
-    // NON-MATCHING: instruction order; register allocation, offsets or constants
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_USER_PARAM(Struct_80021F3C*, lbl_804E6800, t, 0);
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && t != 0) {
-        Struct_80030D80* tp = fn_collisionPart(t);
         Struct_80030D80* p = fn_collisionPart(o);
+        Struct_80030D80* tp = fn_collisionPart(t);
         if (p != 0 && tp != 0) {
             Struct_8000BE94* trigger = static_cast<Struct_8000BE94*>(tp->unk14);
+            Struct_80009DAC* c = p->unk14;
             if (trigger->unk48 == 4) {
-                if (trigger->unkA4.fn_find(p->unk14) != -1) {
+                if (trigger->unkA4.fn_find(c) != -1) {
                     a_thread->PushInt(1);
                 } else {
                     a_thread->PushInt(0);
@@ -433,6 +459,7 @@ int fn_80031448(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x800315A0
 // ICollideIgnore(other, ignore = 1): makes the object's collision object ignore the other's (or
 // stop ignoring it); with no arguments, it stops ignoring every one
 int fn_800315A0(gmThread* a_thread) {
@@ -456,6 +483,7 @@ int fn_800315A0(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x8003168C
 // ICollideEnableGM(on = 1): whether the object's script hears of its collisions
 int fn_8003168C(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -478,19 +506,25 @@ gmFunctionEntry lbl_803937A8[] = {
     {"ICollideEnableGM", fn_8003168C},
 };
 
+// 0x80031708
 void fn_80031708(gmMachine* a_machine, int a_type) {
     a_machine->RegisterTypeLibrary(a_type, lbl_803937A8, 6);
 }
 
-void fn_80031734(Struct_80009DAC* self, Struct_80009DAC* other, int touch, const Struct_8000A870* hit) {
-    // NON-MATCHING: instruction order; register allocation
+// The collision part that owns c
+static inline Struct_80030D80* fn_partOf(Struct_80009DAC* c) {
+    return c->unkC;
+}
+
+// 0x80031734
+void fn_80031734(Struct_80009DAC* self, Struct_80009DAC* other, int touch, Struct_8000A870* hit) {
     switch (touch) {
     case 0: {
         // OnSquash()
         Struct_80030D80* p = self->unkC;
         if (p != 0 && p->unk19) {
             Struct_80021F3C* o = p->unk4;
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0) {
                 if (gmCallScript::BeginObject("OnSquash", &script->unk18, script->fn_8004724C(), true)) {
                     gmCallScript::Thread()->m_user = (int)o;
@@ -502,18 +536,17 @@ void fn_80031734(Struct_80009DAC* self, Struct_80009DAC* other, int touch, const
     }
     case 1: {
         // OnReact(other, normal x, y, z, how far along)
-        Struct_80030D80* p = self->unkC;
+        Struct_80030D80* p = fn_partOf(self);
         if (p != 0 && p->unk19 && (other->unkC == 0 || other->unkC->unk19)) {
             Struct_80021F3C* o = p->unk4;
             if (o != 0) {
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                Struct_8004729C* script = o->unk24;
                 if (script != 0) {
                     if (gmCallScript::BeginObject("OnReact", &script->unk18, script->fn_8004724C(),
                                                   true)) {
                         gmCallScript::Thread()->m_user = (int)o;
                         if (other->unkC != 0 && other->unkC->unk4 != 0) {
-                            Struct_8004729C* s =
-                                static_cast<Struct_8004729C*>(other->unkC->unk4->fn_80022D64());
+                            Struct_8004729C* s = other->unkC->unk4->fn_80022D64();
                             gmCallScript::AddParamUser(s->fn_8004724C());
                         } else {
                             gmCallScript::AddParamNull();
@@ -534,4 +567,5 @@ void fn_80031734(Struct_80009DAC* self, Struct_80009DAC* other, int touch, const
     }
 }
 
+// 0x80031D6C
 Struct_80030D80::~Struct_80030D80() {}

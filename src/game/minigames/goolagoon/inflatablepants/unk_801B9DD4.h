@@ -33,6 +33,9 @@ struct Struct_801BC324_Gate {
     /* 0x24 */ Struct_80026CAC unk24;  // its object
     /* 0x28 */ Struct_80026CAC unk28;  // its counter
     /* 0x2C */ bool unk2C;             // whether it's shown
+
+    // How many holes it has
+    unsigned int fn_count() const { return unk14.unk4; }
 };
 
 // Where it's heading
@@ -69,6 +72,8 @@ public:
     void fn_801B9F40(float dt);
     // Whether there's no gate within f across
     bool fn_801BA270(float f);
+    // Whether the wall is far enough away
+    bool fn_wallFar();
     void fn_801BA334();
     void fn_801BA358();
     void fn_801BA370(float dt);
@@ -94,7 +99,7 @@ public:
     void fn_801BC1CC();
     bool fn_801BC1D0();
     void fn_801BC1D8();
-    void fn_801BC1F8(Struct_801BC324_Target* t);
+    void fn_801BC1F8(const Struct_801BC324_Target* t);
     // Where it is
     Struct_80007C74 fn_801BC2A0();
     void fn_801BC2DC(Struct_801C0A78* other);

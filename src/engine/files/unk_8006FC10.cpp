@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // The memory card: mounting and checking it, and reading, writing and deleting the save file a
 // step at a time. The names are made up.
-// NON-MATCHING: only fn_vt18 and fn_8006FE8C (74%: a select the compiler makes without branches).
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/scripts/unk_8006D004.h"
 #include "engine/physics/unk_8000B700.h"
@@ -14,16 +13,19 @@
 // The memory card operations going on
 extern int lbl_804E6958;
 
+// 0x8006FC10
 Struct_8006FC10::~Struct_8006FC10() {
     if (unk20 != 0) {
         fn_80095A24(unk20);
     }
 }
 
+// 0x8006FCAC
 int Struct_8006FC10::fn_vt10(int slot) {
     return fn_8007062C(fn_80070520(slot));
 }
 
+// 0x8006FCE4
 int Struct_8006FC10::fn_vt14(int slot) {
     if (unk8 != 0) {
         return 2;
@@ -32,6 +34,7 @@ int Struct_8006FC10::fn_vt14(int slot) {
     return 0;
 }
 
+// 0x8006FD04
 int Struct_8006FC10::fn_8006FD04(const char* name, void* buf, int size) {
     if (fn_800704E0(3)) {
         unkA4 = name;
@@ -42,6 +45,7 @@ int Struct_8006FC10::fn_8006FD04(const char* name, void* buf, int size) {
     return 2;
 }
 
+// 0x8006FD80
 int Struct_8006FC10::fn_8006FD80(const char* name, void* buf, int size) {
     if (fn_800704E0(4)) {
         unkA4 = name;
@@ -52,6 +56,7 @@ int Struct_8006FC10::fn_8006FD80(const char* name, void* buf, int size) {
     return 2;
 }
 
+// 0x8006FDFC
 int Struct_8006FC10::fn_8006FDFC(const char* name) {
     if (fn_800704E0(5)) {
         unkA4 = name;
@@ -60,16 +65,27 @@ int Struct_8006FC10::fn_8006FDFC(const char* name) {
     return 2;
 }
 
+// 0x8006FE58
 int Struct_8006FC10::fn_vt18() {
-    // NON-MATCHING: register moves, integer arithmetic, branch layout; register allocation (2 more instructions than the original)
-    return fn_800704E0(1) ? 0 : 2;
+    bool started = fn_800704E0(1);
+    int result = 2;
+    if (started) {
+        result = 0;
+    }
+    return result;
 }
 
+// 0x8006FE8C
 int Struct_8006FC10::fn_8006FE8C() {
-    // NON-MATCHING: register moves, integer arithmetic, branch layout; register allocation (2 more instructions than the original)
-    return fn_800704E0(2) ? 0 : 2;
+    bool started = fn_800704E0(2);
+    int result = 2;
+    if (started) {
+        result = 0;
+    }
+    return result;
 }
 
+// 0x8006FEC0
 int Struct_8006FC10::fn_8006FEC0(const char* name) {
     if (fn_800704E0(6)) {
         unkA4 = name;
@@ -80,12 +96,13 @@ int Struct_8006FC10::fn_8006FEC0(const char* name) {
 
 // The save file as it's written: its checksum, the game's name and maker, then the icon
 struct Struct_8006FF1C_Save {
-    unsigned int unk0;
-    char unk4[0x20];
-    char unk24[0x20];
-    char unk44[1];
+    /* 0x00 */ unsigned int unk0;
+    /* 0x04 */ char unk4[0x20];
+    /* 0x24 */ char unk24[0x20];
+    /* 0x44 */ char unk44[1];
 };
 
+// 0x8006FF1C
 int Struct_8006FC10::fn_vt2C(float dt) {
     if (unk8 != 0) {
         int result = CARDGetResultCode(unkC);
@@ -238,6 +255,7 @@ int Struct_8006FC10::fn_vt2C(float dt) {
     return 0;
 }
 
+// 0x800704B4
 int Struct_8006FC10::fn_vt30(int* result) {
     if (unk8 != 0) {
         return 2;
@@ -248,6 +266,7 @@ int Struct_8006FC10::fn_vt30(int* result) {
     return 1;
 }
 
+// 0x800704E0
 bool Struct_8006FC10::fn_800704E0(int op) {
     if (unk8 != 0) {
         return false;
@@ -260,6 +279,7 @@ bool Struct_8006FC10::fn_800704E0(int op) {
     return true;
 }
 
+// 0x80070520
 int Struct_8006FC10::fn_80070520(int slot) {
     s32 memSize;
     s32 sectorSize;
@@ -270,6 +290,7 @@ int Struct_8006FC10::fn_80070520(int slot) {
     return result;
 }
 
+// 0x80070564
 void Struct_8006FC10::fn_80070564(int next, int result, bool final) {
     if (final) {
         unk14.unk4 = result;
@@ -300,6 +321,7 @@ void Struct_8006FC10::fn_80070564(int next, int result, bool final) {
     }
 }
 
+// 0x8007062C
 int Struct_8006FC10::fn_8007062C(int result) {
     switch (result) {
     case CARD_RESULT_READY:
@@ -325,38 +347,47 @@ int Struct_8006FC10::fn_8007062C(int result) {
     }
 }
 
+// 0x80070698
 int Struct_8006FC10::fn_vt34() {
     return -1;
 }
 
+// 0x800706A0
 int Struct_8006FC10::fn_vt1C() {
     return -1;
 }
 
+// 0x800706A8
 int Struct_8006FC10::fn_vt24() {
     return -1;
 }
 
+// 0x800706B0
 int Struct_8006FC10::fn_vt20() {
     return -1;
 }
 
+// 0x800706B8
 int Struct_8006FC10::fn_vt38() {
     return -1;
 }
 
+// 0x800706C0
 int Struct_8006FC10::fn_vt3C() {
     return -1;
 }
 
+// 0x800706C8
 int Struct_8006FC10::fn_vt40() {
     return -1;
 }
 
+// 0x800706D0
 unsigned int Struct_8006FC10::fn_vt44() {
     return -1;
 }
 
+// 0x800706D8
 int Struct_8006FC10::fn_vt48() {
     return -1;
 }
@@ -371,12 +402,15 @@ inline Struct_8006FC10::Struct_8006FC10() {
     CARDInit();
 }
 
+// 0x800706E0
 Struct_800706E0* fn_800706E0() {
     return new Struct_8006FC10;
 }
 
+// 0x80070784
 void Struct_8006FC10::fn_vt0C() {}
 
+// 0x80070788
 int Struct_8006FC10::fn_vt28() {
     return -1;
 }

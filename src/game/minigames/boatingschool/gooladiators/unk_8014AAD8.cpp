@@ -3,7 +3,6 @@
 // they've all landed or been cleared, and bounces the pinballs off each other. Also the scripts'
 // functions that make power-ups and register pinballs. The file name and the names in it are made
 // up.
-// NON-MATCHING: 11 functions
 #include "game/minigames/boatingschool/gooladiators/unk_8014AAD8.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8014DBDC.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8014DEFC.h"
@@ -34,7 +33,7 @@
 #include "engine/physics/unk_800122D4.h"
 
 // RenderWare
-extern "C" RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+extern "C" RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 
 // The scripts' functions for the table (below)
 extern gmFunctionEntry lbl_8039C920[];
@@ -54,14 +53,24 @@ static inline Struct_80021F3C* fn_objectOf(Struct_80026CAC h) {
     return 0;
 }
 
+// The value of o's script variable name (def if it has no such variable)
+static inline int fn_variable(Struct_80021F3C* o, const char* name, const int& def) {
+    return o->unk24->fn_80047610(name, def);
+}
+
 // The height of o
 static inline float fn_height(Struct_80021F3C* o) {
-    return o->unk6C->unk10.unk30.y;
+    return o->unk6C->unk10.pos.y;
+}
+
+// The object a script function was called on
+static inline Struct_80021F3C* fn_thisObject(gmThread* a_thread) {
+    return (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
 }
 
 // The part of the object a script's function was called on, if it's a table object
 static inline Struct_8014AAD8* fn_tablePart(gmThread* a_thread) {
-    Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+    Struct_80021F3C* o = fn_thisObject(a_thread);
     if (o == 0) {
         return 0;
     }
@@ -123,7 +132,8 @@ void Struct_8014AAD8::fn_vt0C() {
 // 0x8014AFB8
 // The i'th pinball's object (0 if it's gone)
 Struct_80021F3C* Struct_8014AAD8::fn_8014AFB8(int i) const {
-    return fn_objectOf(unk28.unk0[i]);
+    Struct_80026CAC* h = unk28.unk0 + i;
+    return fn_objectOf(*h);
 }
 
 // 0x8014B014
@@ -135,7 +145,7 @@ Struct_8016B468* Struct_8014AAD8::fn_8014B014(int i) const {
         if (part != 0 && part->fn_8015C73C()) {
             Struct_80021F3C* ball = fn_objectOf(part->unk28);
             if (ball != 0) {
-                return static_cast<Struct_8016B468*>(fn_8016CFF8(ball));
+                return fn_8016CFF8(ball);
             }
         }
     }
@@ -213,8 +223,7 @@ void Struct_8014AAD8::fn_8014B4F0() {
 // 0x8014B52C
 // Bounces each pair of pinballs that will meet
 void Struct_8014AAD8::fn_8014B52C() {
-    // NON-MATCHING: first draft
-    for (unsigned int i = 0; i < unk28.unk4; i++) {
+    for (int i = 0; i < unk28.unk4; i++) {
         Struct_8016B468* ballA = fn_8014B014(i);
         if (ballA == 0 || !ballA->fn_8016B780()) {
             continue;
@@ -247,8 +256,8 @@ void Struct_8014AAD8::fn_8014B52C() {
                 Struct_800059D4 contact = posA + stepA * tA;
                 Struct_80021F3C* objA = fn_8014AFB8(i);
                 Struct_80021F3C* objB = fn_8014AFB8(j);
-                Struct_801506B8* riderB = fn_8014DE5C(objB);
-                fn_8014DE5C(objA)->fn_8015899C(ballA, riderB, ballB, contact, tA, tB);
+                fn_8014DE5C(objA)->fn_8015899C(ballA, fn_8014DE5C(objB), ballB, contact, tA,
+                                               tB);
             }
             if (movingA) {
                 ballA->fn_8016BCFC(tA);
@@ -270,34 +279,37 @@ bool Struct_8014AAD8::fn_vt14() {
 void Struct_8014AAD8::fn_vt18() {
 }
 
-// 0x8014BB7C
-// The power-up nearest p
-Struct_80021F3C* Struct_8014AAD8::fn_8014BB7C(const Struct_80007C74* p) const {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* nearest = 0;
-    float best = 3.4028235e38f;
-    for (Struct_8014B108_Node* n = unk38.unk0; n != 0; fn_step(n)) {
+// Puts in nearest and best the object of list closest to p, if one is closer than best
+static inline void fn_nearestIn(const Struct_8014B108_List& list, const Struct_80007C74& p,
+                                Struct_80021F3C*& nearest, float& best) {
+    for (Struct_8014B108_Node* n = list.unk0; n != 0; fn_step(n)) {
         Struct_80021F3C* o = fn_getObject(n->unk0);
-        float distSq = (*p - fn_posOf(o)).fn_lengthSq();
+        float distSq = (p - fn_posOf(o)).fn_lengthSq();
         if (distSq < best) {
             nearest = o;
             best = distSq;
         }
     }
+}
+
+// 0x8014BB7C
+// The power-up nearest p
+Struct_80021F3C* Struct_8014AAD8::fn_8014BB7C(const Struct_80007C74* p) const {
+    Struct_80021F3C* nearest = 0;
+    float best = 3.4028235e38f;
+    fn_nearestIn(unk38, *p, nearest, best);
     return nearest;
 }
 
 // 0x8014BC34
 // The pinball nearest p (or farthest from it), leaving out the one with the handle exclude
-Struct_80021F3C* Struct_8014AAD8::fn_8014BC34(const Struct_80007C74* p, Struct_80026CAC exclude, bool far) {
-    // NON-MATCHING: first draft
+Struct_80021F3C* Struct_8014AAD8::fn_8014BC34(const Struct_80007C74* p, Struct_80026CAC exclude, bool far) const {
     float best = far ? 0.0f : 3.4028235e38f;
     Struct_80021F3C* found = 0;
-    Struct_80026CAC* h = unk28.unk0;
-    unsigned int count = unk28.unk4;
-    for (int i = 0; i < count; i++, h++) {
-        if (!(*h == exclude)) {
-            if (!fn_80170D08(this, *h, 0)) {
+    for (int i = 0; i < unk28.unk4; i++) {
+        Struct_80026CAC* h = unk28.unk0 + i;
+        if (h->unk0 != exclude.unk0) {
+            if (!fn_80170D08(this, unk28.unk0[i], 0)) {
                 Struct_80021F3C* o = fn_8014AFB8(i);
                 if (fn_8014DE64(o)) {
                     float distSq = (*p - fn_posOf(o)).fn_lengthSq();
@@ -315,14 +327,12 @@ Struct_80021F3C* Struct_8014AAD8::fn_8014BC34(const Struct_80007C74* p, Struct_8
 // 0x8014BDCC
 // Collects the collision objects of the pinballs that can be hit, leaving out exclude
 void Struct_8014AAD8::fn_8014BDCC(Struct_80009A94<Struct_80009DAC*>* out, Struct_80026CAC exclude) const {
-    // NON-MATCHING: first draft
     out->fn_resize(4);
     out->fn_resize(0);
-    Struct_80026CAC* h = unk28.unk0;
-    unsigned int count = unk28.unk4;
-    for (unsigned int i = 0; i < count; i++, h++) {
-        if (!(*h == exclude)) {
-            Struct_80021F3C* o = fn_objectOf(*h);
+    for (unsigned int i = 0; i < unk28.unk4; i++) {
+        Struct_80026CAC* h = unk28.unk0 + i;
+        if (h->unk0 != exclude.unk0) {
+            Struct_80021F3C* o = fn_objectOf(unk28.unk0[i]);
             if (fn_8014DE5C(o)->fn_80151280()) {
                 Struct_80009DAC* collision = o->unk2C->unk14;
                 out->fn_80009A94(collision);
@@ -361,7 +371,7 @@ bool Struct_8014AAD8::fn_8014BFA4(Struct_80026CAC h) {
 // 0x8014C058
 // Makes a power-up of the type (1 force, 2 length) at p
 bool Struct_8014AAD8::fn_8014C058(const Struct_80007C74* p, int type) {
-    // NON-MATCHING: first draft
+    Struct_80030D80* collision;
     Struct_80021F3C* o = 0;
     Struct_80021F3C* self = Struct_80023F8C::unk4;
     const char* layer = self->unk60[0]->unk2C->unk8;
@@ -375,14 +385,14 @@ bool Struct_8014AAD8::fn_8014C058(const Struct_80007C74* p, int type) {
     }
     if (o != 0) {
         Struct_80031DC8* mover = o->unk28;
-        Struct_80030D80* collision = o->unk2C;
+        collision = o->unk2C;
         Struct_80007C74 ground = fn_8014CC98(*p);
         if (collision != 0 && mover != 0 && mover->fn_vt4C() == 1) {
             Struct_80031DC8_Matrix m = o->fn_matrix();
-            m.unk30.x = p->x;
-            m.unk30.y = p->y;
-            m.unk30.z = p->z;
-            m.unkC &= 0xFFFDFFFF;
+            m.pos.x = p->x;
+            m.pos.y = p->y;
+            m.pos.z = p->z;
+            m.flags &= 0xFFFDFFFF;
             RwFrameTransform(o->unk6C, &m, 0);
             collision->fn_vt20(false);
             collision->unk14->fn_80009F0C(p);
@@ -399,7 +409,6 @@ bool Struct_8014AAD8::fn_8014C058(const Struct_80007C74* p, int type) {
 // are within it, 1 if not, 2 if they don't touch
 int fn_8014C2D4(const Struct_800059D4* p0, const Struct_800059D4* v0, const Struct_800059D4* p1, const Struct_800059D4* v1,
                 float* t0, float* t1, float r0, float r1) {
-    // NON-MATCHING: first draft
     Struct_800059D4 end0 = *p0 + *v0;
     Struct_800059D4 end1 = *p1 + *v1;
     float t;
@@ -416,7 +425,7 @@ int fn_8014C2D4(const Struct_800059D4* p0, const Struct_800059D4* v0, const Stru
             dir.y *= s;
             dir.z *= s;
         }
-        hit = hit - dir * r1;
+        hit -= dir * r1;
         Struct_800059D4 step = end1 - *p1;
         Struct_800059D4 rel = hit - *p1;
         *t1 = fn_dot(step, rel) / step.fn_lengthSq();
@@ -452,34 +461,34 @@ void Struct_8014AAD8::fn_8014C650(Struct_80026CAC h) {
 // 0x8014C6B4
 // Drops the power-up a towards the pinball it fell on b (false once it's done), fading out
 bool Struct_8014AAD8::fn_8014C6B4(Struct_80026CAC a, Struct_80026CAC b) {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* const oa = fn_getObject(a);
-    Struct_80021F3C* ob = fn_getObject(b);
+    Struct_80021F3C* oa = fn_findObject(a);
+    Struct_80021F3C* ob = fn_findObject(b);
     if (oa == 0 || ob == 0) {
         return false;
     }
-    float drop = oa->unk6C->unk10.unk30.y - ob->unk6C->unk10.unk30.y;
+    float drop = oa->unk6C->unk10.pos.y - ob->unk6C->unk10.pos.y;
     float scale = fn_8019B0E4(drop, 0.0f, 15.0f, 1.0f, 0.3f);
     Struct_80031DC8_Matrix m = ob->unk6C->unk10;
-    Struct_80007C74 pos(m.unk30.x, m.unk30.y, m.unk30.z);
+    Struct_80007C74 pos(m.pos.x, m.pos.y, m.pos.z);
     fn_80094B58((Struct_80007BC8*)&m, 0);
-    m.unk0.x *= scale;
-    m.unk10.x *= scale;
-    m.unk20.x *= scale;
-    m.unk0.y *= scale;
-    m.unk10.y *= scale;
-    m.unk20.y *= scale;
-    m.unk0.z *= scale;
-    m.unk10.z *= scale;
-    m.unk20.z *= scale;
-    m.unk30.x *= scale;
-    m.unk30.y *= scale;
-    m.unk30.z *= scale;
-    m.unk30.x = pos.x;
-    m.unk30.y = pos.y;
-    m.unk30.z = pos.z;
+    // Scales the whole matrix, a column at a time
+    m.up.x *= scale;
+    m.right.x *= scale;
+    m.at.x *= scale;
+    m.pos.x *= scale;
+    m.right.y *= scale;
+    m.up.y *= scale;
+    m.at.y *= scale;
+    m.pos.y *= scale;
+    m.right.z *= scale;
+    m.up.z *= scale;
+    m.at.z *= scale;
+    m.pos.z *= scale;
+    m.pos.x = pos.x;
+    m.pos.y = pos.y;
+    m.pos.z = pos.z;
     RwMatrixOptimize(&m, 0);
-    m.unkC &= 0xFFFDFFFF;
+    m.flags &= 0xFFFDFFFF;
     RwFrameTransform(ob->unk6C, &m, 0);
     float fade = 1.0f - fn_clamp(drop / 15.0f, 0.0f, 1.0f);
     unsigned char rgba[4] = {255, 255, 255, 0};
@@ -491,7 +500,6 @@ bool Struct_8014AAD8::fn_8014C6B4(Struct_80026CAC a, Struct_80026CAC b) {
 // 0x8014C9B0
 // Signals the script when the objects waiting to land have
 void Struct_8014AAD8::fn_8014C9B0(float dt) {
-    // NON-MATCHING: first draft
     if (unk95) {
         bool moving = false;
         for (unsigned int i = 0; i < unk40.unk4; i++) {
@@ -499,15 +507,15 @@ void Struct_8014AAD8::fn_8014C9B0(float dt) {
             if (o != 0) {
                 RwFrame* frame = o->unk6C;
                 Struct_80031DC8_Pos p = o->unk28->fn_vt78();
-                float dz = p.z - frame->unk10.unk30.z;
-                float dy = p.y - frame->unk10.unk30.y;
-                float dx = p.x - frame->unk10.unk30.x;
-                if (fn_height(o) < unk8C + lbl_804E5978 &&
-                    static_cast<Struct_8004729C*>(o->unk24)->fn_80047610(lbl_803890F0, 0) == 0) {
-                    static_cast<Struct_8004729C*>(o->unk24)->fn_80047530(lbl_803890F0, 1);
+                float dx, dy, dz;
+                dz = p.z - frame->unk10.pos.z;
+                dy = p.y - frame->unk10.pos.y;
+                dx = p.x - frame->unk10.pos.x;
+                if (fn_height(o) < unk8C + lbl_804E5978 && fn_variable(o, lbl_803890F0, 0) == 0) {
+                    o->unk24->fn_80047530(lbl_803890F0, 1);
                     fn_800DA790(o, "OnLand");
                 }
-                float speed = sqrtf(dz * dz + (dx * dx + dy * dy));
+                float speed = sqrtf(dx * dx + dy * dy + dz * dz);
                 if (speed > 0.000001f || fn_height(o) > unk8C + lbl_804E5978) {
                     moving = true;
                 }
@@ -518,6 +526,11 @@ void Struct_8014AAD8::fn_8014C9B0(float dt) {
             unkB8.fn_8006CA64("Done");
         }
     }
+}
+
+// Dummy, not in the game: the linker stripped whatever used this string. What it did is unknown.
+static const char* dummy() {
+    return "OnCollect";
 }
 
 // 0x8014CC50
@@ -594,7 +607,6 @@ int fn_8014CF78(gmThread* a_thread) {
 // 0x8014D0CC
 // CreatePowerUp(position, type): makes a power-up at the position
 int fn_8014D0CC(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(2);
     GM_CHECK_USER_PARAM(Struct_80007C74*, GM_VECTOR3, p, 0);
     GM_CHECK_INT_PARAM(type, 1);
@@ -608,11 +620,38 @@ int fn_8014D0CC(gmThread* a_thread) {
     return GM_OK;
 }
 
+// Takes off parent the children that have a group of their own; returns the last one's handle (an
+// empty one if there are none)
+static inline const Struct_80026CAC& fn_takeChild(Struct_80021F3C* parent) {
+    Struct_80026CAC child;
+    for (Struct_8002CF54* c = parent->fn_80022E30()->fn_80023FC0(); c != 0; c = c->fn_80023FAC()) {
+        if (c->fn_80023F9C()->unk68 != 0) {
+            c->fn_8002D3D4();
+            child = c->fn_80023F9C()->unk58;
+        }
+    }
+    return child;  //! @bug: returns a reference to a local (a guess: the game shows no fault here)
+}
+
+// Copies v to out
+static inline void fn_copy(Struct_80007C74& out, Struct_80007C74 v) {
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+
+// The larger of a and b
+static inline float fn_max(const float& a, const float& b) {
+    if (a > b) {
+        return a;
+    }
+    return b;
+}
+
 // 0x8014D1D4
 // RegisterPinball(object): puts the object on the list of pinballs waiting to drop, takes the
 // object it carries off it, and starts it falling from above the table
 int fn_8014D1D4(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_8014AAD8* part = fn_tablePart(a_thread);
     if (part == 0) {
         return GM_EXCEPTION;
@@ -622,30 +661,24 @@ int fn_8014D1D4(gmThread* a_thread) {
     if (o != 0) {
         Struct_80026CAC pinball = o->unk58;
         part->unk40.fn_80009A94(pinball);
-        // The last of its children that has a group of its own is taken off it
         Struct_80021F3C* parent = fn_getObject(pinball);
-        Struct_80026CAC child;
-        for (Struct_8002CF54* c = parent->fn_80022E30()->fn_80023FC0(); c != 0; c = c->fn_80023FAC()) {
-            if (c->fn_80023F9C()->unk68 != 0) {
-                c->fn_8002D3D4();
-                child = c->fn_80023F9C()->unk58;
-            }
-        }
+        const Struct_80026CAC& child = fn_takeChild(parent);
         part->unk50.fn_80009A94(child);
         Struct_8014D960_Pair pair;
         pair.unk0 = pinball;
         pair.unk4 = child;
         part->unk60.fn_80009A94(pair);
-        RwFrame* frame = o->unk6C;
-        Struct_80007C74 top = fn_8014CC98(reinterpret_cast<const Struct_80007C74&>(frame->unk10.unk30));
+        Struct_80007C74 top;
+        fn_copy(top, fn_8014CC98(reinterpret_cast<const Struct_80007C74&>(o->unk6C->unk10.pos)));
         top.y += 5.0f;
-        top.y = 15.0f > top.y ? 15.0f : top.y;
+        static const float minHeight = 15.0f;
+        top.y = fn_max(minHeight, top.y);
         Struct_80031DC8_Matrix m = o->fn_matrix();
-        m.unk30.x = top.x;
-        m.unk30.y = top.y;
-        m.unk30.z = top.z;
+        m.pos.x = top.x;
+        m.pos.y = top.y;
+        m.pos.z = top.z;
         lbl_804E67C8->fn_8005F8B8(o, o->unk60[0], &m);
-        static_cast<Struct_8004729C*>(o->unk24)->fn_80047530(lbl_803890F0, 0);
+        o->unk24->fn_80047530(lbl_803890F0, 0);
         part->fn_8014C6B4(o->unk58, child);
         part->unk95 = true;
         return GM_OK;
@@ -670,7 +703,6 @@ int fn_8014D60C(gmThread* a_thread) {
 // DestroyRegisteredPinballs(height): starts letting go of the pinballs that go below the height;
 // returns the signal for when they have
 int fn_8014D708(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_8014AAD8* part = fn_tablePart(a_thread);
     if (part == 0) {
         return GM_EXCEPTION;
@@ -704,9 +736,3 @@ gmFunctionEntry lbl_8039C920[] = {
     {"GL_ClearAllPowerUps", fn_8014CD9C},
     {"GL_GetPinballCount", fn_8014CE98},
 };
-
-// 0x8014DA58
-// Makes the table's part in the memory given
-Struct_8014AAD8* fn_8014DA58(Struct_8014AAD8* p) {
-    return new (p) Struct_8014AAD8;
-}

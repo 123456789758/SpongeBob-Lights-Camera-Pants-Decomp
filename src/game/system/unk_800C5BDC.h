@@ -12,18 +12,8 @@
 // which pads it reads
 struct Struct_800C7EFC_Nav {
     // Nothing pressed, any pad, all four read
-    Struct_800C7EFC_Nav() {
-        unk0 = 0;
-        unk10 = 0;
-        unk4 = 0.0f;
-        unk8 = 0.0f;
-        unkC = -1;
-        unk15 = true;
-        unk11[0] = unk11[1] = unk11[2] = unk11[3] = true;
-        unk16 = false;
-    }
+    Struct_800C7EFC_Nav();
     // Whether a button was pressed, whatever the input lock
-    // NON-MATCHING: first draft
     bool fn_pressed(int bit) {
         int old = unkC;
         unkC = 4;
@@ -32,7 +22,6 @@ struct Struct_800C7EFC_Nav {
         return pressed;
     }
     // Whether a button was pressed
-    // NON-MATCHING: first draft
     bool fn_down(int bit) {
         if (!unk15) {
             return false;
@@ -40,10 +29,8 @@ struct Struct_800C7EFC_Nav {
         return (unk0 >> bit) & 1;
     }
     // The same, testing the button's bit
-    // NON-MATCHING: first draft
     bool fn_isDown(int bit) { return unk15 ? (unk0 & (1 << bit)) != 0 : false; }
     // Sets whether a pad is read
-    // NON-MATCHING: first draft
     void fn_setPad(int pad, bool on) {
         if (pad >= 0 && pad < 4) {
             unk11[(unsigned int)pad] = on;

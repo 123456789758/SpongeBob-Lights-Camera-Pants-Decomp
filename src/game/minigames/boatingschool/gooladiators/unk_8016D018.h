@@ -31,8 +31,18 @@ struct Struct_8016D018 {
     /* 0x08 */ bool unk8;
 };
 
-// The computer player of a rider. Its states are: 0 wandering, 1 getting away from the edge,
-// 2 going around something, 3 going after its target, 4 fetching an item, and 5 not started
+// What a computer player is doing: wandering, getting away from the edge, going around something,
+// going after its target, fetching an item, or nothing yet
+enum Struct_8016D034_State {
+    kStateWander,
+    kStateEscape,
+    kStateAvoid,
+    kStateChase,
+    kStateFetch,
+    kStateNone
+};
+
+// The computer player of a rider
 class Struct_8016D034 {
 public:
     Struct_8016D034();
@@ -46,6 +56,8 @@ public:
     void fn_8016D674();
     // Changes its state
     void fn_8016D698(int state);
+    // Its state
+    Struct_8016D034_State fn_state() const { return unk4; }
     // Every so often, on starting to chase, sets the first of its flags
     void fn_8016D75C();
     // Gives it a target to remember (if there's one)
@@ -67,7 +79,7 @@ public:
     // The states: chasing its target
     void fn_8016E688(float dt);
     // Whether something at `to` from it is ahead along dir, within maxDist and width of the line
-    bool fn_8016ECBC(float maxDist, float width, const Struct_80007C74* dir, const Struct_80007C74* to);
+    bool fn_8016ECBC(const Struct_80007C74* dir, const Struct_80007C74* to, float maxDist, float width);
     // Going around what's in the way, getting away from the edge and wandering
     void fn_8016EFCC(float dt);
     void fn_8016F2E4(float dt);
@@ -137,9 +149,11 @@ public:
 
     // Turns for duration, by angle from where it faces
     void fn_startTurn(float duration, float angle, int kind);
+    // Does its turn while it's wandering
+    void fn_turnStep(float dt);
 
     // Its state
-    /* 0x04 */ int unk4;
+    /* 0x04 */ Struct_8016D034_State unk4;
     // Whether it throws its goo, and whether it charges
     /* 0x08 */ bool unk8;
     /* 0x09 */ bool unk9;
@@ -193,6 +207,6 @@ void fn_8016D12C(Struct_8014DA88_Data* data);
 // Where the rider object o will be in t, if it keeps its speed and slows down
 Struct_80007C74 fn_8016D17C(Struct_80021F3C* o, float t, float k);
 // Whether a player other than self in table is after h
-bool fn_80170D08(Struct_8014AAD8* table, Struct_80026CAC h, Struct_8016D034* self);
+bool fn_80170D08(const Struct_8014AAD8* table, Struct_80026CAC h, Struct_8016D034* self);
 
 #endif

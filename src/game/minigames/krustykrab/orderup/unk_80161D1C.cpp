@@ -2,7 +2,6 @@
 // (unk_80165F14.cpp). The file name and the names in it are made up.
 #include "game/minigames/krustykrab/orderup/unk_80161D1C.h"
 #include "game/minigames/krustykrab/orderup/unk_80165F14.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/world/unk_8005C3B0.h"
 #include "engine/world/unk_8006E550.h"
 

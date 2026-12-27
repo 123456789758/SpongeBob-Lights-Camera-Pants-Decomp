@@ -40,49 +40,49 @@ struct Struct_8001C9D4 {
         }
     }
 
-    Struct_8001BDBC* unk0;
-    Struct_8001E37C* unk4;
-    Struct_8001E37C* unk8;
-    float unkC;
-    float unk10;
-    unsigned int unk14;
-    float unk18;
-    float unk1C;
-    float unk20;
-    Struct_8001C9D4* unk24;
-    Struct_8009A2A8 unk28;
-    int unk2C;
+    /* 0x00 */ Struct_8001BDBC* unk0;
+    /* 0x04 */ Struct_8001E37C* unk4;
+    /* 0x08 */ Struct_8001E37C* unk8;
+    /* 0x0C */ float unkC;
+    /* 0x10 */ float unk10;
+    /* 0x14 */ unsigned int unk14;
+    /* 0x18 */ float unk18;
+    /* 0x1C */ float unk1C;
+    /* 0x20 */ float unk20;
+    /* 0x24 */ Struct_8001C9D4* unk24;
+    /* 0x28 */ Struct_8009A2A8 unk28;
+    /* 0x2C */ int unk2C;
 };
 
 // The animation the scripts are playing, with the controller's script handle
 struct Struct_8001CAB8_Custom {
     Struct_8001CAB8_Custom() { unk0 = 0; }
 
-    Struct_8001C9D4* unk0;
-    Struct_8006C9A0 unk4;
-    int unk14[15];
+    /* 0x00 */ Struct_8001C9D4* unk0;
+    /* 0x04 */ Struct_8006C9A0 unk4;
+    /* 0x14 */ int unk14[15];
 };
 
 // What the controller's owner points at (only the parts used)
 struct Struct_8001D32C_Res {
-    int unk0;
-    int unk4;
-    int unk8;
-    int unkC;
-    int unk10;
-    void* unk14;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ int unk4;
+    /* 0x08 */ int unk8;
+    /* 0x0C */ int unkC;
+    /* 0x10 */ int unk10;
+    /* 0x14 */ void* unk14;
 };
 
 struct Struct_8001D32C_Model {
-    int unk0[20];
-    Struct_8001D32C_Res* unk50;
+    /* 0x00 */ int unk0[20];
+    /* 0x50 */ Struct_8001D32C_Res* unk50;
 };
 
 struct Struct_8001D32C {
-    int unk0;
-    int unk4;
-    int unk8;
-    Struct_8001D32C_Model* unkC;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ int unk4;
+    /* 0x08 */ int unk8;
+    /* 0x0C */ Struct_8001D32C_Model* unkC;
 };
 
 // A game object the controller plays animations on (only the parts used): its virtual functions
@@ -95,19 +95,19 @@ void* fn_8005D11C(void* x, const char* name);
 // The animation sets: a name's animations (with their resources and the axes they move along) and
 // the ones it blends out
 struct Struct_80097834_Blend {
-    const char* unk0;
-    int unk4;
+    /* 0x00 */ const char* unk0;
+    /* 0x04 */ int unk4;
 };
 
 struct Struct_80097834_Anim {
-    const char* unk0;
-    const char* unk4;
-    const char* unk8;
+    /* 0x00 */ const char* unk0;
+    /* 0x04 */ const char* unk4;
+    /* 0x08 */ const char* unk8;
 };
 
 struct Struct_80097834 {
-    int unk0;
-    void* unk4;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ void* unk4;
 };
 
 // Plays named animations on a game object, cross-fading between them; the scripts can play one of
@@ -116,7 +116,8 @@ class Struct_8001CAB8 : public Struct_8006440C {
 public:
     Struct_8001CAB8();
     virtual ~Struct_8001CAB8();
-    virtual void fn_8001D548();
+    // Puts in the animation set's own animations (they've loaded)
+    virtual void fn_vt0C();
     void fn_8001CC78(float a, float b);
     void fn_8001CC84();
     void fn_8001CCD4(Struct_8001C9D4* s);
@@ -133,6 +134,9 @@ public:
     bool fn_8001D6A8();
     void fn_8001D71C(float speed);
     void fn_8001D77C(bool reset);
+    // The set's i-th animation
+    Struct_8001C9D4* fn_get(unsigned int i) { return unk2C.unk0[i]; }
+    void fn_makeCustom(Struct_8006784C* r);
     void fn_8001D81C(Struct_8001C9D4* s, Struct_8001DA18* e);
     // Moves the set's attachments on while they're loading
     void fn_update() {
@@ -141,21 +145,21 @@ public:
         }
     }
 
-    float unk14;
-    float unk18;
-    void (*unk1C)(void* data);
-    void (*unk20)(void* data, Struct_8001C9D4* s, const char* event);
-    Struct_8001D32C* unk24;
-    Struct_8001DA18* unk28;
-    Struct_80009A94<Struct_8001C9D4*> unk2C;
-    Struct_8001CAB8_Custom unk3C;
-    bool unk8C;
-    Struct_8006477C unk90;
-    bool unkCC;
-    bool unkCD;
-    bool unkCE;
-    Struct_8009A2A8 unkD0;
-    float unkD4;
+    /* 0x14 */ float unk14;
+    /* 0x18 */ float unk18;
+    /* 0x1C */ void (*unk1C)(void* data);
+    /* 0x20 */ void (*unk20)(void* data, Struct_8001C9D4* s, const char* event);
+    /* 0x24 */ Struct_8001D32C* unk24;
+    /* 0x28 */ Struct_8001DA18* unk28;
+    /* 0x2C */ Struct_80009A94<Struct_8001C9D4*> unk2C;
+    /* 0x3C */ Struct_8001CAB8_Custom unk3C;
+    /* 0x8C */ bool unk8C;
+    /* 0x90 */ Struct_8006477C unk90;
+    /* 0xCC */ bool unkCC;
+    /* 0xCD */ bool unkCD;
+    /* 0xCE */ bool unkCE;
+    /* 0xD0 */ Struct_8009A2A8 unkD0;
+    /* 0xD4 */ float unkD4;
 };
 
 #endif

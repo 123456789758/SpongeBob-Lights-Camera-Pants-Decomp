@@ -10,12 +10,15 @@
 // The collision world (unk_80013D40.cpp) and the hash table it keys its spatial indexes by.
 // Placeholder names throughout.
 
+// Room for a table's node
+static inline void* fn_nodeAlloc(unsigned int size) { return fn_800959F4(size, 0); }
+
 // A hash table: a power-of-two number of buckets, each a chain of nodes from the engine heap kept in
 // key order
 template <class K, class V>
 struct Struct_8001B084 {
     struct Node {
-        K unk0;
+        /* 0x00 */ K unk0;
         V unk4;
         Node* unk8;
     };
@@ -31,11 +34,12 @@ struct Struct_8001B084 {
     // Frees every node
     void fn_8001B308();
 
-    Node** unk0;
-    unsigned int unk4;
-    unsigned int unk8;
+    /* 0x00 */ Node** unk0;
+    /* 0x04 */ unsigned int unk4;
+    /* 0x08 */ unsigned int unk8;
 };
 
+// 0x8001B084
 template <class K, class V>
 Struct_8001B084<K, V>::Struct_8001B084(unsigned int size) {
     unk8 = size;
@@ -47,12 +51,14 @@ Struct_8001B084<K, V>::Struct_8001B084(unsigned int size) {
     unk4 = 0;
 }
 
+// 0x8001B0F4
 template <class K, class V>
 Struct_8001B084<K, V>::~Struct_8001B084() {
     fn_8001B308();
     delete[] unk0;
 }
 
+// 0x8001B14C
 template <class K, class V>
 V* Struct_8001B084<K, V>::fn_8001B14C(const K& key) {
     Node** p = &unk0[(unk8 - 1) & key];
@@ -70,6 +76,7 @@ V* Struct_8001B084<K, V>::fn_8001B14C(const K& key) {
     return 0;
 }
 
+// 0x8001B1A8
 template <class K, class V>
 bool Struct_8001B084<K, V>::fn_8001B1A8(const K& key) {
     Node** p = &unk0[(unk8 - 1) & key];
@@ -91,9 +98,9 @@ bool Struct_8001B084<K, V>::fn_8001B1A8(const K& key) {
     return false;
 }
 
+// 0x8001B238
 template <class K, class V>
 bool Struct_8001B084<K, V>::fn_8001B238(const K& key, const V& value) {
-    // NON-MATCHING: the key, the value and the bucket are kept in other registers.
     Node** p = &unk0[(unk8 - 1) & key];
     Node* cur;
     while ((cur = *p) != 0) {
@@ -106,7 +113,7 @@ bool Struct_8001B084<K, V>::fn_8001B238(const K& key, const V& value) {
         }
         p = &cur->unk8;
     }
-    Node* n = (Node*)fn_800959F4(sizeof(Node), 0);
+    Node* n = (Node*)fn_nodeAlloc(sizeof(Node));
     n->unk0 = key;
     n->unk4 = value;
     n->unk8 = *p;
@@ -115,6 +122,7 @@ bool Struct_8001B084<K, V>::fn_8001B238(const K& key, const V& value) {
     return true;
 }
 
+// 0x8001B308
 template <class K, class V>
 void Struct_8001B084<K, V>::fn_8001B308() {
     int i = unk8;
@@ -163,6 +171,7 @@ public:
                          unsigned int* keys, int* count) = 0;
     // Told that o was added (added true) or placed
     virtual bool fn_8001F720(Struct_80009DAC* o, bool added) = 0;
+    // 0x8001B080
     virtual void fn_8001B080() {}
     // Moves o the way its mode (unk10) says
     virtual bool fn_80016474(Struct_80009DAC* o, int mode);
@@ -178,6 +187,8 @@ public:
     bool fn_80014234(Struct_80009DAC* o, unsigned int key, bool direct);
     // Adds o, moved to a free spot first if it's a sphere or a box (pad grows it while looking)
     bool fn_80014390(Struct_80009DAC* o, const Struct_80007C74* pad, unsigned int key);
+    // Forgets what an object stands on
+    void fn_clearGround();
     // Takes o out
     bool fn_800145E8(Struct_80009DAC* o);
     // Tells the world that o moved (it's added to the moved list for its kind, once a frame)
@@ -242,8 +253,31 @@ public:
                      Struct_80007C74* to, const Struct_80007C74* extent);
     bool fn_80016F9C(Struct_80009A94<Struct_80009DAC*>* in, const Struct_80007C74* from,
                      Struct_80007C74* to, const Struct_80007C74* extent);
+    // The nearest of in's objects a box of half extents extent (or a sphere) meets on the way from
+    // from to to, into hit (false if there is none)
+    bool fn_findBox(Struct_80009A94<Struct_80009DAC*>* in, const Struct_80007C74* from,
+                    const Struct_80007C74* to, const Struct_80007C74* extent, Struct_8000A870* hit);
+    bool fn_findSphere(Struct_80009A94<Struct_80009DAC*>* in, Struct_80007C74* from,
+                       Struct_80007C74* to, float radius, Struct_8000A870* hit);
+    // How far along the way from from to to a box of half extents extent (or a sphere) first meets
+    // one of in's objects, into t (false if it meets none)
+    bool fn_findBoxTime(Struct_80009A94<Struct_80009DAC*>* in, const Struct_80007C74* from,
+                        Struct_80007C74* to, const Struct_80007C74* extent, float* t);
+    bool fn_findSphereTime(Struct_80009A94<Struct_80009DAC*>* in, const Struct_80007C74* from,
+                           Struct_80007C74* to, float radius, float* t);
+    // The same, with the surface normal there into n
+    bool fn_findBoxNormal(Struct_80009A94<Struct_80009DAC*>* in, const Struct_80007C74* from,
+                          Struct_80007C74* to, const Struct_80007C74* extent, float* t,
+                          Struct_80007C74* n);
+    bool fn_findSphereNormal(Struct_80009A94<Struct_80009DAC*>* in, const Struct_80007C74* from,
+                             Struct_80007C74* to, float radius, float* t, Struct_80007C74* n);
     bool fn_8001772C(Struct_80009A94<Struct_80009DAC*>* in, const Struct_80007C74* from,
                      Struct_80007C74* to, const Struct_80007C74* extent);
+    // The first of in's objects a box of half extents e meets on the way from top down to p: its
+    // distance, normal, triangle and object (false if there is none)
+    bool fn_findGround(Struct_80009A94<Struct_80009DAC*>* in, Struct_80007C74* top,
+                       Struct_80007C74* p, const Struct_80007C74* e, float* t, Struct_80007C74* n,
+                       int* tri, Struct_80009DAC** ground);
     bool fn_80017DA0(Struct_80009A94<Struct_80009DAC*>* in, const Struct_80007C74* from,
                      Struct_80007C74* to, float radius);
     bool fn_80018540(Struct_80009A94<Struct_80009DAC*>* in, const Struct_80007C74* from,
@@ -260,8 +294,8 @@ public:
     // Moves o (a box) along with a moving mesh that moved by m (riding if it's attached), then out
     // of anything it ends up inside. False if it can't get out (it's crushed).
     bool fn_80019A2C(Struct_80009DAC* o, const Struct_80007BC8* m, bool riding);
-    // Pushes o by d
-    void fn_8001A288(Struct_80009A94<Struct_80009DAC*>* in, Struct_80009DAC* o,
+    // Pushes o by d (always true)
+    bool fn_8001A288(Struct_80009A94<Struct_80009DAC*>* in, Struct_80009DAC* o,
                      const Struct_80007C74* d);
     // Moves o to the indexes for where it is now (it was at old)
     bool fn_8001A4B0(const Struct_80007C74* old, Struct_80009DAC* o);
@@ -276,38 +310,38 @@ public:
     void fn_8001A9EC(Struct_80009DAC* o);
     // Whether a hit counts for the object being moved (unk44); a hit on something it collides
     // with is kept as a contact
-    bool fn_8001AB74(const Struct_8000A870* hit);
+    bool fn_8001AB74(Struct_8000A870* hit);
     // Hands out the contacts the moved object made, and calls both sides' callbacks
     bool fn_8001ACE0();
 
-    Struct_80009A94<Struct_80009DAC*> unk4;
-    Struct_80009A94<Struct_80009DAC*> unk14;
-    Struct_80009A94<Struct_80009DAC*> unk24;
+    /* 0x04 */ Struct_80009A94<Struct_80009DAC*> unk4;
+    /* 0x14 */ Struct_80009A94<Struct_80009DAC*> unk14;
+    /* 0x24 */ Struct_80009A94<Struct_80009DAC*> unk24;
     // What the object being moved (unk44) touched on its way
-    Struct_80009A94<Struct_8000A870> unk34;
-    Struct_80009DAC* unk44;
-    Struct_80009A94<Struct_80008514*> unk48;
-    Struct_80009A94<Struct_80009DAC*> unk58;
-    Struct_80009A94<Struct_80009DAC*> unk68;
-    Struct_80009A94<Struct_80009DAC*> unk78;
-    Struct_80009A94<Struct_80009DAC*> unk88;
-    Struct_80009A94<Struct_80009DAC*> unk98;
-    Struct_80009A94<Struct_80009DAC*> unkA8;
-    Struct_80009A94<Struct_80009DAC*> unkB8;
-    Struct_80009A94<Struct_80009DAC*> unkC8;
-    Struct_80009A94<int> unkD8;
-    Struct_8001B084<unsigned int, Struct_80008514*> unkE8;
+    /* 0x34 */ Struct_80009A94<Struct_8000A870> unk34;
+    /* 0x44 */ Struct_80009DAC* unk44;
+    /* 0x48 */ Struct_80009A94<Struct_80008514*> unk48;
+    /* 0x58 */ Struct_80009A94<Struct_80009DAC*> unk58;
+    /* 0x68 */ Struct_80009A94<Struct_80009DAC*> unk68;
+    /* 0x78 */ Struct_80009A94<Struct_80009DAC*> unk78;
+    /* 0x88 */ Struct_80009A94<Struct_80009DAC*> unk88;
+    /* 0x98 */ Struct_80009A94<Struct_80009DAC*> unk98;
+    /* 0xA8 */ Struct_80009A94<Struct_80009DAC*> unkA8;
+    /* 0xB8 */ Struct_80009A94<Struct_80009DAC*> unkB8;
+    /* 0xC8 */ Struct_80009A94<Struct_80009DAC*> unkC8;
+    /* 0xD8 */ Struct_80009A94<int> unkD8;
+    /* 0xE8 */ Struct_8001B084<unsigned int, Struct_80008514*> unkE8;
     // The indexes
-    Struct_80013D40 unkF4;
-    Struct_80095A70 unkFC;
-    bool unk110;
-    unsigned int unk114;
-    unsigned int unk118;
-    unsigned int unk11C;
-    Struct_80009DAC* unk120;
-    short unk124;
-    Struct_80007C74 unk128;
-    Struct_80007C74 unk134;
+    /* 0xF4 */ Struct_80013D40 unkF4;
+    /* 0xFC */ Struct_80095A70 unkFC;
+    /* 0x110 */ bool unk110;
+    /* 0x114 */ unsigned int unk114;
+    /* 0x118 */ unsigned int unk118;
+    /* 0x11C */ unsigned int unk11C;
+    /* 0x120 */ Struct_80009DAC* unk120;
+    /* 0x124 */ short unk124;
+    /* 0x128 */ Struct_80007C74 unk128;
+    /* 0x134 */ Struct_80007C74 unk134;
 };
 
 #endif

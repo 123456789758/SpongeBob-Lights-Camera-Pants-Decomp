@@ -1,8 +1,8 @@
 // The file name is made up (the original's isn't known).
 // The camera mode that follows a camera track, keeping an offset from it or looking at the camera's
 // targets, and its script functions (TrackCam). The names are made up.
-// NON-MATCHING: 1 function
 
+#include "game/util/unk_80104D88_Matrix.h"
 #include "game/camera/unk_801FF988.h"
 #include "engine/physics/unk_8001EBCC.h"
 #include "engine/objects/parts/unk_80039F30.h"
@@ -128,89 +128,76 @@ static inline void fn_blend(Struct_80007C74& v, const Struct_80007C74& from, flo
 }
 
 // Turns a vector about the y axis
-// NON-MATCHING: first draft
 inline void fn_turnY(RwV3d& v, float s, float c) {
-    float x = v.x * c + v.z * s;
-    v.z = v.x * -s + v.z * c;
-    v.x = x;
+    float x = v.x;
+    v.x = v.x * c + v.z * s;
+    v.z = x * -s + v.z * c;
 }
 // Turns a vector about the z axis
-// NON-MATCHING: first draft
 inline void fn_turnZ(RwV3d& v, float s, float c) {
-    float x = v.x * c + v.y * -s;
-    v.y = v.x * s + v.y * c;
-    v.x = x;
+    float x = v.x;
+    v.x = v.x * c + v.y * -s;
+    v.y = x * s + v.y * c;
 }
 // Copies s to d
-static inline void fn_copy(RwMatrix* d, const RwMatrix* s) {
-    d->unk0.x = s->unk0.x;
-    d->unk0.y = s->unk0.y;
-    d->unk0.z = s->unk0.z;
-    d->unkC = s->unkC;
-    d->unk10.x = s->unk10.x;
-    d->unk10.y = s->unk10.y;
-    d->unk10.z = s->unk10.z;
-    d->unk1C = s->unk1C;
-    d->unk20.x = s->unk20.x;
-    d->unk20.y = s->unk20.y;
-    d->unk20.z = s->unk20.z;
-    d->unk2C = s->unk2C;
-    d->unk30.x = s->unk30.x;
-    d->unk30.y = s->unk30.y;
-    d->unk30.z = s->unk30.z;
-    d->unk3C = s->unk3C;
+static inline void fn_copy(RwMatrixTag* d, const RwMatrixTag* s) {
+    d->right.x = s->right.x;
+    d->right.y = s->right.y;
+    d->right.z = s->right.z;
+    d->flags = s->flags;
+    d->up.x = s->up.x;
+    d->up.y = s->up.y;
+    d->up.z = s->up.z;
+    d->pad1 = s->pad1;
+    d->at.x = s->at.x;
+    d->at.y = s->at.y;
+    d->at.z = s->at.z;
+    d->pad2 = s->pad2;
+    d->pos.x = s->pos.x;
+    d->pos.y = s->pos.y;
+    d->pos.z = s->pos.z;
+    d->pad3 = s->pad3;
 }
 
 // Makes m a turn about the x axis
-// NON-MATCHING: first draft
-inline void fn_setRotationX(RwMatrix* m, float angle) {
-    m->unk0.x = 1.0f;
-    m->unk10.x = 0.0f;
-    m->unk20.x = 0.0f;
-    m->unk30.x = 0.0f;
-    m->unk0.y = 0.0f;
-    m->unk10.y = 1.0f;
-    m->unk20.y = 0.0f;
-    m->unk30.y = 0.0f;
-    m->unk0.z = 0.0f;
-    m->unk10.z = 0.0f;
-    m->unk20.z = 1.0f;
-    m->unk30.z = 0.0f;
-    m->unkC = 0;
-    m->unk1C = 0;
-    m->unk2C = 0;
-    m->unk3C = 0;
-    float s = sin(angle);
-    float c = cos(angle);
-    m->unk10.z = s;
-    m->unk10.y = c;
-    m->unk20.z = c;
-    m->unk20.y = -s;
+inline void fn_setRotationX(Struct_80104D88_Matrix& m, float angle) {
+    m.fn_identity();
+    float s = sinf(angle);
+    float c = cosf(angle);
+    m.unk0.up.z = s;
+    m.unk0.up.y = c;
+    m.unk0.at.z = c;
+    m.unk0.at.y = -s;
 }
 // Turn m about the y and z axes
-// NON-MATCHING: first draft
-inline void fn_rotateY(RwMatrix* m, float angle) {
-    float s = sin(angle);
-    float c = cos(angle);
-    fn_turnY(m->unk0, s, c);
-    fn_turnY(m->unk10, s, c);
-    fn_turnY(m->unk20, s, c);
-    fn_turnY(m->unk30, s, c);
+inline void fn_rotateY(RwMatrixTag* m, float angle) {
+    float s = sinf(angle);
+    float c = cosf(angle);
+    fn_turnY(m->right, s, c);
+    fn_turnY(m->up, s, c);
+    fn_turnY(m->at, s, c);
+    fn_turnY(m->pos, s, c);
 }
-// NON-MATCHING: first draft
-inline void fn_rotateZ(RwMatrix* m, float angle) {
-    float s = sin(angle);
-    float c = cos(angle);
-    fn_turnZ(m->unk0, s, c);
-    fn_turnZ(m->unk10, s, c);
-    fn_turnZ(m->unk20, s, c);
-    fn_turnZ(m->unk30, s, c);
+inline void fn_rotateZ(RwMatrixTag* m, float angle) {
+    float s = sinf(angle);
+    float c = cosf(angle);
+    fn_turnZ(m->right, s, c);
+    fn_turnZ(m->up, s, c);
+    fn_turnZ(m->at, s, c);
+    fn_turnZ(m->pos, s, c);
+}
+
+// Turns v the other way
+static inline void fn_negate(RwV3d& v) {
+    Struct_80007C74 n(-v.x, -v.y, -v.z);
+    v.x = n.x;
+    v.y = n.y;
+    v.z = n.z;
 }
 
 // 0x801FFCA4
 // Moves the camera along the track
 void Struct_801FF988::fn_vt2C(float dt) {
-    // NON-MATCHING: first draft
     Struct_8004CF80::fn_vt2C(dt);
     if (unk84 != 0) {
         Struct_80023FF8* camera = fn_camera();
@@ -231,50 +218,45 @@ void Struct_801FF988::fn_vt2C(float dt) {
             float fov;
             if (unk84->fn_80200FD0(unk88, &pos, &q, &fov, unkAE)) {
                 Struct_80031DC8_Matrix m = camera->unk6C->unk10;
-                Struct_80007C74 oldPos = m.unk30;
+                Struct_80007C74 oldPos = m.pos;
                 if (unkB0 == 2 && tracking) {
-                    Struct_80007C74 at(0.0f, 0.0f, 0.0f);
+                    Struct_80007C74 at;
+                    at.x = at.y = at.z = 0.0f;
                     camera->fn_80025AB4(&at, 0.0f);
                     Struct_80007C74 up(0.0f, 1.0f, 0.0f);
                     fn_800941A4(reinterpret_cast<Struct_80007BC8*>(&m), &pos, &at, &up);
                 } else {
                     fn_80093DFC(&m, &q);
-                    m.unk20.x = -m.unk20.x;
-                    m.unk20.y = -m.unk20.y;
-                    m.unk20.z = -m.unk20.z;
-                    m.unk0.x = -m.unk0.x;
-                    m.unk0.y = -m.unk0.y;
-                    m.unk0.z = -m.unk0.z;
-                    m.unk30.x = pos.x;
-                    m.unk30.y = pos.y;
-                    m.unk30.z = pos.z;
+                    fn_negate(m.at);
+                    fn_negate(m.right);
+                    m.pos.x = pos.x;
+                    m.pos.y = pos.y;
+                    m.pos.z = pos.z;
                 }
 
                 // The offset, turned about each axis
-                Struct_80201614_Matrix offset;
-                fn_setRotationX(&offset.rw, 0.0174533f * unkA0.x);
-                fn_rotateY(&offset.rw, 0.0174533f * unkA0.y);
-                fn_rotateZ(&offset.rw, 0.0174533f * unkA0.z);
-                offset.unk30.x = unk94.x;
-                offset.unk30.y = unk94.y;
-                offset.unk30.z = unk94.z;
-                fn_800951F8(&m, &offset.rw);
+                Struct_80104D88_Matrix offset;
+                fn_setRotationX(offset, 0.017453292f * unkA0.x);
+                fn_rotateY(&offset.unk0, 0.017453292f * unkA0.y);
+                fn_rotateZ(&offset.unk0, 0.017453292f * unkA0.z);
+                fn_setPos(offset, unk94);
+                fn_800951F8(&m, &offset.unk0);
                 if (unkB0 == 1 && tracking) {
-                    fn_copy(&offset.rw, RwFrameGetLTM(target->unk6C));
-                    fn_800951F8(&m, &offset.rw);
+                    fn_copy(&offset.unk0, RwFrameGetLTM(target->unk6C));
+                    fn_800951F8(&m, &offset.unk0);
                 }
 
-                unk44.x = m.unk30.x;
-                unk44.y = m.unk30.y;
-                unk44.z = m.unk30.z;
-                m.unk3C &= ~0x20000;
+                unk44.x = m.pos.x;
+                unk44.y = m.pos.y;
+                unk44.z = m.pos.z;
+                m.flags &= ~0x20000;
                 RwFrameTransform(camera->unk6C, &m, 0);
-                fov = 0.0174533f * fov;
+                fov = 0.017453292f * fov;
                 unk34 = 0.75f * fov * lbl_804E676C->fn_aspect();
                 camera->fn_80024A28(unk34);
-                unk50.x = m.unk20.x;
-                unk50.y = m.unk20.y;
-                unk50.z = m.unk20.z;
+                unk50.x = m.at.x;
+                unk50.y = m.at.y;
+                unk50.z = m.at.z;
                 unk50 *= 3.0f;
                 unk50 += unk44;
 
@@ -283,13 +265,13 @@ void Struct_801FF988::fn_vt2C(float dt) {
                     if (unk2C > 1.0f) {
                         unk2C = 1.0f;
                     }
-                    float t = -0.5f * (float)cos(3.14159f * unk2C) + 0.5f;
+                    float t = -0.5f * cosf(3.1415927f * unk2C) + 0.5f;
                     fn_blend(unk44, unk5C, t);
                     fn_blend(unk50, unk68, t);
                     camera->fn_80024A28((unk34 - unk38) * t + unk38);
                     Struct_80007C74 up(0.0f, 1.0f, 0.0f);
                     fn_800941A4(reinterpret_cast<Struct_80007BC8*>(&m), &unk44, &unk50, &up);
-                    m.unk3C &= ~0x20000;
+                    m.flags &= ~0x20000;
                     RwFrameTransform(camera->unk6C, &m, 0);
                 }
 
@@ -508,7 +490,7 @@ static inline Struct_801FF988* fn_80200E4C(gmThread* a_thread)
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 3U) {
+    if (o->fn_vt44() != 3) {
         return 0;
     }
     if (static_cast<Struct_80023FF8*>(o)->unk88 != 8) {

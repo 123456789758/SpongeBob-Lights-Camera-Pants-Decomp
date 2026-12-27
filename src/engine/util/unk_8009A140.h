@@ -4,7 +4,9 @@
 #include "engine/unk_types.h"
 #include <stdarg.h>
 
-struct Struct_8004C728;
+struct Struct_8009A2A8;
+template <class T> struct Struct_8005CC4C;
+typedef Struct_8005CC4C<Struct_8009A2A8> Struct_8004C728;
 
 // The engine's string (unk_8009A140.cpp): its characters in a shared buffer, after a header that
 // counts the strings sharing it (-1 while its buffer is handed out), its length and its room. Empty
@@ -15,11 +17,12 @@ public:
         // One more has it
         void fn_addRef() { unk0++; }
 
-        int unk0;
-        int unk4;
-        int unk8;
+        /* 0x00 */ int unk0;
+        /* 0x04 */ int unk4;
+        /* 0x08 */ int unk8;
     };
 
+    // 0x80104A80
     Struct_8009A2A8() {
         unk0 = lbl_804E68E8;
         fn_header()->fn_addRef();
@@ -66,6 +69,8 @@ public:
     int fn_8009B3A0(const char* chars, int start) const;
     int fn_8009B408(const char* s) const;
     int fn_8009B42C(const char* s, int start) const;
+    // Whether it's s (empty if s is 0)
+    bool fn_isEqual(const char* s) const;
     // Sets it from a format
     void fn_8009B4D8(const char* format, ...);
     void fn_8009B564(const char* format, va_list args);
@@ -83,8 +88,10 @@ public:
     char* fn_8009BB80(int n);
     void fn_8009BC10(int n);
 
+    // 0x80069074
     // Its characters
     const char* fn_80069074() const { return unk0; }
+    // 0x800C2C58
     Header* fn_header() { return (Header*)unk0 - 1; }
     int fn_length() { return fn_header()->unk4; }
     int fn_size() const { return ((Header*)unk0 - 1)->unk4; }
@@ -99,19 +106,21 @@ public:
     void fn_8009BE20(int n);
     // Gets a buffer of its own for n characters (its characters not kept)
     void fn_8009BF3C(int n);
-    // Adds n characters
+    // Adds the first n characters of s
     void fn_append(const char* s, int n) {
-        Header* h = fn_header();
-        int len = h->unk4 + n;
-        if (h->unk0 > 1 || len > h->unk8) {
-            fn_8009BC6C(len);
-            memcpy(unk0, h + 1, h->unk4);
-            memcpy(unk0 + h->unk4, s, n);
-            fn_8009BCF0(h);
-        } else {
-            memcpy(unk0 + h->unk4, s, n);
-            fn_header()->unk4 = len;
-            unk0[len] = '\0';
+        if (n != 0) {
+            int len = n + fn_header()->unk4;
+            Header* h = fn_header();
+            if (h->unk0 > 1 || len > h->unk8) {
+                fn_8009BC6C(len);
+                memcpy(unk0, h + 1, h->unk4);
+                memcpy(unk0 + h->unk4, s, n);
+                fn_8009BCF0(h);
+            } else {
+                memcpy(unk0 + h->unk4, s, n);
+                fn_header()->unk4 = len;
+                unk0[len] = '\0';
+            }
         }
     }
 
@@ -121,7 +130,7 @@ public:
     // The empty strings' buffer
     static char* lbl_804E68E8;
 
-    char* unk0;
+    /* 0x00 */ char* unk0;
 };
 
 // The hash of a name (the hash tables keyed by name use it)

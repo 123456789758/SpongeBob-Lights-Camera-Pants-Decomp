@@ -16,6 +16,7 @@ class gmThread;
 // A point in the arena's plane
 struct Struct_802466C0_Vec2 {
     Struct_802466C0_Vec2() {}
+    Struct_802466C0_Vec2(float s) { x = y = s; }
     Struct_802466C0_Vec2(float x, float y) : x(x), y(y) {}
     Struct_802466C0_Vec2& operator=(const Struct_802466C0_Vec2& v) {
         x = v.x;
@@ -54,7 +55,6 @@ void fn_802466C0(float r, const Struct_802466C0_Vec2* origin, Struct_802466C0_Ve
 // Which player a point is at: the player's handle, and whether one is there
 struct Struct_80245A44_Result {
     Struct_80245A44_Result() : unk4(false) {}
-    Struct_80245A44_Result(const Struct_80245A44_Result& r) : unk0(r.unk0), unk4(r.unk4) {}
 
     /* 0x00 */ Struct_80026CAC unk0;
     /* 0x04 */ bool unk4;
@@ -77,8 +77,17 @@ public:
     virtual void fn_vt2C(float dt);
     virtual bool fn_vt14();
     virtual void fn_vt0C();
-    virtual bool fn_vt48();
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x802487B8
+    // The Clamu player's animations
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 4;
+        return unk418;
+    }
+    // 0x802487C8
+    // Whether the pad steers it
+    virtual bool fn_vt48() {
+        return unk4D8 == 0 && unk148 >= 0 && !fn_vt44();
+    }
     virtual void fn_vt58();
     virtual void fn_vt5C(Struct_8001C9D4* s, const char* event);
 
@@ -111,7 +120,7 @@ public:
     void fn_8024750C(float reach);
     void fn_80247530(float dt);
     // Plays the step animation for a move
-    void fn_80247550(const Struct_80007C74* from, Struct_80007C74* to);
+    void fn_80247550(Struct_80007C74* from, Struct_80007C74* to);
     // Plays the idle animation
     void fn_8024790C();
     // Calls the object's script function

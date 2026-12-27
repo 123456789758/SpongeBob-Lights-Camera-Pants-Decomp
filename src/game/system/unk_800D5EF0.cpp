@@ -3,7 +3,6 @@
 // connected, which buttons are down, the rumble), the sound settings, the profiles and the groups
 // of games, what has been unlocked and the medals won, which screen is up, the front end's entry
 // point, the codes that can be entered and the interface sounds. The names are made up.
-// NON-MATCHING: 14 functions
 #include "game/system/unk_800D5EF0.h"
 #include "game/system/unk_800C5388.h"
 #include "game/system/unk_800C5BDC.h"
@@ -19,7 +18,7 @@
 #include "game/menus/unk_80298B14.h"
 #include "game/system/unk_800DA9D0.h"
 #include "game/system/unk_800FD4DC.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/world/unk_8005C3B0.h"
 #include "engine/input/unk_8006FB30.h"
@@ -40,11 +39,11 @@ extern Struct_800D1BE8* lbl_804E69A0;
 
 // The pad mask the scripts read the pads with
 int lbl_804E69E8;
-// The front end's entry point (what the menus start at)
-int lbl_804E69B8;
 
 // The lowest game index the scripts can set
+#pragma explicit_zero_data on
 int lbl_804E57F0 = 0;
+#pragma explicit_zero_data off
 
 // The ids of the mini-games the codes unlock
 static const char* lbl_804E57F4 = "mg_0003";
@@ -54,13 +53,15 @@ static const char* lbl_804E5800 = "mg_0046";
 
 // The front end's entry point's lowest and highest, and the lowest and highest medal a game can be
 // played for
+#pragma explicit_zero_data on
 int lbl_804E5804 = 0;
 int lbl_804E5808 = 10;
 int lbl_804E580C = 0;
 int lbl_804E5810 = 3;
+#pragma explicit_zero_data off
 
 // x kept between lo and hi
-static inline int fn_limit(int x, const int& lo, const int& hi) {
+static inline int fn_limit(const int& x, const int& lo, const int& hi) {
     if (x < lo) {
         return lo;
     }
@@ -415,12 +416,11 @@ int fn_800D6EE0(gmThread* a_thread) {
 // 0x800D6F90
 // Sets the last group played (the first if there's no such group)
 int fn_800D6F90(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(group, 0);
     Struct_800FFF6C* profile = lbl_804E69C0->fn_profile();
     bool valid = false;
-    if (group > -1 && group < (int)profile->unk2C0.unk4) {
+    if (group >= 0 && group < (int)profile->unk2C0.unk4) {
         valid = true;
     }
     profile->unk2D4 = valid ? group : 0;
@@ -443,19 +443,27 @@ int fn_800D7080(gmThread* a_thread) {
     return GM_OK;
 }
 
-// 0x800D70E4
-// How many groups of games the story mode's profile (the first) has
-int fn_800D70E4(gmThread* a_thread) {
-    // NON-MATCHING: first draft
-    GM_CHECK_NUM_PARAMS(0);
+// The story mode's profile is the first: makes it the current one, and gives back the one that was
+static inline int fn_useStoryProfile() {
     int saved = lbl_804E69C0->unkB10;
     if (saved != 0) {
         lbl_804E69C0->unkB10 = 0;
     }
-    a_thread->PushInt(lbl_804E69C0->fn_profile()->unk2D8);
+    return saved;
+}
+static inline void fn_restoreProfile(int saved) {
     if (saved != 0) {
         lbl_804E69C0->unkB10 = saved;
     }
+}
+
+// 0x800D70E4
+// How many groups of games the story mode's profile (the first) has
+int fn_800D70E4(gmThread* a_thread) {
+    GM_CHECK_NUM_PARAMS(0);
+    int saved = fn_useStoryProfile();
+    a_thread->PushInt(lbl_804E69C0->fn_profile()->unk2D8);
+    fn_restoreProfile(saved);
     return GM_OK;
 }
 
@@ -483,7 +491,6 @@ int fn_800D71F8(gmThread* a_thread) {
 // 0x800D72D8
 // Adds the group of games of the i'th cut scene character to the story mode's profile (the first)
 int fn_800D72D8(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(i, 0);
     if (i < 0 || i > fn_800C5D10()) {
@@ -491,10 +498,7 @@ int fn_800D72D8(gmThread* a_thread) {
     }
     bool ok = true;
     Struct_80399C68* character = fn_800C5CFC(i);
-    int saved = lbl_804E69C0->unkB10;
-    if (saved != 0) {
-        lbl_804E69C0->unkB10 = 0;
-    }
+    int saved = fn_useStoryProfile();
     if (character != 0) {
         Struct_800FD4DC* group = lbl_804E69C0->fn_profile()->fn_8010043C(character->unk0);
         if (group == 0) {
@@ -503,9 +507,7 @@ int fn_800D72D8(gmThread* a_thread) {
             a_thread->PushUser(group->fn_800FD8A8());
         }
     }
-    if (saved != 0) {
-        lbl_804E69C0->unkB10 = saved;
-    }
+    fn_restoreProfile(saved);
     if (!ok) {
         return GM_EXCEPTION;
     }
@@ -579,11 +581,11 @@ int fn_800D7430(gmThread* a_thread) {
 // 0x800D7524
 // Unlocks the game being shown
 int fn_800D7524(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(0);
     Struct_800D3630* screen = fn_screen();
     if (screen != 0) {
-        lbl_804E69C0->unk8CC.fn_set0(screen->unk24);
+        Struct_80100E9C& unlocks = lbl_804E69C0->unk8CC;
+        unlocks.fn_set0(screen->unk24);
         return GM_OK;
     }
     return GM_EXCEPTION;
@@ -597,17 +599,22 @@ int fn_800D75C4(gmThread* a_thread) {
     return GM_OK;
 }
 
+// How many groups of games the profile has
+static inline int fn_groupCount() {
+    return lbl_804E69C0->fn_profile()->unk2D8;
+}
+
 // 0x800D7618
 // Unlocks every game of the i'th group of the profile
 int fn_800D7618(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(i, 0);
     Struct_800FFF6C* profile = lbl_804E69C0->fn_profile();
-    int count = profile->unk2D8;
+    int count = fn_groupCount();
     if (i > 0 && i < count) {
         Struct_800FD4DC* group = (unsigned int)i < profile->unk2C0.unk4 ? profile->unk2C0[i] : 0;
         if (group != 0) {
+            //! @bug: runs to the number of groups, not to the number of games in the group
             for (int j = 0; j < count; j++) {
                 Struct_800FD4DC_Game* game = (unsigned int)j < group->unk38 ? group->unk4[j] : 0;
                 if (game != 0) {
@@ -635,17 +642,28 @@ int fn_800D7778(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// The screen being shown, if there is one
+static inline bool fn_getScreen(Struct_800D3630*& screen) {
+    screen = fn_screen();
+    return screen != 0;
+}
+
+// What has been unlocked (of the data)
+static inline Struct_80100E9C* fn_unlocks() {
+    return &lbl_804E69C0->unk8CC;
+}
+
 // 0x800D7880
 // Awards the bronze medal for the game being shown (when it's the first time), and shows it on the
 // tally
 int fn_800D7880(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(score, 0);
-    Struct_800D3630* screen = fn_screen();
-    if (screen != 0) {
+    Struct_800D3630* screen;
+    // The original tests screen for 0 twice here
+    if (fn_getScreen(screen) && screen != 0) {
         if (!fn_level()->unk21C) {
-            if (fn_awardBronze(&lbl_804E69C0->unk8CC, screen->unk24) && screen != 0 && screen->unk34 != 0) {
+            if (fn_awardBronze(fn_unlocks(), screen->unk24) && screen != 0 && screen->unk34 != 0) {
                 screen->unk34->fn_8025FEEC(score);
             }
         }
@@ -681,13 +699,13 @@ int fn_800D79F0(gmThread* a_thread) {
 // 0x800D7AF8
 // Awards the silver medal for the game being shown
 int fn_800D7AF8(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(score, 0);
-    Struct_800D3630* screen = fn_screen();
-    if (screen != 0) {
+    Struct_800D3630* screen;
+    // The original tests screen for 0 twice here
+    if (fn_getScreen(screen) && screen != 0) {
         if (!fn_level()->unk21C) {
-            if (fn_awardSilver(&lbl_804E69C0->unk8CC, screen->unk24) && screen != 0 && screen->unk34 != 0) {
+            if (fn_awardSilver(fn_unlocks(), screen->unk24) && screen != 0 && screen->unk34 != 0) {
                 screen->unk34->fn_8025FEEC(score);
             }
         }
@@ -723,13 +741,13 @@ int fn_800D7C68(gmThread* a_thread) {
 // 0x800D7D70
 // Awards the gold medal for the game being shown
 int fn_800D7D70(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(score, 0);
-    Struct_800D3630* screen = fn_screen();
-    if (screen != 0) {
+    Struct_800D3630* screen;
+    // The original tests screen for 0 twice here
+    if (fn_getScreen(screen) && screen != 0) {
         if (!fn_level()->unk21C) {
-            if (fn_awardGold(&lbl_804E69C0->unk8CC, screen->unk24) && screen != 0 && screen->unk34 != 0) {
+            if (fn_awardGold(fn_unlocks(), screen->unk24) && screen != 0 && screen->unk34 != 0) {
                 screen->unk34->fn_8025FEEC(score);
             }
         }
@@ -792,7 +810,6 @@ int fn_800D8178(gmThread* a_thread) {
 // 0x800D81B8
 // Sets which medal the game is being played for (0 bronze, 1 silver, 2 gold)
 int fn_800D81B8(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(type, 0);
     lbl_804E69C0->unk8CC.unk80 = fn_limit(lbl_804E5810, lbl_804E580C, type);
@@ -894,7 +911,6 @@ int fn_800D855C(gmThread* a_thread) {
 // 0x800D8580
 // Puts the game's screen in a state (0 and 1 and 3 and 4 load levels or go back, 2 the tally)
 int fn_800D8580(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(state, 0);
     int arg = a_thread->ParamInt(1, 0);
@@ -914,8 +930,7 @@ int fn_800D8580(gmThread* a_thread) {
             if (screen->unk34 != 0) {
                 screen->unk34->unk158 = arg != 0;
             }
-            bool changed = screen->fn_vt2C(7);
-            a_thread->PushInt(changed);
+            a_thread->PushInt(screen->fn_vt2C(7));
             a_thread->PushInt(1);
             break;
         }
@@ -945,12 +960,12 @@ int fn_800D8814(gmThread* a_thread) {
 // 0x800D8854
 // Ends a tie break: the winner (named by its character) is shown on the tally
 int fn_800D8854(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_STRING_PARAM(winner, 0);
-    Struct_800D3630* screen = fn_screen();
-    Struct_800CB2A0* level = fn_level();
-    if (screen != 0 && lbl_804E674C == 1) {
+    Struct_800C8D3C* top = fn_800213F0(lbl_804E674C);
+    if (top != 0 && lbl_804E674C == 1) {
+        Struct_800D3630* screen = reinterpret_cast<Struct_800D3630*>(top);
+        Struct_800CB2A0* level = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
         if (level->unk21C) {
             fn_800DAB80(screen->unk24);
             fn_800C8668();
@@ -966,8 +981,7 @@ int fn_800D8854(gmThread* a_thread) {
                 screen->unk34->unk150 = winner;
             }
         }
-        bool changed = screen->fn_vt2C(7);
-        a_thread->PushInt(changed);
+        a_thread->PushInt(screen->fn_vt2C(7));
         a_thread->PushInt(1);
     }
     return GM_OK;
@@ -1096,10 +1110,9 @@ int fn_800D8F30(gmThread* a_thread) {
 // 0x800D9010
 // A player's name as the language has it
 int fn_800D9010(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_STRING_PARAM(name, 0);
-    char text[0x44];
+    char text[0x40];
     fn_800C8AB4(name, text);
     a_thread->PushNewString(text, strlen(text));
     return GM_OK;
@@ -1172,13 +1185,15 @@ int fn_800D93F0(gmThread* a_thread) {
 // The name of the language
 int fn_800D9440(gmThread* a_thread) {
     GM_CHECK_NUM_PARAMS(0);
-    a_thread->PushNewString(reinterpret_cast<const char*>(fn_800C8B94()));
+    a_thread->PushNewString(fn_800C8B94());
     return GM_OK;
 }
 
-// Sets the front end's entry point (kept to the ones there are)
-static inline void fn_setEntryPoint(int entry) {
+// Sets the front end's entry point (kept to the ones there are) and gives back the one it was
+static inline int fn_setEntryPoint(int entry) {
+    int old = lbl_804E69B8;
     lbl_804E69B8 = fn_limit(entry, lbl_804E5804, lbl_804E5808);
+    return old;
 }
 
 // 0x800D94C4
@@ -1320,7 +1335,6 @@ int fn_800D9A8C(gmThread* a_thread) {
 // Goes to the front end's entry point: has the display on the level's TV start the matching part,
 // and forgets the entry point
 int fn_800D9ADC(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(0);
     if (lbl_804E67C8 == 0) {
         return GM_EXCEPTION;
@@ -1329,8 +1343,7 @@ int fn_800D9ADC(gmThread* a_thread) {
     if (tv == 0) {
         return GM_EXCEPTION;
     }
-    int entry = lbl_804E69B8;
-    fn_setEntryPoint(0);
+    int entry = fn_setEntryPoint(0);
     switch (entry) {
     case 1:
         fn_800DA790(tv, "OnLevelSelectStart");
@@ -1495,16 +1508,20 @@ int fn_800DA1D0(gmThread* a_thread) {
     return GM_OK;
 }
 
+// Clears a player's score in every game
+static inline void fn_resetScores(Struct_800FF250* player) {
+    for (int j = 0; j < 0x20; j++) {
+        player->unk20[j] = 0.0f;
+    }
+}
+
 // 0x800DA20C
 // Clears the players' scores
 int fn_800DA20C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(0);
     for (int i = 0; i < 4; i++) {
         Struct_800FF250* player = lbl_804E69C0->fn_profile()->fn_player(i);
-        for (int j = 0; j < 0x20; j++) {
-            player->unk20[j] = 0.0f;
-        }
+        fn_resetScores(player);
     }
     return GM_OK;
 }
@@ -1583,6 +1600,114 @@ int fn_800DA6AC(gmThread* a_thread) {
     a_thread->PushInt(0);
     return GM_OK;
 }
+
+// The scripts' functions for the game's own state
+gmFunctionEntry lbl_8039AD14[] = {
+    {"SBGetNumConnectedPads", fn_800D5F00},
+    {"SBDoesPadExist", fn_800D5FBC},
+    {"SBIsButtonDown", fn_800D60C4},
+    {"SBIsSelectButtonPressed", fn_800D62CC},
+    {"SBGetAnalogueMove", fn_800D637C},
+    {"SBSetPadRumble", fn_800D6518},
+    {"SBSetPadPlayback", fn_800D6750},
+    {"SBPadPlayback", fn_800D684C},
+    {"SBGetMusicVolume", fn_800D697C},
+    {"SBSetMusicVolume", fn_800D69D0},
+    {"SBGetSFXVolume", fn_800D6A5C},
+    {"SBSetSFXVolume", fn_800D6AB0},
+    {"SBGetSoundStereo", fn_800D6B3C},
+    {"SBSetSoundStereo", fn_800D6B90},
+    {"SBGetPadRumbleEnabled", fn_800D6BF0},
+    {"SBSetPadRumbleEnabled", fn_800D6C6C},
+    {"SBApplyDeviceProfile", fn_800D842C},
+    {"SBApplySoundSettings", fn_800D846C},
+    {"SBApplyGamePadSettings", fn_800D84AC},
+    {"SBNewGame", fn_800D8514},
+    {"SBLoadGame", fn_800D8538},
+    {"SBSaveGame", fn_800D855C},
+    {"SBSetCurrentProfileType", fn_800D6CE8},
+    {"SBGetCurrentProfileType", fn_800D6D34},
+    {"SBPushGameIndex", fn_800D6D88},
+    {"SBSetLastGameIndex", fn_800D6E10},
+    {"SBGetLastGameIndex", fn_800D6E7C},
+    {"SBGetGameSceneIndex", fn_800D6EE0},
+    {"SBSetLastGroupIndex", fn_800D6F90},
+    {"SBGetLastGroupIndex", fn_800D701C},
+    {"SBGetGameGroupCount", fn_800D7080},
+    {"SBGetStoryGameGroupCount", fn_800D70E4},
+    {"SBGetTotalGameCount", fn_800D7170},
+    {"SBAddGameGroup", fn_800D71F8},
+    {"SBAddStoryModeGameGroup", fn_800D72D8},
+    {"SBIsUnlocked", fn_800D7430},
+    {"SBUnlock", fn_800D7524},
+    {"SBGetUnlockedCount", fn_800D75C4},
+    {"SBUnlockGroup", fn_800D7618},
+    {"SBIsBronze", fn_800D7778},
+    {"SBAwardBronze", fn_800D7880},
+    {"SBGetBronzeCount", fn_800D799C},
+    {"SBIsSilver", fn_800D79F0},
+    {"SBAwardSilver", fn_800D7AF8},
+    {"SBGetSilverCount", fn_800D7C14},
+    {"SBIsGold", fn_800D7C68},
+    {"SBAwardGold", fn_800D7D70},
+    {"SBGetGoldCount", fn_800D7E8C},
+    {"SBIsLevelGoldUnlocked", fn_800D7EE0},
+    {"SBIsLevelUnlocked", fn_800D7FD4},
+    {"SBUnlockLevel", fn_800D80C4},
+    {"SBUnlockMovieMaker", fn_800D8178},
+    {"SBSetPlayThruType", fn_800D81B8},
+    {"SBIsPlayThruTypeBronze", fn_800D822C},
+    {"SBIsPlayThruTypeSilver", fn_800D8290},
+    {"SBIsPlayThruTypeGold", fn_800D82F4},
+    {"SBIsMYOMovieUnlocked", fn_800D8358},
+    {"SetFSMState", fn_800D8F30},
+    {"SBSetState", fn_800D8580},
+    {"SBStopLevelModule", fn_800D8814},
+    {"SBEndTieBreak", fn_800D8854},
+    {"SBIsTieBreakerPlayedAsAudition", fn_800D8A08},
+    {"SBShowFinalUnlockScreen", fn_800D8AB0},
+    {"SBResetAndSetBootMode", fn_800D8B14},
+    {"SBResetFrameWorkLoadLevel", fn_800D8BB8},
+    {"SBGetSceneIndexFromSceneCode", fn_800D8C34},
+    {"SBIsMenuModeInTitleState", fn_800D8CF0},
+    {"SBIsMenuModeInTrailerState", fn_800D8DA4},
+    {"SBMenuModeIsTitleModuleIdle", fn_800D8E58},
+    {"SBGetLocalizedPlayerName", fn_800D9010},
+    {"SBGetStoryModePlayerProfileSafeName", fn_800D90CC},
+    {"SBGetStoryModePlayerProfilePadIndex", fn_800D91C0},
+    {"SBSetStoryModePadIndexByProfileIndex", fn_800D9288},
+    {"SBIsPostTripletFirstPlay", fn_800D934C},
+    {"SBGetE3Mode", fn_800D93F0},
+    {"GetLanguage", fn_800D9440},
+    {"SBResetFEEntryPoint", fn_800D94C4},
+    {"SBIsFEEntryPointTitle", fn_800D9508},
+    {"SBIsFEEntryPointLevelSelect", fn_800D9598},
+    {"SBIsFEEntryPointCharSelect", fn_800D9628},
+    {"SBIsFEEntryPointRewards", fn_800D96B8},
+    {"SBIsFEEntryPointOutroCutScene", fn_800D9748},
+    {"SBIsFEEntryPointBonuses", fn_800D97D8},
+    {"SBIsFEEntryPointCredits", fn_800D9868},
+    {"SBIsFEEntryPointContinueStoryMode", fn_800D98F8},
+    {"SBIsFEEntryPointMMovie", fn_800D9988},
+    {"SBSetFEEntryPoint", fn_800D9A18},
+    {"SBGetFEEntryPoint", fn_800D9A8C},
+    {"SBGotoFEEntryPoint", fn_800D9ADC},
+    {"SBHasHermitRoleBeenAwarded", fn_800D9C68},
+    {"SBHasCurrentRoleBeenAwarded", fn_800D9D3C},
+    {"SBDoCodeEntry", fn_800D9E08},
+    {"SBPlayUISoundAccept", fn_800DA050},
+    {"SBPlayUISoundCancel", fn_800DA080},
+    {"SBPlayUISoundDenied", fn_800DA0B0},
+    {"SBPlayUISoundChangeOption", fn_800DA0E0},
+    {"SBSetLSMRandomizeCamera", fn_800DA110},
+    {"SBResetProfile", fn_800DA1D0},
+    {"SBClearProgressScores", fn_800DA20C},
+    {"IsLoadingScreenFinished", fn_800DA3CC},
+    {"WaitOnLoadingScreenFinished", fn_800DA4B4},
+    {"SBSetCharacterSelectNumPlayers", fn_800DA580},
+    {"SBGetCharacterSelectNumPlayers", fn_800DA610},
+    {"SBIsMTapWarningRequired", fn_800DA6AC},
+};
 
 // 0x800DA6FC
 // Registers every library of scripts' functions

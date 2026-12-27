@@ -7,6 +7,8 @@
 // Goo-ladiators: The object of type 0x4E (unk_8016CE00.cpp): an object like the animation blend's,
 // with the goo launcher (unk_8016B468.cpp) as its mode part. The names are made up.
 
+class Struct_8016B468;
+
 // The object of type 0x4E
 class Struct_8016CE00 : public Struct_80127590 {
 public:
@@ -24,7 +26,7 @@ public:
     /* 0x70 */ const char* unk70;
 };
 
-// Gets the object's mode part (the launcher of an object of type 0x4E, the rider's part of a rider)
-void* fn_8016CFF8(Struct_80021F3C* o);
+// Gets the launcher of an object of type 0x4E (its mode part)
+Struct_8016B468* fn_8016CFF8(Struct_80021F3C* o);
 
 #endif

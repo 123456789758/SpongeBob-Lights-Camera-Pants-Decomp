@@ -5,7 +5,6 @@
 #include "game/ui/unk_801E1008.h"
 #include "game/rendering/unk_80175B84.h"
 #include "game/rendering/unk_801786C8.h"
-#include "engine/system/unk_80020014.h"
 #include "gmThread.h"
 #include <string.h>
 
@@ -486,8 +485,8 @@ gmFunctionEntry lbl_8039EA0C[] = {
 // Registers the screens' script type and functions
 void fn_801E4734(gmMachine* a_machine)
 {
-    lbl_804E6A50 = a_machine->CreateUserType("displayLayout");
-    lbl_804E6A54 = lbl_804E6A50;
+    lbl_804E6A54 = a_machine->CreateUserType("displayLayout");
+    lbl_804E6A50 = lbl_804E6A54;
     a_machine->RegisterTypeLibrary(lbl_804E6A50, lbl_8039EA0C, 25);
     a_machine->RegisterUserCallbacks(lbl_804E6A50, fn_801E4704, fn_801E4708, 0);
 }

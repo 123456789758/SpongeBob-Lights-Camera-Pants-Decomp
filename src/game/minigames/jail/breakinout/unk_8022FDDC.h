@@ -12,21 +12,13 @@ class gmThread;
 class Struct_80225C48;
 struct Struct_8001C9D4;
 struct Struct_80009DAC;
-
-// A wall of the yard: its ends, its plane, and how far the light is from it (worked out each frame)
-struct Struct_8023009C_Wall {
-    Struct_8023009C_Wall(const Struct_80007C74& p0, const Struct_80007C74& p1);
-
-    /* 0x00 */ Struct_80007C74 unk0;
-    /* 0x0C */ Struct_80007C74 unkC;
-    /* 0x18 */ Struct_8000DCDC unk18;
-    /* 0x28 */ float unk28;
-};
+struct Struct_8023009C_Wall;
 
 // A player the light has just had, and how long they've been out of it
 struct Struct_8023009C_Timer {
-    // NON-MATCHING: first draft
     Struct_8023009C_Timer(const Struct_80026CAC& h, float t) : unk0(h), unk4(t) {}
+
+    operator const Struct_80026CAC&() const { return unk0; }
 
     /* 0x00 */ Struct_80026CAC unk0;
     /* 0x04 */ float unk4;
@@ -70,7 +62,6 @@ public:
     virtual void fn_vt0C();
 
     // The object
-    // NON-MATCHING: first draft
     Struct_80021F3C* fn_owner() { return Struct_80023F8C::unk4; }
 
     void fn_80230120(Struct_80230120_Data* data);

@@ -15,6 +15,9 @@ class Struct_800477D4;
 
 // One of the four places on the screen
 struct Struct_802988EC {
+    // The character portraits
+    Struct_80009A94<Struct_801F4F98*>& fn_portraits() { return unk44; }
+
     // 0x802988EC
     Struct_802988EC() {
         unk0 = 0;
@@ -101,6 +104,8 @@ public:
 
     // Cancels back to before anyone joined
     void fn_80294E6C();
+    // Pops the computer's thought bubble of place i up
+    void fn_showThought(int i, const char* character);
     // Makes the widgets of place i
     bool fn_80294F2C(int i);
     bool fn_8029521C(int i);
@@ -146,6 +151,9 @@ public:
 
     // Has the first player who's joined choose for the computer
     void fn_pickChooser();
+    int fn_getChooser() const { return unk204; }  // who chooses for the computer
+
+    int fn_phase() const { return unk210; }
 
     /* 0x28 */ Struct_802988EC unk28[4];
     /* 0x1B8 */ int unk1B8;
@@ -174,7 +182,7 @@ public:
     /* 0x20E */ bool unk20E;
     // The heading's style before
     /* 0x20F */ unsigned char unk20F;
-    /* 0x210 */ char unk210;
+    /* 0x210 */ unsigned char unk210;
     /* 0x211 */ bool unk211;
     /* 0x214 */ int unk214;
 };

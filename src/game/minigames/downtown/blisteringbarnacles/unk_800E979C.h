@@ -160,8 +160,7 @@ struct Struct_800E979C_Sounds {
 class Struct_800E979C : public Struct_8002CE84 {
 public:
     Struct_800E979C();
-    // 0x800E99F4
-    virtual ~Struct_800E979C() {}
+    virtual ~Struct_800E979C();
     // Releases it
     virtual void fn_vt0C();
     // Switches it on: finds the objects it's set up from
@@ -169,9 +168,11 @@ public:
     // Steps it on by dt
     virtual void fn_vt2C(float dt);
 
+    // Its object
+    Struct_80021F3C* fn_object() { return Struct_80023F8C::unk4; }
     // The sound part of its object
     Struct_80047DF8* fn_soundPart() {
-        return static_cast<Struct_80047DF8*>(Struct_80023F8C::unk4->fn_80022EF4());
+        return Struct_80023F8C::unk4->fn_80022EF4();
     }
     // Takes o as one of the objects it's attached to
     void fn_800EA28C(Struct_80021F3C* o);

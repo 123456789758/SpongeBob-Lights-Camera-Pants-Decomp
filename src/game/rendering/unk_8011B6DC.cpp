@@ -6,6 +6,8 @@
 #include "game/rendering/unk_80175B84.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
 #include "engine/memory/unk_8009597C.h"
+#include "engine/rendering/unk_803538F8.h"
+#include "engine/objects/unk_803508D0.h"
 #include <new>
 
 // RenderWare (only the parts used)
@@ -17,12 +19,6 @@ RwFrame* RwFrameAddChild(RwFrame* parent, RwFrame* child);
 RpClump* fn_80351C54(void* data);
 void fn_80351788(RpClump* clump);
 }
-
-// A clump's frame, as the model part sees it (the clump's object starts with a type, then its frame)
-struct Struct_8011B778_Clump {
-    /* 0x00 */ int unk0;
-    /* 0x04 */ RwFrame* unk4;
-};
 
 // A frame's parent (a frame's object starts with a type, then its parent)
 static inline RwFrame* fn_parent(const RwFrame* frame) {
@@ -36,17 +32,6 @@ extern int lbl_804E6940;
 struct Struct_8011B778_AtomicData {
     /* 0x00 */ char unk0[0x10];
     /* 0x10 */ unsigned short unk10;
-};
-
-// RenderWare's geometry and atomic (only the parts used)
-struct Struct_8011B778_Geometry {
-    /* 0x00 */ int object;
-    /* 0x04 */ int unk4;
-    /* 0x08 */ unsigned int flags;
-};
-struct Struct_8011B778_Atomic {
-    /* 0x00 */ char unk0[0x18];
-    /* 0x18 */ Struct_8011B778_Geometry* geometry;
 };
 
 extern "C" {
@@ -156,10 +141,10 @@ bool Struct_8011B778::fn_vt48(Struct_80042090_Sphere* s) {
 
 // 0x8011BB10
 // Tints its model (or stops)
-void Struct_8011B778::fn_vt4C(bool on, const unsigned char* rgba) {
+void Struct_8011B778::fn_vt4C(bool on, unsigned char* rgba) {
     Struct_80042090::fn_vt4C(on, rgba);
     if (unk44 != 0) {
-        RpClumpForAllAtomics(unk44, fn_800AE6AC, on ? (void*)rgba : 0);
+        RpClumpForAllAtomics(unk44, fn_800AE6AC, on ? rgba : 0);
     }
 }
 
@@ -174,7 +159,7 @@ static RpAtomic* fn_8011BB80(RpAtomic* atomic, void* data) {
 // 0x8011BB98
 // Counts the atomics that are lit, and stops at the first
 static RpAtomic* fn_8011BB98(RpAtomic* atomic, void* data) {
-    if (reinterpret_cast<Struct_8011B778_Atomic*>(atomic)->geometry->flags & 0x20) {
+    if (atomic->geometry->flags & 0x20) {
         *(int*)data = 1;
         return 0;
     }
@@ -210,28 +195,28 @@ bool Struct_8011B778::fn_vt54(void* data) {
 // Moves its model by offset
 void Struct_8011B778::fn_8011BCC4(const Struct_80007C74* offset) {
     fn_8011BE3C(this);
-    RwFrame* frame = reinterpret_cast<Struct_8011B778_Clump*>(unk44)->unk4;
-    RwMatrix m;
-    m.unkC = 0;
-    m.unk0.x = 1.0f;
-    m.unk10.x = 0.0f;
-    m.unk20.x = 0.0f;
-    m.unk30.x = 0.0f;
-    m.unk0.y = 0.0f;
-    m.unk10.y = 1.0f;
-    m.unk20.y = 0.0f;
-    m.unk30.y = 0.0f;
-    m.unk0.z = 0.0f;
-    m.unk10.z = 0.0f;
-    m.unk20.z = 1.0f;
-    m.unk30.z = 0.0f;
-    m.unkC = 0;
-    m.unk1C = 0;
-    m.unk2C = 0;
-    m.unk3C = 0;
-    m.unk30.x = offset->x;
-    m.unk30.y = offset->y;
-    m.unk30.z = offset->z;
+    RwFrame* frame = static_cast<RwFrame*>(unk44->object.parent);
+    RwMatrixTag m;
+    m.flags = 0;
+    m.right.x = 1.0f;
+    m.up.x = 0.0f;
+    m.at.x = 0.0f;
+    m.pos.x = 0.0f;
+    m.right.y = 0.0f;
+    m.up.y = 1.0f;
+    m.at.y = 0.0f;
+    m.pos.y = 0.0f;
+    m.right.z = 0.0f;
+    m.up.z = 0.0f;
+    m.at.z = 1.0f;
+    m.pos.z = 0.0f;
+    m.flags = 0;
+    m.pad1 = 0;
+    m.pad2 = 0;
+    m.pad3 = 0;
+    m.pos.x = offset->x;
+    m.pos.y = offset->y;
+    m.pos.z = offset->z;
     RwFrameTransform(frame, &m, 0);
 }
 
@@ -252,9 +237,9 @@ void Struct_8011B778::fn_vt64() {
             fn_8035CF28(world, unk44);
         }
         fn_8011BE3C(this);
-        Struct_8011B778_Clump* clump = (Struct_8011B778_Clump*)unk44;
-        if (fn_parent(clump->unk4) != 0) {
-            RwFrameRemoveChild(clump->unk4);
+        RpClump* clump = unk44;
+        if (fn_parent(static_cast<RwFrame*>(clump->object.parent)) != 0) {
+            RwFrameRemoveChild(static_cast<RwFrame*>(clump->object.parent));
         }
         RpClumpDestroy(unk44);
         unk44 = 0;

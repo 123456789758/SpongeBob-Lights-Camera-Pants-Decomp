@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // The slider widget: a sprite with an indicator widget that it moves along itself (left, right, up
 // or down) to show a value from 0 to 1, changing it over time if asked. The names are made up.
-// NON-MATCHING: 2 functions
 #include "game/ui/widgets/unk_801F2C78.h"
 #include "game/ui/unk_801E1008.h"
 #include "game/ui/widgets/unk_801F377C.h"
@@ -19,7 +18,6 @@ float lbl_804E5E3C = 1.0f;
 
 // Anchors the indicator to the middle of the side the value starts at
 static inline void fn_anchorIndicator(Struct_801F2C78* slider) {
-    // NON-MATCHING: first draft
     Struct_801E8300* indicator = slider->unk4->fn_801E1E7C(slider->unkA4);
     if (indicator != 0) {
         if (slider->unkB0 == 0 || slider->unkB0 == 1) {
@@ -33,15 +31,14 @@ static inline void fn_anchorIndicator(Struct_801F2C78* slider) {
 
 // 0x801F2C78
 Struct_801F2C78::Struct_801F2C78(const Struct_8009A2A8& name) : Struct_801F4F98(name) {
-    // NON-MATCHING: first draft
     unkB4 = 0.0f;
     unkB0 = 0;
     unkC0 = false;
     unkA4 = "";
-    unkAC = 0.0f;
     unkA8 = 0.0f;
-    unkB8 = 0.0f;
+    unkAC = 0.0f;
     unkBC = 0.0f;
+    unkB8 = 0.0f;
 }
 
 // 0x801F2D04
@@ -180,9 +177,9 @@ bool Struct_801F2C78::fn_vt0C(Struct_801E890C_Element* e) {
 // 0x801F35EC
 // Copies it onto dst, giving dst an indicator of its own
 bool Struct_801F2C78::fn_vt20(Struct_801E8300* dst) {
-    // NON-MATCHING: first draft
     if (Struct_801F4F98::fn_vt20(dst) && dst != 0 && dst->fn_vt2C() == 2 && dst != 0) {
         Struct_801F2C78* slider = (Struct_801F2C78*)dst;
+        Struct_801E8300* w;
         slider->unkC0 = false;
         slider->unkB0 = unkB0;
         slider->unkB4 = unkB4;
@@ -192,7 +189,7 @@ bool Struct_801F2C78::fn_vt20(Struct_801E8300* dst) {
         if (indicator != 0) {
             slider->unkA4 = slider->unk20 + "_indicator";
             Struct_801E1A2C* screen = slider->unk4;
-            Struct_801E8300* w = screen->fn_801E155C(slider->unkA4, indicator->fn_vt2C(), -1);
+            w = screen->fn_801E155C(slider->unkA4, indicator->fn_vt2C(), -1);
             if (w == 0 || !indicator->fn_vt20(w)) {
                 return false;
             }

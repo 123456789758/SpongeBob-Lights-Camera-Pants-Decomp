@@ -8,12 +8,10 @@
 
 class gmUserObject;
 
-// The pad buttons' mask the scripts read the pads with, and the front end's entry point
+// The front end's entry point (what the menus start at; unk_800C5BDC.cpp), and the pad buttons'
+// mask the scripts read the pads with
 extern int lbl_804E69B8;
 extern int lbl_804E69E8;
-
-// The scripts' functions (registered in unk_800D5EF0.cpp)
-extern gmFunctionEntry lbl_8039AD14[];
 
 // Sets the pad mask the scripts' functions read with
 bool fn_800D5EF0();

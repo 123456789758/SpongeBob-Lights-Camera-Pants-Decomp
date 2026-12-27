@@ -1,10 +1,8 @@
 // The file name is made up (the original's isn't known).
 // The pages of the flash menus: a page of a flash movie, with the names of its texts and the ids of
 // its messages. The names are made up.
-// NON-MATCHING: 1 function
 #include "game/system/unk_800D1A88.h"
 #include "game/system/unk_800CACC4.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/scripts/unk_8006D004.h"
 #include "engine/input/unk_8006FB30.h"
 #include "engine/sound/unk_80047788.h"
@@ -75,9 +73,26 @@ void Struct_800D1BE8::fn_800D1E60(const unsigned int* ids) {
     unk8 = ids;
 }
 
+// Not in the game (the linker stripped it): its strings come before fn_800D1E68's "%d-%d" in the pool.
+// What it did is a guess: adds a page's text to the output.
+void fn_writeText(Struct_8009F0C0* output, int page, int id, const char* widget) {
+    char number[16];
+    sprintf(number, "%d", page);
+    output->unk8.fn_8009EB7C("Page", number);
+    output->unk8.fn_8009EB7C("InteractType", "Text");
+    Struct_8009F0C0* string = output->fn_8009F144();
+    string->fn_8009EFA8("String");
+    if (id >= 0) {
+        string->unk8.fn_8009EB7C("StringType", "id");
+        string->unk8.fn_8009EB7C("IsInteractable", number);
+    } else {
+        string->unk8.fn_8009EB7C("StringType", "raw");
+    }
+    output->unk8.fn_8009EB7C("ActiveWidget", widget);
+}
+
 // 0x800D1E68
 const char* Struct_800D1BE8::fn_800D1E68(int i) {
-    // NON-MATCHING: first draft
     unsigned int id = unk8[i];
     sprintf(unkC, "%d-%d", id >> 16, id & 0xFFFF);
     return unkC;

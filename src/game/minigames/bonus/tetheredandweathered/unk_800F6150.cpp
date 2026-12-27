@@ -3,7 +3,6 @@
 // the rope, keeping it apart from the other walker, the tumble off the rope, and the scripts'
 // functions for switching its control, its scripted state and the change over. The file name and
 // the names in it are made up.
-// NON-MATCHING: 4 functions
 #include "game/minigames/bonus/tetheredandweathered/unk_800F6150.h"
 #include "game/minigames/bonus/tetheredandweathered/unk_800F8B90.h"
 #include "game/minigames/bonus/tetheredandweathered/unk_800FCFA0.h"
@@ -14,7 +13,7 @@
 #include "engine/physics/unk_80009DAC.h"
 #include "engine/objects/parts/unk_80030B20.h"
 #include "engine/camera/unk_8004CF80.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/input/unk_8006FB30.h"
 #include "game/rendering/unk_8010BC20.h"
@@ -34,7 +33,7 @@ inline Struct_800FCFFC* Struct_800F6150::fn_owner() {
 }
 
 extern "C" {
-RwMatrix* RwFrameGetLTM(RwFrame* frame);
+RwMatrixTag* RwFrameGetLTM(RwFrame* frame);
 }
 
 // The limits the walker's slide is kept to
@@ -67,6 +66,16 @@ static inline float fn_most(float a, float b) {
     return a > b ? a : b;
 }
 
+// v moved on by the scaled part of d
+static inline float fn_addScaled(float v, float d, float scale) {
+    return v + d * scale;
+}
+
+// An object's animations
+static inline Struct_8001DA18* fn_animOf(Struct_80021F3C* o) {
+    return o->unk30;
+}
+
 // Whether the kite has come down (it falls, has crashed, or is being carried back)
 static inline bool fn_isDown(Struct_800F8B90* kite) {
     return kite->unk560 == 3 || kite->unk560 == 4 || kite->unk560 == 5 || kite->unk560 == 6;
@@ -74,7 +83,7 @@ static inline bool fn_isDown(Struct_800F8B90* kite) {
 
 // The walker's part of an object (0 if it isn't a walker)
 static inline Struct_800F6150* fn_walkerOf(Struct_80021F3C* o) {
-    if (o != 0 && o->fn_vt44() == 0x3AU) {
+    if (o != 0 && o->fn_vt44() == 0x3A) {
         return static_cast<Struct_800F6150*>(o->unk34);
     }
     return 0;
@@ -92,6 +101,10 @@ inline Struct_800F6150::Struct_800F6150() {
     unk52D = true;
     unk52C = false;
     unk554 = 0.0f;
+}
+
+// 0x800F6150
+Struct_800F6150::~Struct_800F6150() {
 }
 
 // 0x800F61D4
@@ -118,15 +131,11 @@ Struct_800F6150* fn_800F61D4(Struct_80021F3C* o, Struct_80022270* data) {
         o->unk28->fn_vt64(0x409);
     }
     RwFrame* frame = o->unk6C;
-    p->unk51C = frame->unk10.unk30.x;
-    p->unk520 = frame->unk10.unk30.y;
-    p->unk524 = frame->unk10.unk30.z;
+    p->unk51C = frame->unk10.pos.x;
+    p->unk520 = frame->unk10.pos.y;
+    p->unk524 = frame->unk10.pos.z;
     fn_800F8B40(lbl_804E6770);
     return p;
-}
-
-// 0x800F6150
-Struct_800F6150::~Struct_800F6150() {
 }
 
 // 0x800F6388
@@ -155,30 +164,44 @@ void Struct_800F6150::fn_vt2C(float dt) {
     fn_800BEE7C(true, dt);
 }
 
+// Makes v a unit vector (a zero one stays zero); returns the length it had
+static inline float fn_toUnit(Struct_80007C74& v) {
+    float len = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    if (len == 0.0f) {
+        v.x = v.y = v.z = 0.0f;
+        return len;
+    }
+    v *= 1.0f / len;
+    return len;
+}
+
 // 0x800F6460
 // Steers it by the pad (or lets it choose): which way it walks, and when it fires; then plays what
 // it's doing
 void Struct_800F6150::fn_800F6460(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* self = Struct_80023F8C::unk4;
-    Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(self->unk50);
-    Struct_8001DA18* anim = self->unk30;
-    Struct_800331EC* mover = static_cast<Struct_800331EC*>(self->unk28);
+    Struct_800CB2A0* world;
+    Struct_8001DA18* anim;
+    Struct_800331EC* mover;
+    world = static_cast<Struct_800CB2A0*>(self->unk50);
+    mover = static_cast<Struct_800331EC*>(self->unk28);
+    anim = fn_animOf(self);
     Struct_800FCFFC* owner = fn_owner();
     Struct_80021F3C* kiteObject = fn_getObject(owner->unk94);
     Struct_800F8B90* kite = static_cast<Struct_800F8B90*>(kiteObject->unk34);
-    RwMatrix* ltm = RwFrameGetLTM(self->unk6C);
-    float x = ltm->unk30.x;
-    float z = ltm->unk30.z;
-    float facing = ltm->unk20.x;
-    Struct_80007C74 kitePos(RwFrameGetLTM(kiteObject->unk6C)->unk30);
+    RwMatrixTag* ltm = RwFrameGetLTM(self->unk6C);
+    float x = ltm->pos.x;
+    float z = ltm->pos.z;
+    float facing = ltm->at.x;
+    Struct_80007C74 kitePos(RwFrameGetLTM(kiteObject->unk6C)->pos);
     bool jump = false;
     bool launch = false;
 
     if (unk550 == 0 && unk52D && (unk530 == 0 || unk530 == 4)) {
         if (unk148 >= 0) {
             Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
-            Struct_8010BFDC* drawer = lbl_804E6A20->fn_get(unk14C);
+            Struct_8010D524* views = lbl_804E6A20;
+            Struct_8010BFDC* drawer = views->fn_get(unk14C);
             Struct_80023FF8* camera = drawer != 0 ? drawer->fn_8010C1A0() : 0;
             if (pad != 0 && camera != 0 && world->unk38.unk4 == 0) {
                 // Walks along the stick, up to its top speed
@@ -247,9 +270,9 @@ void Struct_800F6150::fn_800F6460(float dt) {
             Struct_80007C74 speed(0.0f, mover->fn_vtFC()->y, 0.0f);
             if (self != 0) {
                 Struct_80031DC8_Matrix m = self->unk6C->unk10;
-                m.unk30.x = 0.0f;
-                m.unk30.y = 0.0f;
-                m.unk30.z = 0.0f;
+                m.pos.x = 0.0f;
+                m.pos.y = 0.0f;
+                m.pos.z = 0.0f;
                 fn_placeHere(&speed, &m);
             }
             float up = mover->fn_vtF8()->y;
@@ -290,10 +313,11 @@ void Struct_800F6150::fn_800F6460(float dt) {
     if (unk530 == 2) {
         // Turns to the kite, and picks it up once it's there
         mover->fn_vtB0(0.0f);
+        Struct_80007C74 at(ltm->at);
+        at.y = 0.0f;
         Struct_80007C74 toKite(kitePos.x - x, 0.0f, kitePos.z - z);
-        Struct_80007C74 at(ltm->unk20.x, 0.0f, ltm->unk20.z);
-        float dist = fn_normalize(toKite);
-        fn_normalize(at);
+        float dist = fn_toUnit(toKite);
+        fn_toUnit(at);
         if (dist < 0.2f || fn_dot(at, toKite) > 0.98f) {
             if (unk39C[4].unk10 < 0.0f && unk39C[4].unk0 != 0) {
                 unk68.fn_8001D09C(0.1f);
@@ -348,7 +372,7 @@ void Struct_800F6150::fn_800F6460(float dt) {
     }
 
     if (launch && unk530 == 4 && unk39C[7].unk10 < 0.0f) {
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(self->unk24);
+        Struct_8004729C* script = self->unk24;
         if (script != 0 && gmCallScript::BeginObject("OnLaunch", &script->unk18, script->fn_8004724C())) {
             gmCallScript::Thread()->m_user = (int)self;
             gmCallScript::End();
@@ -378,29 +402,24 @@ void Struct_800F6150::fn_vt0C() {
 // clams (or just anywhere). jump and launch are set when
 // it is to do that
 void Struct_800F6150::fn_800F7578(bool* jump, bool* launch, float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* self = Struct_80023F8C::unk4;
-    Struct_800331EC* mover = static_cast<Struct_800331EC*>(self->unk28);
     Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(self->unk50);
+    Struct_800331EC* mover = static_cast<Struct_800331EC*>(self->unk28);
     Struct_800FCFFC* owner = fn_owner();
     Struct_8011154C* weather = static_cast<Struct_8011154C*>(fn_getObject(owner->unk90)->unk34);
     Struct_80021F3C* kiteObject = fn_getObject(owner->unk94);
     Struct_800F8B90* kite = static_cast<Struct_800F8B90*>(kiteObject->unk34);
-    Struct_80007C74 pos(RwFrameGetLTM(self->unk6C)->unk30);
-    Struct_80007C74 kitePos(RwFrameGetLTM(kiteObject->unk6C)->unk30);
+    Struct_80007C74 pos(RwFrameGetLTM(self->unk6C)->pos);
+    Struct_80007C74 kitePos(RwFrameGetLTM(kiteObject->unk6C)->pos);
     mover->fn_vt98(unk144);
 
     // The wind, with the gust
-    float wind;
-    if (weather->unk154 < 0.0f) {
-        wind = weather->unk154 - weather->unk16C * weather->unk164;
-    } else {
-        wind = weather->unk154 + weather->unk16C * weather->unk164;
-    }
+    float wind = weather->fn_wind();
     RwV3d target;
-    bool follow = true;
+    float otherX;
     bool go = false;
     float dir = 0.0f;
+    bool follow = true;
     if (unk558) {
         follow = false;
         if (kite->unk560 == 7 || kite->unk560 == 0) {
@@ -435,10 +454,10 @@ void Struct_800F6150::fn_800F7578(bool* jump, bool* launch, float dt) {
             dir = wind > 0.0f ? -1.0f : 1.0f;
         } else {
             // Looks for a clam near the kite, on the side the wind blows to
-            for (unsigned int i = 0; i < weather->unk170.unk4; i++) {
-                Struct_80021F3C* o = fn_getObject(weather->unk170.unk0[i].unk0);
+            for (int i = 0; i < weather->unk170.unk4; i++) {
+                Struct_80021F3C* o = fn_getObject(weather->unk170[i].unk0);
                 if (o != 0) {
-                    float x = o->unk6C->unk10.unk30.x;
+                    float x = o->unk6C->unk10.pos.x;
                     float away = x - kitePos.x;
                     if (fn_sign(away) == fn_sign(wind) && fabsf(away) < 4.0f) {
                         dir = fn_sign(x - kitePos.x);
@@ -449,13 +468,11 @@ void Struct_800F6150::fn_800F7578(bool* jump, bool* launch, float dt) {
             if (dir == 0.0f && kite->unk64C > 0) {
                 // Keeps to the side of the other walker the wind blows to
                 bool found = false;
-                float otherX;
-                for (unsigned int i = 0; i < world->unk18C.unk4; i++) {
-                    Struct_80026CAC h = world->unk18C.unk0[i];
-                    Struct_80021F3C* o = fn_getObject(h);
-                    if (o != 0 && o->fn_vt44() == 0x3AU && o != self) {
+                for (int i = 0; i < world->unk18C.unk4; i++) {
+                    Struct_80021F3C* o = fn_getObjectCopy(world->unk18C[i]);
+                    if (o != 0 && o->fn_vt44() == 0x3A && o != self) {
                         found = true;
-                        otherX = RwFrameGetLTM(o->unk6C)->unk30.x;
+                        otherX = RwFrameGetLTM(o->unk6C)->pos.x;
                     }
                 }
                 if (found) {
@@ -484,8 +501,7 @@ void Struct_800F6150::fn_800F7578(bool* jump, bool* launch, float dt) {
         mover->fn_vt54(1);
     } else if (unk540 != 0.0f) {
         mover->fn_vt68(1);
-        Struct_80007C74 v(unk540, 0.0f, 0.0f);
-        mover->fn_vt8C(&v);
+        mover->fn_vt8C(&Struct_80007C74(unk540, 0.0f, 0.0f));
         mover->fn_vt54(1);
     } else {
         Struct_80007C74 away(kitePos.x - pos.x, 0.0f, kitePos.z - pos.z);
@@ -501,7 +517,7 @@ void Struct_800F6150::fn_800F7578(bool* jump, bool* launch, float dt) {
         }
     }
     if (kite->unk560 != 6) {
-        Struct_80007C74 here(RwFrameGetLTM(Struct_80023F8C::unk4->unk6C)->unk30);
+        Struct_80007C74 here(RwFrameGetLTM(Struct_80023F8C::unk4->unk6C)->pos);
         if (static_cast<Struct_8011154C*>(fn_getObject(owner->unk90)->unk34)->fn_80116350(&here.x, unk570)) {
             *jump = true;
         }
@@ -511,7 +527,6 @@ void Struct_800F6150::fn_800F7578(bool* jump, bool* launch, float dt) {
 // 0x800F7E68
 // Plays the walking animations by how fast it goes, and tells the script when it starts and stops
 void Struct_800F6150::fn_800F7E68(Struct_800331EC* mover, Struct_8001DA18* anim) {
-    // NON-MATCHING: first draft
     float speed = fabsf(mover->fn_vtFC()->x);
     int from = 0;
     int to = 1;
@@ -534,11 +549,12 @@ void Struct_800F6150::fn_800F7E68(Struct_800331EC* mover, Struct_8001DA18* anim)
     bool running = unk39C[to].unkC > 0.15;
     if (running != unk52C) {
         unk52C = running;
+        Struct_8004729C* script;
         const char* name = "OnRunStop";
         if (running) {
             name = "OnRunStart";
         }
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+        script = Struct_80023F8C::unk4->unk24;
         if (script != 0 && gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C())) {
             gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
             gmCallScript::End();
@@ -549,26 +565,24 @@ void Struct_800F6150::fn_800F7E68(Struct_800331EC* mover, Struct_8001DA18* anim)
 // 0x800F81C4
 // Keeps it from standing on the other walker: pushes it along the rope away from it
 void Struct_800F6150::fn_800F81C4() {
-    // NON-MATCHING: first draft
     Struct_80021F3C* self = Struct_80023F8C::unk4;
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(self->unk28);
     if (mover != 0) {
         float otherX = 0.0f;
         Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(self->unk50);
         Struct_80021F3C* other;
-        for (unsigned int i = 0; i < world->unk18C.unk4; i++) {
-            Struct_80026CAC h = world->unk18C.unk0[i];
-            other = fn_getObject(h);
-            if (other != self && other->fn_vt44() == 0x3AU) {
-                otherX = other->unk6C->unk10.unk30.x;
+        for (int i = 0; i < world->unk18C.unk4; i++) {
+            other = fn_getObjectCopy(world->unk18C[i]);
+            if (other != self && other->fn_vt44() == 0x3A) {
+                otherX = other->unk6C->unk10.pos.x;
                 break;
             }
         }
-        Struct_80007C74 pos(self->unk6C->unk10.unk30);
+        Struct_80007C74 pos(self->unk6C->unk10.pos);
         float push = 0.0f;
         float gap = 2.0f - fabsf(otherX - pos.x);
         if (gap > 0.0f) {
-            push += gap * 0.2f;
+            push = fn_addScaled(push, gap, 0.2f);
             if ((int)other > (int)self) {
                 push = -push;
             }
@@ -627,7 +641,7 @@ void Struct_800F6150::fn_800F84D0() {
             unk68.fn_8001D09C(0.1f);
             unk39C[3].unkC = 1.0f;
             unk530 = 1;
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+            Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
             if (script != 0 && gmCallScript::BeginObject("OnTumble", &script->unk18, script->fn_8004724C())) {
                 gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
                 gmCallScript::End();
@@ -681,15 +695,15 @@ int fn_800F88C4(gmThread* a_thread) {
         return GM_EXCEPTION;
     }
     if ((on != 0) != (p->unk530 == 5)) {
-        Struct_80031DC8* mover = p->Struct_80023F8C::unk4->unk28;
+        Struct_800331EC* mover = static_cast<Struct_800331EC*>(p->Struct_80023F8C::unk4->unk28);
         if (on != 0) {
             p->unk534 = mover->fn_vt60();
             mover->fn_vt64(0x400);
-            static_cast<Struct_800331EC*>(mover)->fn_vt98(p->unk144);
+            mover->fn_vt98(p->unk144);
             p->unk530 = 5;
         } else {
             mover->fn_vt64(p->unk534);
-            static_cast<Struct_800331EC*>(mover)->fn_vt98(0.0f);
+            mover->fn_vt98(0.0f);
             p->unk530 = 0;
         }
         mover->fn_vt54(0);
@@ -726,11 +740,4 @@ gmFunctionEntry lbl_8039B810[] = {
 // Registers the scripts' functions for the walker
 void fn_800F8B40(gmMachine* a_machine) {
     a_machine->RegisterTypeLibrary(lbl_804E6800, lbl_8039B810, 3);
-}
-
-// 0x800F8B80
-// The array of animations the walker blends (and how many)
-Struct_8001C9D4* Struct_800F6150::fn_vt54(int* count) {
-    *count = 8;
-    return unk39C;
 }

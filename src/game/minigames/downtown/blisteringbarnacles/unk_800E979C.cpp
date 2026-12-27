@@ -3,14 +3,16 @@
 // bucket on one plate, tells the scripts when they're lost, won, caught or missed, and plays the
 // pulley's sounds. Then the scripts' functions for registering barnacles with it. The file name and
 // the names in it are made up.
-// NON-MATCHING: 11 functions
 #include "game/minigames/downtown/blisteringbarnacles/unk_800E979C.h"
+#include "engine/objects/parts/unk_80039F30.h"
 #include "engine/objects/unk_80027A14.h"
 #include "engine/sound/unk_80047788.h"
 #include "engine/memory/unk_8009597C.h"
 #include "engine/math/unk_80093884.h"
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/world/unk_8006E550.h"
+#include "engine/world/unk_8005C3B0.h"
+#include "engine/util/unk_800A61E8.h"
 #include "gmCallScript.h"
 #include "gmThread.h"
 #include "gmMachine.h"
@@ -21,7 +23,7 @@
 
 // RenderWare (only the parts used)
 extern "C" {
-RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 }
 
 // The scripts' functions for the apparatus
@@ -31,22 +33,38 @@ int fn_800EE91C(gmThread* a_thread);
 
 inline Struct_80007C74::Struct_80007C74() {}
 
-// 0x800EEF88
-// Constructs a T at p
-template <class T>
-T* fn_800EEF88(T* p) {
-    return new (p) T;
-}
-
 // Where o is, and its own matrix
 static inline const Struct_80007C74& fn_pos(Struct_80021F3C* o) {
-    return reinterpret_cast<const Struct_80007C74&>(o->unk6C->unk10.unk30);
+    return reinterpret_cast<const Struct_80007C74&>(o->unk6C->unk10.pos);
 }
+
+// Where o is from p
+static inline Struct_80007C74 fn_from(Struct_80021F3C* o, const Struct_80007C74& p) {
+    Struct_80007C74 d = fn_pos(o);
+    d -= p;
+    return d;
+}
+
+// Where m takes v, in place
+static inline void fn_placeIn(Struct_80007C74* v, const RwMatrixTag& m) {
+    float z, y, x;
+    x = v->x * m.right.x + v->y * m.up.x + v->z * m.at.x + m.pos.x;
+    y = v->x * m.right.y + v->y * m.up.y + v->z * m.at.y + m.pos.y;
+    z = v->x * m.right.z + v->y * m.up.z + v->z * m.at.z + m.pos.z;
+    v->x = x;
+    v->y = y;
+    v->z = z;
+}
+
 // Where m takes p
-static inline void fn_transformPoint(Struct_80007C74* out, const Struct_80007C74& p, const RwMatrix& m) {
-    float x = m.unk30.x + (p.z * m.unk20.x + (p.x * m.unk0.x + p.y * m.unk10.x));
-    float y = m.unk30.y + (p.z * m.unk20.y + (p.x * m.unk0.y + p.y * m.unk10.y));
-    float z = m.unk30.z + (p.z * m.unk20.z + (p.x * m.unk0.z + p.y * m.unk10.z));
+static inline void fn_transformPoint(Struct_80007C74* out, const Struct_80007C74& p, const RwMatrixTag& m) {
+    float py, px, pz;
+    px = p.x;
+    py = p.y;
+    pz = p.z;
+    float x = m.pos.x + (pz * m.at.x + (px * m.right.x + py * m.up.x));
+    float y = m.pos.y + (pz * m.at.y + (px * m.right.y + py * m.up.y));
+    float z = m.pos.z + (pz * m.at.z + (px * m.right.z + py * m.up.z));
     out->x = x;
     out->y = y;
     out->z = z;
@@ -55,88 +73,87 @@ static inline void fn_transformPoint(Struct_80007C74* out, const Struct_80007C74
 // Makes m a turn of angle round its right axis, its up axis or its at axis
 static inline void fn_setTurnX(Struct_80104D88_Matrix& m, float angle) {
     m.fn_identity();
-    float s = sin(angle);
-    float c = cos(angle);
-    m.unk0.unk10.z = s;
-    m.unk0.unk10.y = c;
-    m.unk0.unk20.z = c;
-    m.unk0.unk20.y = -s;
+    float s = sinf(angle);
+    float c = cosf(angle);
+    m.unk0.up.z = s;
+    m.unk0.up.y = c;
+    m.unk0.at.z = c;
+    m.unk0.at.y = -s;
 }
 static inline void fn_setTurnY(Struct_80104D88_Matrix& m, float angle) {
     m.fn_identity();
-    float s = sin(angle);
-    float c = cos(angle);
-    m.unk0.unk20.x = s;
-    m.unk0.unk0.x = c;
-    m.unk0.unk20.z = c;
-    m.unk0.unk0.z = -s;
+    float s = sinf(angle);
+    float c = cosf(angle);
+    m.unk0.at.x = s;
+    m.unk0.right.x = c;
+    m.unk0.at.z = c;
+    m.unk0.right.z = -s;
 }
 static inline void fn_setTurnZ(Struct_80104D88_Matrix& m, float angle) {
     m.fn_identity();
-    float s = sin(angle);
-    float c = cos(angle);
-    m.unk0.unk0.y = s;
-    m.unk0.unk0.x = c;
-    m.unk0.unk10.y = c;
-    m.unk0.unk10.x = -s;
+    float s = sinf(angle);
+    float c = cosf(angle);
+    m.unk0.right.y = s;
+    m.unk0.right.x = c;
+    m.unk0.up.y = c;
+    m.unk0.up.x = -s;
 }
 
-// Turns m by angle round its at axis
-static inline void fn_turnZ(Struct_80104D88_Matrix& m, float angle) {
-    float s = sin(angle);
-    float c = cos(angle);
-    float r = m.unk0.unk0.x;
-    m.unk0.unk0.x = r * c + m.unk0.unk10.x * s;
-    m.unk0.unk10.x = r * -s + m.unk0.unk10.x * c;
-    r = m.unk0.unk0.y;
-    m.unk0.unk0.y = r * c + m.unk0.unk10.y * s;
-    m.unk0.unk10.y = r * -s + m.unk0.unk10.y * c;
-    r = m.unk0.unk0.z;
-    m.unk0.unk0.z = r * c + m.unk0.unk10.z * s;
-    m.unk0.unk10.z = r * -s + m.unk0.unk10.z * c;
+// Sets d to x, y and z, or to v
+static inline void fn_set(Struct_80007C74& d, float x, float y, float z) {
+    d.x = x;
+    d.y = y;
+    d.z = z;
+}
+static inline void fn_set(Struct_80007C74& d, const Struct_80007C74& v) {
+    fn_set(d, v.x, v.y, v.z);
+}
+
+// The angle whose sine is x
+static inline float fn_asin(float x) {
+    return asin(x);
 }
 
 // Puts m at p
-static inline void fn_setPos(RwMatrix& m, const Struct_80007C74& p) {
-    m.unk30.x = p.x;
-    m.unk30.y = p.y;
-    m.unk30.z = p.z;
+static inline void fn_setPos(RwMatrixTag& m, const Struct_80007C74& p) {
+    m.pos.x = p.x;
+    m.pos.y = p.y;
+    m.pos.z = p.z;
 }
 
 // Scales the axes of m
 static inline void fn_scale(Struct_80104D88_Matrix& m, const Struct_80007C74& s) {
-    m.unk0.unk0.x *= s.x;
-    m.unk0.unk0.y *= s.x;
-    m.unk0.unk0.z *= s.x;
-    m.unk0.unk10.x *= s.y;
-    m.unk0.unk10.y *= s.y;
-    m.unk0.unk10.z *= s.y;
-    m.unk0.unk20.x *= s.z;
-    m.unk0.unk20.y *= s.z;
-    m.unk0.unk20.z *= s.z;
+    m.unk0.right.x *= s.x;
+    m.unk0.right.y *= s.x;
+    m.unk0.right.z *= s.x;
+    m.unk0.up.x *= s.y;
+    m.unk0.up.y *= s.y;
+    m.unk0.up.z *= s.y;
+    m.unk0.at.x *= s.z;
+    m.unk0.at.y *= s.z;
+    m.unk0.at.z *= s.z;
 }
 
 // Puts o at m (without the flag the frame's matrix is kept up to date by)
-static inline void fn_place(Struct_80021F3C* o, RwMatrix& m) {
-    m.unkC &= ~0x20000;
+static inline void fn_place(Struct_80021F3C* o, RwMatrixTag& m) {
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
 }
 
 // Where o is in the world: its own place, and its parent's if it has one
-static inline Struct_80007C74 fn_worldPos(Struct_80021F3C* o) {
-    Struct_80007C74 p(o->unk6C->unk10.unk30);
+static inline void fn_getWorldPos(Struct_80007C74* p, Struct_80021F3C* o) {
+    *p = o->unk6C->unk10.pos;
     Struct_8002CF54* node = o->unk3C;
     if (node != 0 && node->fn_parent() != 0) {
-        p += fn_pos(node->fn_parent()->fn_80023F9C());
+        *p += fn_pos(node->fn_parent()->fn_80023F9C());
     }
-    return p;
 }
 
 // Pushes the script user object of o (null if it has no script) as a parameter
 static inline void fn_addObjectParam(Struct_80021F3C* o) {
     if (o != 0) {
         if (o->unk24 != 0) {
-            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(o->unk24)->fn_8004724C());
+            gmCallScript::AddParamUser(o->unk24->fn_8004724C());
         } else {
             gmCallScript::AddParamNull();
         }
@@ -162,11 +179,15 @@ Struct_800E979C::Struct_800E979C() : Struct_8002CE84(0, 4, 0) {
     unk100 = fn_randRange(0.0f, 6.28f);
 }
 
+// 0x800E99F4
+Struct_800E979C::~Struct_800E979C() {
+}
+
 // 0x800E9AE0
 // Makes the apparatus for o from its data
 Struct_800E979C* fn_800E9AE0(Struct_80021F3C* o, Struct_800E9AE0* data) {
     Struct_800E979C* a = (Struct_800E979C*)fn_800959F4(sizeof(Struct_800E979C), 0);
-    fn_800EEF88(a);
+    fn_construct(a);
     a->fn_vt10(o);
     a->unk28.unk0 = data->unk78;
     a->unk28.unk4 = data->unk7C;
@@ -223,28 +244,26 @@ void Struct_800E979C::fn_vt0C() {
 // 0x800E9E30
 // Switches it on: finds the objects it's set up from, and where they are
 bool Struct_800E979C::fn_vt14() {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = Struct_80023F8C::unk4;
     Struct_80031DC8_Matrix m = o->fn_matrix();
-    Struct_80007C74 pos(m.unk30);
+    Struct_80007C74 pos(m.pos);
     Struct_80021F3C* t = o->unk50->fn_8005E4E0(unk28.unk0);
     if (t != 0) {
         unk28.unk18 = t;
-        unk28.unk2C = fn_pos(t) - pos;
+        unk28.unk2C = fn_from(t, pos);
     }
     t = Struct_80023F8C::unk4->unk50->fn_8005E4E0(unk28.unk4);
     if (t != 0) {
         unk28.unk1C = t;
-        unk28.unk38 = fn_pos(t) - pos;
+        unk28.unk38 = fn_from(t, pos);
     }
     t = Struct_80023F8C::unk4->unk50->fn_8005E4E0(unk28.unk10);
     if (t != 0) {
         unk28.unk20 = t;
-        unk28.unk5C = fn_pos(t) - pos;
-        unk28.unk5C.x = (unk28.unk38.x + unk28.unk2C.x) * 0.5f;
+        unk28.unk5C = fn_from(t, pos);
+        unk28.unk5C.x = (unk28.unk38.x + unk28.unk2C.x) / 2.0f;
     }
-    Struct_80007C74 d = unk28.unk38 - unk28.unk2C;
-    unk28.unk68 = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+    unk28.unk68 = fn_length(unk28.unk38 - unk28.unk2C);
     if (unk28.unk84 > unk28.unk68) {
         unk28.unk84 = unk28.unk68;
     }
@@ -302,8 +321,7 @@ Struct_80021F3C* Struct_800E979C::fn_800EA2DC(Struct_80021F3C* o) {
 // 0x800EA344
 // Places its plates, what hangs from them, and its own frame
 void Struct_800E979C::fn_800EA344() {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = Struct_80023F8C::unk4;
+    Struct_80021F3C* o = fn_object();
     // Where the two objects it's attached to are, in its own space
     Struct_80104D88_Matrix inv = unkC0;
     fn_80094840(&inv.unk0);
@@ -311,8 +329,8 @@ void Struct_800E979C::fn_800EA344() {
     for (int i = 0; i < 2; i++) {
         Struct_80021F3C* h = fn_getObject(unk28.unk24[i]);
         if (h != 0) {
-            held[i] = h->unk6C->unk10.unk30;
-            fn_transformPoint(&held[i], held[i], inv.unk0);
+            held[i] = h->unk6C->unk10.pos;
+            fn_placeIn(&held[i], inv.unk0);
             held[i].y = 0.1f;
         }
     }
@@ -321,19 +339,20 @@ void Struct_800E979C::fn_800EA344() {
     left.y -= unk28.unk6C;
     Struct_80007C74 right = unk28.unk50;
     right.y -= unk28.unk70;
-    Struct_80007C74 middle = (left + right) * 0.5f;
+    Struct_80007C74 middle;
+    fn_set(middle, (left + right) * 0.5f);
     unkC0.fn_identity();
     // It tilts to the plates' heights
     float sway = unk28.unk88 * (float)cos(unk100);
     float quarter = 0.25f * sway;
-    float tilt = asin(((unk28.unk70 + quarter) - (unk28.unk6C - quarter)) / unk28.unk68);
-    fn_turnZ(unkC0, tilt);
+    float tilt = fn_asin(((unk28.unk70 + quarter) - (unk28.unk6C - quarter)) / unk28.unk68);
+    fn_turnZ(unkC0.unk0, tilt);
     middle.x += sway;
     // The two pulley wheels
     Struct_80021F3C* wheel = fn_getObject(unk28.unk18);
     if (wheel != 0) {
-        Struct_80007C74 pos;
-        fn_transformPoint(&pos, unk28.unk2C, unkC0.unk0);
+        Struct_80007C74 pos = unk28.unk2C;
+        fn_placeIn(&pos, unkC0.unk0);
         pos += middle;
         Struct_80031DC8_Matrix m = wheel->fn_matrix();
         fn_setPos(m, pos);
@@ -341,8 +360,8 @@ void Struct_800E979C::fn_800EA344() {
     }
     wheel = fn_getObject(unk28.unk1C);
     if (wheel != 0) {
-        Struct_80007C74 pos;
-        fn_transformPoint(&pos, unk28.unk38, unkC0.unk0);
+        Struct_80007C74 pos = unk28.unk38;
+        fn_placeIn(&pos, unkC0.unk0);
         pos += middle;
         Struct_80031DC8_Matrix m = wheel->fn_matrix();
         fn_setPos(m, pos);
@@ -353,7 +372,7 @@ void Struct_800E979C::fn_800EA344() {
     if (bucket != 0) {
         Struct_80007C74 pos = unk28.unk5C;
         pos.x += unk104.unkC;
-        fn_transformPoint(&pos, pos, unkC0.unk0);
+        fn_placeIn(&pos, unkC0.unk0);
         pos += middle;
         Struct_80104D88_Matrix swing;
         Struct_80007C74 scale;
@@ -386,12 +405,12 @@ void Struct_800E979C::fn_800EA344() {
 // 0x800EADF0
 // Pulls the left plate by x (for dt); false if it can't go that way
 bool Struct_800E979C::fn_800EADF0(const char* name, float x, float dt) {
-    // NON-MATCHING: first draft
     float before = unk28.unk6C;
     bool ok = true;
     unk17C.unk24 = x;
     unk17C.unk2C = name;
-    unk28.unk6C += x * dt * unk28.unk7C;
+    float move = x * dt;
+    unk28.unk6C += move * unk28.unk7C;
     if (unk28.unk6C > unk28.unk74) {
         unk28.unk6C = unk28.unk74;
         ok = false;
@@ -412,12 +431,12 @@ bool Struct_800E979C::fn_800EADF0(const char* name, float x, float dt) {
 // 0x800EAEEC
 // Pulls the right plate by x (for dt); false if it can't go that way
 bool Struct_800E979C::fn_800EAEEC(const char* name, float x, float dt) {
-    // NON-MATCHING: first draft
     float before = unk28.unk70;
     bool ok = true;
     unk17C.unk28 = x;
     unk17C.unk30 = name;
-    unk28.unk70 += x * dt * unk28.unk7C;
+    float move = x * dt;
+    unk28.unk70 += move * unk28.unk7C;
     if (unk28.unk70 > unk28.unk78) {
         unk28.unk70 = unk28.unk78;
         ok = false;
@@ -439,7 +458,6 @@ bool Struct_800E979C::fn_800EAEEC(const char* name, float x, float dt) {
 // Swings the bucket by dt: it bounces off the ends of its swing (letting barnacles out) and
 // settles
 void Struct_800E979C::fn_800EAFE8(float dt) {
-    // NON-MATCHING: first draft
     float hit = 0.0f;
     float turn = 0.0f;
     unk104.unkC += unk104.unk0 * dt;
@@ -478,7 +496,8 @@ void Struct_800E979C::fn_800EAFE8(float dt) {
             unk104.unk1C = 0.0f;
         }
     }
-    unk104.unk0 += Struct_80023F8C::unk4->unk6C->unk10.unk0.y * unk104.unk4 * dt;
+    float push = Struct_80023F8C::unk4->unk6C->unk10.right.y * unk104.unk4;
+    unk104.unk0 += push * dt;
     float damp = unk104.unk8 * dt;
     if (unk104.unk0 > damp) {
         unk104.unk0 -= damp;
@@ -492,8 +511,7 @@ void Struct_800E979C::fn_800EAFE8(float dt) {
 // 0x800EB1C0
 // Lets barnacles out of the hull: plays the hit sound, and makes the barnacles fly off the bucket
 void Struct_800E979C::fn_800EB1C0(float amount) {
-    // NON-MATCHING: first draft
-    float force = fabsf(amount);
+    float force = fabs(amount);
     int count = (int)(unk104.unk24 * force);
     if (count != 0) {
         fn_soundPart()->fn_80047F68("bucket_hitL", false, 0.0f);
@@ -511,7 +529,7 @@ void Struct_800E979C::fn_800EB1C0(float amount) {
     }
     unk104.unk2C -= count;
     if (count != 0) {
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+        Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
         if (script != 0 && gmCallScript::BeginObject("OnLoseBarnacles", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
             gmCallScript::AddParamInt(count);
@@ -520,15 +538,15 @@ void Struct_800E979C::fn_800EB1C0(float amount) {
         Struct_80021F3C* bucket = fn_getObject(unk28.unk20);
         if (bucket != 0) {
             Struct_80104D88_Matrix m = fn_matrix(bucket);
-            Struct_80007C74 at(m.unk0.unk20);
-            Struct_80007C74 pos(m.unk0.unk30);
-            pos += at * 0.3f;
+            Struct_80007C74 up(m.unk0.up);
+            Struct_80007C74 pos(m.unk0.pos);
+            pos += up * 0.3f;
             fn_setPos(m.unk0, pos);
             for (int i = 0; i < count; i++) {
                 Struct_800EB7C0* b = fn_800EB7C0(&m, 1, unk28.unk14, 0);
                 if (b != 0) {
                     float speed = fn_randRange(3.0f, 6.0f);
-                    b->unk8 = at * speed;
+                    b->unk8 = up * speed;
                     b->unk8.x += fn_randRange(-2.0f, 2.0f);
                     b->unk8.z -= fn_randRange(1.0f, 2.0f);
                     b->unk3C = fn_randRange(0.0f, 6.28f);
@@ -542,7 +560,7 @@ void Struct_800E979C::fn_800EB1C0(float amount) {
 // 0x800EB7B0
 // The bucket's swing
 float Struct_800E979C::fn_800EB7B0() {
-    return Struct_80023F8C::unk4->unk6C->unk10.unk0.y;
+    return Struct_80023F8C::unk4->unk6C->unk10.right.y;
 }
 
 // 0x800EB7C0
@@ -559,7 +577,7 @@ Struct_800EB7C0* Struct_800E979C::fn_800EB7C0(Struct_80104D88_Matrix* m, int kin
         b->unk4 = parent;
         if (kind == 0) {
             unk134.fn_80009A94(b);
-            b->unk14 = m->unk0.unk30;
+            b->unk14 = m->unk0.pos;
             Struct_80021F3C* target = fn_getObject(unk28.unk20);
             if (target != 0) {
                 b->unk20 = fn_pos(target);
@@ -573,14 +591,14 @@ Struct_800EB7C0* Struct_800E979C::fn_800EB7C0(Struct_80104D88_Matrix* m, int kin
             fn_place(o, m->unk0);
         } else {
             Struct_80104D88_Matrix placed = *m;
-            Struct_80007C74 pos(placed.unk0.unk30);
+            Struct_80007C74 pos(placed.unk0.pos);
             placed.fn_identity();
             fn_setPos(placed.unk0, pos);
             fn_place(o, placed.unk0);
             unk144.fn_80009A94(b);
         }
         if (parent != 0) {
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(parent->unk24);
+            Struct_8004729C* script = parent->unk24;
             if (script != 0 && gmCallScript::BeginObject("OnBarnacleOffHull", &script->unk18, script->fn_8004724C(), true)) {
                 gmCallScript::Thread()->m_user = (int)parent;
                 fn_addObjectParam(o);
@@ -594,7 +612,6 @@ Struct_800EB7C0* Struct_800E979C::fn_800EB7C0(Struct_80104D88_Matrix* m, int kin
 // 0x800EBDF0
 // Steps the free barnacles on by dt: they fall and spin, and are freed after a while
 void Struct_800E979C::fn_800EBDF0(float dt) {
-    // NON-MATCHING: first draft
     for (int i = 0; i < (int)unk144.unk4; i++) {
         Struct_800EB7C0* b = unk144[i];
         Struct_80021F3C* o = fn_getObject(b->unk0);
@@ -609,7 +626,7 @@ void Struct_800E979C::fn_800EBDF0(float dt) {
             i--;
         } else if (o != 0) {
             Struct_80104D88_Matrix m = fn_matrix(o);
-            Struct_80007C74 pos(m.unk0.unk30);
+            Struct_80007C74 pos(m.unk0.pos);
             pos += b->unk8 * dt;
             b->unk3C += b->unk40 * dt;
             if (b->unk3C > 6.29f) {
@@ -626,25 +643,24 @@ void Struct_800E979C::fn_800EBDF0(float dt) {
 // Steps the barnacles flying from the hull to the bucket on by dt: when one lands it's won (or
 // missed), and the scripts are told
 void Struct_800E979C::fn_800EC118(float dt) {
-    // NON-MATCHING: first draft
     for (int i = 0; i < (int)unk134.unk4; i++) {
         Struct_800EB7C0* b = unk134[i];
-        Struct_80021F3C* o = fn_getObject(b->unk0);
+        Struct_80021F3C* o = fn_findObject(b->unk0);
         b->unk8.y += -10.0f * dt;
         b->unk38 += dt;
         if (b->unk38 > 1.5f) {
             unk134.fn_removeAt(i);
             if (b->unk50) {
                 unk104.unk2C++;
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+                Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
                 if (script != 0 && gmCallScript::BeginObject("OnWinBarnacles", &script->unk18, script->fn_8004724C(), true)) {
                     gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
                     gmCallScript::AddParamInt(1);
                     gmCallScript::End();
                 }
-                Struct_80021F3C* parent = fn_getObject(b->unk4);
+                Struct_80021F3C* parent = fn_findObject(b->unk4);
                 if (parent != 0) {
-                    Struct_8004729C* script = static_cast<Struct_8004729C*>(parent->unk24);
+                    Struct_8004729C* script = parent->unk24;
                     if (script != 0 && gmCallScript::BeginObject("OnBarnacleInBucket", &script->unk18, script->fn_8004724C(), false)) {
                         gmCallScript::Thread()->m_user = (int)parent;
                         fn_addObjectParam(fn_getObject(b->unk0));
@@ -663,15 +679,15 @@ void Struct_800E979C::fn_800EC118(float dt) {
                 b->unk8 *= 0.6666667f;
                 b->unk8.y = 4.0f;
                 b->unk8.z -= fn_randRange(1.0f, 2.0f);
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+                Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
                 if (script != 0 && gmCallScript::BeginObject("OnBarnacleMissBucket", &script->unk18, script->fn_8004724C(), true)) {
                     gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
                     fn_addObjectParam(fn_getObject(b->unk0));
                     gmCallScript::End();
                 }
-                Struct_80021F3C* parent = fn_getObject(b->unk4);
+                Struct_80021F3C* parent = fn_findObject(b->unk4);
                 if (parent != 0) {
-                    Struct_8004729C* script = static_cast<Struct_8004729C*>(parent->unk24);
+                    Struct_8004729C* script = parent->unk24;
                     if (script != 0 && gmCallScript::BeginObject("OnBarnacleMissBucket", &script->unk18, script->fn_8004724C(), true)) {
                         gmCallScript::Thread()->m_user = (int)parent;
                         fn_addObjectParam(fn_getObject(b->unk0));
@@ -684,8 +700,7 @@ void Struct_800E979C::fn_800EC118(float dt) {
         } else if (o != 0) {
             Struct_80104D88_Matrix m = fn_matrix(o);
             float t = b->unk38 / 1.5f;
-            float u = 1.0f - t;
-            Struct_80007C74 pos = b->unk14 * u;
+            Struct_80007C74 pos = b->unk14 * (1.0f - t);
             if (b->unk50) {
                 Struct_80021F3C* bucket = fn_getObject(unk28.unk20);
                 if (bucket != 0) {
@@ -697,7 +712,8 @@ void Struct_800E979C::fn_800EC118(float dt) {
                 fn_transformPoint(&b->unk20, b->unk20, Struct_80023F8C::unk4->unk6C->unk10);
             }
             pos += b->unk20 * t;
-            pos.y += 4.0f * (float)sin(3.1415927f * t);
+            float height = 4.0f * (float)sin(3.1415927f * t);
+            pos.y += height;
             b->unk3C += b->unk40 * dt;
             if (b->unk3C > 6.29f) {
                 b->unk3C -= 6.29f;
@@ -705,7 +721,7 @@ void Struct_800E979C::fn_800EC118(float dt) {
             fn_setTurnX(m, b->unk3C);
             fn_80094B58(reinterpret_cast<Struct_80007BC8*>(&m), 0);
             Struct_80007C74 scale(1.0f, 1.0f, 1.0f);
-            scale *= b->unk4C * t + u;
+            scale *= b->unk4C * t + (1.0f - t);
             fn_scale(m, scale);
             fn_setPos(m.unk0, pos);
             RwMatrixOptimize(&m.unk0, 0);
@@ -714,29 +730,33 @@ void Struct_800E979C::fn_800EC118(float dt) {
     }
 }
 
+static inline Struct_8004729C* fn_scriptOf(Struct_80021F3C* o) {
+    return o->unk24;
+}
+
 // 0x800ED598
 // Tells the scripts about each barnacle lying in the bucket that pos is within reach of
 void Struct_800E979C::fn_800ED598(const Struct_80007C74* pos, Struct_80021F3C* o, float r, float dt) {
-    // NON-MATCHING: first draft
     for (unsigned int i = 0; i < unk154.unk4; i++) {
         Struct_800EB7C0* b = unk154.unk0[i];
-        Struct_80021F3C* h = fn_getObject(b->unk0);
+        Struct_80021F3C* h = fn_findObject(b->unk0);
         if (h != 0) {
-            Struct_80007C74 p = fn_worldPos(h);
-            Struct_80007C74 d = p - *pos;
+            Struct_80007C74 d;
+            fn_getWorldPos(&d, h);
+            d -= *pos;
             d.z = 0.0f;
             float reach = unk28.unk8C * b->unk44 + r;
             float dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
             if (dist <= reach) {
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(h->unk24);
-                Struct_8004729C* own = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+                Struct_8004729C* script = fn_scriptOf(h);
+                Struct_8004729C* own = fn_scriptOf(Struct_80023F8C::unk4);
                 if (script != 0 && own != 0) {
                     if (gmCallScript::BeginObject("OnScrape", &script->unk18, script->fn_8004724C(), true)) {
                         gmCallScript::Thread()->m_user = (int)h;
                         gmCallScript::AddParamUser(own->fn_8004724C());
                         gmCallScript::AddParamFloat(dt);
                         if (o->unk24 != 0) {
-                            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(o->unk24)->fn_8004724C());
+                            gmCallScript::AddParamUser(o->unk24->fn_8004724C());
                         } else {
                             gmCallScript::AddParamNull();
                         }
@@ -748,10 +768,17 @@ void Struct_800E979C::fn_800ED598(const Struct_80007C74* pos, Struct_80021F3C* o
     }
 }
 
+// Adds o to the list
+static inline void fn_addObject(Struct_80009A94<Struct_80026CAC>& list, Struct_80021F3C* o) {
+    if (list.unk4 >= list.unk8) {
+        list.fn_80009B00(list.unk4 + 1, false);
+    }
+    list.unk0[list.unk4++] = o;
+}
+
 // 0x800EDAF0
 // Counts the resting barnacles below lo and above hi, and lists the ones between
 void Struct_800E979C::fn_800EDAF0(float lo, float hi) {
-    // NON-MATCHING: first draft
     Struct_80031DC8_Matrix inv = unkC0.unk0;
     fn_80094840(&inv);
     unk178 = 0;
@@ -760,14 +787,15 @@ void Struct_800E979C::fn_800EDAF0(float lo, float hi) {
     for (unsigned int i = 0; i < unk154.unk4; i++) {
         Struct_80021F3C* h = fn_getObject(unk154.unk0[i]->unk0);
         if (h != 0) {
-            Struct_80007C74 p = fn_worldPos(h);
-            float height = inv.unk30.y + (p.z * inv.unk20.y + (p.x * inv.unk0.y + p.y * inv.unk10.y));
+            Struct_80007C74 p;
+            fn_getWorldPos(&p, h);
+            float height = inv.pos.y + (p.z * inv.at.y + (p.x * inv.right.y + p.y * inv.up.y));
             if (height < lo) {
                 unk178++;
             } else if (height > hi) {
                 unk174++;
             } else {
-                unk164.fn_add() = h;
+                fn_addObject(unk164, h);
             }
         }
     }
@@ -778,8 +806,9 @@ void Struct_800E979C::fn_800EDAF0(float lo, float hi) {
 bool Struct_800E979C::fn_800EDD5C(Struct_80021F3C* o, float lo, float hi) {
     Struct_80031DC8_Matrix inv = unkC0.unk0;
     fn_80094840(&inv);
-    Struct_80007C74 p = fn_worldPos(o);
-    float height = inv.unk30.y + (p.z * inv.unk20.y + (p.x * inv.unk0.y + p.y * inv.unk10.y));
+    Struct_80007C74 p;
+    fn_getWorldPos(&p, o);
+    float height = inv.pos.y + (p.z * inv.at.y + (p.x * inv.right.y + p.y * inv.up.y));
     if (height < lo) {
         return false;
     }
@@ -818,11 +847,10 @@ static void fn_800EDEEC(Struct_800477D4* s, void* data, int x) {
 // 0x800EDF8C
 // Plays the sounds of the plates being pulled and the bucket sliding, louder the faster they go
 void Struct_800E979C::fn_800EDF8C() {
-    // NON-MATCHING: first draft
     Struct_80021F3C* owner = Struct_80023F8C::unk4;
     if (unk17C.unk24 != unk17C.unk1C) {
-        unk17C.unk1C = 0.9f * unk17C.unk1C;
-        unk17C.unk1C = 0.1f * unk17C.unk24 + unk17C.unk1C;
+        unk17C.unk1C *= 0.9f;
+        unk17C.unk1C += 0.1f * unk17C.unk24;
         unk17C.unk24 = 0.0f;
         float level = fabsf(unk17C.unk1C);
         if (level > 0.05f) {
@@ -877,8 +905,8 @@ void Struct_800E979C::fn_800EDF8C() {
         }
     }
     if (unk17C.unk28 != unk17C.unk20) {
-        unk17C.unk20 = 0.9f * unk17C.unk20;
-        unk17C.unk20 = 0.1f * unk17C.unk28 + unk17C.unk20;
+        unk17C.unk20 *= 0.9f;
+        unk17C.unk20 += 0.1f * unk17C.unk28;
         unk17C.unk28 = 0.0f;
         float level = fabsf(unk17C.unk20);
         if (level > 0.05f) {
@@ -954,7 +982,7 @@ static inline Struct_800E979C* fn_apparatus(Struct_80021F3C* o) {
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x34U) {
+    if (o->fn_vt44() != 0x34) {
         return 0;
     }
     return static_cast<Struct_800E979C*>(o->unk34);
@@ -1020,8 +1048,8 @@ int fn_800EE91C(gmThread* a_thread) {
         Struct_8002CF54* node = o->unk3C;
         if (node != 0 && node->fn_parent() != 0) {
             Struct_80031DC8_Matrix parent = node->fn_parent()->fn_80023F9C()->fn_matrix();
-            Struct_80007C74 pos(m.unk0.unk30);
-            pos += parent.unk30;
+            Struct_80007C74 pos(m.unk0.pos);
+            pos += parent.pos;
             fn_setPos(m.unk0, pos);
         }
         Struct_800EB7C0* b = a->fn_800EB7C0(&m, 0, name, from);
@@ -1038,7 +1066,7 @@ int fn_800EE91C(gmThread* a_thread) {
             }
             Struct_80021F3C* barnacle = fn_getObject(b->unk0);
             if (barnacle != 0 && barnacle->unk24 != 0) {
-                a_thread->PushUser(static_cast<Struct_8004729C*>(barnacle->unk24)->fn_8004724C());
+                a_thread->PushUser(barnacle->unk24->fn_8004724C());
             }
         }
     }

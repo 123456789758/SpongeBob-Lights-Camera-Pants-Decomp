@@ -6,6 +6,9 @@
 #include "engine/memory/unk_8009597C.h"
 #include "game/rendering/unk_800AF0F4.h"
 
+// An atomic's data, as a macro (RenderWare's way for plugin data)
+#define fn_atomicPluginData(atomic) ((Struct_800AF0F4*)((char*)(atomic) + lbl_804E6940))
+
 // The renderer's passes (unk_801771DC.cpp, unk_80177750.cpp and unk_801786C8.cpp): the base every
 // pass is, and the pass that draws atomics sorted by their materials. Placeholder names throughout.
 
@@ -35,7 +38,6 @@ extern "C" Struct_80177104_Engine* RwEngineInstance;
 // Sets a RenderWare render state
 // (RwRenderStateSet)
 inline void fn_setRenderState(int state, int value) {
-    // NON-MATCHING: first draft
     RwEngineInstance->unk20(state, (void*)value);
 }
 

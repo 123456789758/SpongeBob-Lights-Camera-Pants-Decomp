@@ -1,5 +1,5 @@
 // Tethered & Weathered: The object of type 0x41: like type 0x40's (unk_80127590.cpp), but it gets
-// the wind meter's part (unk_801257B8.cpp) from its data. The file name and the names in it are
+// the wind meter's part (unk_80126838.cpp) from its data. The file name and the names in it are
 // made up.
 #include "game/minigames/bonus/tetheredandweathered/unk_80126AE0.h"
 #include "game/minigames/bonus/tetheredandweathered/unk_801257B8.h"

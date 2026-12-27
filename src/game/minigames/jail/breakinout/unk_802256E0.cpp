@@ -42,6 +42,6 @@ void Struct_802256E0::fn_vt0C() {
 
 // 0x8022584C
 // Its mode part
-Struct_8002CE84* Struct_802256E0::fn_8022584C() {
-    return unk34;
+Struct_802267DC* Struct_802256E0::fn_8022584C() {
+    return static_cast<Struct_802267DC*>(unk34);
 }

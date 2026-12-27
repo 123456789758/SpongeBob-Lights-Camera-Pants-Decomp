@@ -3,12 +3,11 @@
 // flipping the food on its own, scoring for it and telling the script. Also the bench's script
 // functions that ask about the characters, and the registering of all of them. The file name and
 // the names in it are made up.
-// NON-MATCHING: 9 functions
 #include "game/minigames/krustykrab/flippinout/unk_801090C0.h"
 #include "game/minigames/krustykrab/flippinout/unk_80104D88.h"
 #include "game/util/unk_80104D88_Matrix.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_80031DC8.h"
 #include "engine/objects/parts/unk_80032EE0.h"
@@ -21,15 +20,6 @@
 #include <math.h>
 #include "game/rendering/unk_8010BC20.h"
 #include "game/unk_ids.h"
-
-// The bench's part of the object (0 if it isn't a bench)
-static Struct_80104D88* fn_benchOf(Struct_80021F3C* o) {
-    Struct_80104D88* bench = 0;
-    if (o != 0 && o->fn_vt44() == 0x39U) {
-        bench = static_cast<Struct_80104D88*>(o->unk34);
-    }
-    return bench;
-}
 
 // Sets a pad's third float (to no less than -1)
 static inline void fn_set8(Struct_80029550* pad, const float& v) {
@@ -55,9 +45,9 @@ Struct_801090C0::~Struct_801090C0() {
 // 0x80109184
 // Makes the character's part for o from its data
 Struct_8002CE84* fn_80109184(Struct_80021F3C* o, Struct_80022270* data) {
-    // NON-MATCHING: first draft
+    Struct_801090C0* part = (Struct_801090C0*)fn_800959F4(sizeof(Struct_801090C0), 0);
+    new (part) Struct_801090C0;
     Struct_801090C0_Data* d = static_cast<Struct_801090C0_Data*>(data);
-    Struct_801090C0* part = new (fn_800959F4(sizeof(Struct_801090C0), 0)) Struct_801090C0;
     part->fn_vt10(o);
     part->fn_800BEBE8(reinterpret_cast<Struct_800BEBE8_Data*>(d), true);
     part->unk3C0 = d->unkC4;
@@ -89,7 +79,6 @@ void Struct_801090C0::fn_vt0C() {
 // Switches it on: tells the animations, makes sure the side is a valid one, and starts the pad or
 // the computer playing
 bool Struct_801090C0::fn_vt14() {
-    // NON-MATCHING: first draft
     bool r = Struct_800BE874::fn_vt14();
     static_cast<Struct_800331EC*>(fn_object()->unk28)->fn_vt114(false);
     if (unk3D8 < 0 || unk3D8 > 1) {
@@ -105,7 +94,7 @@ bool Struct_801090C0::fn_vt14() {
         if (unk3A0.unk0 < 0.1f) {
             unk3A0.unk0 = 0.1f;
         }
-        unk3A0.unk10 = (1.0f + fn_800BF968(1, 0, unk150)) * 0.5f;
+        unk3A0.unk10 = (1.0f + fn_800BF968(1, 0, unk150)) / 2.0f;
     }
     return r;
 }
@@ -114,38 +103,38 @@ bool Struct_801090C0::fn_vt14() {
 inline void Struct_801090C0::fn_findPlace(Struct_80104D88* bench, int lane, const Struct_80007C74& offset,
                                           Struct_80104D88_Matrix& m) {
     m = bench->fn_801061EC(unk3D8, lane);
-    m.unk0.unk30.x += m.unk0.unk0.x * offset.x + m.unk0.unk10.x * offset.y + m.unk0.unk20.x * offset.z;
-    m.unk0.unk30.y += m.unk0.unk0.y * offset.x + m.unk0.unk10.y * offset.y + m.unk0.unk20.y * offset.z;
-    m.unk0.unk30.z += m.unk0.unk0.z * offset.x + m.unk0.unk10.z * offset.y + m.unk0.unk20.z * offset.z;
-    unk3F4[lane] = Struct_80007C74(m.unk0.unk30);
+    m.unk0.pos.x += m.unk0.right.x * offset.x + m.unk0.up.x * offset.y + m.unk0.at.x * offset.z;
+    m.unk0.pos.y += m.unk0.right.y * offset.x + m.unk0.up.y * offset.y + m.unk0.at.y * offset.z;
+    m.unk0.pos.z += m.unk0.right.z * offset.x + m.unk0.up.z * offset.y + m.unk0.at.z * offset.z;
+    unk3F4[lane] = Struct_80007C74(m.unk0.pos);
 }
 
 // 0x8010949C
 // Finds the bench, takes the three places from it, makes the food it holds and starts playing
 void Struct_801090C0::fn_8010949C() {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_object()->unk50->fn_8005E4E0(unk3D4);
-    Struct_80104D88* bench = fn_benchOf(o);
-    if (bench != 0 && bench->unk28) {
-        unk420 = o->unk58;
-        Struct_80026CAC own = fn_object()->unk58;
-        bench->fn_801056B8(own, unk3D8);
-        Struct_80104D88_Matrix m;
-        Struct_80007C74 offset(0.0f, -unk3C4, -unk3C0);
-        fn_findPlace(bench, 0, offset, m);
-        fn_findPlace(bench, 1, offset, m);
-        m.unk0.unkC &= ~0x20000;
-        RwFrameTransform(fn_object()->unk6C, &m.unk0, 0);
-        fn_findPlace(bench, 2, offset, m);
-        Struct_80021F3C* food = fn_object()->unk50->fn_vt48(unk3EC, 0, fn_object()->unk60[0]->unk2C->unk8, true);
-        if (food != 0) {
-            Struct_80031DC8_Matrix m = food->unk6C->unk10;
-            fn_object()->fn_80022E30()->fn_8002D88C(unk3E8, &m);
-            m.unkC &= ~0x20000;
-            RwFrameTransform(food->unk6C, &m, 0);
-            fn_object()->fn_80022E30()->fn_8002D240(food->fn_80022E30(), unk3E8);
+    if (o != 0 && o->fn_vt44() == 0x39) {
+        Struct_80104D88* bench = static_cast<Struct_80104D88*>(o->unk34);
+        if (bench != 0 && bench->unk28) {
+            unk420 = o->unk58;
+            Struct_80026CAC own = fn_object()->unk58;
+            bench->fn_801056B8(own, unk3D8);
+            Struct_80104D88_Matrix m;
+            Struct_80007C74 offset(0.0f, -unk3C4, -unk3C0);
+            fn_findPlace(bench, 0, offset, m);
+            fn_findPlace(bench, 1, offset, m);
+            ::fn_place(fn_object(), m);
+            fn_findPlace(bench, 2, offset, m);
+            Struct_80021F3C* food = fn_object()->unk50->fn_vt48(unk3EC, 0, fn_object()->unk60[0]->unk2C->unk8, true);
+            if (food != 0) {
+                Struct_80031DC8_Matrix m = food->unk6C->unk10;
+                fn_object()->fn_80022E30()->fn_8002D88C(unk3E8, &m);
+                m.flags &= ~0x20000;
+                RwFrameTransform(food->unk6C, &m, 0);
+                fn_object()->fn_80022E30()->fn_8002D240(food->fn_80022E30(), unk3E8);
+            }
+            fn_80109A0C(unk428, true);
         }
-        fn_80109A0C(unk428, true);
     }
     fn_8010B56C(fn_object()->unk28, fn_object()->unk30);
 }
@@ -201,7 +190,6 @@ void Struct_801090C0::fn_vt2C(float dt) {
 // 0x80109B84
 // Where the food for a place is (the character's own place if there's no such place)
 Struct_80007C74 Struct_801090C0::fn_80109B84(int lane) {
-    // NON-MATCHING: first draft
     return fn_place(lane);
 }
 
@@ -209,18 +197,15 @@ Struct_80007C74 Struct_801090C0::fn_80109B84(int lane) {
 // Tells how the food at p is doing: caught (1), within reach of a place (2), or fallen (3). It
 // raises the food to the hands if it's below them.
 int Struct_801090C0::fn_80109BDC(Struct_80007C74* p, int type) {
-    // NON-MATCHING: first draft
     int result = 0;
     if (unk39C != 2) {
-        Struct_80007C74 hand = fn_object()->unk6C->unk10.unk30;
-        hand.y += unk3E0;
-        hand.z += unk3DC;
+        Struct_80007C74 hand = fn_place(-1);
         if (p->y < 0.0f) {
             result = 3;
             if (type == 0) {
                 unk434 = 0;
                 Struct_80021F3C* o = fn_object();
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                Struct_8004729C* script = o->unk24;
                 if (script != 0 && gmCallScript::BeginObject("OnDropKrabbyPattie", &script->unk18, script->fn_8004724C(), true)) {
                     gmCallScript::Thread()->m_user = (int)o;
                     gmCallScript::End();
@@ -231,8 +216,8 @@ int Struct_801090C0::fn_80109BDC(Struct_80007C74* p, int type) {
             if (p->y < hand.y) {
                 p->y = hand.y;
             }
-            Struct_80007C74 d = hand - *p;
-            if (sqrtf(d.fn_lengthSq()) < unk3E4) {
+            hand -= *p;
+            if (sqrtf(hand.fn_lengthSq()) < unk3E4) {
                 unk3A0.unk14.fn_pop();
                 result = 1;
             } else {
@@ -259,7 +244,7 @@ void Struct_801090C0::fn_8010A16C(int delta) {
             unk41C = 0;
         }
         Struct_80021F3C* o = fn_object();
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_8004729C* script = o->unk24;
         if (script != 0 && gmCallScript::BeginObject("OnScore", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
             gmCallScript::AddParamInt(unk41C);
@@ -327,7 +312,6 @@ void Struct_801090C0::fn_8010A4F4(float dt) {
 // The computer's turn: after a while it looks for food to catch or flip and heads for it, else
 // it wanders now and then
 void Struct_801090C0::fn_8010A764(float dt) {
-    // NON-MATCHING: first draft
     unk3A0.unk4 += dt;
     if (unk418) {
         return;
@@ -337,7 +321,7 @@ void Struct_801090C0::fn_8010A764(float dt) {
         int type = 0;
         bool found = false;
         Struct_80021F3C* o = fn_getObject(unk420);
-        if (o != 0 && o->fn_vt44() == 0x39U) {
+        if (o != 0 && o->fn_vt44() == 0x39) {
             Struct_80104D88* bench = static_cast<Struct_80104D88*>(o->unk34);
             if (bench != 0) {
                 found = bench->fn_80105760(unk3D8, &lane, &type);
@@ -369,7 +353,11 @@ void Struct_801090C0::fn_8010A764(float dt) {
             fn_8010AADC(false);
         }
     } else {
-        int to = unk3A0.unk14.fn_first();
+        // The move at the start of the line (-1 if there isn't one)
+        int to = -1;
+        if (unk3A0.unk14.unk0 != 0) {
+            to = unk3A0.unk14.unk0->unk0;
+        }
         if (to >= 0) {
             if (to > unk3F0) {
                 fn_8010AADC(false);
@@ -418,12 +406,14 @@ void Struct_801090C0::fn_8010AA48(float dt) {
 // 0x8010AADC
 // Moves a place along the counter (to the left if left), and tells the script
 void Struct_801090C0::fn_8010AADC(bool left) {
-    // NON-MATCHING: first draft
     if ((!left || unk3F0 != 0) && (left || unk3F0 != 2)) {
-        if (unk148 < 0 && unk3A0.unk8 < unk3A0.unkC) {
-            return;
+        // Playing by itself, it waits between moves
+        if (unk148 < 0) {
+            if (unk3A0.unk8 < unk3A0.unkC) {
+                return;
+            }
+            unk3A0.unk8 = 0.0f;
         }
-        unk3A0.unk8 = 0.0f;
         unk3BC = unk3F0;
         if (left) {
             unk3F0--;
@@ -432,7 +422,7 @@ void Struct_801090C0::fn_8010AADC(bool left) {
         }
         fn_800C21E4(&unk3F4[unk3BC], &unk3F4[unk3F0], unk3C8, unk3D0, unk3CC);
         Struct_80021F3C* o = fn_object();
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_8004729C* script = o->unk24;
         if (script != 0 && gmCallScript::BeginObject("OnStartMove", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
             gmCallScript::End();
@@ -452,9 +442,8 @@ void Struct_801090C0::fn_8010AADC(bool left) {
 // 0x8010ADD4
 // Catches (or flips) what's on the place it's at, and tells the script what happened
 void Struct_801090C0::fn_8010ADD4(bool catching) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* kitchen = fn_getObject(unk420);
-    if (kitchen != 0 && kitchen->fn_vt44() == 0x39U) {
+    if (kitchen != 0 && kitchen->fn_vt44() == 0x39) {
         Struct_80104D88* bench = static_cast<Struct_80104D88*>(kitchen->unk34);
         if (bench != 0) {
             int score = 0;
@@ -472,8 +461,8 @@ void Struct_801090C0::fn_8010ADD4(bool catching) {
             if (r != 0 && r != 2) {
                 good = false;
             }
-            Struct_80021F3C* o = fn_object();
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_80021F3C* const o = fn_object();
+            Struct_8004729C* script = o->unk24;
             if (script != 0 && gmCallScript::BeginObject("OnFlip", &script->unk18, script->fn_8004724C(), true)) {
                 gmCallScript::Thread()->m_user = (int)o;
                 gmCallScript::AddParamString(unk3D4);
@@ -502,7 +491,7 @@ void Struct_801090C0::fn_8010B254(int points, int type) {
         }
         fn_8010A16C(points);
         Struct_80021F3C* o = fn_object();
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+        Struct_8004729C* script = o->unk24;
         if (script != 0 && gmCallScript::BeginObject("OnCatch", &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)o;
             gmCallScript::AddParamInt(type);
@@ -584,13 +573,18 @@ gmFunctionEntry lbl_8039BB38[] = {
     {"PM_ScriptStateEnable", fn_8010B9EC},
 };
 
+// The object the script function is called on
+static inline Struct_80021F3C* fn_thisObject(gmThread* a_thread) {
+    return (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+}
+
 // The character part of the object the script function is called on (0 if it isn't a character)
 static Struct_801090C0* fn_character(gmThread* a_thread) {
-    Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+    Struct_80021F3C* o = fn_thisObject(a_thread);
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x38U) {
+    if (o->fn_vt44() != 0x38) {
         return 0;
     }
     return static_cast<Struct_801090C0*>(o->unk34);
@@ -625,7 +619,6 @@ int fn_8010B914(gmThread* a_thread) {
 // ScriptStateEnable(on): puts the character in the state the script steers it in (or back in the
 // one it was in)
 int fn_8010B9EC(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     Struct_801090C0* character = fn_character(a_thread);
     if (character == 0) {
@@ -644,11 +637,4 @@ int fn_8010B9EC(gmThread* a_thread) {
 // Adds the script functions of the characters' scores to the objects' type
 void fn_8010BBC8(gmMachine* a_machine) {
     a_machine->RegisterTypeLibrary(lbl_804E6800, lbl_8039BB38, sizeof(lbl_8039BB38) / sizeof(lbl_8039BB38[0]));
-}
-
-// 0x8010BC10
-// Its animations (and how many)
-Struct_8001C9D4* Struct_801090C0::fn_vt54(int* count) {
-    *count = 4;
-    return unk438;
 }

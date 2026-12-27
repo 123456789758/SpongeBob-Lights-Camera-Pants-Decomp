@@ -1,15 +1,14 @@
 // The file name is made up (the original's isn't known).
 // The rest of the collidable object's base class (parenting, the lists it keeps, its do-nothing
 // tests), and the box: a collidable tested as its own box (unk_80009DAC.h). The names are made up.
-// NON-MATCHING: 1 of 27 functions differs (it has a note); .sdata2 also gets <math.h>'s unused
-// weak sqrtf constants.
+// .sdata2 also gets <math.h>'s unused weak sqrtf constants.
 #include <cstring>
 #include "engine/physics/unk_80013D40.h"
 #include "engine/memory/unk_8009597C.h"
 #include "engine/physics/unk_8000A5E0.h"
 #include "engine/physics/unk_8000BE94.h"
 
-bool fn_80005910(float* point, float* center, float* extent, float radius);
+bool fn_80005910(const float* point, const float* center, const float* extent, float radius);
 bool fn_80007518(const Struct_80007C74* center, const Struct_80007C74* extent,
                  const Struct_80007C74* p0, const Struct_80007C74* p1);
 bool fn_80007C78(const Struct_80007C78* a, const Struct_80007C78* b);
@@ -23,6 +22,7 @@ static inline int fn_count(Struct_80008A8C* head) {
     return n;
 }
 
+// 0x8000A0B4
 Struct_8000A0B4* Struct_80009DAC::fn_8000A0B4() {
     if (unk4C != 0 && unk98 == unk4C->unk11C) {
         return unk94;
@@ -30,6 +30,7 @@ Struct_8000A0B4* Struct_80009DAC::fn_8000A0B4() {
     return 0;
 }
 
+// 0x8000A0E0
 void Struct_80009DAC::fn_8000A0E0(Struct_80009DAC* p, short idx, const Struct_80007C74* offset) {
     fn_setParent(p);
     unk92 = idx;
@@ -38,10 +39,12 @@ void Struct_80009DAC::fn_8000A0E0(Struct_80009DAC* p, short idx, const Struct_80
     }
 }
 
+// 0x8000A16C
 bool Struct_80009DAC::fn_8000A16C(Struct_80009DAC* o) {
     return o->unk78 == this;
 }
 
+// 0x8000A180
 bool Struct_80009DAC::fn_8000A180(Struct_80009DAC* o, bool add) {
     int i;
     if (add == true) {
@@ -66,6 +69,7 @@ bool Struct_80009DAC::fn_8000A180(Struct_80009DAC* o, bool add) {
     return false;
 }
 
+// 0x8000A278
 void Struct_80009DAC::fn_8000A278() {
     if (unk88 != 0) {
         fn_80095A24(unk88);
@@ -73,12 +77,15 @@ void Struct_80009DAC::fn_8000A278() {
     }
 }
 
+// 0x8000A2B8
 void Struct_80009DAC::fn_8000A2B8() {}
 
+// 0x8000A2BC
 void Struct_80009DAC::fn_8000A2BC(const Struct_80007C74* p) {
     unk30 = *p;
 }
 
+// 0x8000A2D8
 void Struct_80009DAC::fn_8000A2D8() {
     int i;
     for (i = 0; i < unk8C; i++) {
@@ -94,6 +101,7 @@ void Struct_80009DAC::fn_8000A2D8() {
     unk92 = -1;
 }
 
+// 0x8000A458
 void Struct_80009DAC::fn_8000A458(Struct_8000BE94* t) {
     if (unk8C + 1 > unk8E) {
         unk8E += 3;
@@ -107,6 +115,7 @@ void Struct_80009DAC::fn_8000A458(Struct_8000BE94* t) {
     unk64[unk8C++] = t;
 }
 
+// 0x8000A500
 void Struct_80009DAC::fn_8000A500(Struct_8000BE94* t) {
     for (int i = 0; i < unk8C; i++) {
         if (unk64[i] == t) {
@@ -118,6 +127,7 @@ void Struct_80009DAC::fn_8000A500(Struct_8000BE94* t) {
     }
 }
 
+// 0x8000A55C
 void Struct_80009DAC::fn_8000A55C(Struct_8000A0B4* p) {
     if (unk4C != 0) {
         if (unk98 != unk4C->unk11C) {
@@ -129,49 +139,61 @@ void Struct_80009DAC::fn_8000A55C(Struct_8000A0B4* p) {
     }
 }
 
+// 0x8000A59C
 bool Struct_80009DAC::fn_8000A59C(const Struct_80007C74*, const Struct_80007C74*, void*) {
     return false;
 }
 
+// 0x8000A5A4
 bool Struct_80009DAC::fn_8000A5A4(float*, void*, float) {
     return false;
 }
 
+// 0x8000A5AC
 bool Struct_80009DAC::fn_8000A5AC(const Struct_80007C74*, const Struct_80007C74*, void*) {
     return false;
 }
 
+// 0x8000A5B4
 bool Struct_80009DAC::fn_8000A5B4(const Struct_80007C78*, void*) {
     return false;
 }
 
+// 0x8000A5BC
 bool Struct_80009DAC::fn_8000A5BC(const Struct_80007C74*, const Struct_80007C74*,
                                   Struct_8000A870*) {
     return false;
 }
 
+// 0x8000A5C4
 bool Struct_80009DAC::fn_8000A5C4(const Struct_80007C74*, const Struct_80007C74*,
                                   Struct_8000A870*, float) {
     return false;
 }
 
+// 0x8000A5CC
 bool Struct_80009DAC::fn_8000A5CC(const Struct_80007C74*, const Struct_80007C74*,
                                   const Struct_80007C74*, Struct_8000A870*) {
     return false;
 }
 
+// 0x8000A5D4
 bool Struct_80009DAC::fn_8000A5D4(int, Struct_8000DBA0*) const {
     return false;
 }
 
+// 0x8000A5DC
 void Struct_80009DAC::fn_8000A5DC(void*) {}
 
+// 0x8000A5E0
 Struct_8000A5E0::Struct_8000A5E0() {
     unk48 = 1;
 }
 
+// 0x8000A624
 Struct_8000A5E0::~Struct_8000A5E0() {}
 
+// 0x8000A684
 bool Struct_8000A5E0::fn_8000A684(const Struct_80007C74* extent) {
     if (unk4C == 0) {
         unk3C = *extent;
@@ -180,30 +202,29 @@ bool Struct_8000A5E0::fn_8000A684(const Struct_80007C74* extent) {
     return false;
 }
 
+// 0x8000A6B8
 bool Struct_8000A5E0::fn_8000A59C(const Struct_80007C74* p0, const Struct_80007C74* p1, void*) {
     return fn_80007518(&unk30, &unk3C, p0, p1);
 }
 
+// 0x8000A6EC
 bool Struct_8000A5E0::fn_8000A5A4(float* point, void*, float radius) {
     return fn_80005910(point, &unk30.x, &unk3C.x, radius);
 }
 
+// 0x8000A71C
 bool Struct_8000A5E0::fn_8000A5AC(const Struct_80007C74* center, const Struct_80007C74* extent,
                                   void*) {
-    // NON-MATCHING: the last test returns through branches in the original; ours sets the result
-    // from the comparison
     if (fabsf(unk30.x - center->x) > extent->x + unk3C.x) {
         return false;
     }
     if (fabsf(unk30.y - center->y) > extent->y + unk3C.y) {
         return false;
     }
-    if (fabsf(unk30.z - center->z) > extent->z + unk3C.z) {
-        return false;
-    }
-    return true;
+    return fabsf(unk30.z - center->z) > extent->z + unk3C.z ? false : true;
 }
 
+// 0x8000A7B4
 bool Struct_8000A5E0::fn_8000A5B4(const Struct_80007C78* box, void*) {
     Struct_80007C78 b;
     b.unk30.x = unk30.x;

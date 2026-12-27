@@ -7,7 +7,6 @@
 #include "game/minigames/tiebreakers/rockpaperscissors/unk_8021E170.h"
 #include "game/system/unk_800FD4DC.h"
 #include "engine/world/unk_8005C3B0.h"
-#include "engine/system/unk_80020014.h"
 
 // 0x8021AC88
 // Makes the manager's object

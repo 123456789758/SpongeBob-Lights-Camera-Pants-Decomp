@@ -5,6 +5,7 @@
 // floating down with them and the cannonballs rolling about. Placeholder names throughout.
 
 #include "engine/unk_types.h"
+#include "engine/util/unk_8001FEB4.h"
 #include "engine/objects/unk_80021BB0.h"
 #include "game/util/unk_80104D88_Matrix.h"
 #include "engine/objects/unk_8002780C.h"
@@ -23,154 +24,6 @@ struct Struct_8028FAF4_Float {
     /* 0x14 */ Struct_80026CAC unk14;
     /* 0x18 */ Struct_80026CAC unk18;
 };
-
-// The array the cannonballs and what they're touching are really kept in: unlike the engine's
-// Struct_80009A94 it constructs, copies and destroys its entries.
-template <class T>
-struct Struct_80292E54 {
-    // The capacity a first grow starts from
-    static unsigned int lbl_804E61B0;
-
-    Struct_80292E54() {
-        unk0 = 0;
-        unk4 = 0;
-        unk8 = 0;
-        unkC = 0;
-    }
-    Struct_80292E54(const Struct_80292E54& a) {
-        unk0 = 0;
-        unk4 = 0;
-        unk8 = 0;
-        unkC = 0;
-        *this = a;
-    }
-    ~Struct_80292E54() { fn_clear(); }
-
-    Struct_80292E54& operator=(const Struct_80292E54& a);
-    void fn_clear();
-    // Adds a copy of v at the end
-    void fn_push(const T& v) {
-        if (unk4 >= unk8) {
-            fn_802930CC(unk4 + 1, false);
-        }
-        new (&unk0[unk4]) T(v);
-        unk4++;
-    }
-    void fn_802930CC(unsigned int n, bool);
-    // The index of the last entry equal to v (-1 if none)
-    template <class U>
-    unsigned int fn_find(const U& v) const {
-        if (unk4 == 0) {
-            return -1;
-        }
-        unsigned int i = unk4 - 1;
-        do {
-            if (unk0[i] == v) {
-                return i;
-            }
-        } while (i-- != 0);
-        return -1;
-    }
-    // Takes the entry at i out, putting the last one in its place
-    void fn_removeAt(unsigned int i) {
-        if (i < unk4) {
-            if (--unk4 != i) {
-                unk0[i] = unk0[unk4];
-            }
-        }
-    }
-
-    /* 0x00 */ T* unk0;
-    /* 0x04 */ unsigned int unk4;
-    /* 0x08 */ unsigned int unk8;
-    /* 0x0C */ unsigned int unkC;
-};
-
-template <class T>
-unsigned int Struct_80292E54<T>::lbl_804E61B0 = 4;
-
-// 0x80292DBC
-// Destroys the entries and frees them (the balls' one is at 80292D20)
-template <class T>
-void Struct_80292E54<T>::fn_clear() {
-    if (unk0 != 0) {
-        for (unsigned int i = 0; i < unk4; i++) {
-            (&unk0[i])->~T();
-        }
-        operator delete[](unk0);
-        unk0 = 0;
-    }
-    unk8 = 0;
-    unk4 = 0;
-}
-
-// 0x80292E54
-// Copies a's entries (the balls' array has this inlined)
-template <class T>
-Struct_80292E54<T>& Struct_80292E54<T>::operator=(const Struct_80292E54& a) {
-    for (unsigned int i = 0; i < unk4; i++) {
-        (&unk0[i])->~T();
-    }
-    if (unk8 >= a.unk4) {
-        unk4 = a.unk4;
-        for (unsigned int i = 0; i < unk4; i++) {
-            new (&unk0[i]) T(a.unk0[i]);
-        }
-        return *this;
-    }
-    if (unk0 != 0) {
-        operator delete[](unk0);
-        unk0 = 0;
-    }
-    unk4 = a.unk4;
-    unk8 = a.unk4;
-    if (unk8 != 0) {
-        unk0 = (T*)operator new[](unk8 * sizeof(T));
-        for (unsigned int i = 0; i < unk4; i++) {
-            new (&unk0[i]) T(a.unk0[i]);
-        }
-    }
-    return *this;
-}
-
-// 0x802930CC
-// Grows the capacity to at least n, by unkC at a time, else to a power of two (what's being
-// touched's one is at 80292FB8)
-template <class T>
-void Struct_80292E54<T>::fn_802930CC(unsigned int n, bool) {
-    if (unk8 < n) {
-        unsigned int cap;
-        if (unkC != 0) {
-            cap = unkC * (n / unkC + 1);
-        } else {
-            unsigned int v = n + 1;
-            if (lbl_804E61B0 > v) {
-                v = lbl_804E61B0;
-            }
-            v--;
-            v |= v >> 16;
-            v |= v >> 8;
-            v |= v >> 4;
-            v |= v >> 2;
-            v |= v >> 1;
-            cap = v + 1;
-        }
-        T* p = (T*)operator new[](cap * sizeof(T));
-        if (unk0 != 0) {
-            for (unsigned int i = 0; i < unk4; i++) {
-                new (&p[i]) T(unk0[i]);
-                (&unk0[i])->~T();
-            }
-            operator delete[](unk0);
-        }
-        unk0 = p;
-        unk8 = cap;
-    }
-}
-
-// The cannonballs
-struct Struct_8028FAF4_Ball;
-typedef Struct_80292E54<Struct_8028FAF4_Ball> Struct_8028FAF4_Balls;
 
 // A curve: unk0 t^2 + unk4 t + unk8
 struct Struct_8028FAF4_Curve {
@@ -212,7 +65,7 @@ struct Struct_8028FAF4_Ball {
 
     /* 0x00 */ Struct_80026CAC unk0;
     /* 0x04 */ Struct_80007C74 unk4;
-    /* 0x10 */ Struct_80292E54<Struct_8028FAF4_Hit> unk10;
+    /* 0x10 */ Struct_8001FEB4<Struct_8028FAF4_Hit> unk10;
 };
 
 // Something carried along with the ship, at a place on it
@@ -242,7 +95,6 @@ struct Struct_8028FBF0_Data : public Struct_800278BC {
 class Struct_8028FAF4 : public Struct_8002CE84 {
 public:
     // Makes the manager part with nothing thrown yet
-    // NON-MATCHING: first draft
     Struct_8028FAF4() : Struct_8002CE84(0, 4, 0)
     {
         unkC0 = 0;
@@ -286,7 +138,7 @@ public:
     /* 0x38 */ Struct_80009A94<Struct_8028FAF4_Float> unk38;
     /* 0x48 */ Struct_80009A94<Struct_8028FAF4_Fall> unk48;
     /* 0x58 */ float unk58;  // the time
-    /* 0x5C */ Struct_8028FAF4_Balls unk5C;
+    /* 0x5C */ Struct_8001FEB4<Struct_8028FAF4_Ball> unk5C;
     /* 0x6C */ Struct_8028FAF4_Params unk6C;
     /* 0x8C */ Struct_80009A94<Struct_8028FAF4_Carried> unk8C;
     /* 0x9C */ Struct_80009A94<Struct_80026CAC> unk9C;
@@ -307,19 +159,5 @@ public:
 Struct_8002CE84* fn_8028FBF0(Struct_80021F3C* o, Struct_8028FBF0_Data* data);
 // The point above p on the near plane
 Struct_80007C74 fn_80290BFC(const Struct_80007C74& p);
-
-// The crane level's manager object type
-class Struct_802938FC : public Struct_80027A14 {
-public:
-    Struct_802938FC(const Struct_80026CAC& h);
-    virtual ~Struct_802938FC();
-    virtual bool fn_vt24(Struct_8005DF84* world, Struct_80022270* data);
-    virtual void fn_vt0C();
-    virtual unsigned int fn_vt44();
-};
-
-// The claw's part
-class Struct_8028BA9C;
-Struct_8028BA9C* fn_80293A30(Struct_80021F3C* o);
 
 #endif

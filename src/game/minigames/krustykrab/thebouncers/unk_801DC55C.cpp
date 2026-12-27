@@ -1,7 +1,6 @@
 // The Bouncers: The food spawner's part: it keeps the falling food far enough apart and asks the
 // script to drop more on each tray. Also the script functions that set it up, and the food's
 // FadeOut state. The file name and the names in it are made up.
-// NON-MATCHING: 1 function
 #include "game/minigames/krustykrab/thebouncers/unk_801DC55C.h"
 #include "game/minigames/krustykrab/thebouncers/unk_801D7BC4.h"
 #include "game/minigames/krustykrab/thebouncers/unk_801DFF1C.h"
@@ -61,7 +60,7 @@ Struct_801DC5E8* Struct_801DC5E8::fn_801DC5E8(Struct_80021F3C* o, Struct_8002227
 void Struct_801DC5E8::fn_vt0C()
 {
     for (int i = 0; i < 2; i++) {
-        delete[] (char*)unk44[i];
+        delete[] unk44[i];
     }
     this->~Struct_801DC5E8();
     fn_80095A24(this);
@@ -109,13 +108,13 @@ void Struct_801DC5E8::fn_vt18()
 // Runs the object's script function with the given name, with up to two objects
 void Struct_801DC5E8::fn_801DC97C(const Struct_8009A2A8& name, Struct_80021F3C* a, Struct_80021F3C* b)
 {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+    Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
     if (gmCallScript::BeginObject(name.unk0, &script->unk18, script->fn_8004724C())) {
         if (a != 0) {
-            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(a->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(a->fn_80022D64()->fn_8004724C());
         }
         if (b != 0) {
-            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(b->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(b->fn_80022D64()->fn_8004724C());
         }
         gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
         gmCallScript::End();
@@ -126,7 +125,7 @@ void Struct_801DC5E8::fn_801DC97C(const Struct_8009A2A8& name, Struct_80021F3C* 
 // Runs the object's script function with the given name, with three flags
 void Struct_801DC5E8::fn_801DCC60(const Struct_8009A2A8& name, bool a, bool b, bool c)
 {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+    Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
     if (gmCallScript::BeginObject(name.unk0, &script->unk18, script->fn_8004724C())) {
         gmCallScript::AddParamInt(a);
         gmCallScript::AddParamInt(b);
@@ -158,7 +157,7 @@ void Struct_801DC5E8::fn_801DCF90(const Struct_80026CAC& h)
 Struct_80007C74 Struct_801DC5E8::fn_801DCF9C(bool front)
 {
     const Struct_80026CAC& h = front ? unk2C : unk30;
-    Struct_80007C74 p(RwFrameGetLTM(fn_getObject(h)->unk6C)->unk30);
+    Struct_80007C74 p(RwFrameGetLTM(fn_getObject(h)->unk6C)->pos);
     return p;
 }
 
@@ -166,7 +165,7 @@ Struct_80007C74 Struct_801DC5E8::fn_801DCF9C(bool front)
 // Where the given point of the first path is, level with the last object
 Struct_80007C74 Struct_801DC5E8::fn_801DD02C(int i)
 {
-    Struct_80007C74 end = RwFrameGetLTM(fn_getObject(unk34)->unk6C)->unk30;
+    Struct_80007C74 end = RwFrameGetLTM(fn_getObject(unk34)->unk6C)->pos;
     Struct_80007C74 p = fn_801DCF44()->fn_801E066C(i);
     return Struct_80007C74(p.x, end.y, end.z);
 }
@@ -330,7 +329,7 @@ int fn_801DD77C(gmThread* a_thread)
     if (spawned == 0) {
         return GM_EXCEPTION;
     }
-    a_thread->PushUser(static_cast<Struct_8004729C*>(spawned->unk24)->fn_8004724C());
+    a_thread->PushUser(spawned->unk24->fn_8004724C());
     return GM_OK;
 }
 
@@ -397,11 +396,18 @@ static inline Struct_801D8004* fn_foodPart(const Struct_80026CAC& h)
     return static_cast<Struct_801D8004*>(fn_getObject(h)->unk34);
 }
 
+// Freezes the food the spawner has falling, or lets it go
+static inline void fn_freezeFood(Struct_801DC5E8* spawner, bool freeze) {
+    Struct_801D7BC4* owner = static_cast<Struct_801D7BC4*>(spawner->Struct_80023F8C::unk4);
+    for (int i = 0; i < (int)owner->unk70.unk4; i++) {
+        fn_foodPart(fn_at(owner->unk70, i))->fn_801DA7E8(freeze);
+    }
+}
+
 // 0x801DDAF8
 // TB_ObjectManager_FreezeAllObjects: freezes the falling food or lets it go
 int fn_801DDAF8(gmThread* a_thread)
 {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_INT_PARAM(freeze, 0);
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -412,10 +418,7 @@ int fn_801DDAF8(gmThread* a_thread)
     if (spawner == 0) {
         return GM_EXCEPTION;
     }
-    Struct_801D7BC4* owner = static_cast<Struct_801D7BC4*>(spawner->Struct_80023F8C::unk4);
-    for (int i = 0; i < (int)owner->unk70.unk4; i++) {
-        fn_foodPart(fn_at(owner->unk70, i))->fn_801DA7E8(freeze == 1);
-    }
+    fn_freezeFood(spawner, freeze == 1);
     return GM_OK;
 }
 

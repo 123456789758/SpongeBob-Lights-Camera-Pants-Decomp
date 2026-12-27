@@ -32,7 +32,6 @@ public:
 
 // The whirlpool part of a whirlpool object
 inline Struct_80190E74* fn_whirlpool(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     return static_cast<Struct_801935E8*>(o)->fn_80193724();
 }
 

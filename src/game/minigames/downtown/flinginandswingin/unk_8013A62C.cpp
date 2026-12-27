@@ -2,12 +2,12 @@
 // SlingshotRelease that blends three animations by how long the sling has been loaded. Also what
 // the list of anchors (unk_80138D50.cpp) needs of an anchor: where it is, whether a player has
 // taken it, its number. The file name and the names in it are made up.
-// NON-MATCHING: 6 functions
 #include "game/minigames/downtown/flinginandswingin/unk_8013A62C.h"
 #include "game/minigames/bonus/tetheredandweathered/unk_801257B8.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/world/unk_800604C0.h"
+#include "engine/world/unk_8005C3B0.h"
 #include "gmCallScript.h"
 
 // The vector's default constructor, inline here as in the original
@@ -17,14 +17,14 @@ inline Struct_80007C74::Struct_80007C74() {}
 // The anchor's part: it starts with no anchor taken and registers its states (the first anchor makes
 // them, the others share them)
 Struct_8013A62C::Struct_8013A62C() : Struct_8002CE84(0, 4, 0), unk1B4() {
-    // NON-MATCHING: first draft
     unk1AC = false;
     unk1B0 = -1;
     unk1B8 = 0.0f;
-    unk1B4 = static_cast<Struct_80021F3C*>(0);
+    unk1B4.unk0 = 0;
     Struct_80125D00_Table* table = fn_801259C0();
-    Struct_80125D00_Def* def = table->fn_80125CB8("IThink_FS_ClimbingHold");
-    if (def == 0) {
+    Struct_80125D00_Def* def;
+    bool made = !(def = table->fn_80125CB8("IThink_FS_ClimbingHold"));
+    if (made) {
         def = table->fn_801259C8("IThink_FS_ClimbingHold", 0);
         typedef Struct_8013A62C Self;
         def->fn_801258C8("None", new Struct_80125D00_State("None", 0, 0, 0));
@@ -84,15 +84,18 @@ void Struct_8013A62C::fn_vt2C(float dt) {
     fn_80125EE0(dt);
 }
 
+// The waypoints of the world o is in
+static inline Struct_80062440* fn_places(const Struct_8014A890* o) {
+    Struct_80062440* places = o->unk50->unk5C;
+    return places;
+}
+
 // 0x8013AD7C
 // Switches it on: finds its number from where it is, the object that has it, takes the animations
 // from its animation part and starts Idle
 bool Struct_8013A62C::fn_vt14() {
-    // NON-MATCHING: first draft
     Struct_8014A890* o = fn_object();
-    Struct_80062440* places = o->unk50->unk5C;
-    const Struct_80007C74& here = fn_8013B1EC();
-    unk1B0 = places->fn_800626D4(&here, 0, -1, true);
+    unk1B0 = fn_places(o)->fn_800626D4(&fn_8013B1EC(), 0, -1, true);
     if (o->unk74) {
         unk1B4 = o->unk50->fn_8005E4E0(o->unk78.fn_80069074());
     }
@@ -129,13 +132,13 @@ void Struct_8013A62C::fn_8013AE68(void* data) {
 // Calls the function with that name in its object's script, giving it up to two objects
 void Struct_8013A62C::fn_8013AF08(const Struct_8009A2A8& name, Struct_80021F3C* a, Struct_80021F3C* b,
                                   bool delay) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+    Struct_8004729C* script = fn_object()->unk24;
     if (gmCallScript::BeginObject(name.fn_80069074(), &script->unk18, script->fn_8004724C(), delay)) {
         if (a != 0) {
-            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(a->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(a->fn_80022D64()->fn_8004724C());
         }
         if (b != 0) {
-            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(b->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(b->fn_80022D64()->fn_8004724C());
         }
         gmCallScript::Thread()->m_user = (int)fn_object();
         gmCallScript::End();
@@ -145,9 +148,8 @@ void Struct_8013A62C::fn_8013AF08(const Struct_8009A2A8& name, Struct_80021F3C* 
 // 0x8013B1EC
 // Where it is
 Struct_80007C74 Struct_8013A62C::fn_8013B1EC() {
-    // NON-MATCHING: first draft
-    const RwMatrix* m = RwFrameGetLTM(fn_object()->unk6C);
-    return Struct_80007C74(m->unk30.x, m->unk30.y, m->unk30.z);
+    Struct_80007C74 p(RwFrameGetLTM(fn_object()->unk6C)->pos);
+    return p;
 }
 
 // 0x8013B238
@@ -176,16 +178,19 @@ void Struct_8013A62C::fn_8013B260() {
     fn_machine().fn_vt0C("SlingshotLoad", true, 0.0f);
 }
 
+// The state the anchor's in (the "None" state if it hasn't one)
+static inline Struct_80125D00_State* fn_state(Struct_8013A62C* p) {
+    Struct_80125D00_State* s = p->unk10;
+    if (s == 0) {
+        s = p->unk8->fn_801258F4("None");
+    }
+    return s;
+}
+
 // 0x8013B2C8
 // Whether it's done loading: it's in SlingshotLoad and its animation's nearly over
 bool Struct_8013A62C::fn_8013B2C8() {
-    // NON-MATCHING: first draft
-    // the state it's in (the "None" state if it hasn't one)
-    Struct_80125D00_State* s = unk10;
-    if (s == 0) {
-        s = unk8->fn_801258F4("None");
-    }
-    if (fn_80125898(s, "SlingshotLoad")) {
+    if (fn_80125898(fn_state(this), "SlingshotLoad")) {
         return false;
     }
     Struct_8001E37C* blend = unk11C[1].unk4;
@@ -242,10 +247,10 @@ void Struct_8013A62C::fn_8013B514() {
 // 0x8013B520
 // SlingshotLoad: its animation goes on as far as the time loaded (up to the whole of it)
 void Struct_8013A62C::fn_8013B520(float dt) {
-    // NON-MATCHING: first draft
+    Struct_8014A890* o = fn_object();
     unk1B8 += dt;
     float t = fn_clamp(unk1B8, lbl_804E58F0, lbl_804E58F4);
-    unk44.fn_8001CE00(fn_object()->unk30);
+    unk44.fn_8001CE00(o->unk30);
     unk11C[1].unkC = 1.0f;
     unk44.fn_8001CE54();
     if (unk11C[1].unk4 != 0) {
@@ -265,10 +270,10 @@ void Struct_8013A62C::fn_8013B5E4() {
 // 0x8013B5F0
 // SlingshotRelease: its animation goes on as far as half the time gone (up to the whole of it)
 void Struct_8013A62C::fn_8013B5F0(float dt) {
-    // NON-MATCHING: first draft
+    Struct_8014A890* o = fn_object();
     unk1B8 += dt;
-    float t = fn_clamp(unk1B8 * 0.5f, lbl_804E58F8, lbl_804E58FC);
-    unk44.fn_8001CE00(fn_object()->unk30);
+    float t = fn_clamp(unk1B8 / 2.0f, lbl_804E58F8, lbl_804E58FC);
+    unk44.fn_8001CE00(o->unk30);
     unk11C[2].unkC = 1.0f;
     unk44.fn_8001CE54();
     if (unk11C[2].unk4 != 0) {

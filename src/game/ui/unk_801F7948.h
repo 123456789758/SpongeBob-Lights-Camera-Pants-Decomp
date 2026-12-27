@@ -13,9 +13,9 @@ struct Struct_801F86B0_Data;
 // The part that draws the object's GUI each frame
 class Struct_801F79D4 : public Struct_8002CE84 {
 public:
-    // NON-MATCHING: first draft
     Struct_801F79D4() : Struct_8002CE84(0, 4, 0) {}
-    virtual ~Struct_801F79D4();
+    // 0x801F8588
+    virtual ~Struct_801F79D4() {}
     virtual void fn_vt0C();
     virtual bool fn_vt14();
     virtual void fn_vt18();

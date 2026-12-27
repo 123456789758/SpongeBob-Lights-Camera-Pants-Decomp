@@ -26,27 +26,7 @@ struct Struct_802BC1DC_Interp {
     /* 0x18 */ RwV3d unk18;    // the position
 };
 
-// RenderWare's description of a key frame scheme (typed for this one)
-struct RtAnimInterpolatorInfo {
-    /* 0x00 */ int unk0;  // its type
-    /* 0x04 */ int unk4;  // the size of a frame between two, and of a key frame
-    /* 0x08 */ int unk8;
-    /* 0x0C */ void (*unkC)(RwMatrix* m, Struct_802BC1DC_Interp* f);
-    /* 0x10 */ void (*unk10)(Struct_802BC1DC_Interp* out, Struct_802BC1DC_Interp* a,
-                             Struct_802BC1DC_Interp* b, float alpha);
-    /* 0x14 */ void (*unk14)(Struct_802BC1DC_Interp* out, Struct_802BC1DC_Key* a,
-                             Struct_802BC1DC_Key* b, float time);
-    /* 0x18 */ void (*unk18)(Struct_802BC1DC_Interp* out, Struct_802BC1DC_Interp* a,
-                             Struct_802BC1DC_Interp* b);
-    /* 0x1C */ void (*unk1C)(Struct_802BC1DC_Key* f, Struct_802BC1DC_Key* start);
-    /* 0x20 */ RtAnimAnimation* (*unk20)(RwStream* stream, RtAnimAnimation* anim);
-    /* 0x24 */ int (*unk24)(const RtAnimAnimation* anim, RwStream* stream);
-    /* 0x28 */ int (*unk28)(const RtAnimAnimation* anim);
-    /* 0x2C */ int unk2C;
-};
-
 extern "C" {
-int RtAnimRegisterInterpolationScheme(RtAnimInterpolatorInfo* info);
 RwStream* RwStreamReadInt32(RwStream* stream, int* ints, unsigned int size);
 RwStream* RwStreamReadReal(RwStream* stream, float* reals, unsigned int size);
 RwStream* RwStreamReadInt16(RwStream* stream, short* ints, unsigned int size);
@@ -56,7 +36,7 @@ RwStream* RwStreamWriteInt16(RwStream* stream, const short* ints, unsigned int s
 double acos(double x);
 }
 
-void fn_802BC1DC(RwMatrix* m, Struct_802BC1DC_Interp* f);
+void fn_802BC1DC(RwMatrixTag* m, Struct_802BC1DC_Interp* f);
 void fn_802BC2F0(Struct_802BC1DC_Interp* out, Struct_802BC1DC_Key* a,
                  Struct_802BC1DC_Key* b, float time);
 void fn_802BC694(Struct_802BC1DC_Interp* out, Struct_802BC1DC_Interp* a,

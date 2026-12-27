@@ -4,6 +4,7 @@
 // What the game keeps in each atomic (unk_800AEF4C.cpp makes it; the lights, the animated materials
 // and the fades use it). Placeholder names throughout.
 
+struct RpAtomic;
 struct Struct_800ABC78_Entry;
 class Struct_800ABC78;
 
@@ -31,26 +32,27 @@ struct Struct_800AF0F4 {
     };
     /* 0x20 */ int unk20;
     /* 0x24 */ int unk24;
-    /* 0x28 */ int unk28;
+    // The atomic's render callback from before the renderer gave it its own
+    /* 0x28 */ RpAtomic* (*unk28)(RpAtomic* atomic);
 };
 
 // A material's data: how its animation plays (the bits are named for where they are, counted from
 // the least significant; the first fields are the most significant bits)
 struct Struct_800AF790 {
     // Whether it has an animation, whether that loops, and whether it plays
-    /* 0x31 */ unsigned int unk31 : 1;
-    /* 0x30 */ unsigned int unk30 : 1;
-    /* 0x29 */ unsigned int unk29 : 1;
-    /* 0x28 */ unsigned int unk28 : 1;
-    /* 0x27 */ unsigned int unk27 : 1;
-    /* 0x26 */ unsigned int unk26 : 1;
-    /* 0x24 */ unsigned int unk24 : 2;
-    /* 0x23 */ unsigned int unk23 : 1;
-    /* 0x15 */ unsigned int unk15 : 8;
-    /* 0x11 */ unsigned int unk11 : 4;
-    /* 0x07 */ unsigned int unk7 : 4;
-    /* 0x03 */ unsigned int unk3 : 4;
-    /* 0x00 */ unsigned int unk0 : 3;
+    /* 0x00:0 */ unsigned int unk31 : 1;
+    /* 0x00:1 */ unsigned int unk30 : 1;
+    /* 0x00:2 */ unsigned int unk29 : 1;
+    /* 0x00:3 */ unsigned int unk28 : 1;
+    /* 0x00:4 */ unsigned int unk27 : 1;
+    /* 0x00:5 */ unsigned int unk26 : 1;
+    /* 0x00:6 */ unsigned int unk24 : 2;
+    /* 0x00:8 */ unsigned int unk23 : 1;
+    /* 0x00:9 */ unsigned int unk15 : 8;
+    /* 0x00:17 */ unsigned int unk11 : 4;
+    /* 0x00:21 */ unsigned int unk7 : 4;
+    /* 0x00:25 */ unsigned int unk3 : 4;
+    /* 0x00:29 */ unsigned int unk0 : 3;
 };
 
 // Where in an atomic its data is (RenderWare's plugin offset; unk_800AB6D8.cpp)

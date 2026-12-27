@@ -40,23 +40,22 @@ struct Struct_8019D448_LoadOut {
 // The lifter. Its state (unk39C) is 0 idle, 1 waiting, 2 readying, 3 lifting and 4 failing.
 class Struct_8019D448 : public Struct_800BE874 {
 public:
-    Struct_8019D448() : unk3A0(0), unk3A4(0), unk3A8(0), unk3AC(0), unk3B0(0) {
-        unk39C = 0;
-        unk3CC[1] = 0;
-        unk3CC[0] = 0;
-        unk3D4[0] = 0;
-        unk3D9[0] = 0;
-        unk3E0 = rand() % 10;
-        unk3E4 = 0;
-        unk3E8 = true;
-    }
+    Struct_8019D448();
     virtual ~Struct_8019D448();
     virtual void fn_vt2C(float dt);
     virtual bool fn_vt14();
     virtual void fn_vt0C();
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x801A23A8
+    // Its animations (and how many)
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 14;
+        return unk4B4;
+    }
     virtual void fn_vt58();
     virtual void fn_vt5C(Struct_8001C9D4* s, const char* event);
+
+    // The object it's a part of, as a plain object
+    Struct_80021F3C* fn_object() const { return Struct_80023F8C::unk4; }
 
     // Sets it up from its data
     void fn_8019DAE0(Struct_8019D448_Data* data);
@@ -92,9 +91,7 @@ public:
     Struct_80021F3C* fn_801A1034(Struct_80021F3C* o, int end);
     int fn_801A12D8(Struct_80021F3C* weight, int end);
     // Which load outs can still be made
-    void fn_check(int i, bool& b, int trim0, int trim1) const;
-    void fn_checkAny(bool& any, int trim0, int trim1) const;
-    void fn_checkAll(bool& any, bool* fits) const;
+    void fn_compare(int i, bool& b) const;
     // Where the two ends of the bar and the bar are
     void fn_801A1314(Struct_80007C74* end0, Struct_80007C74* end1, Struct_80007C74* bar);
     // Call functions in the object's script

@@ -5,13 +5,17 @@
 #include "engine/objects/parts/unk_800446B4.h"
 #include "gmCallScript.h"
 
-// Calling a function of an object's script. It's inline, but too big to be expanded, so each file
-// that uses it makes a copy of it (the game's is at the end of unk_800D5EF0.cpp). Placeholder names
-// throughout.
+// Calling a function of an object's script. It's inline: each file that uses it has its own copy
+// (the game's is at the end of unk_800D5EF0.cpp). Placeholder names throughout.
+
+// The script part of an object (0 if it has none)
+static inline Struct_8004729C* fn_scriptOf(const Struct_80021F3C* o) {
+    return o->unk24;
+}
 
 // Starts a call of o's script function name (false if it has none)
 static inline bool fn_beginScript(const Struct_80021F3C* o, const char* name) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = fn_scriptOf(o);
     if (script != 0 && gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C())) {
         gmCallScript::Thread()->m_user = (int)o;
         return true;

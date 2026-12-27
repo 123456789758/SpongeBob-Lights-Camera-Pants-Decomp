@@ -10,7 +10,7 @@
 #include "game/system/unk_800CB2A0.h"
 #include "game/system/unk_800DA9D0.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/world/unk_8005C3B0.h"
 #include "engine/input/unk_8006FB30.h"
@@ -24,14 +24,12 @@ static const char* lbl_803A1828[8] = {
 // Whether a button was just pressed
 static inline bool fn_padPressed(const Struct_80029550* pad, unsigned int button)
 {
-    // NON-MATCHING: first draft
     return (pad->unk18 & button) && !(pad->unk14 & button);
 }
 
 // Whether any buttons have just changed
 static inline bool fn_padChanged(const Struct_80029550* pad)
 {
-    // NON-MATCHING: first draft
     return pad->unk18 != 0 && pad->unk18 != pad->unk14;
 }
 
@@ -50,7 +48,7 @@ Struct_80298B14::~Struct_80298B14()
 // Starts the title screen
 bool Struct_80298B14::fn_vt0C()
 {
-    unk20.fn_8004C8C4(0);
+    unk20.fn_resize(0);
     fn_vt24(1);
     return true;
 }

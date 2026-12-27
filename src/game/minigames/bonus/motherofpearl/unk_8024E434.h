@@ -49,7 +49,9 @@ struct Struct_8024E77C_Data : public Struct_80022270 {
 
 // A pearl: where it's going, where it is, its object, and what has happened to it
 struct Struct_8024F2A8_Pearl {
-    Struct_8024F2A8_Pearl() : unk0(0.0f, 0.0f, 0.0f), unkC(0.0f, 0.0f, 0.0f) {
+    Struct_8024F2A8_Pearl() {
+        unk0 = Struct_80007C74(0.0f, 0.0f, 0.0f);
+        unkC = Struct_80007C74(0.0f, 0.0f, 0.0f);
         unk18 = 0;
         unk1C = 1.0f;
         unk20 = false;
@@ -143,8 +145,11 @@ public:
     void fn_802524AC(const Struct_8009A2A8& name);
     void fn_802526DC(const Struct_8009A2A8& name, Struct_80021F3C* other);
     void fn_8025295C(const Struct_8009A2A8& name, Struct_80021F3C* a, Struct_80021F3C* b);
+    // 0x80248734
     // A copy of the pearls (for the players' AI)
-    Struct_80009A94<Struct_8024F2A8_Pearl*> fn_80248734();
+    Struct_80009A94<Struct_8024F2A8_Pearl*> fn_80248734() {
+        return unk218;
+    }
 
     /* 0x1A0 */ float unk1A0;
     /* 0x1A4 */ float unk1A4;

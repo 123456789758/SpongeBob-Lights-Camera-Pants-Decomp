@@ -7,6 +7,7 @@
 
 // The pause menu (unk_801FD298.cpp). The names are made up.
 
+class Struct_801F377C;
 class Struct_801FD934;
 
 // Which of the menu's items a confirm callback is for
@@ -54,7 +55,7 @@ struct Struct_801FD934_Menu {
     /* 0x04 */ Struct_801E8300* unk4;    // its full screen background
     /* 0x08 */ Struct_801E8300* unk8;    // its panel
     /* 0x0C */ Struct_80262F40* unkC;    // its items' tree
-    /* 0x10 */ Struct_801E8300* unk10;   // its heading
+    /* 0x10 */ Struct_801F377C* unk10;   // its heading
     /* 0x14 */ Struct_80009A94<Struct_801FD310_Item> unk14;
 };
 
@@ -63,10 +64,10 @@ struct Struct_801FD934_Prompt {
     /* 0x00 */ Struct_801E1A2C* unk0;    // its screen
     /* 0x04 */ Struct_801E8300* unk4;    // its full screen background
     /* 0x08 */ Struct_801E8300* unk8;    // its panel
-    /* 0x0C */ Struct_801E8300* unkC;    // its question
-    /* 0x10 */ Struct_801E8300* unk10;   // yes
-    /* 0x14 */ Struct_801E8300* unk14;   // no
-    /* 0x18 */ Struct_801E8300* unk18;   // its heading
+    /* 0x0C */ Struct_801F377C* unkC;    // its question
+    /* 0x10 */ Struct_801F377C* unk10;   // yes
+    /* 0x14 */ Struct_801F377C* unk14;   // no
+    /* 0x18 */ Struct_801F377C* unk18;   // its heading
     /* 0x1C */ Struct_80262F40* unk1C;   // its yes and no
 };
 

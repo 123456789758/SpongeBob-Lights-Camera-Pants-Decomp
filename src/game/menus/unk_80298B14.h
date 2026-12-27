@@ -5,7 +5,7 @@
 // then plays one of a list of movies or a level as a demonstration. Placeholder names throughout.
 
 #include "engine/sound/unk_8004C728.h"
-#include "game/system/unk_800B04CC.h"
+#include "game/movies/unk_800B18E0.h"
 
 // The title screen
 class Struct_80298B14 : public Struct_800B18E0 {

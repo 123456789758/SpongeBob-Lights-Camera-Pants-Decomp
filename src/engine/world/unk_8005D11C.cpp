@@ -3,12 +3,10 @@
 // the sounds) and unloading it, making objects from their data (now, or later from data kept
 // waiting) and letting go of them, finding rooms, objects, portals and groups by name, marking the
 // objects whose models are shown, blending the fog between the camera's rooms, and stepping the
-// world and the parts on its lists on each frame. Then picking the players' handles, drawing the
-// world (the fog, and the rooms the camera sees through its frustum), showing and hiding the groups
-// of rooms, and its hash tables of objects by name and of the parts updated this frame. The names
-// are made up.
-// NON-MATCHING: nearly all of it matches; what's left is register numbering and scheduling in fn_vt68,
-// fn_vt4C/fn_vt50, fn_8005E97C, fn_8005FA44, fn_8005F56C and the hash tables' fn_80061750/fn_800617B0.
+// world and the parts on its lists on each frame. Then picking the lights that shine from one
+// direction, drawing the world (the fog, and the rooms the camera sees through its frustum), and
+// showing and hiding the groups of rooms. Its hash tables' code (the templates in unk_80061688.h and
+// unk_80061900.h) comes last. The names are made up.
 #include "engine/world/unk_8005C3B0.h"
 #include "engine/scripts/unk_8006D004.h"
 #include "engine/world/unk_8006E550.h"
@@ -16,6 +14,7 @@
 #include "engine/cutscenes/unk_80054C8C.h"
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/objects/parts/unk_80042014.h"
+#include "engine/objects/unk_80027490.h"
 #include "engine/sound/unk_80047788.h"
 #include "engine/camera/unk_80023FF8.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
@@ -31,6 +30,8 @@
 #include "engine/files/unk_80098F50.h"
 #include "game/rendering/unk_800AD704.h"
 #include "game/rendering/unk_8010BC20.h"
+#include "engine/camera/unk_8030B280.h"
+#include "engine/world/unk_8035550C.h"
 #include <math.h>
 #include <string.h>
 
@@ -48,7 +49,7 @@ inline Struct_80022270_Chunk* Struct_8005DF84_Data::fn_findChunk(unsigned int ty
 extern "C" {
 int stricmp(const char* a, const char* b);
 void _rwFrameSyncDirty();
-RwMatrix* RwFrameGetLTM(RwFrame* frame);
+RwMatrixTag* RwFrameGetLTM(RwFrame* frame);
 }
 
 // Loads a script (true if it ran)
@@ -73,6 +74,7 @@ static inline Struct_80021F3C* fn_object(Struct_80008A8C* l) {
     return static_cast<Struct_80021F3C*>(static_cast<Struct_80021F3C_Base*>(l));
 }
 
+// 0x8005D11C
 void* fn_8005D11C(void* x, const char* name) {
     Struct_8005DF84_Data* data = (Struct_8005DF84_Data*)x;
     int i = data->fn_8005D164(name);
@@ -82,6 +84,7 @@ void* fn_8005D11C(void* x, const char* name) {
     return 0;
 }
 
+// 0x8005D164
 int Struct_8005DF84_Data::fn_8005D164(const char* name) const {
     for (unsigned int i = 0; i < unk10; i++) {
         if (unk14[i].unk0 != 0 && stricmp(unk14[i].unk0, name) == 0) {
@@ -91,8 +94,8 @@ int Struct_8005DF84_Data::fn_8005D164(const char* name) const {
     return -1;
 }
 
+// 0x8005D1EC
 Struct_8005DF84::Struct_8005DF84() : unk80(0x100), unk148(0x40) {
-    // NON-MATCHING: offsets or constants
     unk58 = 0;
     unk5C = 0;
     unk60 = 0;
@@ -118,16 +121,7 @@ Struct_8005DF84::Struct_8005DF84() : unk80(0x100), unk148(0x40) {
     unk134 = 0.0f;
 }
 
-Struct_8005DF84_Pending::~Struct_8005DF84_Pending() {
-    for (Node* n = unk0; n != 0;) {
-        Node* next = n->unk8;
-        fn_80095A24(n);
-        n = next;
-    }
-    unk4 = 0;
-    unk0 = 0;
-}
-
+// 0x8005D398
 Struct_8005DF84::~Struct_8005DF84() {
     if (unk5C != 0) {
         delete unk5C;
@@ -153,15 +147,21 @@ Struct_8005DF84::~Struct_8005DF84() {
     lbl_804E67CC = false;
 }
 
+// 0x8005D5D4
 void Struct_8005DF84::fn_vt0C() {
     fn_vt14();
     delete this;
 }
 
-static bool fn_8005FA44();
+bool fn_8005FA44();
 
+// The viewports
+static inline Struct_8010D524* fn_drawers() {
+    return lbl_804E6A20;
+}
+
+// 0x8005D62C
 bool Struct_8005DF84::fn_vt10(const char* name) {
-    // NON-MATCHING: register moves; register allocation (1 fewer instruction than the original)
     Struct_80099910 file;
     unsigned int i;
     fn_vt14();
@@ -170,7 +170,7 @@ bool Struct_8005DF84::fn_vt10(const char* name) {
     level = level.fn_8009B6A0();
     level.fn_8009B90C(0);
     level.fn_8009AE88();
-    Struct_8010D524* drawers = lbl_804E6A20;
+    Struct_8010D524* drawers = fn_drawers();
     drawers->fn_8010D7FC();
     Struct_8010BFDC* drawer = drawers->fn_8010D5BC();
     unk58 = fn_vt6C();
@@ -225,10 +225,10 @@ bool Struct_8005DF84::fn_vt10(const char* name) {
             return false;
         }
     }
-    Struct_80022270_Chunk* c = data->fn_findChunk(0xA0008);
-    if (c != 0) {
+    Struct_80062440_Data* waypoints = (Struct_80062440_Data*)data->fn_findChunk(0xA0008);
+    if (waypoints != 0) {
         unk5C = new Struct_80062440(this);
-        unk5C->fn_vt0C(c);
+        unk5C->fn_vt0C(waypoints);
     }
     for (i = 0; i < unk14->unk30; i++) {
         Struct_80022270* o = unk14->unk34[i];
@@ -258,8 +258,8 @@ bool Struct_8005DF84::fn_vt10(const char* name) {
     return true;
 }
 
+// 0x8005DC18
 bool Struct_8005DF84::fn_vt14() {
-    // NON-MATCHING: register allocation
     unsigned int i;
     unk38.fn_resize(0);
     unk24 = 0;
@@ -269,8 +269,7 @@ bool Struct_8005DF84::fn_vt14() {
     {
         _rwFrameSyncDirty();
         lbl_804E6A20->fn_8010D7FC();
-        Struct_80008A8C* head = &unk78;
-        for (Struct_80008A8C* l = unk78.unk0; l != head; l = unk78.unk0) {
+        for (Struct_80008A8C* l = unk78.unk0; l != &unk78; l = unk78.unk0) {
             fn_object(l)->fn_vt20();
         }
         if (unk20 != 0) {
@@ -328,6 +327,7 @@ bool Struct_8005DF84::fn_vt14() {
     return true;
 }
 
+// 0x8005DF14
 Struct_8006E550* Struct_8005DF84::fn_vt3C(Struct_80022270_Chunk* data) {
     if (data->unk0 == 0xA0002) {
         return new Struct_8006E550(this, static_cast<Struct_8006E550_Data*>(data));
@@ -335,6 +335,7 @@ Struct_8006E550* Struct_8005DF84::fn_vt3C(Struct_80022270_Chunk* data) {
     return 0;
 }
 
+// 0x8005DF84
 Struct_8006E550* Struct_8005DF84::fn_8005DF84(const char* name) const {
     for (unsigned int i = 0; i < unk1C; i++) {
         if (strcmp(unk20[i]->unk2C->unk8, name) == 0) {
@@ -344,6 +345,7 @@ Struct_8006E550* Struct_8005DF84::fn_8005DF84(const char* name) const {
     return 0;
 }
 
+// 0x8005E000
 int Struct_8005DF84::fn_8005E000() {
     if (unk38.unk4 != 0) {
         return unk38.unk0[0];
@@ -351,6 +353,7 @@ int Struct_8005DF84::fn_8005E000() {
     return -1;
 }
 
+// 0x8005E020
 Struct_8006E550* Struct_8005DF84::fn_8005E020(const char* name) {
     for (unsigned int i = 0; i < unk1C; i++) {
         if (strcmp(unk20[i]->unk2C->unk8, name) == 0) {
@@ -374,10 +377,16 @@ Struct_8006E550* Struct_8005DF84::fn_8005E020(const char* name) {
     return 0;
 }
 
+// What room is made from
+static inline Struct_8006E550_Data* fn_dataOf(const Struct_8006E550* room) {
+    return room->unk2C;
+}
+
+// 0x8005E16C
 Struct_8001EBCC_Portal* Struct_8005DF84::fn_8005E16C(const char* name) const {
-    // NON-MATCHING: register allocation
+    Struct_8006E550_Data* data;
     for (unsigned int i = 0; i < unk1C; i++) {
-        Struct_8006E550_Data* data = unk20[i]->unk2C;
+        data = fn_dataOf(unk20[i]);
         for (unsigned int j = 0; j < data->unk40; j++) {
             Struct_8001EBCC_Portal* p = data->unk44[j];
             if (stricmp(p->unk24, name) == 0) {
@@ -388,6 +397,7 @@ Struct_8001EBCC_Portal* Struct_8005DF84::fn_8005E16C(const char* name) const {
     return 0;
 }
 
+// 0x8005E204
 Struct_80021F3C* Struct_8005DF84::fn_vt40(Struct_80022270* data, bool place, bool x) {
     if (unk80.fn_80061B14(data->unk48) != 0) {
         return 0;
@@ -429,6 +439,7 @@ Struct_80021F3C* Struct_8005DF84::fn_vt40(Struct_80022270* data, bool place, boo
     return o;
 }
 
+// 0x8005E3FC
 void Struct_8005DF84::fn_vt44(Struct_80021F3C* o) {
     Struct_80008A8C* l = fn_link(o);
     l->unk0->unk4 = l->unk4;
@@ -440,10 +451,12 @@ void Struct_8005DF84::fn_vt44(Struct_80021F3C* o) {
     unk80.fn_80061A94(o);
 }
 
+// 0x8005E4E0
 Struct_80021F3C* Struct_8005DF84::fn_8005E4E0(const char* name) {
     return unk80.fn_80061B14(name);
 }
 
+// 0x8005E50C
 void Struct_8005DF84::fn_8005E50C(Struct_80009A94<Struct_80021F3C*>* out, unsigned int mask) {
     for (Struct_80008A8C* l = unk78.unk0; l != &unk78; l = l->unk0) {
         Struct_80021F3C* o = fn_object(l);
@@ -453,6 +466,7 @@ void Struct_8005DF84::fn_8005E50C(Struct_80009A94<Struct_80021F3C*>* out, unsign
     }
 }
 
+// 0x8005E5AC
 Struct_80021F3C* Struct_8005DF84::fn_vt48(const char* from, const char* name, const char* parent,
                                           bool children) {
     Struct_80022270* data = fn_8005EB00(from);
@@ -464,69 +478,75 @@ Struct_80021F3C* Struct_8005DF84::fn_vt48(const char* from, const char* name, co
 
 // The data an object made from a pack's resources is given
 struct Struct_8005E620_Data : public Struct_80022270 {
-    void* unk60;
-    int unk64;
-    int unk68;
+    /* 0x60 */ void* unk60;
+    /* 0x64 */ int unk64;
+    /* 0x68 */ int unk68;
 };
 
 // The same with the more a model's kind has
 struct Struct_8005E620_Data2 : public Struct_8005E620_Data {
-    int unk6C;
-    int unk70;
-    int unk74;
+    /* 0x6C */ int unk6C;
+    /* 0x70 */ int unk70;
+    /* 0x74 */ int unk74;
 };
 
 // A model's data: its kind, its resources and how it's drawn
 struct Struct_8005E620_Model {
-    int unk0;
-    void* unk4;
-    bool unk8;
-    bool unk9;
-    bool unkA;
-    bool unkB;
-    bool unkC;
-    bool unkD;
-    int unk10;
-    int unk14;
-    int unk18;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ void* unk4;
+    /* 0x08 */ bool unk8;
+    /* 0x09 */ bool unk9;
+    /* 0x0A */ bool unkA;
+    /* 0x0B */ bool unkB;
+    /* 0x0C */ bool unkC;
+    /* 0x0D */ bool unkD;
+    /* 0x10 */ int unk10;
+    /* 0x14 */ int unk14;
+    /* 0x18 */ int unk18;
 };
 
 // The same for a kind with no more to say
 struct Struct_8005E620_Plain {
-    int unk0;
-    void* unk4;
-    bool unk8;
-    bool unk9;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ void* unk4;
+    /* 0x08 */ bool unk8;
+    /* 0x09 */ bool unk9;
 };
 
 struct Struct_8005E620_Extra {
     ~Struct_8005E620_Extra() {}
 
-    const char* unk0;
-    bool unk4;
-    bool unk5;
-    bool unk6;
-    bool unk7;
-    float unk8;
+    /* 0x00 */ const char* unk0;
+    /* 0x04 */ bool unk4;
+    /* 0x05 */ bool unk5;
+    /* 0x06 */ bool unk6;
+    /* 0x07 */ bool unk7;
+    /* 0x08 */ float unk8;
 };
 
+// The data of the level being played
+static inline Struct_8005DF84_Data* fn_level() {
+    return lbl_804E67C8->unk14;
+}
+
+// 0x8005E620
 Struct_80021F3C* Struct_8005DF84::fn_vt4C(const char* pack, const char* name, const char* parent) {
-    // NON-MATCHING: instruction order; register allocation, stack layout
-    int i = lbl_804E67C8->unk14->fn_8005D164(pack);
+    int i = fn_level()->fn_8005D164(pack);
     if (i < 0) {
         return 0;
     }
     Struct_8005E620_Data data;
-    RwMatrix m;
+    RwMatrixTag m;
     Struct_8005E620_Extra extra;
     Struct_8005E620_Plain model;
-    data.unk4 = 0;
     data.unk0 = 0xA0003;
+    data.unk4 = 0;
     fn_identity(&m);
-    memcpy(&data.unk8, &m, sizeof(RwMatrix));
+    memcpy(&data.unk8, &m, sizeof(RwMatrixTag));
     data.unk48 = "";
     data.unk4C = "";
     data.unk50 = 0;
+    data.unk54 = i;
     data.unk58[0] = 3;
     data.unk58[1] = 1;
     extra.unk0 = "";
@@ -535,34 +555,33 @@ Struct_80021F3C* Struct_8005DF84::fn_vt4C(const char* pack, const char* name, co
     extra.unk6 = false;
     extra.unk7 = true;
     extra.unk8 = 1.0f;
-    data.unk54 = i;
-    Struct_8006477C* r = fn_8005F4CC(i);
-    data.unk60 = &model;
-    model.unk4 = (void*)r->unk34->unk0;
+    model.unk4 = (void*)fn_8005F4CC(i)->unk34->unk0;
     model.unk8 = false;
     model.unk9 = false;
     model.unk0 = 1;
+    data.unk60 = &model;
     data.unk64 = 0;
     data.unk68 = 0;
     return fn_8005E97C(&data, name, parent, false);
 }
 
+// 0x8005E7C0
 Struct_80021F3C* Struct_8005DF84::fn_vt50(const char* pack, const char* name, const char* parent) {
-    // NON-MATCHING: instruction order; register allocation, stack layout
-    int i = lbl_804E67C8->unk14->fn_8005D164(pack);
+    int i = fn_level()->fn_8005D164(pack);
     if (i < 0) {
         return 0;
     }
     Struct_8005E620_Data2 data;
-    RwMatrix m;
+    RwMatrixTag m;
     Struct_8005E620_Model model;
-    data.unk4 = 0;
     data.unk0 = 0xA0003;
+    data.unk4 = 0;
     fn_identity(&m);
-    memcpy(&data.unk8, &m, sizeof(RwMatrix));
+    memcpy(&data.unk8, &m, sizeof(RwMatrixTag));
     data.unk48 = "";
     data.unk4C = "";
     data.unk50 = 0;
+    data.unk54 = i;
     data.unk58[0] = 3;
     data.unk58[1] = 7;
     data.unk6C = 0;
@@ -575,90 +594,93 @@ Struct_80021F3C* Struct_8005DF84::fn_vt50(const char* pack, const char* name, co
     model.unk10 = 0;
     model.unk14 = 5;
     model.unk18 = 2;
-    data.unk54 = i;
-    Struct_8006477C* r = fn_8005F4CC(i);
-    data.unk60 = &model;
-    model.unk4 = (void*)r->unk34->unk0;
+    model.unk4 = (void*)fn_8005F4CC(i)->unk34->unk0;
     model.unk8 = true;
     model.unk9 = false;
     model.unk0 = 2;
+    data.unk60 = &model;
     data.unk64 = 0;
     data.unk68 = 0;
     return fn_8005E97C(&data, name, parent, false);
 }
 
+struct Struct_8005DF84_PendingIter {
+    Struct_8005DF84_PendingIter(const Struct_80207C28_List<Struct_80022270*>& l) : unk0(l.unk0) {}
+    bool fn_valid() const { return unk0 != 0; }
+    Struct_80022270* const& operator*() const { return unk0->value; }
+    void operator++() {
+        if (unk0 != 0) {
+            unk0 = unk0->next;
+        }
+    }
+
+    /* 0x00 */ Struct_80207C28_List<Struct_80022270*>::Node* unk0;
+};
+
+// 0x8005E97C
 Struct_80021F3C* Struct_8005DF84::fn_8005E97C(Struct_80022270* data, const char* name,
                                               const char* parent, bool children) {
-    // NON-MATCHING: register moves, branch layout; register allocation (2 more instructions than the original)
-    if (data == 0) {
-        return 0;
-    }
-    Struct_8009A2A8 made;
-    const char* oldName = data->unk48;
-    const char* oldParent = data->unk4C;
-    if (name == 0) {
-        static int count = 0;
-        count++;
-        made.fn_8009B4D8("__object%d", count);
-        data->unk48 = made.unk0;
-    } else {
-        data->unk48 = name;
-    }
-    if (parent != 0) {
-        data->unk4C = parent;
-    }
-    Struct_80021F3C* o = fn_vt40(data, true, true);
-    if (o != 0) {
-        if (children) {
-            for (Struct_8005DF84_Pending::Node* n = unkE0.unk0; n != 0; n = n ? n->unk8 : 0) {
-                Struct_80022270* child = n->unk0;
-                if (strcmp(child->unk4C, oldName) == 0) {
-                    if (name == 0) {
-                        fn_8005E97C(child, 0, data->unk48, true);
-                    } else {
-                        fn_8005E97C(child, child->unk48, data->unk48, true);
+    if (data != 0) {
+        Struct_8009A2A8 made;
+        const char* oldName = data->unk48;
+        const char* oldParent = data->unk4C;
+        if (name != 0) {
+            data->unk48 = name;
+        } else {
+            static int count = 0;
+            made.fn_8009B4D8("__object%d", count++);
+            data->unk48 = made.unk0;
+        }
+        if (parent != 0) {
+            data->unk4C = parent;
+        }
+        Struct_80021F3C* o = fn_vt40(data, true, true);
+        if (o != 0) {
+            if (children) {
+                for (Struct_8005DF84_PendingIter it(unkE0); it.fn_valid(); ++it) {
+                    Struct_80022270* child = *it;
+                    if (strcmp(child->unk4C, oldName) == 0) {
+                        if (name != 0) {
+                            fn_8005E97C(child, child->unk48, data->unk48, true);
+                        } else {
+                            fn_8005E97C(child, 0, data->unk48, true);
+                        }
                     }
                 }
             }
+            o->fn_80064594();
         }
-        o->fn_80064594();
+        data->unk48 = oldName;
+        data->unk4C = oldParent;
+        return o;
     }
-    data->unk48 = oldName;
-    data->unk4C = oldParent;
-    return o;
+    return 0;
 }
 
-Struct_80022270* Struct_8005DF84::fn_8005EB00(const char* name) {
-    // NON-MATCHING: instruction order
-    Struct_8005DF84_Pending::Node* n = unkE0.unk0;
+// 0x8005EB00
+Struct_80022270* Struct_8005DF84::fn_8005EB00(const char* name) const {
+    Struct_80207C28_List<Struct_80022270*>::Node* n = unkE0.unk0;
     while (n != 0) {
-        Struct_80022270* data = n->unk0;
+        Struct_80022270* data = n->value;
         if (strcmp(data->unk48, name) == 0) {
             return data;
         }
         if (n != 0) {
-            n = n->unk8;
+            n = n->next;
         }
     }
     return 0;
 }
 
+// 0x8005EB78
 bool Struct_8005DF84::fn_vt54() {
     return true;
 }
 
-// Adds h to the list (false if it's there already)
-static inline bool fn_800613EC(Struct_80009A94<Struct_80026CAC>* list, const Struct_80026CAC& h) {
-    if (list->fn_find(h) == -1) {
-        list->fn_80009A94(h);
-        return true;
-    }
-    return false;
-}
-
+// 0x8005EB80
 void Struct_8005DF84::fn_8005EB80(Struct_80021F3C* o) {
     Struct_80042090* model = o->fn_80061598();
-    if (model != 0 && fn_800613EC(&unk138, o->fn_80061590())) {
+    if (model != 0 && unk138.fn_800613EC(o->fn_80061590())) {
         model->fn_800615A0(false);
     }
     Struct_8002CF54* tree = o->fn_80061588();
@@ -678,6 +700,7 @@ static const int* lbl_804E55DC = 0;
 static const int* lbl_804E55E0 = 0;
 #pragma explicit_zero_data off
 
+// 0x8005EF38
 bool Struct_8005DF84::fn_vt58(unsigned int mask) {
     if (lbl_804E6798 == 0) {
         return false;
@@ -706,6 +729,7 @@ bool Struct_8005DF84::fn_vt58(unsigned int mask) {
     return true;
 }
 
+// 0x8005F05C
 bool Struct_8005DF84::fn_vt5C() {
     unk64->fn_8004A040();
     unk148.fn_80061884();
@@ -720,6 +744,7 @@ bool Struct_8005DF84::fn_vt5C() {
     return true;
 }
 
+// 0x8005F140
 Struct_80021D14* Struct_8005DF84::fn_8005F140(const char* name) {
     if (name == 0 || *name == '\0') {
         return 0;
@@ -733,33 +758,40 @@ Struct_80021D14* Struct_8005DF84::fn_8005F140(const char* name) {
     return 0;
 }
 
+// 0x8005F1F8
 bool Struct_8005DF84::fn_8005F1F8(Struct_80021F3C* o, const char* name) {
-    // NON-MATCHING: register moves, branch layout (3 fewer instructions than the original)
     if (name == 0 || *name == '\0') {
         if (o->unk68 != 0) {
             o->unk68->fn_80021E2C(o);
         }
-    } else {
-        Struct_80021D14* g = fn_8005F140(name);
-        if (g == 0 || o->unk68 != g) {
-            if (o->unk68 != 0) {
-                o->unk68->fn_80021E2C(o);
-            }
-            if (g == 0) {
-                g = new Struct_80021D14(Struct_8009A2A8(name));
-                g->unk4 = &unkF8;
-                g->unk0 = unkF8.unk0;
-                unkF8.unk0->unk4 = g;
-                unkF8.unk0 = g;
-            }
-            g->fn_80021D68(o);
-        }
+        return true;
     }
+    Struct_80021D14* g = fn_8005F140(name);
+    if (g != 0 && o->unk68 == g) {
+        return true;
+    }
+    if (o->unk68 != 0) {
+        o->unk68->fn_80021E2C(o);
+    }
+    if (g == 0) {
+        g = new Struct_80021D14(Struct_8009A2A8(name));
+        g->unk4 = &unkF8;
+        g->unk0 = unkF8.unk0;
+        unkF8.unk0->unk4 = g;
+        unkF8.unk0 = g;
+    }
+    g->fn_80021D68(o);
     return true;
 }
 
+// The i'th of the rooms
+static inline Struct_8006E550* fn_roomAt(Struct_8006E550** rooms, int i) {
+    return rooms[i];
+}
+
+// 0x8005F390
 void Struct_8005DF84::fn_vt60() {
-    // NON-MATCHING: register allocation
+    Struct_8006E550* room;
     Struct_80049D3C_Iter<Struct_8006477C> it;
     for (it.fn_begin(&unkD8); it.fn_valid();) {
         Struct_8006477C* r = *it;
@@ -767,7 +799,7 @@ void Struct_8005DF84::fn_vt60() {
         r->fn_80064AA8();
     }
     for (unsigned int i = 0; i < unk38.unk4;) {
-        Struct_8006E550* room = unk20[unk38.unk0[i]];
+        room = fn_roomAt(unk20, unk38.unk0[i]);
         if (room->fn_vt38()) {
             room->fn_8006CA64("playable");
             room->fn_8006EC4C(8);
@@ -778,6 +810,7 @@ void Struct_8005DF84::fn_vt60() {
     }
 }
 
+// 0x8005F4CC
 Struct_8006477C* Struct_8005DF84::fn_8005F4CC(unsigned int i) {
     if (i < unk8C.unk4) {
         Struct_8006477C* r = unk8C.unk0[i];
@@ -791,12 +824,12 @@ Struct_8006477C* Struct_8005DF84::fn_8005F4CC(unsigned int i) {
     return &unk9C;
 }
 
+// 0x8005F56C
 void Struct_8005DF84::fn_8005F56C(float dt, Struct_8006E550* room) {
-    // NON-MATCHING: instruction order; register allocation (integer and float)
     if (room != unk15C) {
         bool blending = false;
         if (unk24 != 0) {
-            if (unk158 != 0.0f && unk160 == room) {
+            if (unk158 && unk160 == room) {
                 unk15C = room;
                 blending = true;
                 unk154 = unk158 - unk154;
@@ -813,7 +846,7 @@ void Struct_8005DF84::fn_8005F56C(float dt, Struct_8006E550* room) {
             }
         }
     }
-    if (0.0f != unk158) {
+    if (unk158) {
         unk154 += dt;
         if (unk154 >= unk158) {
             unk158 = 0.0f;
@@ -825,15 +858,15 @@ void Struct_8005DF84::fn_8005F56C(float dt, Struct_8006E550* room) {
     if (camera == 0) {
         return;
     }
-    if (unk158 != 0.0f) {
+    if (unk158) {
         float t = unk154 / unk158;
         Struct_8006E550* to = unk15C;
         Struct_8006E550* from = unk160;
         unsigned int colours[2] = {0, 0};
-        float fars[2] = {0.0f, 0.0f};
         int toOn = to->unk58;
         colours[0] = to->unk5C;
         colours[1] = from->unk5C;
+        float fars[2] = {0.0f, 0.0f};
         fars[0] = to->unk60;
         fars[1] = from->unk60;
         int fromOn = from->unk58;
@@ -852,8 +885,9 @@ void Struct_8005DF84::fn_8005F56C(float dt, Struct_8006E550* room) {
             unsigned int rb = colours[1] & 0xFF00FF;
             unsigned int ag = (colours[1] >> 8) & 0xFF00FF;
             unsigned int k = 256.0f * t;
-            unk16C = (((k * ((colours[0] & 0xFF00FF) - rb)) >> 8) + rb) & 0xFF00FF |
-                     ((((k * (((colours[0] >> 8) & 0xFF00FF) - ag)) >> 8) + ag) << 8) & 0xFF00FF00;
+            unsigned int stepRb = (k * ((colours[0] & 0xFF00FF) - rb)) >> 8;
+            unsigned int stepAg = (k * (((colours[0] >> 8) & 0xFF00FF) - ag)) >> 8;
+            unk16C = (stepRb + rb) & 0xFF00FF | ((stepAg + ag) << 8) & 0xFF00FF00;
             unk164 = fars[0] * t + fars[1] * (1.0f - t);
         }
     } else {
@@ -863,11 +897,13 @@ void Struct_8005DF84::fn_8005F56C(float dt, Struct_8006E550* room) {
     }
 }
 
+// 0x8005F870
 Struct_8001ED98* Struct_8005DF84::fn_vt6C() {
     return new Struct_8001ED98((Struct_8001EBCC_World*)this);
 }
 
-bool Struct_8005DF84::fn_8005F8B8(Struct_80021F3C* o, Struct_8006E550* room, RwMatrix* m) {
+// 0x8005F8B8
+bool Struct_8005DF84::fn_8005F8B8(Struct_80021F3C* o, Struct_8006E550* room, RwMatrixTag* m) {
     o->fn_80022FC8(false);
     fn_800AD7AC(o->unk6C, m, 0);
     Struct_80031DC8* p = o->unk28;
@@ -903,6 +939,19 @@ bool Struct_8005DF84::fn_8005F8B8(Struct_80021F3C* o, Struct_8006E550* room, RwM
     return true;
 }
 
+// 0x8005FA44
+// Loads the boot script (once)
+bool fn_8005FA44() {
+    if (lbl_804E67CC) {
+        return lbl_804E67CC;
+    }
+    if (fn_80069660("boot.gm", true)) {
+        lbl_804E67CC = true;
+    }
+    return lbl_804E67CC;
+}
+
+// 0x8005FA98
 void Struct_8005DF84::fn_vt64(float dt) {
     if (unk2C) {
         return;
@@ -919,26 +968,32 @@ void Struct_8005DF84::fn_vt64(float dt) {
     unkC = unk8;
 }
 
-// Loads the boot script (once)
-static bool fn_8005FA44() {
-    // NON-MATCHING: branch layout; register allocation (1 fewer instruction than the original)
-    if (!lbl_804E67CC && fn_80069660("boot.gm", true)) {
-        lbl_804E67CC = true;
-    }
-    return lbl_804E67CC;
+// The stamp room got when it was last shown
+static inline unsigned int fn_stampOf(const Struct_8006E550* room) {
+    return room->unk64;
 }
 
+// The stamp room got when it was last in a group being shown
+static inline unsigned int fn_groupStampOf(const Struct_8006E550* room) {
+    return room->unk68;
+}
+
+// The room camera is in
+static inline Struct_8006E550* fn_roomOf(const Struct_80023FF8* camera) {
+    return camera->unk60[0];
+}
+
+// 0x8005FB9C
 void Struct_8005DF84::fn_8005FB9C(float dt) {
-    // NON-MATCHING: register allocation
     Struct_8010BFDC* drawer = lbl_804E6A20->fn_first();
     Struct_80023FF8* camera = drawer != 0 ? drawer->fn_8010C1A0() : 0;
     if (camera != 0 && camera->unk5C != 0) {
-        Struct_8006E550* room = camera->unk60[0];
+        Struct_8006E550* room = fn_roomOf(camera);
         fn_8005F56C(dt, room);
         if (unk24 != room) {
             room->fn_8006F0F0(++unk28);
             for (unsigned int i = 0; i < unk1C; i++) {
-                if (unk28 == unk20[i]->unk64) {
+                if (unk28 == fn_stampOf(unk20[i])) {
                     unk20[i]->fn_8006F178();
                 } else {
                     unk20[i]->fn_8006F208();
@@ -986,20 +1041,26 @@ void Struct_8005DF84::fn_8005FB9C(float dt) {
     unk100.fn_resize(0);
 }
 
+// The shortest and the longest step of a part
+static const float lbl_804E7CA0 = 0.005f;
+static const float lbl_804E7CA4 = 0.33333f;
+
+// 0x8005FEE0
 // Steps on the parts on a list that are due: the ones for the rooms they're in (and not too often)
 int Struct_8005DF84::fn_vt78(float dt, Struct_80008A8C* list) {
-    // NON-MATCHING: branch layout; register allocation (integer and float) (1 more instruction than the original)
     int n = 0;
     Struct_80049D3C_Iter<Struct_8002CE84> it;
     for (it.fn_begin(list); it.fn_valid(); ++it) {
         Struct_8002CE84* p = *it;
         bool step = true;
-        if ((p->unk24 & 8) != 0 && p->Struct_80023F8C::unk4->unk38 != 0 &&
-            p->Struct_80023F8C::unk4->unk38->unk30 - unkC <= 0) {
-            step = false;
+        if ((p->unk24 & 8) != 0) {
+            Struct_80042090* render = p->Struct_80023F8C::unk4->fn_80061598();
+            if (render != 0 && render->unk30 - unkC <= 0) {
+                step = false;
+            }
         }
-        unsigned int interval = p->unk1C;
-        if (step && interval != 0) {
+        if (step && p->unk1C != 0) {
+            unsigned int interval = p->unk1C;
             unsigned int wait = p->Struct_8002CE84_Base::unk0;
             bool due;
             if (wait == 0) {
@@ -1012,19 +1073,21 @@ int Struct_8005DF84::fn_vt78(float dt, Struct_80008A8C* list) {
             step = due;
         }
         if (step) {
-            float dt = 0.001f * (unk130 - p->Struct_8002CE84_Base::unk4);
-            p->Struct_8002CE84_Base::unk4 = unk130;
-            dt = dt > 0.33333f ? 0.33333f : dt;
-            dt = 0.005f > dt ? 0.005f : dt;
-            p->fn_vt2C(dt);
+            unsigned int now = unk130;
+            float dt = 0.001f * (now - p->Struct_8002CE84_Base::unk4);
+            p->Struct_8002CE84_Base::unk4 = now;
+            if (dt > lbl_804E7CA4) {
+                dt = lbl_804E7CA4;
+            }
+            p->fn_vt2C(fn_larger<float>(lbl_804E7CA0, dt));
             n++;
         }
     }
     return n;
 }
 
+// 0x80060070
 int Struct_8005DF84::fn_vt7C(float dt, Struct_80008A8C* list) {
-    // NON-MATCHING: branch layout; register allocation (integer and float) (1 more instruction than the original)
     int n = 0;
     Struct_80049D3C_Iter<Struct_8002CE84> it;
     for (it.fn_begin(list); it.fn_valid(); ++it) {
@@ -1033,12 +1096,14 @@ int Struct_8005DF84::fn_vt7C(float dt, Struct_80008A8C* list) {
             continue;
         }
         bool step = true;
-        if ((p->unk24 & 8) != 0 && p->Struct_80023F8C::unk4->unk38 != 0 &&
-            p->Struct_80023F8C::unk4->unk38->unk30 - unkC <= 0) {
-            step = false;
+        if ((p->unk24 & 8) != 0) {
+            Struct_80042090* render = p->Struct_80023F8C::unk4->fn_80061598();
+            if (render != 0 && render->unk30 - unkC <= 0) {
+                step = false;
+            }
         }
-        unsigned int interval = p->unk1C;
-        if (step && interval != 0) {
+        if (step && p->unk1C != 0) {
+            unsigned int interval = p->unk1C;
             unsigned int wait = p->Struct_8002CE84_Base::unk0;
             bool due;
             if (wait == 0) {
@@ -1051,33 +1116,22 @@ int Struct_8005DF84::fn_vt7C(float dt, Struct_80008A8C* list) {
             step = due;
         }
         if (step) {
-            float dt = 0.001f * (unk130 - p->Struct_8002CE84_Base::unk4);
-            p->Struct_8002CE84_Base::unk4 = unk130;
-            dt = dt > 0.33333f ? 0.33333f : dt;
-            dt = 0.005f > dt ? 0.005f : dt;
-            p->fn_vt2C(dt);
+            unsigned int now = unk130;
+            float dt = 0.001f * (now - p->Struct_8002CE84_Base::unk4);
+            p->Struct_8002CE84_Base::unk4 = now;
+            if (dt > lbl_804E7CA4) {
+                dt = lbl_804E7CA4;
+            }
+            p->fn_vt2C(fn_larger<float>(lbl_804E7CA0, dt));
             n++;
         }
     }
     return n;
 }
 
+// 0x80060224
 bool Struct_8005DF84::fn_80060224(Struct_80022270* data) {
-    // NON-MATCHING: branch layout (1 more instruction than the original)
-    Struct_8005DF84_Pending::Node* n =
-        (Struct_8005DF84_Pending::Node*)fn_800959F4(sizeof(Struct_8005DF84_Pending::Node), 0);
-    n->unk0 = data;
-    if (unkE0.unk4 == 0) {
-        unkE0.unk4 = n;
-        unkE0.unk0 = n;
-        n->unk8 = 0;
-        n->unk4 = 0;
-    } else {
-        unkE0.unk4->unk8 = n;
-        n->unk4 = unkE0.unk4;
-        n->unk8 = 0;
-        unkE0.unk4 = n;
-    }
+    unkE0.fn_pushBack(data);
     if (data->unk58[0] & 2) {
         return true;
     }
@@ -1091,9 +1145,7 @@ bool Struct_8005DF84::fn_80060224(Struct_80022270* data) {
         }
         if (strcmp(parent, "zpw") == 0) {
             Struct_8006440C* user = (Struct_8006440C*)fn_800959F4(sizeof(Struct_8006440C), 0);
-            if (user != 0) {
-                new (user) Struct_8006440C;
-            }
+            new (user) Struct_8006440C;
             user->fn_80064490(r);
             fn_80068914(true);
             user->fn_80064504();
@@ -1104,18 +1156,7 @@ bool Struct_8005DF84::fn_80060224(Struct_80022270* data) {
         Struct_80022270* p = fn_8005EB00(parent);
         parent = p != 0 ? p->unk4C : 0;
     }
-    Struct_8005DF84_Pending::Node* last = unkE0.unk4;
-    if (last != 0) {
-        if (last == unkE0.unk0) {
-            fn_80095A24(last);
-            unkE0.unk0 = 0;
-            unkE0.unk4 = 0;
-        } else {
-            unkE0.unk4 = last->unk4;
-            unkE0.unk4->unk8 = 0;
-            fn_80095A24(last);
-        }
-    }
+    unkE0.fn_popBack();
     return false;
 }
 
@@ -1129,49 +1170,35 @@ void fn_800A1608(RwCamera* camera);
 void fn_800A1610(bool update);
 // Draws the world for a camera
 
-// A game object with a player's data (only the parts used)
-class Struct_800604C0_Object : public Struct_80021F3C {
-public:
-    int unk70;
-    signed char* unk74;
-};
-
-// RenderWare's camera with its frustum planes
-struct RwFrustumPlane {
-    Struct_8000DCDC unk0;
-    unsigned char unk10[4];
-};
-struct Struct_800604C0_Camera {
-    int unk0;
-    RwFrame* unk4;
-    int unk8[(0x94 - 0x8) / 4];
-    RwFrustumPlane unk94[6];
-};
+static inline int RpLightGetType(const RpLight* light) {
+    return light->object.object.subType;
+}
 
 // The renderer's state (only the parts used): the frustum the world is drawn in, and the fog
 class Struct_800604C0_Render {
 public:
-    int unk0[0x54 / 4];
-    Struct_80093398 unk54;
-    int unkF0;
-    int unkF4;
-    int unkF8;
-    float unkFC;
-    unsigned int unk100;
+    /* 0x00 */ int unk0[0x54 / 4];
+    /* 0x54 */ Struct_80093398 unk54;
+    /* 0xF0 */ int unkF0;
+    /* 0xF4 */ int unkF4;
+    /* 0xF8 */ int unkF8;
+    /* 0xFC */ float unkFC;
+    /* 0x100 */ unsigned int unk100;
 };
 
 static inline Struct_800604C0_Render* fn_render() {
     return (Struct_800604C0_Render*)fn_80176014();
 }
 
+// 0x800604C0
 void Struct_8005DF84::fn_800604C0() {
-    // NON-MATCHING: register allocation
+    Struct_80027490* light;
     unsigned int i;
     unk68.fn_resize(0);
     for (i = 0; i < unk48.unk4; i++) {
-        Struct_800604C0_Object* o = static_cast<Struct_800604C0_Object*>(unk48.unk0[i]);
-        if ((o->unk54 & 0x20) != 0 && o->unk74 != 0 && o->unk74[1] == 1 && unk68.unk4 < 2) {
-            unk68.fn_80009A94(o->unk58);
+        light = static_cast<Struct_80027490*>(unk48.unk0[i]);
+        if ((light->unk54 & 0x20) != 0 && light->unk74 != 0 && RpLightGetType(light->unk74) == 1 && unk68.unk4 < 2) {
+            unk68.fn_80009A94(light->unk58);
         }
     }
     for (i = 0; i < unk1C; i++) {
@@ -1179,18 +1206,41 @@ void Struct_8005DF84::fn_800604C0() {
     }
 }
 
+// RenderWare's camera
+static inline RwCamera* fn_rwCamera() {
+    return lbl_804E6754;
+}
+
+// A frustum plane in the game's plane type
+static inline const Struct_8000DCDC& fn_plane(const RwFrustumPlane& p) {
+    return reinterpret_cast<const Struct_8000DCDC&>(p.plane);
+}
+
+// The room the camera's in
+static inline Struct_8006E550* fn_roomOf(Struct_80023FF8* camera) {
+    return camera->unk60[0];
+}
+
+// Sets the fog's colour and how far off it is
+static inline void fn_setFog(unsigned int colour, float far) {
+    Struct_800604C0_Render* r = fn_render();
+    r->unk100 = colour;
+    r->unkFC = far;
+}
+
+// Switches the renderer's fog on or off
+static inline void fn_setFogOn(int on) {
+    fn_render()->unkF8 = on;
+}
+
+// 0x800605DC
 void Struct_8005DF84::fn_vt68() {
-    // NON-MATCHING: float loads and stores, ours makes a call that the original inlines; register allocation (integer and float), stack layout (2 fewer instructions than the original)
     unk8++;
     Struct_80023FF8* camera = lbl_804E6A18 != 0 ? lbl_804E6A18->fn_8010C1A0() : 0;
     if (camera != 0) {
-        fn_render()->unkF8 = unk168;
+        fn_setFogOn(unk168);
         if (unk168 != 0) {
-            float far = unk164;
-            unsigned int colour = unk16C;
-            Struct_800604C0_Render* r = fn_render();
-            r->unk100 = colour;
-            r->unkFC = far;
+            fn_setFog(unk16C, unk164);
         }
     }
     Struct_8010BFDC* drawer = lbl_804E6A18;
@@ -1204,25 +1254,33 @@ void Struct_8005DF84::fn_vt68() {
         if (camera->unk5C == 1 || cut != 0) {
             fn_800609CC(&unk48, true);
         }
-        Struct_800604C0_Camera* rw = (Struct_800604C0_Camera*)lbl_804E6754;
         if (camera->unk5C == 1 && (cut == 0 || cut->unk5C != 9 || cut->unk100 == 0)) {
-            Struct_8006E550* room = camera->unk60[0];
-            RwMatrix* m = RwFrameGetLTM(rw->unk4);
-            Struct_80007C74 pos(m->unk30.x, m->unk30.y, m->unk30.z);
-            Struct_80007C74 right(-m->unk0.x, -m->unk0.y, -m->unk0.z);
-            Struct_80007C74 up(m->unk10.x, m->unk10.y, m->unk10.z);
-            Struct_80007C74 at(m->unk20.x, m->unk20.y, m->unk20.z);
+            RwCamera* rw = fn_rwCamera();
+            Struct_8006E550* room = fn_roomOf(camera);
+            RwMatrixTag* m = RwFrameGetLTM(static_cast<RwFrame*>(rw->object.object.parent));
+            Struct_80007C74 pos;
+            Struct_80007C74 at;
+            Struct_80007C74 right;
+            Struct_80007C74 up;
+            pos = m->pos;
+            right = m->right;
+            up = m->up;
+            at = m->at;
+            right.x = -right.x;
+            right.y = -right.y;
+            right.z = -right.z;
             Struct_8000DCDC planes[6];
-            planes[0] = rw->unk94[1].unk0;
-            planes[1] = rw->unk94[0].unk0;
-            planes[2] = rw->unk94[4].unk0;
-            planes[3] = rw->unk94[2].unk0;
-            planes[4] = rw->unk94[3].unk0;
-            planes[5] = rw->unk94[5].unk0;
+            planes[0] = fn_plane(rw->frustumPlanes[1]);
+            planes[1] = fn_plane(rw->frustumPlanes[0]);
+            planes[2] = fn_plane(rw->frustumPlanes[4]);
+            planes[3] = fn_plane(rw->frustumPlanes[2]);
+            planes[4] = fn_plane(rw->frustumPlanes[3]);
+            planes[5] = fn_plane(rw->frustumPlanes[5]);
             Struct_80093398 frustum;
             frustum.fn_80092544(&pos, &at, &right, &up, planes, true);
-            fn_render()->unk54 = frustum;
-            fn_render()->unkF0 = 1;
+            Struct_800604C0_Render* render = fn_render();
+            render->unk54 = frustum;
+            render->unkF0 = 1;
             room->fn_vt34(&frustum, 0);
             fn_render()->unkF0 = 0;
         }
@@ -1235,23 +1293,25 @@ void Struct_8005DF84::fn_vt68() {
     }
 }
 
-void Struct_8005DF84::fn_800609CC(Struct_80009A94<Struct_80021F3C*>* objects, bool b) {
-    // NON-MATCHING: comparisons; register allocation
-    for (unsigned int i = 0; i < objects->unk4; i++) {
-        Struct_80042090* m = objects->unk0[i]->unk38;
-        if (m != 0) {
-            bool draw = false;
-            if (m->unk2C_80 && m->unk30 != unk8) {
-                draw = true;
-            }
-            if (draw) {
-                lbl_804E6A38 = 0;
-                m->fn_vt44();
-                if (lbl_804E6A38 != 0) {
-                    m->unk30 = unk8;
-                }
-            }
+static inline bool fn_needsDraw(const Struct_80042090* m, unsigned int frame) {
+    return m->unk2C_80 && m->unk30 != frame;
+}
+
+// Draws one model, if it's due this frame
+static inline void fn_drawModel(Struct_8005DF84* w, Struct_80042090* m) {
+    if (m != 0 && fn_needsDraw(m, w->unk8)) {
+        lbl_804E6A38 = 0;
+        m->fn_vt44();
+        if (lbl_804E6A38 != 0) {
+            m->unk30 = w->unk8;
         }
+    }
+}
+
+// 0x800609CC
+void Struct_8005DF84::fn_800609CC(Struct_80009A94<Struct_80021F3C*>* objects, bool b) {
+    for (unsigned int i = 0; i < objects->unk4; i++) {
+        fn_drawModel(this, objects->unk0[i]->unk38);
     }
 }
 
@@ -1276,6 +1336,7 @@ inline int Struct_8005DF84::fn_groupsShown() {
     return n;
 }
 
+// 0x80060A90
 bool Struct_8005DF84::fn_vt18() {
     if (unk2C) {
         return false;
@@ -1284,6 +1345,7 @@ bool Struct_8005DF84::fn_vt18() {
     return true;
 }
 
+// 0x80060AB4
 bool Struct_8005DF84::fn_vt1C(const char* name) {
     if (!unk2C) {
         return false;
@@ -1296,6 +1358,7 @@ bool Struct_8005DF84::fn_vt1C(const char* name) {
     return true;
 }
 
+// 0x80060B74
 bool Struct_8005DF84::fn_vt20(const char* name) {
     if (!unk2C) {
         return false;
@@ -1308,6 +1371,7 @@ bool Struct_8005DF84::fn_vt20(const char* name) {
     return true;
 }
 
+// 0x80060C34
 bool Struct_8005DF84::fn_vt24() {
     if (!unk2C) {
         return false;
@@ -1318,33 +1382,34 @@ bool Struct_8005DF84::fn_vt24() {
     return true;
 }
 
+// 0x80060C80
 bool Struct_8005DF84::fn_vt28() {
-    // NON-MATCHING: register moves; register allocation
     if (!unk2C) {
         return false;
     }
     unk2C = false;
     unk34++;
     unsigned int i;
+    unsigned int j;
     for (i = 0; i < unk14->unk38; i++) {
         if (unk30[i] != 0) {
             Struct_8005DF84_Group* g = &unk14->unk3C[i];
-            for (unsigned int j = 0; j < g->unk4; j++) {
+            for (j = 0; j < g->unk4; j++) {
                 unk20[g->unk8[j]]->unk68 = unk34;
                 unk20[g->unk8[j]]->fn_vt24();
             }
         }
     }
     for (i = 0; i < unk1C; i++) {
-        Struct_8006E550* room = unk20[i];
-        if (unk34 != room->unk68) {
-            room->fn_vt28();
+        if (unk34 != fn_groupStampOf(unk20[i])) {
+            unk20[i]->fn_vt28();
         }
     }
     unk24 = 0;
     return true;
 }
 
+// 0x80060DC4
 bool Struct_8005DF84::fn_vt2C(const char* name) {
     if (unk2C) {
         return false;
@@ -1376,8 +1441,8 @@ bool Struct_8005DF84::fn_vt2C(const char* name) {
     return true;
 }
 
+// 0x80060F8C
 bool Struct_8005DF84::fn_vt30(const char* name) {
-    // NON-MATCHING: register allocation
     if (unk2C) {
         return false;
     }
@@ -1402,17 +1467,16 @@ bool Struct_8005DF84::fn_vt30(const char* name) {
         }
     }
     for (unsigned int k = 0; k < unk1C; k++) {
-        Struct_8006E550* room = unk20[k];
-        if (unk34 != room->unk68) {
-            room->fn_vt28();
+        if (unk34 != fn_groupStampOf(unk20[k])) {
+            unk20[k]->fn_vt28();
         }
     }
     unk24 = 0;
     return true;
 }
 
+// 0x80061140
 bool Struct_8005DF84::fn_vt34() {
-    // NON-MATCHING: register allocation
     if (unk2C) {
         return false;
     }
@@ -1421,26 +1485,29 @@ bool Struct_8005DF84::fn_vt34() {
     }
     Struct_8010BFDC* drawer = lbl_804E6A20->fn_first();
     Struct_80023FF8* camera = drawer != 0 ? drawer->fn_8010C1A0() : 0;
-    if (camera != 0 && camera->unk60[0] != 0) {
-        unsigned int k;
-        for (k = 0; k < unk1C; k++) {
-            if (unk20[k] == camera->unk60[0]) {
-                break;
+    if (camera != 0) {
+        Struct_8006E550* room = fn_roomOf(camera);
+        if (room != 0) {
+            unsigned int k;
+            for (k = 0; k < unk1C; k++) {
+                if (unk20[k] == room) {
+                    break;
+                }
             }
-        }
-        if (k < unk1C) {
-            for (unsigned int i = 0; i < unk14->unk38; i++) {
-                if (unk30[i] != 0) {
-                    Struct_8005DF84_Group* g = &unk14->unk3C[i];
-                    bool in = false;
-                    for (unsigned int j = 0; j < g->unk4; j++) {
-                        if (k == g->unk8[j]) {
-                            in = true;
-                            break;
+            if (k < unk1C) {
+                for (unsigned int i = 0; i < unk14->unk38; i++) {
+                    if (unk30[i] != 0) {
+                        bool in = false;
+                        Struct_8005DF84_Group* g = &unk14->unk3C[i];
+                        for (unsigned int j = 0; j < g->unk4; j++) {
+                            if (k == g->unk8[j]) {
+                                in = true;
+                                break;
+                            }
                         }
-                    }
-                    if (!in) {
-                        return fn_vt30(unk14->unk3C[i].unk0);
+                        if (!in) {
+                            return fn_vt30(unk14->unk3C[i].unk0);
+                        }
                     }
                 }
             }
@@ -1449,6 +1516,7 @@ bool Struct_8005DF84::fn_vt34() {
     return false;
 }
 
+// 0x800612F4
 bool Struct_8005DF84::fn_vt38(const char* name) {
     if (unk2C) {
         return false;
@@ -1463,132 +1531,4 @@ bool Struct_8005DF84::fn_vt38(const char* name) {
         }
     }
     return true;
-}
-
-Struct_80061688::Struct_80061688(unsigned int size) {
-    // NON-MATCHING: comparisons
-    unk8 = size;
-    unk0 = new Entry*[size];
-    for (unsigned int i = unk8; i-- != 0;) {
-        unk0[i] = 0;
-    }
-    unk4 = 0;
-}
-
-Struct_80061688::~Struct_80061688() {
-    fn_80061884();
-    delete[] unk0;
-}
-
-const int** Struct_80061688::fn_80061750(Struct_8002CE84* const& key) {
-    // NON-MATCHING: instruction order; register allocation, offsets or constants
-    Struct_8002CE84* k = key;
-    Entry** p = &unk0[(unk8 - 1) & ((unsigned int)k >> 3)];
-    while (*p != 0) {
-        Entry* e = *p;
-        int diff = (unsigned int)e->unk0 - (unsigned int)k;
-        if (diff == 0) {
-            return &e->unk4;
-        }
-        if (diff > 0) {
-            return 0;
-        }
-        p = &e->unk8;
-    }
-    return 0;
-}
-
-bool Struct_80061688::fn_800617B0(Struct_8002CE84* const& key, const int* const& value) {
-    // NON-MATCHING: register moves; register allocation (1 fewer instruction than the original)
-    Struct_8002CE84* k = key;
-    Entry** p = &unk0[(unk8 - 1) & ((unsigned int)k >> 3)];
-    while (*p != 0) {
-        Entry* e = *p;
-        int diff = (unsigned int)k - (unsigned int)e->unk0;
-        if (diff == 0) {
-            return false;
-        }
-        if (diff < 0) {
-            break;
-        }
-        p = &e->unk8;
-    }
-    Entry* e = (Entry*)fn_800959F4(sizeof(Entry), 0);
-    const int* v = value;
-    e->unk0 = key;
-    e->unk4 = v;
-    e->unk8 = *p;
-    *p = e;
-    unk4++;
-    return true;
-}
-
-void Struct_80061688::fn_80061884() {
-    // NON-MATCHING: comparisons
-    for (unsigned int i = unk8; i-- != 0;) {
-        Entry* e = unk0[i];
-        while (e != 0) {
-            Entry* next = e->unk8;
-            fn_80095A24(e);
-            e = next;
-        }
-        unk0[i] = 0;
-    }
-    unk4 = 0;
-}
-
-Struct_80061900::Struct_80061900(unsigned int size) {
-    // NON-MATCHING: comparisons
-    unk8 = size;
-    unk0 = new Struct_80021F3C*[size];
-    for (unsigned int i = unk8; i-- != 0;) {
-        unk0[i] = 0;
-    }
-    unk4 = 0;
-}
-
-Struct_80061900::~Struct_80061900() {
-    delete[] unk0;
-}
-
-Struct_80021F3C* Struct_80061900::fn_800619C4(Struct_80021F3C* o) {
-    Struct_80021F3C** p = &unk0[(unk8 - 1) & fn_hash(o->unk48.unk0)];
-    for (; *p != 0; p = &(*p)->unk8) {
-        int c = strcmp(o->unk48.unk0, (*p)->unk48.unk0);
-        if (c == 0) {
-            return *p;
-        }
-        if (c < 0) {
-            break;
-        }
-    }
-    o->unk8 = *p;
-    *p = o;
-    unk4++;
-    return 0;
-}
-
-Struct_80021F3C* Struct_80061900::fn_80061A94(Struct_80021F3C* o) {
-    Struct_80021F3C** p = &unk0[(unk8 - 1) & fn_hash(o->unk48.unk0)];
-    for (; *p != 0; p = &(*p)->unk8) {
-        if (o == *p) {
-            *p = o->unk8;
-            unk4--;
-            return o;
-        }
-    }
-    return 0;
-}
-
-Struct_80021F3C* Struct_80061900::fn_80061B14(const char* const& name) {
-    for (Struct_80021F3C* o = unk0[(unk8 - 1) & fn_hash(name)]; o != 0; o = o->unk8) {
-        int c = strcmp(o->unk48.unk0, name);
-        if (c == 0) {
-            return o;
-        }
-        if (c > 0) {
-            return 0;
-        }
-    }
-    return 0;
 }

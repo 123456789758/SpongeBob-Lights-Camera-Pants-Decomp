@@ -2,7 +2,6 @@
 // through the events and tells the listeners about each one passed. Also the object type a beat
 // match runs on, and a few of the event player's methods. The file name and the names in it are
 // made up.
-// NON-MATCHING: 2 functions
 
 #include "game/minigames/sandstadium/beatsme/unk_80207C28.h"
 #include "game/minigames/sandstadium/beatsme/unk_80208D18.h"
@@ -158,27 +157,23 @@ void Struct_80209014::fn_80209338(float dt)
 }
 
 // 0x80209364
-void Struct_80209014::fn_80209364(float dt, float* time, unsigned int* index, int mode)
+void Struct_80209014::fn_80209364(float dt, float* time, unsigned int* index, int mode) const
 {
-    // NON-MATCHING: first draft
     *time += dt;
     if (dt < 0.0f) {
         return;
     }
-    Struct_80208C28** listeners = unk10.unk0;
-    unsigned int n = unk10.unk4;
-    Struct_80209784* events = unk24.unk0;
-    unsigned int count = unk24.unk4;
-    while (*index < count && events[*index].unk4 < *time) {
-        for (unsigned int i = 0; i < n; i++) {
-            Struct_80208C28* l = listeners[i];
+    while (*index < unk24.fn_count() && unk24[*index].unk4 < *time) {
+        for (unsigned int i = 0; i < unk10.fn_count(); i++) {
+            Struct_80208C28* l = unk10[i];
             if (l != 0) {
+                // (this function is const, the listeners' functions take the event as not const)
                 switch (mode) {
                 case 0:
-                    l->fn_vt08(&unk24.unk0[*index]);
+                    l->fn_vt08(const_cast<Struct_80209784*>(&unk24[*index]));
                     break;
                 case 1:
-                    l->fn_vt0C(&unk24.unk0[*index]);
+                    l->fn_vt0C(const_cast<Struct_80209784*>(&unk24[*index]));
                     break;
                 }
             }
@@ -192,12 +187,12 @@ void Struct_80209014::fn_80209364(float dt, float* time, unsigned int* index, in
 void Struct_80209014::fn_80209484(int type, Struct_80009A94<Struct_80209784*>* out, float ahead,
                                   float window)
 {
-    // NON-MATCHING: first draft
     out->fn_resize(0);
     if (unk24.unk4 == 0) {
         return;
     }
-    int start = unk0.unk4 < unk24.unk4 - 1 ? unk0.unk4 : unk24.unk4 - 1;
+    unsigned int last = unk24.unk4 - 1;
+    int start = unk0.unk4 < last ? unk0.unk4 : last;
     float time = unk0.unk0 + ahead;
     float lo = time - window;
     float hi = time + window;

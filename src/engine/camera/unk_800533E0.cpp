@@ -2,12 +2,12 @@
 // The camera's path mode: the camera rides along a path (found by name), sliding along it to stay
 // between the least and most distance from the objects it tracks, or as the right stick pushes it,
 // while it looks at them. The names are made up.
-// NON-MATCHING: 2 functions. fn_vt2C differs in a few float registers, the stick-push cross product (the target keeps its constants unfolded) and a couple of clamp shapes; the factory differs in vector-copy load order.
 #include "engine/camera/unk_80053288.h"
+#include "engine/math/unk_80007C74.h"
 #include "engine/objects/unk_80027BDC.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/memory/unk_8009597C.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/math/unk_80093884.h"
 #include <math.h>
 #include <stdio.h>
@@ -21,8 +21,8 @@ float lbl_804E5590 = 1.0f;
 float lbl_804E5594 = -3.0f;
 float lbl_804E5598 = 3.0f;
 
+// 0x800533E0
 Struct_8004CF80* fn_800533E0(Struct_80023FF8* camera, Struct_80024768* data) {
-    // NON-MATCHING: instruction order; float register allocation, offsets or constants
     Struct_80053500* mode = new (fn_800959F4(sizeof(Struct_80053500), 0)) Struct_80053500;
     mode->fn_vt10(camera);
     const Struct_800533E0* d = reinterpret_cast<const Struct_800533E0*>(data);
@@ -30,26 +30,30 @@ Struct_8004CF80* fn_800533E0(Struct_80023FF8* camera, Struct_80024768* data) {
         mode->unk74 = d->unk4;
         mode->unk78.unk0 = 0;
         mode->unk28 = true;
-        mode->unk80 = d->unk8;
-        mode->unk84 = d->unkC;
-        mode->unk88 = d->unk10;
+        mode->fn_setDistances(d->unk8, d->unkC, d->unk10);
         mode->unk90 = d->unk14;
         mode->unk94 = d->unk18;
     }
     return mode;
 }
 
+// The cross product of a and b (filled in a member at a time)
+static inline Struct_80007C74 fn_across(const Struct_80007C74& a, const Struct_80007C74& b) {
+    Struct_80007C74 r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+
+// 0x80053500
 void Struct_80053500::fn_vt2C(float dt) {
-    // NON-MATCHING: multiply-adds fused differently, float loads and stores, float arithmetic, branch layout; register allocation (integer and float), stack layout (13 fewer instructions than the original)
     Struct_8004CF80::fn_vt2C(dt);
     Struct_80023FF8* camera = fn_camera();
     Struct_80027BDC* path = static_cast<Struct_80027BDC*>(fn_getObject(unk78));
     if (path == 0) {
         Struct_80021F3C* found = camera->unk50->fn_8005E4E0(unk74.unk0);
-        if (found == 0) {
-            return;
-        }
-        if (!(found->unk54 & 0x40)) {
+        if (found == 0 || !(found->unk54 & 0x40)) {
             return;
         }
         path = static_cast<Struct_80027BDC*>(found);
@@ -59,8 +63,9 @@ void Struct_80053500::fn_vt2C(float dt) {
     if (camera->fn_80025AB4(&target, 1.0f) < 0) {
         return;
     }
-    Struct_80007C74 last = camera->unk6C->unk10.unk30;
+    Struct_80007C74 last = camera->unk6C->unk10.pos;
     Struct_80007C74 pos;
+    Struct_8006E550* room;
     bool moving = false;
     if (unk28) {
         unk28 = false;
@@ -73,8 +78,7 @@ void Struct_80053500::fn_vt2C(float dt) {
         if (unk90 < 0.01f) {
             unk50 = target;
         } else {
-            float f = dt / unk90;
-            float t = f < lbl_804E5590 ? f : lbl_804E5590;
+            float t = fn_lesser(dt / unk90, lbl_804E5590);
             unk50.x = t * (target.x - unk50.x) + unk50.x;
             unk50.y = t * (target.y - unk50.y) + unk50.y;
             unk50.z = t * (target.z - unk50.z) + unk50.z;
@@ -82,33 +86,25 @@ void Struct_80053500::fn_vt2C(float dt) {
     }
 
     // Slide to keep the distance
-    pos = unk50 - unk44;
+    pos.x = unk50.x - unk44.x;
+    pos.y = unk50.y - unk44.y;
+    pos.z = unk50.z - unk44.z;
     pos.y = 0.0f;
-    float dist = sqrtf(pos.fn_lengthSq());
-    if (dist == 0.0f) {
-        pos.x = pos.y = pos.z = 0.0f;
-    } else {
-        float s = 1.0f / dist;
-        pos.x *= s;
-        pos.y *= s;
-        pos.z *= s;
-    }
+    float dist = fn_normalize(pos);
     float near = 0.1f * (unk88 - unk80) + unk80;
     if (dist > 0.1f + near) {
         float t = path->fn_80027E94(-1.0f, &unk50);
-        float f = 1.0f;
-        if (dist < unk88) {
-            f = (dist - near) / (unk88 - near);
-        }
-        float c = -0.5f * (float)cos(3.1415927f * f) + 0.5f;
+        float f = dist < unk88 ? (dist - near) / (unk88 - near) : 1.0f;
+        float c = -0.5f * cosf(3.1415927f * f) + 0.5f;
         float s = path->fn_80028938(unk7C, t);
         float k = fn_clamp(s, lbl_804E5594, lbl_804E5598);
-        unk8C = 0.2f * (unk94 * (c * k) - unk8C) + unk8C;
+        unk8C = fn_lerp(unk8C, unk94 * (c * k), 0.2f);
     } else if (moving && dist < unk84) {
         float t = path->fn_80027E94(-1.0f, &unk50);
         float k = 1.0f - dist / unk84;
         float v = path->fn_80028938(unk7C, t) < 0.0f ? unk94 : -unk94;
-        unk8C = 0.2f * (8.0f * (k * v) - unk8C) + unk8C;
+        float speed = 8.0f * (k * v);
+        unk8C = fn_lerp(unk8C, speed, 0.2f);
     }
 
     // Slide as the stick pushes it
@@ -116,24 +112,20 @@ void Struct_80053500::fn_vt2C(float dt) {
     if (pad != 0) {
         float sx = pad->unk33[2] / -127.0f;
         float sy = pad->unk33[3] / -127.0f;
-        RwMatrix* m = RwFrameGetLTM(camera->unk6C);
-        const RwV3d& right = m->unk0;
+        RwMatrixTag* m = RwFrameGetLTM(camera->unk6C);
+        const RwV3d& right = m->right;
         Struct_80007C74 push;
-        push.x = (right.y * 0.0f - right.z * 1.0f) * sy + right.x * sx;
-        push.y = (right.z * 0.0f - right.x * 0.0f) * sy + right.y * sx;
-        push.z = (right.x * 1.0f - right.y * 0.0f) * sy + right.z * sx;
+        push.x = right.x * sx;
+        push.y = right.y * sx;
+        push.z = right.z * sx;
+        Struct_80007C74 side = fn_across(Struct_80007C74(right), Struct_80007C74(0.0f, 1.0f, 0.0f));
+        push.x += side.x * sy;
+        push.y += side.y * sy;
+        push.z += side.z * sy;
         Struct_80007C74 along;
         path->fn_800283C4(unk7C, &along);
-        float len = sqrtf(along.fn_lengthSq());
-        if (len == 0.0f) {
-            along.x = along.y = along.z = 0.0f;
-        } else {
-            float s = 1.0f / len;
-            along.x *= s;
-            along.y *= s;
-            along.z *= s;
-        }
-        unk8C = 0.2f * (unk94 * fn_dot(along, push) - unk8C) + unk8C;
+        fn_normalize(along);
+        unk8C = fn_lerp(unk8C, unk94 * fn_dot(along, push), 0.2f);
     }
     if (fabsf(unk8C) > 0.01f) {
         path->fn_80028748(unk8C * dt, &unk7C);
@@ -145,7 +137,7 @@ void Struct_80053500::fn_vt2C(float dt) {
         if (unk2C > 1.0f) {
             unk2C = 1.0f;
         }
-        float f = -0.5f * (float)cos(3.1415927f * unk2C) + 0.5f;
+        float f = -0.5f * cosf(3.1415927f * unk2C) + 0.5f;
         pos.x = f * (unk44.x - unk5C.x) + unk5C.x;
         pos.y = f * (unk44.y - unk5C.y) + unk5C.y;
         pos.z = f * (unk44.z - unk5C.z) + unk5C.z;
@@ -162,20 +154,21 @@ void Struct_80053500::fn_vt2C(float dt) {
     Struct_80007C74 up(0.0f, 1.0f, 0.0f);
     fn_800941A4(&m, &pos, &target, &up);
     m.unkC &= ~0x20000;
-    RwFrameTransform(camera->unk6C, (RwMatrix*)&m, 0);
-    Struct_8006E550* room = camera->unk60[0];
+    RwFrameTransform(camera->unk6C, (RwMatrixTag*)&m, 0);
+    room = camera->unk60[0];
     Struct_8006E550* now = camera->unk50->unk58->fn_8001EEA8(room, last, pos);
     if (now != room) {
         camera->fn_80023250(&now, 1);
     }
 }
 
-bool Struct_80053500::fn_vt38(const char* name, const char* value) {
+// 0x80053E30
+int Struct_80053500::fn_vt38(const char* name, const char* value) {
     if (strcmp(name, "Spline") == 0) {
         unk74 = value;
         unk78.unk0 = 0;
         unk28 = true;
-        return true;
+        return 1;
     }
     if (strcmp(name, "SetSplineSmooth") == 0) {
         // A new path, blended onto over the given time
@@ -196,26 +189,26 @@ bool Struct_80053500::fn_vt38(const char* name, const char* value) {
                 fn_vt2C(0.0f);
             }
         }
-        return true;
+        return 1;
     }
     if (strcmp(name, "MinDist") == 0) {
         if (sscanf(value, "%f", &unk84) > 0) {
-            return true;
+            return 1;
         }
     } else if (strcmp(name, "MaxDist") == 0) {
         if (sscanf(value, "%f", &unk88) > 0) {
-            return true;
+            return 1;
         }
     } else if (strcmp(name, "WantDist") == 0) {
         if (sscanf(value, "%f", &unk80) > 0) {
-            return true;
+            return 1;
         }
     } else if (strcmp(name, "TargetLerpTime") == 0) {
         if (sscanf(value, "%f", &unk90) > 0) {
-            return true;
+            return 1;
         }
     } else if (strcmp(name, "SlideSpeed") == 0 && sscanf(value, "%f", &unk94) > 0) {
-        return true;
+        return 1;
     }
-    return false;
+    return 0;
 }

@@ -30,7 +30,8 @@ struct Struct_801AB774 {
 class Struct_801AB790 {
 public:
     Struct_801AB790();
-    virtual ~Struct_801AB790();
+    // 0x8018B830
+    virtual ~Struct_801AB790() {}
 
     // Gives it its catcher's object
     void fn_801ABA14(const Struct_80026CAC* owner);
@@ -84,7 +85,7 @@ public:
     // Switches it on
     void fn_801B0C04();
     // Whether p is in reach of the pole
-    bool fn_801B0C3C(Struct_80007C74* p, float range, float width);
+    bool fn_801B0C3C(Struct_80007C74 p, float range, float width);
     // Where its catcher is, without the height
     Struct_80007C74 fn_801B1038() const;
     // Random choices by how clever it is
@@ -93,7 +94,7 @@ public:
     // How clever it is, from 0 to 1
     float fn_801B1148();
     // Whether the i'th switch is on, moving it on
-    bool fn_801B11DC(int i, float period, float delay, float chance);
+    bool fn_801B11DC(int i, float dt, float period, float delay, float chance);
     // Asks for a path to goal
     void fn_801B1354(const Struct_80007C74* goal);
     // Whether it's following a path or waiting for one

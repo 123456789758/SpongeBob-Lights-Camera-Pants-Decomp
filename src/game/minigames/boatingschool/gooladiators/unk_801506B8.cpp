@@ -3,7 +3,6 @@
 // other riders, falls off the table and is brought back by the hook, and tells the scripts what
 // happens. The scripts' functions for the rider are here too. The file name and the names in it are
 // made up.
-// NON-MATCHING: 34 functions
 #include "game/minigames/boatingschool/gooladiators/unk_801506B8.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8014AAD8.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8014DBDC.h"
@@ -15,7 +14,7 @@
 #include "game/minigames/downtown/ropeburn/unk_8018D284.h"
 #include "engine/math/unk_80007C74.h"
 #include "engine/physics/unk_80009DAC.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/camera/unk_80023FF8.h"
 #include "engine/input/unk_80029550.h"
@@ -40,6 +39,7 @@
 #include <new>
 #include "engine/sound/unk_80047788.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8016D018.h"
+#include "game/minigames/boatingschool/gooladiators/unk_8015A090.h"
 
 extern gmType GM_VECTOR3;
 
@@ -55,14 +55,6 @@ static int fn_8015924C(gmThread* a_thread);
 static int fn_80159304(gmThread* a_thread);
 extern gmFunctionEntry lbl_8039CB08[9];
 
-extern "C" void gmVector3_Push(gmThread* a_thread, const float* v);
-
-// A class of which only the destructor is known (it's the last function of the unit)
-class Struct_8015A048 {
-public:
-    virtual ~Struct_8015A048();
-};
-
 // The names of the goo's numbers in the script
 static const char lbl_80389280[] = "m_gooForce";
 static const char lbl_8038928C[] = "m_gooLength";
@@ -72,46 +64,50 @@ static const char lbl_80389298[] = "m_gooColour";
 static const char lbl_804E8DF8[] = "Done";
 
 #pragma explicit_zero_data on
-// The clamps of the values passed to the scripts
-float lbl_804E5A04 = 1.0f;
-float lbl_804E5A00 = 0.0f;
-float lbl_804E59FC = 1.0f;
-float lbl_804E59F8 = 0.0f;
-float lbl_804E59F4 = 1.0f;
-float lbl_804E59F0 = 0.1f;
-float lbl_804E59EC = 1.0f;
-float lbl_804E59E8 = 1.0f;
-float lbl_804E59E4 = -1.0f;
-float lbl_804E59E0 = 1.0f;
-float lbl_804E59DC = 0.0f;
-float lbl_804E59D8 = 0.0f;
-float lbl_804E59D4 = 1.0f;
-float lbl_804E59D0 = 0.0f;
-float lbl_804E59CC = 0.5f;
-float lbl_804E59C8 = 1.0f;
-float lbl_804E59C4 = 1.0f;
-// The defaults for the numbers the script gives the rider
-float lbl_804E59C0 = 1.0f;
-float lbl_804E59BC = 0.2f;
-float lbl_804E59B8 = 1.0f;
-float lbl_804E59B4 = 0.5f;
-float lbl_804E59B0 = 1.0f;
-float lbl_804E59AC = 0.1f;
-float lbl_804E59A8 = 20.0f;
-float lbl_804E59A4 = 0.05f;
-float lbl_804E59A0 = 5.0f;
-float lbl_804E599C = 0.3f;
-float lbl_804E5998 = 1.0f;
-float lbl_804E5994 = 0.1f;
-float lbl_804E5990 = 5.0f;
-float lbl_804E598C = 0.05f;
-float lbl_804E5988 = 1.0f;
-float lbl_804E5984 = 4.0f;
-float lbl_804E5980 = 0.5f;
-float lbl_804E597C = 1.0f;
 // The floor height under the table
 float lbl_804E5978 = 3.4028235e38f;
+float lbl_804E597C = 1.0f;
+float lbl_804E5980 = 0.5f;
+float lbl_804E5984 = 4.0f;
+float lbl_804E5988 = 1.0f;
+float lbl_804E598C = 0.05f;
+float lbl_804E5990 = 5.0f;
+float lbl_804E5994 = 0.1f;
+float lbl_804E5998 = 1.0f;
+float lbl_804E599C = 0.3f;
+float lbl_804E59A0 = 5.0f;
+float lbl_804E59A4 = 0.05f;
+float lbl_804E59A8 = 20.0f;
+float lbl_804E59AC = 0.1f;
+float lbl_804E59B0 = 1.0f;
+float lbl_804E59B4 = 0.5f;
+float lbl_804E59B8 = 1.0f;
+float lbl_804E59BC = 0.2f;
+// The defaults for the numbers the script gives the rider
+float lbl_804E59C0 = 1.0f;
+float lbl_804E59C4 = 1.0f;
+float lbl_804E59C8 = 1.0f;
+float lbl_804E59CC = 0.5f;
+float lbl_804E59D0 = 0.0f;
+float lbl_804E59D4 = 1.0f;
+float lbl_804E59D8 = 0.0f;
+float lbl_804E59DC = 0.0f;
+float lbl_804E59E0 = 1.0f;
+float lbl_804E59E4 = -1.0f;
+float lbl_804E59E8 = 1.0f;
+float lbl_804E59EC = 1.0f;
+float lbl_804E59F0 = 0.1f;
+float lbl_804E59F4 = 1.0f;
+float lbl_804E59F8 = 0.0f;
+float lbl_804E59FC = 1.0f;
+float lbl_804E5A00 = 0.0f;
+// The clamps of the values passed to the scripts
+float lbl_804E5A04 = 1.0f;
 #pragma explicit_zero_data reset
+
+// The speeds between which the riding animation speeds up
+static const float lbl_804E8E74 = 4.0f;
+static const float lbl_804E8E78 = 10.0f;
 
 // Counts the pushes (the latest one wins)
 unsigned int lbl_804E6A30;
@@ -129,7 +125,7 @@ static inline Struct_80021F3C* fn_resolve(Struct_80026CAC h) {
 
 // The number o's script has with the name
 static inline float fn_scriptNumber(Struct_80021F3C* o, const char* name, float def) {
-    return static_cast<Struct_8004729C*>(o->unk24)->fn_8004766C(name, def);
+    return o->unk24->fn_8004766C(name, def);
 }
 
 // Calls done with data when s is done
@@ -148,16 +144,14 @@ static inline void fn_releaseSound(Struct_800477D4*& s) {
     }
 }
 
-// How far the pad's stick is along an axis (-1 to 1)
-static inline float fn_stick(Struct_80029550* pad, int axis) {
-    signed char v = pad->fn_80029FFC(axis);
-    return v / 127.0f;
+// The pad's own number for a button (its map gives it, if it has one)
+static inline int fn_mapped(Struct_80029550* pad, int button) {
+    return pad->unkC != 0 ? pad->unkC[button] : button;
 }
 
-// Whether the pad's button (through its map, if it has one) is held
+// Whether button is held on pad
 static inline bool fn_padDown(Struct_80029550* pad, int button) {
-    int b = pad->unkC != 0 ? pad->unkC[button] : button;
-    return (pad->unk18 & (1 << b)) != 0;
+    return (pad->unk18 & (1 << fn_mapped(pad, button))) != 0;
 }
 
 // How long the floor vector v is
@@ -185,16 +179,20 @@ static inline Struct_8016BE50_Pair fn_onFloor(const Struct_80007C74& v) {
     return Struct_8016BE50_Pair(v.x, v.z);
 }
 
-// The rider part of the object a script function was called on (0 if it isn't a rider)
-static inline Struct_801506B8* fn_riderPart(gmThread* a_thread) {
-    Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+// The rider part of o (0 if it isn't a rider)
+static inline Struct_801506B8* fn_riderPartOf(Struct_80021F3C* o) {
     if (o == 0) {
         return 0;
     }
-    if ((unsigned int)o->fn_vt44() != 0x48) {
+    if (o->fn_vt44() != 0x48) {
         return 0;
     }
     return static_cast<Struct_801506B8*>(o->unk34);
+}
+
+// The rider part of the object a script function was called on
+static inline Struct_801506B8* fn_riderPart(gmThread* a_thread) {
+    return fn_riderPartOf((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
 }
 
 // Starts the invincibility for a random time
@@ -202,87 +200,6 @@ static inline void fn_startInvincible(Struct_801506B8* rider) {
     float time = fn_randRange(rider->unk34, rider->unk38);
     rider->unk28 = 0.0f;
     rider->unk30 = time;
-}
-
-// 0x8015A090
-// Calls o's script function name with other and f
-inline void fn_8015A090(Struct_80021F3C* o, const char* name, Struct_80021F3C* other, const float& f) {
-    // NON-MATCHING: first draft
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(other->unk24)->fn_8004724C());
-        gmCallScript::AddParamFloat(f);
-        gmCallScript::End();
-    }
-}
-
-// 0x8015A358
-// Calls o's script function name with f
-inline void fn_8015A358(Struct_80021F3C* o, const char* name, const float& f) {
-    // NON-MATCHING: first draft
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamFloat(f);
-        gmCallScript::End();
-    }
-}
-
-// 0x8015A5C4
-// Calls o's script function name with other, v, a, b and c
-inline void fn_8015A5C4(Struct_80021F3C* o, const char* name, Struct_80021F3C* other, const Struct_80007C74& v,
-                 const float& a, const float& b, const float& c) {
-    // NON-MATCHING: first draft
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(other->unk24)->fn_8004724C());
-        gmCallScript::AddParamUser(gmVector3_Create(gmCallScript::Thread()->GetMachine(), &v.x));
-        gmCallScript::AddParamFloat(a);
-        gmCallScript::AddParamFloat(b);
-        gmCallScript::AddParamFloat(c);
-        gmCallScript::End();
-    }
-}
-
-// 0x8015A978
-// Calls the global script function name
-inline void fn_8015A978(const char* name) {
-    if (gmCallScript::BeginGlobal(name)) {
-        gmCallScript::End();
-    }
-}
-
-// 0x8015AB48
-// Calls o's script function name with i and other
-inline void fn_8015AB48(Struct_80021F3C* o, const char* name, const int& i, Struct_80021F3C* other) {
-    // NON-MATCHING: first draft
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamInt(i);
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(other->unk24)->fn_8004724C());
-        gmCallScript::End();
-    }
-}
-
-// 0x8015AE10
-// Calls o's script function name with i, a and b
-inline void fn_8015AE10(Struct_80021F3C* o, const char* name, const int& i, Struct_80021F3C* a, Struct_80021F3C* b) {
-    // NON-MATCHING: first draft
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamInt(i);
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(a->unk24)->fn_8004724C());
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(b->unk24)->fn_8004724C());
-        gmCallScript::End();
-    }
-}
-
-// 0x8015B134
-// Calls o's script function name with other, v, a and b
-inline void fn_8015B134(Struct_80021F3C* o, const char* name, Struct_80021F3C* other, const Struct_80007C74& v,
-                 const float& a, const float& b) {
-    // NON-MATCHING: first draft
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(other->unk24)->fn_8004724C());
-        gmCallScript::AddParamUser(gmVector3_Create(gmCallScript::Thread()->GetMachine(), &v.x));
-        gmCallScript::AddParamFloat(a);
-        gmCallScript::AddParamFloat(b);
-        gmCallScript::End();
-    }
 }
 
 // 0x801506B8
@@ -363,7 +280,6 @@ Struct_801506B8::~Struct_801506B8() {
 // 0x8015099C
 // Makes the part for o from data
 Struct_801506B8* fn_8015099C(Struct_80021F3C* o, Struct_8015099C_Data* data) {
-    // NON-MATCHING: first draft
     Struct_801506B8* part = (Struct_801506B8*)fn_800959F4(sizeof(Struct_801506B8), 0);
     new (part) Struct_801506B8;
     part->fn_vt10(o);
@@ -393,7 +309,7 @@ Struct_801506B8* fn_8015099C(Struct_80021F3C* o, Struct_8015099C_Data* data) {
     part->unk5E8.unk28 = data->unk11C;
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
     if (mover != 0 && mover->fn_vt4C() == 3) {
-        static_cast<Struct_800331EC*>(o->unk28)->fn_vt68(0x409);
+        o->unk28->fn_vt64(0x409);
     }
     fn_80159DBC(lbl_804E6770);
     return part;
@@ -405,26 +321,30 @@ void Struct_801506B8::fn_vt0C() {
     fn_80095A24(this);
 }
 
+// The bone rider holds things with
+static inline const char* fn_handBone(Struct_801506B8* rider) {
+    return static_cast<Struct_8014DBDC*>(rider->fn_owner())->unk84;
+}
+
 // 0x80150B64
 // Switches it on: finds the table and the goo, and makes the computer player if no pad steers it
 bool Struct_801506B8::fn_vt14() {
-    // NON-MATCHING: first draft
     bool result = Struct_800BE874::fn_vt14();
     Struct_80021F3C* table = fn_owner()->unk50->fn_8005E4E0(unk614);
-    if (table != 0 && table->fn_vt44() == 0x49u) {
+    if (table != 0 && table->fn_vt44() == 0x49) {
         unk644 = table->unk58;
     }
     if (fn_owner()->unk60[0]->unk2C->unk8 != 0) {
         Struct_80021F3C* goo =
             fn_owner()->unk50->fn_vt48(unk618, 0, fn_owner()->unk60[0]->unk2C->unk8, true);
-        if (goo != 0 && goo->fn_vt44() == 0x4Bu) {
+        if (goo != 0 && goo->fn_vt44() == 0x4B) {
             Struct_80026CAC h = fn_owner()->unk58;
             static_cast<Struct_8015CA78*>(goo)->fn_8015CCA0(h);
             unk64C = goo->unk58;
-            const char* bone = static_cast<Struct_8014DBDC*>(fn_owner())->unk84;
+            const char* bone = fn_handBone(this);
             if (fn_owner()->fn_80022E30()->fn_8002D820(bone) >= 0) {
-                lbl_804BFEA0.unkC &= ~0x20000;
-                RwFrameTransform(goo->unk6C, reinterpret_cast<const RwMatrix*>(&lbl_804BFEA0), 0);
+                lbl_804BFEA0.flags &= ~0x20000;
+                RwFrameTransform(goo->unk6C, &lbl_804BFEA0, 0);
                 fn_owner()->fn_80022E30()->fn_8002D240(goo->fn_80022E30(), bone);
             }
         }
@@ -444,8 +364,11 @@ bool Struct_801506B8::fn_vt14() {
 // 0x80150D20
 // The table it rides on
 Struct_8014AAD8* Struct_801506B8::fn_80150D20() {
-    Struct_80021F3C* o = fn_resolve(unk644);
-    return o != 0 ? static_cast<Struct_8014AAD8*>(o->unk34) : 0;
+    Struct_80021F3C* o = fn_deref<Struct_80021F3C>(unk644);
+    if (o != 0) {
+        return static_cast<Struct_8014AAD8*>(o->unk34);
+    }
+    return 0;
 }
 
 // 0x80150D88
@@ -510,7 +433,6 @@ void Struct_801506B8::fn_vt58() {
 // 0x80151034
 // Moves it to a state
 void Struct_801506B8::fn_80151034(int state, bool force) {
-    // NON-MATCHING: first draft
     if (force || state != unk6B4) {
         unk6E8 = 0;
         switch (state) {
@@ -521,7 +443,11 @@ void Struct_801506B8::fn_80151034(int state, bool force) {
                 fn_owner()->unk2C->fn_vt20(false);
             }
             if (unk700 != 0) {
-                unk700->fn_8016D7A0(unk684.unk1C != 0 ? &unk684.unk18 : 0);
+                if (unk684.unk1C != 0) {
+                    unk700->fn_8016D7A0(&unk684.unk18);
+                } else {
+                    unk700->fn_8016D7A0(0);
+                }
             }
             fn_80155CF4(true);
             break;
@@ -529,15 +455,16 @@ void Struct_801506B8::fn_80151034(int state, bool force) {
             unk6B0 = 0.0f;
             switch (rand() % 3) {
             case 0:
-                static_cast<Struct_80047DF8*>(fn_owner()->fn_80022EF4())
+                fn_owner()->fn_80022EF4()
                     ->fn_80047F68(Struct_8009A2A8("moat_rescue01"), false, 0.0f);
                 break;
             case 1:
-                static_cast<Struct_80047DF8*>(fn_owner()->fn_80022EF4())
+                fn_owner()->fn_80022EF4()
                     ->fn_80047F68(Struct_8009A2A8("moat_rescue02"), false, 0.0f);
                 break;
+            case 2:
             default:
-                static_cast<Struct_80047DF8*>(fn_owner()->fn_80022EF4())
+                fn_owner()->fn_80022EF4()
                     ->fn_80047F68(Struct_8009A2A8("moat_rescue03"), false, 0.0f);
                 break;
             }
@@ -562,15 +489,20 @@ void Struct_801506B8::fn_80151240(bool scripted) {
     fn_801512F4(false);
 }
 
+// Whether it's ready again: its invincibility is over and no script has it
+static inline bool fn_ready(const Struct_801506B8* part) {
+    bool ready = !part->fn_invincible();
+    if (ready) {
+        ready = !part->unk6E4;
+    }
+    return ready;
+}
+
 // 0x80151280
 // Whether it can be picked up now
 bool Struct_801506B8::fn_80151280() const {
-    // NON-MATCHING: first draft
     if (!unk6EC) {
-        bool ready = unk2C + unk28 >= unk30 ? true : false;
-        if (ready) {
-            ready = !unk6E4;
-        }
+        bool ready = fn_ready(this);
         if (unk6B4 == 0 && ready) {
             return true;
         }
@@ -582,7 +514,6 @@ bool Struct_801506B8::fn_80151280() const {
 // 0x801512F4
 // Starts or stops it bumping into the others (pushing apart any it starts inside)
 void Struct_801506B8::fn_801512F4(bool on) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* const o = fn_owner();
     if (o->unk2C != 0 && o->unk2C->unk14 != 0) {
         Struct_80009DAC* c = o->unk2C->unk14;
@@ -594,9 +525,9 @@ void Struct_801506B8::fn_801512F4(bool on) {
         }
         Struct_80009A94<Struct_80009DAC*> hits;
         fn_80150D20()->fn_8014BDCC(&hits, o->unk58);
+        const Struct_80007C74* pos = c->fn_center();
+        const Struct_80007C74* size = c->fn_extent();
         bool found = false;
-        const Struct_80007C74* pos = &c->unk30;
-        const Struct_80007C74* size = &c->unk3C;
         for (unsigned int i = 0; i < hits.unk4; i++) {
             if (hits.unk0[i] != 0 && hits.unk0[i]->fn_8000A5AC(pos, size, 0)) {
                 Struct_80007C74 d = hits.unk0[i]->unk30 - c->unk30;
@@ -606,11 +537,11 @@ void Struct_801506B8::fn_801512F4(bool on) {
                 }
                 fn_normalize(d);
                 d *= 0.15f;
-                Struct_80007C74 back = -d;
+                Struct_80007C74 back(-d.x, -d.y, -d.z);
                 fn_8015531C(&back, 0, 0);
                 if (hits.unk0[i]->unkC != 0) {
                     Struct_80021F3C* other = hits.unk0[i]->unkC->Struct_80023F8C::unk4;
-                    if (other->fn_vt44() == 0x48u && hits.unk0[i]->unkC->Struct_80023F8C::unk4 != 0) {
+                    if (other->fn_vt44() == 0x48 && hits.unk0[i]->unkC->Struct_80023F8C::unk4 != 0) {
                         fn_8014DE5C(hits.unk0[i]->unkC->Struct_80023F8C::unk4)->fn_8015531C(&d, 0, 0);
                     }
                 }
@@ -677,8 +608,7 @@ void Struct_801506B8::fn_801518C8(float dt) {
     float speed = sqrtf(unk654.fn_lengthSq());
     if (unk6B4 == 0 && speed > unk738) {
         if (unk704 == 0) {
-            unk704 = static_cast<Struct_80047DF8*>(fn_owner()->fn_80022EF4())
-                         ->fn_80047F68(unk40 + "bike", false, 0.0f);
+            unk704 = fn_owner()->fn_80022EF4()->fn_80047F68(unk40 + "bike", false, 0.0f);
             if (unk704 != 0) {
                 fn_whenDone(unk704, fn_80047788, &unk704);
             }
@@ -697,16 +627,15 @@ void Struct_801506B8::fn_801518C8(float dt) {
 // 0x80151B14
 // Back on the table: turns to face the way it started, then rides again
 void Struct_801506B8::fn_80151B14(float dt) {
-    // NON-MATCHING: first draft
     fn_80153C48();
     unk39C[7].fn_setWeight(1.0f);
-    Struct_80021F3C* o = fn_owner();
-    Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
+    const Struct_80007C74& home = static_cast<Struct_8014DBDC*>(fn_owner())->unk94;
+    Struct_800331EC* mover = static_cast<Struct_800331EC*>(fn_owner()->unk28);
     if (unk6E8 == 0) {
         if (mover != 0) {
             mover->fn_vt54(2);
             mover->fn_vt68(0x401);
-            mover->fn_vt8C(&static_cast<Struct_8014DBDC*>(o)->unk94);
+            mover->fn_vt8C(&home);
         }
         unk6E8++;
     } else if (!mover->fn_vt5C(2)) {
@@ -739,7 +668,6 @@ bool Struct_801506B8::fn_80151D00() const {
 // 0x80151D18
 // Rides: moves along its speed, bouncing off the other riders and the walls
 void Struct_801506B8::fn_80151D18(float dt) {
-    // NON-MATCHING: first draft
     if (fn_80150D20() != 0) {
         Struct_80009A94<Struct_80009DAC*> hits;
         if (!fn_invincible()) {
@@ -768,7 +696,6 @@ float Struct_801506B8::fn_80151EA4() const {
 // 0x80151FBC
 // Whether it's gone off the edge of the table (and is down at the floor)
 bool Struct_801506B8::fn_80151FBC() const {
-    // NON-MATCHING: first draft
     if (lbl_804E5978 == 3.4028235e38f) {
         return false;
     }
@@ -781,7 +708,7 @@ bool Struct_801506B8::fn_80151FBC() const {
     }
     Struct_801506B8* self = const_cast<Struct_801506B8*>(this);
     const Struct_80007C74& middle = self->fn_80150D20()->unk7C;
-    float radius = self->fn_80150D20()->unk88;
+    float radius = self->fn_80150D20()->fn_radius();
     float dx = c->unk30.x - middle.x;
     float dz = c->unk30.z - middle.z;
     if (sqrtf(dx * dx + dz * dz) > radius + 2.0f * fn_80151EA4()) {
@@ -793,7 +720,6 @@ bool Struct_801506B8::fn_80151FBC() const {
 // 0x80152300
 // Moves it along its speed for dt, bouncing off what it hits
 float Struct_801506B8::fn_80152300(Struct_80009A94<Struct_80009DAC*>* hits, bool all, float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_owner();
     Struct_800146B8* collision = o->unk50->unk58;
     if (collision == 0 || o->unk2C == 0 || o->unk2C->unk14 == 0) {
@@ -805,7 +731,10 @@ float Struct_801506B8::fn_80152300(Struct_80009A94<Struct_80009DAC*>* hits, bool
     }
     float radius = fn_80151EA4();
     Struct_80007C74 p1 = p0 + unk654 * dt;
-    Struct_80007C74 vel = unk654;
+    Struct_80007C74 vel;
+    vel.x = unk654.x;
+    vel.y = unk654.y;
+    vel.z = unk654.z;
     float t = dt;
     bool bounced = false;
     Struct_8000A870 hit;
@@ -817,14 +746,16 @@ float Struct_801506B8::fn_80152300(Struct_80009A94<Struct_80009DAC*>* hits, bool
         }
         if (obj != 0) {
             bool same = false;
-            if (hit.unk18 < 0.1f && obj->unk58 == unk650) {
-                same = true;
+            if (hit.unk18 < 0.1f) {
+                if (obj->unk58 == unk650) {
+                    same = true;
+                }
             }
             unk650 = obj;
             if (!same) {
                 t = hit.unk18 * dt;
                 Struct_80007C74 n = hit.unk24->unk30;
-                if (obj->fn_vt44() == 0x48u) {
+                if (obj->fn_vt44() == 0x48) {
                     fn_801544D0(obj, &p0, &n);
                 }
             }
@@ -834,22 +765,23 @@ float Struct_801506B8::fn_80152300(Struct_80009A94<Struct_80009DAC*>* hits, bool
     }
     Struct_80007C74 end = p0 + vel * t;
     if (bounced) {
-        Struct_80007C74 back = -vel;
+        Struct_80007C74 back(-vel.x, -vel.y, -vel.z);
         if (back.fn_lengthSq() >= 0.0001f) {
             fn_normalize(back);
             end += back * 0.01f;
         }
     }
-    Struct_80007C74 move = end - p0;
-    static_cast<Struct_800331EC*>(fn_owner()->unk28)->fn_vt118(&move, false);
+    Struct_800331EC* mover = static_cast<Struct_800331EC*>(fn_owner()->unk28);
+    Struct_80007C74 move(end.x - p0.x, end.y - p0.y, end.z - p0.z);
+    mover->fn_vt118(&move, false);
     return all ? dt - t : 0.0f;
 }
 
 // Sets the goo's strength and length from how far it's charged
 static inline void fn_setGooCharge(Struct_801506B8* rider, float f) {
     Struct_8015C524* goo = rider->fn_80152E80();
-    float force = f * (rider->unk764 - rider->unk760) + rider->unk760;
-    float length = f * (rider->unk76C - rider->unk768) + rider->unk768;
+    float force = fn_lerp(rider->unk760, rider->unk764, f);
+    float length = fn_lerp(rider->unk768, rider->unk76C, f);
     goo->fn_8015C6E4(false, force);
     goo->unk34 = length;
     goo->unk3C = f;
@@ -888,7 +820,6 @@ void Struct_801506B8::fn_8015289C() {
 // 0x80152910
 // Sets the goo's numbers from how far it's charged, and throws it
 void Struct_801506B8::fn_80152910(float f) {
-    // NON-MATCHING: first draft
     fn_setGooCharge(this, f);
     fn_801529B8(f <= 0.0f);
 }
@@ -896,9 +827,11 @@ void Struct_801506B8::fn_80152910(float f) {
 // 0x801529B8
 // Throws the goo, if it can
 void Struct_801506B8::fn_801529B8(bool b) {
-    // NON-MATCHING: first draft
     float speed = sqrtf(unk654.fn_lengthSq());
-    if (speed >= unk628 || unk624 > 0.0f) {
+    if (speed >= unk628) {
+        return;
+    }
+    if (unk624 > 0.0f) {
         return;
     }
     if (unk684.unk1C != 0 && fn_801580D0() >= -unk638) {
@@ -925,7 +858,6 @@ void Struct_801506B8::fn_801529B8(bool b) {
 // 0x80152BF0
 // Reads the numbers the script gives it
 void Struct_801506B8::fn_80152BF0() {
-    // NON-MATCHING: first draft
     unk774 = true;
     unk728 = fn_scriptNumber(fn_owner(), "m_fireTimeAutoRelease", lbl_804E597C);
     unk72C = fn_scriptNumber(fn_owner(), "m_fireWindupPitchMin", lbl_804E5980);
@@ -945,19 +877,19 @@ void Struct_801506B8::fn_80152BF0() {
     unk764 = fn_scriptNumber(fn_owner(), "m_gooStrengthMax", lbl_804E59B8);
     unk768 = fn_scriptNumber(fn_owner(), "m_gooLengthMin", lbl_804E59BC);
     unk76C = fn_scriptNumber(fn_owner(), "m_gooLengthMax", lbl_804E59C0);
-    unk770 = static_cast<Struct_8004729C*>(fn_owner()->unk24)->fn_800476D4("m_gooChargeSoundName", "goo_charger01");
+    const char* sound = "goo_charger01";
+    unk770 = fn_owner()->unk24->fn_800476D4("m_gooChargeSoundName", sound);
 }
 
 // 0x80152E80
 // The goo's part
 Struct_8015C524* Struct_801506B8::fn_80152E80() {
-    return static_cast<Struct_8015C524*>(fn_resolve(unk64C)->unk34);
+    return static_cast<Struct_8015C524*>(fn_deref<Struct_80021F3C>(unk64C)->unk34);
 }
 
 // 0x80152ED8
 // Steers it (by the pad, the computer player or a script) and moves it
 void Struct_801506B8::fn_80152ED8(float dt) {
-    // NON-MATCHING: first draft
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(fn_owner()->unk28);
     unk660 = Struct_80007C74(0.0f, 0.0f, 0.0f);
     if (unk148 >= 0) {
@@ -985,10 +917,7 @@ void Struct_801506B8::fn_80152ED8(float dt) {
     } else {
         fn_80157B44(&lbl_804C0F60);
     }
-    bool ready = !fn_invincible();
-    if (ready) {
-        ready = !unk6E4;
-    }
+    bool ready = fn_ready(this);
     if (!unk6EC && ready) {
         fn_801512F4(true);
     }
@@ -1086,15 +1015,25 @@ void Struct_801506B8::fn_80153C48() {
     }
 }
 
+// Gives which way o faces, as a unit vector
+static inline void fn_getFacing(Struct_80021F3C* o, Struct_80007C74& face) {
+    face = fn_facing(o);
+    fn_normalize(face);
+}
+
+// Whether goo (which may be 0) is out
+static inline bool fn_isOut(Struct_8015C524* goo) {
+    return goo != 0 ? goo->fn_8015C73C() : false;
+}
+
 // 0x80153CF8
 // Chooses the animations by how it's going
 void Struct_801506B8::fn_80153CF8(Struct_800331EC* mover, Struct_8001DA18* anim, float dt) {
-    // NON-MATCHING: first draft
     if (unk39C[7].unk4 != 0) {
         unk39C[7].fn_setWeight(1.0f);
     }
     Struct_8015C524* goo = fn_80152E80();
-    if (goo != 0 && goo->fn_8015C73C()) {
+    if (fn_isOut(goo)) {
         if (!unk6ED) {
             unk68.fn_8001D09C(0.0f);
         }
@@ -1123,14 +1062,11 @@ void Struct_801506B8::fn_80153CF8(Struct_800331EC* mover, Struct_8001DA18* anim,
         unk39C[0].fn_setWeight(1.0f);
         return;
     }
-    unk68.fn_8001D71C(1.0f + (fn_clamp(speed, 4.0f, 10.0f) - 4.0f) / 3.0f);
-    Struct_80007C74 face = fn_facing(fn_owner());
-    fn_normalize(face);
     bool move = true;
-    float facing = fn_dot(unk654, face);
-    float mine = sqrtf(unk654.fn_lengthSq());
-    float theirs = sqrtf(face.fn_lengthSq());
-    facing = facing / mine / theirs;
+    unk68.fn_8001D71C(1.0f + (fn_clamp(speed, lbl_804E8E74, lbl_804E8E78) - 4.0f) / 3.0f);
+    Struct_80007C74 face;
+    fn_getFacing(fn_owner(), face);
+    float facing = fn_dot(unk654, face) / fn_length(unk654) / fn_length(face);
     if (facing <= 0.9f) {
         float angle = fn_8018D2C8(unk654.x, unk654.z, face.x, face.z);
         float weight = 5.0f * ((0.9f - facing) / 1.9f);
@@ -1153,31 +1089,48 @@ void Struct_801506B8::fn_80153CF8(Struct_800331EC* mover, Struct_8001DA18* anim,
     }
 }
 
+// How fast something moving at v goes
+static inline float fn_speedOf(const Struct_80007C74& v) {
+    return fn_length(v);
+}
+
+// The length of one of RenderWare's vectors
+static inline float fn_lengthV(const RwV3d& v) {
+    return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+// Tells rider what the one with the handle h did to it: how is 1 for the launcher's goo,
+// 2 for a bump
+static inline void fn_bumped(Struct_801506B8* rider, int how, Struct_80026CAC h,
+                             const Struct_801506B8_Push* push, float speed, float otherSpeed) {
+    rider->fn_80157804(how, &h, push, speed, otherSpeed);
+}
+
+// Makes v length 1 unless it's 0
+static inline void fn_normalizeNonZero(Struct_80007C74& v) {
+    if (!fn_isZero(v)) {
+        fn_normalize(v);
+    }
+}
+
 // 0x801544D0
 // Bumps it into another rider: shares out their speeds along the line between them
 void Struct_801506B8::fn_801544D0(Struct_80021F3C* other, const Struct_80007C74* p,
                                   const Struct_80007C74* n) {
-    // NON-MATCHING: first draft
     if (other->unk2C != 0) {
         Struct_801506B8* rider = static_cast<Struct_801506B8*>(other->unk34);
         Struct_80007C74 mine = unk654;
         Struct_80007C74 theirs = rider->unk654;
-        Struct_80007C74 myDir = mine;
-        Struct_80007C74 theirDir = theirs;
-        if (!fn_isZero(myDir)) {
-            fn_normalize(myDir);
-        }
-        if (!fn_isZero(theirDir)) {
-            fn_normalize(theirDir);
-        }
+        Struct_80007C74 myDir = unk654;
+        Struct_80007C74 theirDir = rider->unk654;
+        fn_normalizeNonZero(myDir);
+        fn_normalizeNonZero(theirDir);
         Struct_80007C74 axis = *n - *p;
-        if (!fn_isZero(axis)) {
-            fn_normalize(axis);
-        }
-        float mySpeed = sqrtf(unk654.fn_lengthSq());
-        float theirSpeed = sqrtf(rider->unk654.fn_lengthSq());
+        fn_normalizeNonZero(axis);
+        float mySpeed = fn_speedOf(unk654);
+        float theirSpeed = fn_speedOf(rider->unk654);
         fn_80155254(&axis, &myDir, rider, mySpeed);
-        Struct_80007C74 back = -axis;
+        const Struct_80007C74& back = -axis;
         rider->fn_80155254(&back, &theirDir, this, theirSpeed);
         unk650 = rider->fn_owner()->unk58;
         rider->unk650 = fn_owner()->unk58;
@@ -1186,24 +1139,21 @@ void Struct_801506B8::fn_801544D0(Struct_80021F3C* other, const Struct_80007C74*
         fn_8015A090(rider->fn_owner(), "OnPlayerCollide", fn_owner(),
                     sqrtf((theirs - rider->unk654).fn_lengthSq()));
         Struct_801506B8_Push push = unk684;
-        Struct_80026CAC h = other->unk58;
-        fn_80157804(2, &h, &rider->unk684, mySpeed, theirSpeed);
-        h = fn_owner()->unk58;
-        rider->fn_80157804(2, &h, &push, theirSpeed, mySpeed);
+        fn_bumped(this, 2, other->unk58, &rider->unk684, mySpeed, theirSpeed);
+        fn_bumped(rider, 2, fn_owner()->unk58, &push, theirSpeed, mySpeed);
         if (unk70C <= 0.0f) {
-            float impact =
-                sqrtf((mine - unk654).fn_lengthSq()) + sqrtf((theirs - rider->unk654).fn_lengthSq());
+            float impact = fn_lengthV(mine - unk654) + fn_lengthV(theirs - rider->unk654);
             if (impact >= unk750) {
                 float volume = fn_8019B0E4(impact, unk750, unk754, unk758, unk75C);
                 if (volume > 0.05f) {
-                    Struct_800477D4* s = static_cast<Struct_80047DF8*>(fn_owner()->fn_80022EF4())
+                    Struct_800477D4* s = fn_owner()->fn_80022EF4()
                                              ->fn_80047F68(unk40 + "ram", false, 0.0f);
                     if (s != 0) {
                         s->fn_80047C7C(volume);
                     }
-                    rider->unk70C = 0.2f;
-                    unk70C = 0.2f;
                 }
+                rider->unk70C = 0.2f;
+                unk70C = 0.2f;
             }
         }
     }
@@ -1213,43 +1163,65 @@ void Struct_801506B8::fn_801544D0(Struct_80021F3C* other, const Struct_80007C74*
 // Shares out a bump along axis between it and the other rider
 void Struct_801506B8::fn_80155254(const Struct_80007C74* axis, const Struct_80007C74* dir,
                                   Struct_801506B8* other, float speed) {
-    // NON-MATCHING: first draft
     Struct_80007C74 push = *axis * fn_dot(*axis, *dir) * speed;
     other->fn_8015531C(&push, 2, 0);
-    Struct_80007C74 back = -push;
+    const Struct_80007C74& back = -push;
     fn_8015531C(&back, 2, 0);
+}
+
+// Makes v one long (or leaves it zero), for fn_setLength
+static inline void fn_makeUnit(Struct_80007C74& v) {
+    float l = fn_length(v);
+    if (l == 0.0f) {
+        v.x = v.y = v.z = 0.0f;
+    } else {
+        v *= 1.0f / l;
+    }
+}
+
+// Makes v len long
+static inline void fn_setLength(Struct_80007C74& v, float len) {
+    fn_makeUnit(v);
+    v *= len;
+}
+
+// The dot product of a and b
+static inline float fn_dotOf(Struct_80007C74 a, Struct_80007C74 b) {
+    return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
 // 0x8015531C
 // Pushes it by v
 void Struct_801506B8::fn_8015531C(const Struct_80007C74* v, int how, Struct_80021F3C* who) {
-    // NON-MATCHING: first draft
     if (unk648.unk0 != 0) {
         return;
     }
-    float old = sqrtf(unk654.fn_lengthSq());
+    float old = fn_speedOf(unk654);
     Struct_80007C74 next;
-    if (how == 3 && (next = unk654 + *v, fn_dot(next, unk654) < 0.0f)) {
+    if (how == 3 && (next = unk654 + *v, fn_dotOf(next, unk654) < 0.0f)) {
         unk654 = Struct_80007C74(0.0f, 0.0f, 0.0f);
     } else {
         unk654 += *v;
     }
-    if (sqrtf(unk654.fn_lengthSq()) > 15.0f) {
-        fn_normalize(unk654);
-        unk654 *= 15.0f;
-    } else if (sqrtf(unk654.fn_lengthSq()) > unk144 && how == 4) {
+    if (fn_speedOf(unk654) > 15.0f) {
+        fn_setLength(unk654, 15.0f);
+    } else if (fn_speedOf(unk654) > unk144 && how == 4) {
         float limit = old > unk144 ? old : unk144;
-        fn_normalize(unk654);
-        unk654 *= limit;
+        fn_setLength(unk654, limit);
     }
     switch (how) {
     case 1:
     case 2: {
-        float speed = sqrtf(unk654.fn_lengthSq());
-        float ratio = speed / sqrtf(v->fn_lengthSq());
+        float speed = fn_lengthV(unk654);
+        float ratio = speed / fn_lengthV(*v);
         float share = lbl_804E59C8 < ratio ? lbl_804E59C8 : ratio;
         float scale = lbl_804E59CC > 1.0f - share ? lbl_804E59CC : 1.0f - share;
-        Struct_8016BE50_Pair bump(v->x * scale, v->z * scale);
+        // What's left of v's x and z after the share is taken off (z is taken first)
+        float z = v->z;
+        float x = v->x;
+        z *= scale;
+        x *= scale;
+        Struct_8016BE50_Pair bump(x, z);
         fn_80158138(&bump);
         if (how == 1) {
             fn_801577D8();
@@ -1293,36 +1265,68 @@ void Struct_801506B8::fn_80155CF4(bool reset) {
     }
 }
 
+// Whether either of the buttons that brake is held
+static inline bool fn_braking(Struct_80029550* pad) {
+    bool b = fn_padDown(pad, 0x41);
+    if (!b) {
+        b = fn_padDown(pad, 0x42);
+    }
+    return b;
+}
+
+static inline void fn_moveBy(Struct_801506B8* r, Struct_80007C74 v) {
+    r->fn_8015531C(&v, 4, 0);
+}
+
+// The camera of the i'th view (0 if there's none)
+static inline Struct_80023FF8* fn_cameraOf(int i) {
+    Struct_8010BFDC* view = fn_view(i);
+    return view != 0 ? view->fn_8010C1A0() : 0;
+}
+
+// Sets out to v made one long (a zero one stays zero)
+static inline void fn_setNormalized(Struct_80007C74& out, const Struct_80007C74& v) {
+    out = v;
+    float len = sqrtf(v.fn_lengthSq());
+    if (len == 0.0f) {
+        out.x = out.y = out.z = 0.0f;
+    } else {
+        out *= 1.0f / len;
+    }
+}
+
 // 0x80155D48
 // Reads the pad: steers by the camera, charges a throw and brakes
 void Struct_801506B8::fn_80155D48(float dt) {
-    // NON-MATCHING: first draft
-    Struct_8010BFDC* view = lbl_804E6A20->fn_get(unk14C);
-    Struct_80023FF8* camera = view != 0 ? view->fn_8010C1A0() : 0;
+    Struct_80023FF8* camera = fn_cameraOf(unk14C);
     Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
     if (pad != 0) {
-        float x = fn_stick(pad, 0);
-        float y = fn_stick(pad, 1);
+        float x = pad->fn_80029FFC(0) / 127.0f;
+        float y = pad->fn_80029FFC(1) / 127.0f;
         if (camera != 0) {
-            RwMatrix* m = RwFrameGetLTM(camera->unk6C);
+            RwMatrixTag* m = RwFrameGetLTM(camera->unk6C);
             Struct_80007C74 dir(0.0f, 0.0f, 0.0f);
-            Struct_80007C74 forward(m->unk20.x, 0.0f, m->unk20.z);
-            Struct_80007C74 right(m->unk0.x, 0.0f, m->unk0.z);
-            fn_normalize(forward);
-            dir += forward * -y;
-            fn_normalize(right);
-            dir += right * -x;
+            Struct_80007C74 forward(m->at);
+            Struct_80007C74 right(m->right);
+            Struct_80007C74 flat;
+            Struct_80007C74 way;
+            flat = forward;
+            flat.y = 0.0f;
+            fn_setNormalized(way, flat);
+            way *= -y;
+            dir += way;
+            flat = right;
+            flat.y = 0.0f;
+            fn_setNormalized(way, flat);
+            way *= -x;
+            dir += way;
             fn_normalize(dir);
             unk660 = dir * 1.0f * fn_80158B94();
             unk66C = dir;
-            Struct_80007C74 v = unk660 * dt;
-            fn_8015531C(&v, 4, 0);
+            fn_moveBy(this, unk660 * dt);
         }
-        bool charge = fn_padDown(pad, 0x40);
-        bool brake = fn_padDown(pad, 0x41);
-        if (!brake) {
-            brake = fn_padDown(pad, 0x42);
-        }
+        bool charge = (pad->unk18 & (1 << fn_mapped(pad, 0x40))) != 0;
+        bool brake = fn_braking(pad);
         fn_801566A0(charge, dt);
         unk6FC = charge;
         if (brake) {
@@ -1372,8 +1376,7 @@ bool Struct_801506B8::fn_801566A0(bool held, float dt) {
         float level = fn_801568F4();
         fn_8015A358(fn_owner(), "OnLauncherCharging", level);
         if (unk708 == 0 && unk770 != 0) {
-            unk708 = static_cast<Struct_80047DF8*>(fn_owner()->fn_80022EF4())
-                         ->fn_80047F68(Struct_8009A2A8(unk770), false, 0.0f);
+            unk708 = fn_owner()->fn_80022EF4()->fn_80047F68(Struct_8009A2A8(unk770), false, 0.0f);
             if (unk708 != 0) {
                 fn_whenDone(unk708, fn_80047788, &unk708);
             }
@@ -1412,7 +1415,6 @@ float Struct_801506B8::fn_801568F4() const {
 // 0x80156920
 // The launcher has touched it: it's pushed away from where the goo is
 void Struct_801506B8::fn_80156920(Struct_8016B468* p) {
-    // NON-MATCHING: first draft
     if (p != 0) {
         Struct_8016BE50_Pair pos;
         Struct_8016BE50_Pair step;
@@ -1431,24 +1433,30 @@ void Struct_801506B8::fn_80156920(Struct_8016B468* p) {
             } else {
                 near = pos + step;
             }
-            Struct_8016BE50_Pair away = fn_onFloor(me) - near;
+            Struct_8016BE50_Pair away(me.x - near.unk0, me.z - near.unk4);
             if (fn_isZero(away)) {
                 away = side;
             }
             fn_normalize(away);
+            float speed = p->fn_speed();
             fn_normalize(step);
-            float along = p->unk1A4 * (step.unk0 * away.unk0 + step.unk4 * away.unk4);
-            float strength = (lbl_804E59D8 > along ? lbl_804E59D8 : along) + p->unk228;
+            float along = speed * (step.unk0 * away.unk0 + step.unk4 * away.unk4);
+            float strength = lbl_804E59D8 > along ? lbl_804E59D8 : along;
+            strength += p->unk228;
             Struct_8016BE50_Pair push = away * strength;
             fn_80158108(&push);
         }
     }
 }
 
+// The larger of a and b
+static inline float fn_max(float a, float b) {
+    return a > b ? a : b;
+}
+
 // 0x80156D20
 // The launcher has caught it: it's flung along the goo, turned by where on it it was hit
 void Struct_801506B8::fn_80156D20(Struct_8016B468* p) {
-    // NON-MATCHING: first draft
     if (p != 0) {
         Struct_80021F3C* src = fn_resolve(p->unk20C);
         if (src != 0) {
@@ -1466,28 +1474,28 @@ void Struct_801506B8::fn_80156D20(Struct_8016B468* p) {
                             n.unk4) != 2) {
                 float along = fn_clamp(t, lbl_804E59DC, lbl_804E59E0);
                 float side = fn_clamp(u / p->unk218, lbl_804E59E4, lbl_804E59E8);
-                float angle = (float)acos(side * 0.6f) - 1.5707964f;
-                float s = sin(angle);
-                float c = cos(angle);
-                Struct_8016BE50_Pair dir(step.unk0 * c + step.unk4 * s, step.unk4 * c - step.unk0 * s);
+                side *= 0.6f;
+                float angle = (float)acos(side) - 1.5707964f;
+                float s = sinf(angle);
+                float c = cosf(angle);
+                Struct_8016BE50_Pair dir(step.unk4 * s + step.unk0 * c, step.unk4 * c - step.unk0 * s);
                 fn_normalize(dir);
                 Struct_8016BE50_Pair carried = fn_onFloor(fn_8014DE5C(src)->unk678);
                 carried += p->fn_8016C65C(along);
                 float speed = fn_length(carried);
                 float d = fabsf((dir.unk0 * carried.unk0 + dir.unk4 * carried.unk4) / speed);
                 p->fn_8016CD68(1, false, d);
-                d = d > p->unk220 ? p->unk220 : d;
+                d = fn_max(d, p->unk220);
                 dir *= d * speed;
-                float mySpeed = sqrtf(unk654.fn_lengthSq());
-                float otherSpeed = sqrtf(fn_8014DE5C(src)->unk654.fn_lengthSq());
+                float mySpeed = fn_length(unk654);
+                float otherSpeed = fn_length(fn_8014DE5C(src)->unk654);
                 fn_80158108(&dir);
                 Struct_80007C74 contact(0.0f, 0.0f, 0.0f);
                 p->fn_8016BFE8(reinterpret_cast<Struct_800059D4*>(&contact));
                 fn_8015A5C4(fn_owner(), "OnGooCollide", src, contact, along, fn_length(dir),
-                            p->unk1C8);
+                            p->fn_endHeight());
                 Struct_801506B8* rider = fn_8014DE5C(src);
-                Struct_80026CAC h = src->unk58;
-                fn_80157804(1, &h, &rider->unk684, mySpeed, otherSpeed);
+                fn_bumped(this, 1, src->unk58, &rider->unk684, mySpeed, otherSpeed);
                 fn_80155CF4(false);
                 unk714 = unk710;
             }
@@ -1651,10 +1659,14 @@ void Struct_801506B8::fn_80157B44(const Struct_80007C74* n) {
     }
 }
 
+// The cosine of the angle between a and b
+static inline float fn_cosBetween(const Struct_80007C74& a, const Struct_80007C74& b) {
+    return fn_dot(a, b) / fn_length(a) / fn_length(b);
+}
+
 // 0x80157BC8
 // Whether it's no longer going the way it was pushed
 bool Struct_801506B8::fn_80157BC8(const Struct_80007C74* n) {
-    // NON-MATCHING: first draft
     if (sqrtf(unk654.fn_lengthSq()) < 0.000001f) {
         return true;
     }
@@ -1663,10 +1675,7 @@ bool Struct_801506B8::fn_80157BC8(const Struct_80007C74* n) {
             return true;
         }
     }
-    float along = fn_dot(unk684.unk0, unk654);
-    float pushed = sqrtf(unk684.unk0.fn_lengthSq());
-    float speed = sqrtf(unk654.fn_lengthSq());
-    if (along / pushed / speed < -0.25f) {
+    if (fn_cosBetween(unk684.unk0, unk654) < -0.25f) {
         return true;
     }
     if (fn_dot(*n, unk684.unk0) < 0.0f) {
@@ -1695,12 +1704,11 @@ void Struct_801506B8::fn_80158108(const Struct_8016BE50_Pair* v) {
 // 0x80158138
 // Plays the bump animation for the side it was bumped on
 void Struct_801506B8::fn_80158138(const Struct_8016BE50_Pair* v) {
-    // NON-MATCHING: first draft
     if (!(fn_length(*v) < 0.3f)) {
         Struct_80007C74 face = fn_facing(fn_owner());
         fn_normalize(face);
         float angle = fn_8018D2C8(face.x, face.z, -v->unk0, -v->unk4);
-        float ratio = fn_length(*v) / unk630;
+        float ratio = sqrtf(v->fn_lengthSq()) / unk630;
         float weight = lbl_804E59EC < ratio ? lbl_804E59EC : ratio;
         if (fabsf(angle) < 0.7853982f) {
             fn_801588C4(8, weight, fn_length(*v));
@@ -1717,7 +1725,6 @@ void Struct_801506B8::fn_80158138(const Struct_8016BE50_Pair* v) {
 // 0x801588C4
 // Starts a bump animation, adding what's left of the one playing
 void Struct_801506B8::fn_801588C4(int anim, float a, float b) {
-    // NON-MATCHING: first draft
     float duration = unk39C[anim].unk0 != 0 ? unk39C[anim].unk0->unk8 : 0.0f;
     float phase = unk39C[anim].unk4 != 0 ? unk39C[anim].unk4->fn_phase() : 0.0f;
     float weight = 0.0f;
@@ -1726,8 +1733,9 @@ void Struct_801506B8::fn_801588C4(int anim, float a, float b) {
         float k = phase / duration;
         weight = unk5DC.unk4 * k;
         length = unk5DC.unk8 * k;
+    } else {
+        unk5DC.unk0 = anim;
     }
-    unk5DC.unk0 = anim;
     unk5DC.unk4 = fn_clamp(weight + a, lbl_804E59F0, lbl_804E59F4);
     unk5DC.unk8 = length + b;
     if (unk39C[anim].unk4 != 0) {
@@ -1740,15 +1748,16 @@ void Struct_801506B8::fn_801588C4(int anim, float a, float b) {
 void Struct_801506B8::fn_8015899C(Struct_8016B468* ballA, Struct_801506B8* other,
                                   Struct_8016B468* ballB, const Struct_800059D4& contact,
                                   float tA, float tB) {
-    // NON-MATCHING: first draft
     if (ballA == 0 || other == 0 || ballB == 0) {
         return;
     }
     Struct_8016BE50_Pair mine = fn_onFloor(unk654) + ballA->fn_8016C65C(tA);
     Struct_8016BE50_Pair theirs = fn_onFloor(other->unk654) + ballB->fn_8016C65C(tB);
-    Struct_8016BE50_Pair push = -mine * ballA->unk224;
+    float force = ballA->unk224;
+    const Struct_8016BE50_Pair& push = -mine * force;
     fn_80158108(&push);
-    Struct_8016BE50_Pair otherPush = -theirs * ballB->unk224;
+    float otherForce = ballB->unk224;
+    const Struct_8016BE50_Pair& otherPush = -theirs * otherForce;
     other->fn_80158108(&otherPush);
     Struct_80021F3C* me = fn_owner();
     Struct_80021F3C* them = other->fn_owner();
@@ -1776,7 +1785,7 @@ float Struct_801506B8::fn_80158B94() {
 // 0x80158BD8
 // Gives the goo's numbers to the script, or takes them from it
 void Struct_801506B8::fn_80158BD8(bool set) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_owner()->fn_80022D64());
+    Struct_8004729C* script = fn_owner()->fn_80022D64();
     Struct_8015C524* goo = fn_80152E80();
     if (script == 0 || goo == 0) {
         return;
@@ -1810,16 +1819,16 @@ void Struct_801506B8::fn_80158D14(const Struct_80007C74* p) const {
 
 // 0x80158DA4
 // It has no properties
-bool Struct_801506B8::fn_vt38(const char* name, const char* value) {
-    return false;
+int Struct_801506B8::fn_vt38(const char* name, const char* value) {
+    return 0;
 }
 
 // 0x80158DAC
 // GL_Invalidate: takes the goo's numbers from the script again
 static int fn_80158DAC(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(0);
-    Struct_801506B8* part = fn_riderPart(a_thread);
+    Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+    Struct_801506B8* part = fn_riderPartOf(o);
     if (part == 0) {
         return GM_EXCEPTION;
     }
@@ -1830,7 +1839,6 @@ static int fn_80158DAC(gmThread* a_thread) {
 // 0x80158F14
 // GL_GetGooStream: the launcher's object of its goo
 static int fn_80158F14(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(0);
     Struct_801506B8* part = fn_riderPart(a_thread);
     if (part == 0) {
@@ -1839,9 +1847,7 @@ static int fn_80158F14(gmThread* a_thread) {
     if (part->fn_80152E80() != 0) {
         Struct_8016B468* ball = part->fn_80152E80()->fn_8015C8B8();
         if (ball != 0) {
-            a_thread->PushUser(static_cast<Struct_8004729C*>(
-                                   ball->Struct_80023F8C::unk4->fn_80022D64())
-                                   ->fn_8004724C());
+            a_thread->PushUser(ball->Struct_80023F8C::unk4->fn_80022D64()->fn_8004724C());
             return GM_OK;
         }
     }
@@ -1851,13 +1857,13 @@ static int fn_80158F14(gmThread* a_thread) {
 // 0x801590B4
 // GL_RequestLinePickup: asks the table for the hook
 static int fn_801590B4(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(0);
-    Struct_801506B8* part = fn_riderPart(a_thread);
+    bool ok;
+    Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+    Struct_801506B8* part = fn_riderPartOf(o);
     if (part == 0) {
         return GM_EXCEPTION;
     }
-    bool ok;
     Struct_8014AAD8* table = part->fn_80150D20();
     if (table != 0) {
         if (part->unk6B4 != 1) {
@@ -1915,7 +1921,7 @@ static int fn_8015941C(gmThread* a_thread) {
     if (part->unk684.unk1C != 0) {
         Struct_80021F3C* o = fn_getObject(part->unk684.unk18);
         if (o != 0 && o->unk24 != 0) {
-            a_thread->PushUser(static_cast<Struct_8004729C*>(o->unk24)->fn_8004724C());
+            a_thread->PushUser(o->unk24->fn_8004724C());
             return GM_OK;
         }
     }
@@ -1981,7 +1987,7 @@ static int fn_80159788(gmThread* a_thread) {
 // 0x80159914
 // Calls the object's script function name with f
 void Struct_801506B8::fn_80159914(const char* name, float f) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_owner()->unk24);
+    Struct_8004729C* script = fn_owner()->unk24;
     if (script != 0) {
         if (gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)fn_owner();
@@ -1994,7 +2000,7 @@ void Struct_801506B8::fn_80159914(const char* name, float f) {
 // 0x80159B8C
 // Calls the object's script function name
 void Struct_801506B8::fn_80159B8C(const char* name) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_owner()->unk24);
+    Struct_8004729C* script = fn_owner()->unk24;
     if (script != 0) {
         if (gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)fn_owner();
@@ -2025,7 +2031,6 @@ void fn_80159DBC(gmMachine* a_machine) {
 // 0x80159DEC
 // Steers it as the computer player wishes
 void Struct_801506B8::fn_80159DEC(float dt) {
-    // NON-MATCHING: first draft
     if (unk700 != 0) {
         unk700->fn_8016D7B4(dt);
         if (!unk6E4) {
@@ -2036,7 +2041,11 @@ void Struct_801506B8::fn_80159DEC(float dt) {
             }
             bool charge = unk700->unkA;
             if (unk700->unk8) {
-                charge = !unk6EF ? true : false;
+                if (!unk6EF) {
+                    charge = true;
+                } else {
+                    charge = false;
+                }
             }
             if (charge) {
                 if (!unk6EF && unk6F4 > 0.0f) {
@@ -2055,5 +2064,6 @@ void Struct_801506B8::fn_80159DEC(float dt) {
 }
 
 // 0x8015A048
-Struct_8015A048::~Struct_8015A048() {
+// The computer player's destructor
+Struct_8016D034::~Struct_8016D034() {
 }

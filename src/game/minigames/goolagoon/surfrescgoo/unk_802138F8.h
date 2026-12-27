@@ -36,7 +36,6 @@ public:
     // Inline; only used by the factory
     Struct_8021397C()
         : unk3B4(), unk3D0(), unk41C(), unk428(), unk438() {
-        // NON-MATCHING: first draft
         unk414 = 0;
         unk454 = 0;
         unk440.x = unk440.y = unk440.z = 0.0f;
@@ -51,8 +50,12 @@ public:
     virtual void fn_vt0C();
     virtual bool fn_vt14();
     virtual void fn_vt2C(float dt);
+    // 0x8021876C
     // Its animations (and how many)
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 10;
+        return unk45C;
+    }
     virtual void fn_vt58();
     virtual void fn_vt5C(Struct_8001C9D4* s, const char* event);
 
@@ -72,7 +75,6 @@ public:
     // Swings the hook on the line
     void fn_80216240(float dt);
     // Whether it's only walking, or has just missed
-    // NON-MATCHING: first draft
     bool fn_free() const { return unk39C == 0 || unk39C == 5; }
     // Whether the lane is free to cast
     bool fn_8021675C();

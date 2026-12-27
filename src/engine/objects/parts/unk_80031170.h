@@ -18,7 +18,7 @@ class Struct_80031DC8;
 bool fn_80031170(Struct_80030D80* a, Struct_80030D80* b);
 // A collision object has touched (or been crushed by) another: tells the script of its part's
 // object (OnReact, or OnSquash)
-void fn_80031734(Struct_80009DAC* self, Struct_80009DAC* other, int touch, const Struct_8000A870* hit);
+void fn_80031734(Struct_80009DAC* self, Struct_80009DAC* other, int touch, Struct_8000A870* hit);
 // Registers the scripts' collision functions (ICollideType, ...) for objects of a_type
 void fn_80031708(gmMachine* a_machine, int a_type);
 
@@ -29,22 +29,22 @@ struct Struct_80031F20 {
 
     // How long it's run (less than 0 when it's stopped), its fade in and out, and when it ends
     // (less than 0 for never)
-    float unk0;
-    float unk4;
-    float unk8;
-    float unkC;
+    /* 0x00 */ float unk0;
+    /* 0x04 */ float unk4;
+    /* 0x08 */ float unk8;
+    /* 0x0C */ float unkC;
     // How long since the offset was picked, and how often it's picked
-    float unk10;
-    float unk14;
-    float unk18;
+    /* 0x10 */ float unk10;
+    /* 0x14 */ float unk14;
+    /* 0x18 */ float unk18;
     // How far it shakes on each axis, in steps of 2^unk1F / 25500
-    unsigned char unk1C;
-    unsigned char unk1D;
-    unsigned char unk1E;
-    unsigned char unk1F;
+    /* 0x1C */ unsigned char unk1C;
+    /* 0x1D */ unsigned char unk1D;
+    /* 0x1E */ unsigned char unk1E;
+    /* 0x1F */ unsigned char unk1F;
     // The offset picked, and the one before
-    RwV3d unk20;
-    RwV3d unk2C;
+    /* 0x20 */ RwV3d unk20;
+    /* 0x2C */ RwV3d unk2C;
 };
 
 // Steps a jitter on by dt (false once it's stopped)

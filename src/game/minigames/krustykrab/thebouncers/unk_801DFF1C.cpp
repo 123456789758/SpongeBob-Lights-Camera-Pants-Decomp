@@ -1,7 +1,6 @@
 // The Bouncers: The tray path part: it keeps its points in order, its spawner and its two players,
 // calls the path object's script, and has the team manager's script functions. The file name and
 // the names in it are made up.
-// NON-MATCHING: 2 functions
 
 #include "game/minigames/krustykrab/thebouncers/unk_801DFF1C.h"
 #include "game/minigames/krustykrab/thebouncers/unk_801DFD70.h"
@@ -14,6 +13,7 @@
 #include "engine/objects/parts/unk_800446B4.h"
 #include "gmCallScript.h"
 #include "game/ui/unk_801E1008.h"
+#include "engine/world/unk_8005C3B0.h"
 
 // A point being sorted: which one it is, and its x
 struct Struct_801E0808_Point {
@@ -101,13 +101,13 @@ void Struct_801E00A8::fn_vt18()
 // Runs the path object's script function with the given name, with up to two objects
 void Struct_801E00A8::fn_801E021C(const Struct_8009A2A8& name, Struct_80021F3C* a, Struct_80021F3C* b)
 {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+    Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
     if (gmCallScript::BeginObject(name.unk0, &script->unk18, script->fn_8004724C())) {
         if (a != 0) {
-            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(a->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(a->fn_80022D64()->fn_8004724C());
         }
         if (b != 0) {
-            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(b->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(b->fn_80022D64()->fn_8004724C());
         }
         gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
         gmCallScript::End();
@@ -169,7 +169,7 @@ void Struct_801E00A8::fn_801E0630(Struct_80021F3C* o)
 // Where the i'th point is
 Struct_80007C74 Struct_801E00A8::fn_801E066C(int i)
 {
-    Struct_80007C74 p(RwFrameGetLTM(fn_getObject(unk3C.unk0[i])->unk6C)->unk30);
+    Struct_80007C74 p(RwFrameGetLTM(fn_getObject(unk3C.unk0[i])->unk6C)->pos);
     return p;
 }
 
@@ -216,7 +216,7 @@ void Struct_801E00A8::fn_801E0808()
     Struct_801E0808_Point* points =
         (Struct_801E0808_Point*)__alloca(list.unk4 * sizeof(Struct_801E0808_Point));
     for (int i = 0; i < (int)list.unk4; i++) {
-        float x = RwFrameGetLTM(list[i]->unk6C)->unk30.x;
+        float x = RwFrameGetLTM(list[i]->unk6C)->pos.x;
         points[i].unk0 = i;
         points[i].unk4 = x;
     }
@@ -256,20 +256,30 @@ static inline Struct_801DC5E8* fn_spawnerPart(const Struct_80026CAC& h)
     return o != 0 ? static_cast<Struct_801DC5E8*>(o->unk34) : 0;
 }
 
-// Whether a player is in, or going to, the Idle state
-static inline bool fn_isIdle(Struct_801DDCD0* p)
-{
-    Struct_80125D00_State* s = p->fn_machine().unk10;
+// The state a machine is in ("None" if there isn't one)
+static inline Struct_80125D00_State* fn_stateOf(Struct_80125D00& m) {
+    Struct_80125D00_State* s = m.unk10;
     if (s == 0) {
-        s = p->fn_machine().unk8->fn_801258F4("None");
+        s = m.unk8->fn_801258F4("None");
     }
-    return fn_8012586C(s, "Idle");
+    return s;
+}
+
+static inline bool fn_isInState(Struct_80125D00& m, const char* name)
+{
+    return fn_8012586C(fn_stateOf(m), name);
+}
+
+static inline bool fn_isIdle(const Struct_80026CAC& h)
+{
+    return fn_8012586C(fn_stateOf(fn_playerPart(h)->fn_machine()), "Idle");
 }
 
 static inline bool fn_playersIdle(Struct_801E00A8* team)
 {
     // (the original looks at the first player twice)
-    if (fn_isIdle(fn_playerPart(team->unk2C)) && fn_isIdle(fn_playerPart(team->unk2C))) {
+    if (fn_isIdle(team->unk2C) &&
+        fn_isInState(fn_playerPart(team->unk2C)->fn_machine(), "Idle")) {
         return true;
     }
     return false;
@@ -279,7 +289,6 @@ static inline bool fn_playersIdle(Struct_801E00A8* team)
 // TB_TeamManager_CanSwapPlayerRoles: 1 if both players are idle
 int fn_801E0AC4(gmThread* a_thread)
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o == 0) {
         return GM_EXCEPTION;
@@ -300,7 +309,6 @@ int fn_801E0AC4(gmThread* a_thread)
 // TB_TeamManager_SwapPlayerRoles: swaps the players' sides, if both are idle
 int fn_801E0CFC(gmThread* a_thread)
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o == 0) {
         return GM_EXCEPTION;

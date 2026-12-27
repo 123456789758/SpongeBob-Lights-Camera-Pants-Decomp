@@ -48,7 +48,7 @@ static inline void fn_copy(Struct_80007C74* out, const RwV3d& v) {
 struct Struct_802A07D8_Skill {
     Struct_802A07D8_Skill() {
         unk0 = 0;
-        unk4 = (Struct_80021F3C*)0;
+        unk4 = 0;
         unk20 = -1.0f;
         unk34 = 0.5f;
         unk38 = -22.0f;
@@ -107,12 +107,16 @@ public:
     virtual void fn_vt2C(float dt);
     virtual bool fn_vt14();
     virtual void fn_vt0C();
+    // 0x802A6B40
     // Its animations (and how many)
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 9;
+        return unk470;
+    }
     virtual void fn_vt58();
 
     // The object the ball handle is for (0 if it's gone)
-    Struct_80021F3C* fn_ball() const { return fn_getObject(unk3A0.unk4); }
+    Struct_80021F3C* fn_ball() const { return fn_findObject(unk3A0.unk4); }
 
     // Has it just let go of the ball, so that it can't catch it at once
     void fn_letGo() { unk3A0.fn_letGo(); }
@@ -120,9 +124,9 @@ public:
     // Heads for the ball if nobody has it
     bool fn_goForBall() {
         Struct_80021F3C* ball = fn_ball();
-        if (ball != 0 && ball->fn_vt44() == 0x89u &&
+        if (ball != 0 && ball->fn_vt44() == 0x89 &&
             static_cast<Struct_8029A7D0*>(ball->unk34)->fn_8029EF48() < 1) {
-            fn_copy(&unk430, ball->unk6C->unk10.unk30);
+            fn_copy(&unk430, ball->unk6C->unk10.pos);
             unk424 = unk144;
             return true;
         }
@@ -179,9 +183,6 @@ public:
 
 // Makes a new player for o from data
 Struct_802A07D8* fn_802A0A0C(Struct_80021F3C* o, Struct_802A0A0C_Data* data);
-// Turns a matrix about its up axis, and transforms a point by a matrix
-void fn_802A69F4(RwMatrix* m, float angle);
-void fn_802A6AC4(const RwMatrix* m, Struct_80007C74* p);
 // Makes the players' scripts' functions known to the machine
 void fn_802A697C(gmMachine* m);
 

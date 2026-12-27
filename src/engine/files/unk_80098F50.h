@@ -5,7 +5,11 @@
 
 class Struct_8009A2A8;
 
-// A stream of bytes (unk_80098734.cpp): its last error and what it can do (1 read, 2 write, 4 size,
+// The streams: their base and a buffer in front of one (unk_80098734.cpp), a stream on memory
+// (unk_80098CF0.cpp), a file on the disc (unk_80098F50.cpp), and the archives and a file that may be
+// inside one (unk_800994B4.cpp). Placeholder names throughout.
+
+// A stream of bytes: its last error and what it can do (1 read, 2 write, 4 size,
 // 8 seek, 0x10 tell, 0x20 read ahead)
 class Struct_80098C90 {
 public:
@@ -13,7 +17,7 @@ public:
         unk8 = -1;
         unkC = 0;
     }
-    virtual ~Struct_80098C90();
+    virtual ~Struct_80098C90() {}
     // Seeks (whence 0 from the start, 1 from here, 2 from the end)
     virtual int fn_vtC(int offset, int whence) = 0;
     // Where it is, and its size
@@ -24,14 +28,23 @@ public:
     virtual int fn_vt1C(const void* buf, int size) = 0;
     // Starts reading size bytes at offset into buf (returning the request), and checks on a request
     // (1 while it's reading, 2 or 3 once it's done; status gets its state)
-    virtual int fn_vt20(void* buf, int offset, int size);
-    virtual int fn_vt24(int request, void* status);
+    // 0x80098CD8
+    virtual int fn_vt20(void* buf, int offset, int size) {
+        return 0;
+    }
+    // 0x80098CE0
+    virtual int fn_vt24(int request, void* status) {
+        return 0;
+    }
     // Flushes it
-    virtual int fn_vt28();
+    // 0x80098CE8
+    virtual int fn_vt28() {
+        return -1;
+    }
 
-    int unk4;
-    int unk8;
-    unsigned int unkC;
+    /* 0x04 */ int unk4;
+    /* 0x08 */ int unk8;
+    /* 0x0C */ unsigned int unkC;
 };
 
 // A buffer in front of a stream, for reading or for writing
@@ -51,13 +64,13 @@ public:
     unsigned int fn_tell();
 
     // The buffer, the end of what's in it, and where it's at
-    char* unk0;
-    char* unk4;
-    char* unk8;
-    unsigned int unkC;
-    int unk10;
-    Struct_80098C90* unk14;
-    bool unk18;
+    /* 0x00 */ char* unk0;
+    /* 0x04 */ char* unk4;
+    /* 0x08 */ char* unk8;
+    /* 0x0C */ unsigned int unkC;
+    /* 0x10 */ int unk10;
+    /* 0x14 */ Struct_80098C90* unk14;
+    /* 0x18 */ bool unk18;
 };
 
 inline int Struct_80098734::fn_read(void* buf, unsigned int size) {
@@ -93,10 +106,10 @@ public:
     void fn_80098F2C(void* buf, unsigned int size, unsigned int capacity);
 
     // Where it's at, its size, its room and its memory
-    unsigned int unk10;
-    unsigned int unk14;
-    unsigned int unk18;
-    char* unk1C;
+    /* 0x10 */ unsigned int unk10;
+    /* 0x14 */ unsigned int unk14;
+    /* 0x18 */ unsigned int unk18;
+    /* 0x1C */ char* unk1C;
 };
 
 // A file on the disc (or the host)
@@ -117,7 +130,7 @@ public:
     // Closes it
     void fn_8009912C();
 
-    void* unk10;
+    /* 0x10 */ void* unk10;
 };
 
 // A file being read, from an archive if one has it
@@ -137,13 +150,13 @@ public:
     // Closes it
     void fn_80099B60();
 
-    void* unk10;
+    /* 0x10 */ void* unk10;
     // Where it starts in its archive (0 if it isn't in one), and its size
-    unsigned int unk14;
-    unsigned int unk18;
+    /* 0x14 */ unsigned int unk14;
+    /* 0x18 */ unsigned int unk18;
 };
 
-// The archives (unk_80098734.cpp): frees them all, opens one, closes one, the name of the archive a
+// The archives (unk_800994B4.cpp): frees them all, opens one, closes one, the name of the archive a
 // file is in (or the file's own), and where a file is in them
 void fn_800994B4();
 class Struct_80096234* fn_80099558(const char* name);

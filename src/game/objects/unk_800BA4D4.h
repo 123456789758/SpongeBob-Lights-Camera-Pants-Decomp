@@ -49,39 +49,34 @@ struct Struct_800BAB28_List {
     };
 
     Struct_800BAB28_List() {
-        // NON-MATCHING: first draft
         unk4 = 0;
         unk0 = 0;
     }
     ~Struct_800BAB28_List() {
-        // NON-MATCHING: first draft
         fn_clear();
     }
 
     // Goes through the entries (it stays on 0 at the end)
     struct Iterator {
-        Iterator(Node* n) : unk0(n) {}  // NON-MATCHING: first draft
+        Iterator(Node* n) : unk0(n) {}
 
         void fn_next() {
-            // NON-MATCHING: first draft
             if (unk0 != 0) {
                 unk0 = unk0->unkNext;
             }
         }
         void fn_prev() {
-            // NON-MATCHING: first draft
             if (unk0 != 0) {
                 unk0 = unk0->unkPrev;
             }
         }
-        Node* operator->() const { return unk0; }  // NON-MATCHING: first draft
+        Node* operator->() const { return unk0; }
 
         /* 0x00 */ Node* unk0;
     };
 
     // How many entries it has
     unsigned int fn_count() const {
-        // NON-MATCHING: first draft
         unsigned int count = 0;
         for (Node* n = unk0; n != 0; n = n->unkNext) {
             count++;
@@ -90,7 +85,6 @@ struct Struct_800BAB28_List {
     }
     // Adds an entry at the end (for the caller to fill in)
     Node* fn_add() {
-        // NON-MATCHING: first draft
         Node* n = new (fn_800959F4(sizeof(Node), 0)) Node;
         if (unk4 == 0) {
             unk4 = n;
@@ -107,7 +101,6 @@ struct Struct_800BAB28_List {
     }
     // Takes an entry out and frees it, and moves the iterator on to the one after it
     void fn_erase(Iterator& it) {
-        // NON-MATCHING: first draft
         Node* n = it.unk0;
         if (n != 0) {
             it.fn_next();
@@ -128,7 +121,6 @@ struct Struct_800BAB28_List {
     }
     // Frees every entry
     void fn_clear() {
-        // NON-MATCHING: first draft
         for (Node* n = unk0; n != 0;) {
             Node* next = n->unkNext;
             fn_80095A24(n);
@@ -202,7 +194,11 @@ public:
     virtual bool fn_vt24(Struct_8005DF84* world, Struct_80022270* data);
     // Finds the texture the drops are drawn with
     virtual void fn_vt0C();
-    virtual unsigned int fn_vt44();
+    // 0x800BCC50
+    // The wind object's type
+    virtual unsigned int fn_vt44() {
+        return 0x29;
+    }
 
     // Moves the wind about a bit (and works out the wind in the world's space)
     void fn_800BA69C();
@@ -219,7 +215,6 @@ public:
 class Struct_800BAB28 : public Struct_80042090 {
 public:
     Struct_800BAB28() : Struct_80042090(0, 0x10) {
-        // NON-MATCHING: first draft
     }
     virtual ~Struct_800BAB28();
     virtual void fn_vt0C();

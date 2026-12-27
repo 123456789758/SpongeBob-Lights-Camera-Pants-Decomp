@@ -7,6 +7,7 @@
 // and the near and far distances. Set up in unk_80091848.cpp, clipped by in unk_80093398.cpp
 class Struct_80093398 {
 public:
+    // 0x8006160C
     virtual ~Struct_80093398() {}
     // Sets up a perspective frustum from the field of view across and up and the near and far
     // distances
@@ -21,7 +22,7 @@ public:
     // Sets up a frustum from its planes (turned round if flip is set)
     bool fn_80092544(const Struct_80007C74* pos, const Struct_80007C74* fwd,
                      const Struct_80007C74* right, const Struct_80007C74* up,
-                     const Struct_8000DCDC* planes, bool flip);
+                     Struct_8000DCDC* planes, bool flip);
     // Sets up the frustum from pos through the polygon verts (count vertices); false if the
     // polygon isn't all in front of the near plane
     bool fn_800927E0(float near, float far, const Struct_80007C74* pos, const Struct_80007C74* fwd,
@@ -37,13 +38,13 @@ public:
     int fn_80093398(const Struct_80007C74* verts, int count, Struct_80007C74* out,
                     unsigned int mask);
 
-    Struct_8000DCDC unk4[6];
-    Struct_80007C74 unk64;
-    Struct_80007C74 unk70;
-    Struct_80007C74 unk7C;
-    Struct_80007C74 unk88;
-    float unk94;
-    float unk98;
+    /* 0x04 */ Struct_8000DCDC unk4[6];
+    /* 0x64 */ Struct_80007C74 unk64;
+    /* 0x70 */ Struct_80007C74 unk70;
+    /* 0x7C */ Struct_80007C74 unk7C;
+    /* 0x88 */ Struct_80007C74 unk88;
+    /* 0x94 */ float unk94;
+    /* 0x98 */ float unk98;
 };
 
 // Whether p (on the plane with normal n) is inside the polygon verts (count vertices), and the

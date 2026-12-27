@@ -3,8 +3,6 @@
 // (separating axes, also swept), ray and segment, plus the push-out normal of a box off another box
 // or a point. Also the debug draw hooks and switches the collision code uses. The functions keep
 // their address names.
-// NON-MATCHING: 6 of 11 functions still differ (each has a note); the other 5 differ only in their
-// literal pools' names.
 #include <math.h>
 #include <stddef.h>
 #include "engine/unk_types.h"
@@ -23,6 +21,7 @@ void (*lbl_804E6718)(Struct_80007C74* verts, int count, void* color);
 // Debug switches: bit 0 makes every polygon two-sided
 unsigned int lbl_804E671C;
 
+// 0x80005780
 // One axis of a segment/box slab test: narrows [*tmin, *tmax] (and records the axis that set
 // *tmin); true when the segment misses
 bool fn_80005780(float* tmin, float* tmax, int axis, int* hitAxis, float dir, float a, float b,
@@ -87,21 +86,20 @@ bool fn_80005780(float* tmin, float* tmax, int axis, int* hitAxis, float dir, fl
     return false;
 }
 
+// 0x80005910
 // Point vs box (center, half extents) within a radius: the squared distance from the point to the
 // box is at most radius^2
-bool fn_80005910(float* point, float* center, float* extent, float radius) {
-    // NON-MATCHING: the unrolled loop's second axis loads with lfsu (the pointers move on by one)
-    // and its third at 4(r); ours loads at 4(r) and 8(r).
+bool fn_80005910(const float* point, const float* center, const float* extent, float radius) {
     float dist = 0.0f;
-    for (int i = 0; i < 3; i++, point++, center++, extent++) {
-        float lo = *center - *extent;
-        if (*point < lo) {
-            float d = *point - lo;
+    for (int i = 0; i < 3; i++) {
+        float lo = center[i] - extent[i];
+        if (point[i] < lo) {
+            float d = point[i] - lo;
             dist += d * d;
         } else {
-            float hi = *center + *extent;
-            if (*point > hi) {
-                float d = *point - hi;
+            float hi = center[i] + extent[i];
+            if (point[i] > hi) {
+                float d = point[i] - hi;
                 dist += d * d;
             }
         }
@@ -127,7 +125,8 @@ static inline bool fn_800059D4_face(const Struct_800059D4& start, const Struct_8
     end.x = start.x + delta.x;
     end.y = start.y + delta.y;
     end.z = start.z + delta.z;
-    if (end.z - start.z > 0.0f) {
+    Struct_800059D4 d = end - start;
+    if (d.z > 0.0f) {
         return false;
     }
     if (end.z > radius) {
@@ -149,11 +148,11 @@ static inline bool fn_800059D4_face(const Struct_800059D4& start, const Struct_8
     return fn_800059D4_poly(start, end, verts, radius, t, hit);
 }
 
+// 0x800059D4
 // A sphere (radius) moving from start by delta vs a box (center, half extents): the earliest hit
 // time in *t (1 when none, 0 when it starts inside) and the face's normal in *normal (if given)
 bool fn_800059D4(const Struct_800059D4* start, const Struct_800059D4* delta, const Struct_800059D4* center, const Struct_800059D4* extent,
                  float* t, Struct_800059D4* normal, float radius) {
-    // NON-MATCHING: same instructions; the face tests' float registers are numbered one apart.
     Struct_800059D4 d = *start - *center;
     float x = d.x;
     float y = d.y;
@@ -249,9 +248,7 @@ bool fn_800059D4(const Struct_800059D4* start, const Struct_800059D4* delta, con
         return false;
     }
     if (normal != NULL) {
-        normal->x *= sx;
-        normal->y *= sy;
-        normal->z *= sz;
+        *normal = Struct_800059D4(normal->x * sx, normal->y * sy, normal->z * sz);
     }
     return true;
 }
@@ -279,12 +276,11 @@ static inline bool fn_80005FA8_overlap(const Struct_800059D4& a, const Struct_80
     return true;
 }
 
+// 0x80005FA8
 // Two boxes (half extents ea and eb) moving from a0 to a1 and from b0 to b1: true when they meet,
 // with the first time of contact (0 to 1) in *t
 bool fn_80005FA8(const Struct_800059D4* a0, const Struct_800059D4* a1, const Struct_800059D4* ea, const Struct_800059D4* b0, const Struct_800059D4* b1,
                  const Struct_800059D4* eb, float* t) {
-    // NON-MATCHING: same instructions; the loop's pointers to amin and bmax (and to amax and bmin)
-    // swap registers.
     if (fn_80005FA8_overlap(*a0, *ea, *b0, *eb)) {
         *t = 0.0f;
         return true;
@@ -324,22 +320,26 @@ bool fn_80005FA8(const Struct_800059D4* a0, const Struct_800059D4* a1, const Str
     bmax.y = b0->y + eb->y;
     bmax.z = b0->z + eb->z;
     for (int i = 0; i < 3; i++) {
+        const float& aLow = amin[i];
+        const float& speed = v[i];
+        const float& bHigh = bmax[i];
+        const float& aHigh = amax[i];
+        const float& bLow = bmin[i];
         // where b's sides reach over the move
-        if (amin[i] > fn_max(bmax[i] + v[i], bmax[i]) ||
-            amax[i] < fn_min(bmin[i] + v[i], bmin[i])) {
+        if (aLow > fn_max(bHigh + speed, bHigh) || aHigh < fn_min(bLow + speed, bLow)) {
             return false;
         }
-        if (v[i] != 0.0f) {
-            float inv = 1.0f / v[i];
-            if (amax[i] < bmin[i] && v[i] < 0.0f) {
-                u0[i] = inv * (amax[i] - bmin[i]);
-            } else if (bmax[i] < amin[i] && v[i] > 0.0f) {
-                u0[i] = inv * (amin[i] - bmax[i]);
+        if (speed != 0.0f) {
+            float inv = 1.0f / speed;
+            if (aHigh < bLow && speed < 0.0f) {
+                u0[i] = inv * (aHigh - bLow);
+            } else if (bHigh < aLow && speed > 0.0f) {
+                u0[i] = inv * (aLow - bHigh);
             }
-            if (bmax[i] > amin[i] && v[i] < 0.0f) {
-                u1[i] = inv * (amin[i] - bmax[i]);
-            } else if (amax[i] > bmin[i] && v[i] > 0.0f) {
-                u1[i] = inv * (amax[i] - bmin[i]);
+            if (bHigh > aLow && speed < 0.0f) {
+                u1[i] = inv * (aLow - bHigh);
+            } else if (aHigh > bLow && speed > 0.0f) {
+                u1[i] = inv * (aHigh - bLow);
             }
         }
     }
@@ -370,23 +370,35 @@ static inline void fn_8000638C_project(const Struct_800059D4& axis, const Struct
     }
 }
 
+// The dot product of a and b, in *d
+static inline void fn_8000638C_dot(const Struct_800059D4& a, const Struct_800059D4& b, float* d) {
+    *d = a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
 // The box's (half extents) radius along axis
 static inline float fn_8000638C_radius(const Struct_800059D4& extent, Struct_800059D4& axis) {
     return extent.x * fabsf(axis[0]) + extent.y * fabsf(axis[1]) +
            extent.z * fabsf(axis[2]);
 }
 
+// The box's (half extents) radius along coordinate axis i
+static inline float fn_8000638C_radius(const Struct_800059D4& extent, int i) {
+    return extent[i];
+}
+
+// 0x8000638C
 // Box (center, half extents) vs convex polygon (normal, count verts, at most 16): separating axis
 // test on the polygon's plane, the box's axes and the cross products of the polygon's edges with
 // them; true when they overlap
 bool fn_8000638C(const Struct_800059D4* center, const Struct_800059D4* extent, Struct_800059D4* normal, const Struct_800059D4* verts,
                  int count) {
-    // NON-MATCHING: same instructions; the plane test's and the edge tests' float registers are
-    // numbered differently.
     Struct_80007C74 edges[16];
     static Struct_800059D4 axes[3] = {Struct_800059D4(1.0f, 0.0f, 0.0f), Struct_800059D4(0.0f, 1.0f, 0.0f), Struct_800059D4(0.0f, 0.0f, 1.0f)};
 
-    float p = fn_dot(*normal, verts[0]);
+    Struct_800059D4 axis;
+    float min, max;
+    float p;
+    fn_8000638C_dot(*normal, verts[0], &p);
     float c = fn_dot(*normal, *center);
     float r = fn_8000638C_radius(*extent, *normal);
     float hi = c + r;
@@ -396,11 +408,10 @@ bool fn_8000638C(const Struct_800059D4* center, const Struct_800059D4* extent, S
     }
 
     for (int i = 0; i < 3; i++) {
-        float min, max;
-        Struct_800059D4 axis = axes[i];
+        axis = axes[i];
         fn_8000638C_project(axis, verts, count, &min, &max);
         float c = fn_dot(axis, *center);
-        float r = (*extent)[i];
+        float r = fn_8000638C_radius(*extent, i);
         float hi = c + r;
         float lo = c - r;
         if (hi < min || max < lo) {
@@ -418,11 +429,9 @@ bool fn_8000638C(const Struct_800059D4* center, const Struct_800059D4* extent, S
         for (int k = 0; k < 3; k++) {
             const Struct_80007C74& e = edges[i];
             const Struct_800059D4& a = axes[k];
-            Struct_800059D4 axis;
             axis.x = e.y * a.z - e.z * a.y;
             axis.y = e.z * a.x - e.x * a.z;
             axis.z = e.x * a.y - e.y * a.x;
-            float min, max;
             fn_8000638C_project(axis, verts, count, &min, &max);
             float c = fn_dot(axis, *center);
             float r = fn_8000638C_radius(*extent, axis);
@@ -436,14 +445,13 @@ bool fn_8000638C(const Struct_800059D4* center, const Struct_800059D4* extent, S
     return true;
 }
 
+// 0x80006998
 // A box (half extents) moving from start to end vs convex polygon (normal, count verts, at most
 // 10): the separating axis test of fn_8000638C over the move, narrowing the overlap time on each
 // axis with fn_80005780. When they meet, the time of contact (0 to 1) goes in *t and the axis they
 // meet across in *outNormal (if given)
-bool fn_80006998(const Struct_800059D4* start, const Struct_800059D4* end, const Struct_800059D4* extent, Struct_800059D4* normal,
+bool fn_80006998(const Struct_800059D4* start, const Struct_800059D4* end, const Struct_800059D4* extent, const Struct_800059D4* normal,
                  const Struct_800059D4* verts, int count, float* t, Struct_800059D4* outNormal) {
-    // NON-MATCHING: the plane test is scheduled differently, and the normal copies in the switch
-    // load and store in a different order.
     Struct_80007C74 edges[10];
     int hitAxis = 0;
     float tmin = 0.0f;
@@ -455,14 +463,13 @@ bool fn_80006998(const Struct_800059D4* start, const Struct_800059D4* end, const
     v.y = end->y - start->y;
     v.z = end->z - start->z;
 
-    float p = fn_dot(*normal, verts[0]);
-    float c = fn_dot(*normal, *start);
-    float r = extent->x * fabsf(normal->x) + extent->y * fabsf(normal->y) +
-              extent->z * fabsf(normal->z);
-    float dir = fn_dot(*normal, v);
+    int i;
     tmin = 0.0f;
     tmax = 3.4028235e38f;
-    if (fn_80005780(&tmin, &tmax, 1, &hitAxis, dir, p, p, c - r, c + r)) {
+    float p = fn_dot(*normal, verts[0]);
+    float c = fn_dot(*normal, *start);
+    float r = extent->x * fabsf(normal->x) + extent->y * fabsf(normal->y) + extent->z * fabsf(normal->z);
+    if (fn_80005780(&tmin, &tmax, 1, &hitAxis, fn_dot(*normal, v), p, p, c - r, c + r)) {
         return false;
     }
 
@@ -471,19 +478,20 @@ bool fn_80006998(const Struct_800059D4* start, const Struct_800059D4* end, const
         Struct_800059D4 axis = axes[i];
         fn_8000638C_project(axis, verts, count, &min, &max);
         float c = fn_dot(axis, *start);
-        float r = (*extent)[i];
+        float r = fn_8000638C_radius(*extent, i);
         if (fn_80005780(&tmin, &tmax, i + 2, &hitAxis, fn_dot(axis, v), min, max, c - r, c + r)) {
             return false;
         }
     }
 
-    for (int i = 0, j = count - 1; i < count; j = i, i++) {
+    int j;
+    for (j = count - 1, i = 0; i < count; j = i, i++) {
         edges[i].x = verts[i].x - verts[j].x;
         edges[i].y = verts[i].y - verts[j].y;
         edges[i].z = verts[i].z - verts[j].z;
     }
 
-    for (int i = 0; i < count; i++) {
+    for (i = 0; i < count; i++) {
         for (int k = 0; k < 3; k++) {
             const Struct_80007C74& e = edges[i];
             const Struct_800059D4& a = axes[k];
@@ -513,9 +521,13 @@ bool fn_80006998(const Struct_800059D4* start, const Struct_800059D4* end, const
             break;
         case 2:
         case 3:
-        case 4:
-            *outNormal = axes[hitAxis - 2];
+        case 4: {
+            int k = hitAxis - 2;
+            outNormal->x = axes[k].x;
+            outNormal->y = axes[k].y;
+            outNormal->z = axes[k].z;
             break;
+        }
         default: {
             int k = (hitAxis - 5) & 3;
             int i = (hitAxis - 5) / 4;
@@ -539,23 +551,29 @@ bool fn_80006998(const Struct_800059D4* start, const Struct_800059D4* end, const
     return true;
 }
 
+// 0x80007338
 // Ray (origin, dir) vs box (center, half extents): true when the ray's line meets the box ahead of
 // the origin, with the entry time (or the exit time when the origin is inside) in *t
 bool fn_80007338(const Struct_800059D4* origin, const Struct_800059D4* extent, const Struct_800059D4* center, const Struct_800059D4* dir,
                  float* t) {
-    // NON-MATCHING: same instructions; the float registers differ (the target computes dx first but
-    // gives dz a higher register than dx and dy, which only this z-first order comes near)
-    float dz = origin->z - center->z;
-    float dy = origin->y - center->y;
-    float dx = origin->x - center->x;
+    Struct_800059D4 d;
+    d.x = origin->x - center->x;
+    d.y = origin->y - center->y;
+    d.z = origin->z - center->z;
     float tmin = -3.4028235e38f;
     float tmax = 3.4028235e38f;
-    if (fabsf(dir->x) > 1e-6f) {
-        float inv = 1.0f / dir->x;
-        float t1 = inv * (dx + extent->x);
-        float t2 = inv * (dx - extent->x);
+    float inv;
+    float t1;
+    float t2;
+    float tmp;
+    float speed;
+    speed = dir->x;
+    if (fabsf(speed) > 1e-6f) {
+        inv = 1.0f / speed;
+        t1 = inv * (d.x + extent->x);
+        t2 = inv * (d.x - extent->x);
         if (t1 > t2) {
-            float tmp = t1;
+            tmp = t1;
             t1 = t2;
             t2 = tmp;
         }
@@ -572,12 +590,13 @@ bool fn_80007338(const Struct_800059D4* origin, const Struct_800059D4* extent, c
             return false;
         }
     }
-    if (fabsf(dir->y) > 1e-6f) {
-        float inv = 1.0f / dir->y;
-        float t1 = inv * (dy + extent->y);
-        float t2 = inv * (dy - extent->y);
+    speed = dir->y;
+    if (fabsf(speed) > 1e-6f) {
+        inv = 1.0f / speed;
+        t1 = inv * (d.y + extent->y);
+        t2 = inv * (d.y - extent->y);
         if (t1 > t2) {
-            float tmp = t1;
+            tmp = t1;
             t1 = t2;
             t2 = tmp;
         }
@@ -594,12 +613,13 @@ bool fn_80007338(const Struct_800059D4* origin, const Struct_800059D4* extent, c
             return false;
         }
     }
-    if (fabsf(dir->z) > 1e-6f) {
-        float inv = 1.0f / dir->z;
-        float t1 = inv * (dz + extent->z);
-        float t2 = inv * (dz - extent->z);
+    speed = dir->z;
+    if (fabsf(speed) > 1e-6f) {
+        inv = 1.0f / speed;
+        t1 = inv * (d.z + extent->z);
+        t2 = inv * (d.z - extent->z);
         if (t1 > t2) {
-            float tmp = t1;
+            tmp = t1;
             t1 = t2;
             t2 = tmp;
         }
@@ -624,6 +644,7 @@ bool fn_80007338(const Struct_800059D4* origin, const Struct_800059D4* extent, c
     return true;
 }
 
+// 0x80007518
 // Segment (p0, p1) vs box (center, half extents), by separating axes: the box's three and their
 // crosses with the segment
 bool fn_80007518(const Struct_80007C74* center, const Struct_80007C74* extent, const Struct_80007C74* p0,
@@ -661,6 +682,7 @@ bool fn_80007518(const Struct_80007C74* center, const Struct_80007C74* extent, c
     return true;
 }
 
+// 0x80007680
 // fn_80007338 for a ray that may start inside the box: there the hit is at once (*t = 0)
 bool fn_80007680(const Struct_800059D4* origin, const Struct_800059D4* extent, const Struct_800059D4* center, const Struct_800059D4* end,
                  float* t) {
@@ -678,6 +700,7 @@ bool fn_80007680(const Struct_800059D4* origin, const Struct_800059D4* extent, c
     return fn_80007338(origin, extent, center, &d, t);
 }
 
+// 0x8000775C
 // The normal to push box a (center, half extents) off box b along, given a's velocity vel: the first
 // axis it's moving into b on, else (already overlapping) the axis it's deepest along
 void fn_8000775C(const Struct_800059D4* a, const Struct_800059D4* ea, const Struct_800059D4* b, const Struct_800059D4* eb, const Struct_800059D4* vel,
@@ -725,6 +748,7 @@ void fn_8000775C(const Struct_800059D4* a, const Struct_800059D4* ea, const Stru
     }
 }
 
+// 0x800079AC
 // The unit normal pointing from box (center, half extents, inset a little) out towards point: +-1
 // on each axis the point is beyond the box on, normalised (zero when it's inside)
 void fn_800079AC(const Struct_800059D4* center, const Struct_800059D4* extent, const Struct_800059D4* point, Struct_800059D4* normal) {

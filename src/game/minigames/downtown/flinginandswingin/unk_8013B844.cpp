@@ -5,13 +5,12 @@
 // ends) where they should be, calls the script's On... functions as it changes state and picks the
 // anchor to go to. Also the script function that turns the players' input off and on. The file name
 // and the names in it are made up.
-// NON-MATCHING: 14 functions
 #include "game/minigames/downtown/flinginandswingin/unk_8013B844.h"
 #include "game/minigames/downtown/flinginandswingin/unk_80143C28.h"
 #include "game/minigames/downtown/flinginandswingin/unk_8013A62C.h"
 #include "game/minigames/downtown/flinginandswingin/unk_80138D50.h"
 #include "game/minigames/bonus/tetheredandweathered/unk_801257B8.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_80032EE0.h"
 #include "engine/math/unk_80093884.h"
@@ -31,15 +30,15 @@
 #include "engine/sound/unk_80047788.h"
 #include "engine/util/unk_8009C08C.h"
 
-// unk_8009C08C.cpp
+// unk_8009D394.cpp
 extern Struct_8009D394 lbl_804E68F0;
 
 extern "C" {
-RwMatrix* RwFrameGetLTM(RwFrame* frame);
-RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrix* m, int combine);
+RwMatrixTag* RwFrameGetLTM(RwFrame* frame);
+RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrixTag* m, int combine);
 }
 
-// A matrix by its rows (what RwMatrix is, copied a member at a time)
+// A matrix by its rows (what RwMatrixTag is, copied a member at a time)
 struct Struct_80142BD8_Matrix {
     // Where it puts things
     Struct_80007C74 fn_place() const { return unk30; }
@@ -58,8 +57,8 @@ inline Struct_80007C74::Struct_80007C74() {}
 
 // Makes v's length 1 (if it has any), and gives what it was
 static inline float fn_normalize(Struct_80007C74* v) {
-    // NON-MATCHING: first draft
-    float len = sqrtf(v->fn_lengthSq());
+    float lengthSq = v->fn_lengthSq();
+    float len = sqrtf(lengthSq);
     if (len == 0.0f) {
         v->x = v->y = v->z = 0.0f;
     } else {
@@ -73,44 +72,45 @@ static inline float fn_normalize(Struct_80007C74* v) {
 
 // v made a length of 1 (0 if it has none)
 static inline Struct_80007C74 fn_normalized(const Struct_80007C74& v) {
-    // NON-MATCHING: first draft
-    float len = sqrtf(v.fn_lengthSq());
+    float lengthSq = v.fn_lengthSq();
+    float len = sqrtf(lengthSq);
+    Struct_80007C74 r = v;
     if (len == 0.0f) {
-        return Struct_80007C74(0.0f, 0.0f, 0.0f);
+        r.x = r.y = r.z = 0.0f;
+    } else {
+        r *= 1.0f / len;
     }
-    float s = 1.0f / len;
-    return Struct_80007C74(v.x * s, v.y * s, v.z * s);
+    return r;
 }
 
 // Moves what a collision part checks away from its object
 static inline void fn_setOffset(Struct_800331EC* c, const Struct_80007C74& v) {
-    // NON-MATCHING: first draft
     c->fn_vt118(&v, false);
 }
 
 // The connection's part
 inline Struct_80143C28* Struct_8013B844::fn_connection() const {
-    // NON-MATCHING: first draft
-    return static_cast<Struct_80143C28*>(fn_partOf(unk574));
+    Struct_80021F3C* o = fn_getObject(unk574);
+    if (o != 0) {
+        return static_cast<Struct_80143C28*>(o->unk34);
+    }
+    return 0;
 }
 
 // The other player's part
 inline Struct_8013B844* Struct_8013B844::fn_other() {
-    // NON-MATCHING: first draft
     Struct_80143C28* conn = fn_connection();
     return conn->fn_801452B4(conn->fn_80145238(fn_object()) == 0);
 }
 
 // Where it is
 inline Struct_80007C74 Struct_8013B844::fn_place() const {
-    // NON-MATCHING: first draft
-    const RwMatrix* m = RwFrameGetLTM(fn_object()->unk6C);
-    return Struct_80007C74(m->unk30.x, m->unk30.y, m->unk30.z);
+    const RwMatrixTag* m = RwFrameGetLTM(fn_object()->unk6C);
+    return Struct_80007C74(m->pos.x, m->pos.y, m->pos.z);
 }
 
 // Where its hand is: above its place by how high the line is held
 inline Struct_80007C74 Struct_8013B844::fn_hand() const {
-    // NON-MATCHING: first draft
     float lift = fn_lineObject()->unkF0;
     return fn_place() + Struct_80007C74(0.0f, lift, 0.0f);
 }
@@ -120,30 +120,19 @@ static inline Struct_80142BD8_Matrix fn_matrixOf(RwFrame* frame) {
     return *reinterpret_cast<const Struct_80142BD8_Matrix*>(RwFrameGetLTM(frame));
 }
 
+// Where all of frame's matrix puts things
+static inline Struct_80007C74 fn_placeOf(RwFrame* frame) {
+    return Struct_80007C74(fn_matrixOf(frame).fn_place());
+}
+
 // The same, from all of where its object is
 inline Struct_80007C74 Struct_8013B844::fn_handNow() const {
-    // NON-MATCHING: first draft
     float lift = fn_lineObject()->unkF0;
-    return Struct_80007C74(fn_matrixOf(fn_object()->unk6C).fn_place()) +
-           Struct_80007C74(0.0f, lift, 0.0f);
-}
-
-// Whether the anchor h is for is in reach of its hand
-inline bool Struct_8013B844::fn_inReach(const Struct_80026CAC& h) const {
-    // NON-MATCHING: first draft
-    return fn_line()->fn_80139C40(h, fn_hand(), fn_lineObject()->unkEC);
-}
-
-// The nearest anchor that's in reach of its hand
-inline Struct_80026CAC Struct_8013B844::fn_nearest() const {
-    // NON-MATCHING: first draft
-    return fn_line()->fn_80138F34(Struct_80026CAC(), fn_hand(), false, true, 0.0f,
-                                  fn_lineObject()->unkEC);
+    return fn_placeOf(fn_object()->unk6C) + Struct_80007C74(0.0f, lift, 0.0f);
 }
 
 // n kept between lo and hi
 static inline int fn_limit(int n, int lo, int hi) {
-    // NON-MATCHING: first draft
     if (n < lo) {
         return lo;
     }
@@ -155,7 +144,6 @@ static inline int fn_limit(int n, int lo, int hi) {
 
 // Whether the pair have held on to so many anchors that it's time to think about the next one
 inline bool Struct_8013B844::fn_thinks() {
-    // NON-MATCHING: first draft
     Struct_8013B6E4_Object* o = fn_object();
     Struct_80143C28* conn = fn_connection();
     int lo = o->unkA0;
@@ -170,13 +158,12 @@ inline bool Struct_8013B844::fn_thinks() {
 
 // Whether the line points at the anchor it's going to (a bad player's guess is wide of it)
 inline bool Struct_8013B844::fn_linedUp() {
-    // NON-MATCHING: first draft
-    Struct_80143C28* conn = fn_connection();
+    Struct_80143C28* conn = static_cast<Struct_80143C28*>(fn_partOf(unk574));
     float chance = 1.0f;
     if (!fn_other()->fn_vt48()) {
         chance = fn_800BF968(2, true, unk150);
     }
-    float angle = conn->fn_80145D58(Struct_80026CAC(unk5B4));
+    float angle = conn->fn_80145D58(Struct_80026CAC(unk5B4.unk0));
     if (fn_randRange(0.0f, 1.0f) < chance) {
         if (conn->unkB4 < angle + 0.1f && conn->unkB4 > angle - 0.1f) {
             return true;
@@ -192,7 +179,6 @@ inline bool Struct_8013B844::fn_linedUp() {
 
 // How far through an animation is (0 if it isn't playing)
 static inline float fn_phaseOf(const Struct_8001C9D4& a) {
-    // NON-MATCHING: first draft
     if (a.unk4 != 0) {
         return a.unk4->fn_phase();
     }
@@ -201,13 +187,11 @@ static inline float fn_phaseOf(const Struct_8001C9D4& a) {
 
 // The toon effects of o
 static inline Struct_80047DF8* fn_effects(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
-    return static_cast<Struct_80047DF8*>(o->fn_80022EF4());
+    return o->fn_80022EF4();
 }
 
 // Its grab found nothing: the grabbing animation plays, and once it's over it misses
 inline void Struct_8013B844::fn_missed(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     unk68.fn_8001CE00(o->unk30);
     unk3B8[6].unkC = 1.0f;
     unk68.fn_8001CE54();
@@ -219,7 +203,6 @@ inline void Struct_8013B844::fn_missed(Struct_80021F3C* o) {
 
 // The missing animation plays, and once it's over it can grab again
 inline void Struct_8013B844::fn_recover(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     unk68.fn_8001CE00(o->unk30);
     unk3B8[7].unkC = 1.0f;
     unk68.fn_8001CE54();
@@ -230,7 +213,6 @@ inline void Struct_8013B844::fn_recover(Struct_80021F3C* o) {
 
 // Takes hold of the anchor it was going to (the connection is told)
 inline void Struct_8013B844::fn_take() {
-    // NON-MATCHING: first draft
     Struct_8013B6E4_Object* o = fn_object();
     unk578 = unk57C;
     unk57C = unk580;
@@ -242,7 +224,6 @@ inline void Struct_8013B844::fn_take() {
 
 // Lets go of the anchor it's holding (the connection is told) and starts falling
 inline void Struct_8013B844::fn_letGo() {
-    // NON-MATCHING: first draft
     Struct_8013B6E4_Object* o = fn_object();
     unk578 = unk57C;
     unk57C.unk0 = 0;
@@ -253,9 +234,14 @@ inline void Struct_8013B844::fn_letGo() {
     unk612 = false;
 }
 
+// The state a machine has been put in (0 before the first)
+static inline Struct_80125D00_State* fn_stateNow(const Struct_8013B844* p) {
+    return p->unk10;
+}
+
 // The state a machine is in
 static inline Struct_80125D00_State* fn_currentState(Struct_8013B844* p) {
-    Struct_80125D00_State* s = p->unk10;
+    Struct_80125D00_State* s = fn_stateNow(p);
     if (s == 0) {
         s = p->unk8->fn_801258F4("None");
     }
@@ -274,7 +260,6 @@ static inline Struct_80125D00_State* fn_lastState(Struct_8013B844* p) {
 // 0x8013B844
 // Sets it up: the state machine's states are made the first time (and shared by every player)
 Struct_8013B844::Struct_8013B844() {
-    // NON-MATCHING: first draft
     unk56C = 0;
     unk5A0 = 0.0f;
     unk5A4 = 0.0f;
@@ -409,15 +394,15 @@ bool Struct_8013B844::fn_vt14() {
     unk574 = o->unk50->fn_8005E4E0(o->unk84);
     unk570 = o->unk50->fn_8005E4E0(o->unk80);
     fn_8013CD90()->fn_80144F84(o->unk88, o);
-    RwMatrix m = reinterpret_cast<const RwMatrix&>(lbl_804BFEA0);
+    RwMatrixTag m = lbl_804BFEA0;
     fn_identity(&m);
     float s = sin(3.1415927f);
     float c = cos(3.1415927f);
-    m.unk20.x = s;
-    m.unk0.x = c;
-    m.unk20.z = c;
-    m.unk0.z = -s;
-    m.unkC &= ~0x20000;
+    m.at.x = s;
+    m.right.x = c;
+    m.at.z = c;
+    m.right.z = -s;
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
     fn_8013D0C0();
     fn_8013D620();
@@ -468,16 +453,14 @@ void Struct_8013B844::fn_vt0C(const Struct_8009A2A8& name, bool b, float delay) 
 // Calls the function with that name in its object's script, giving it up to two objects
 void Struct_8013B844::fn_8013CAAC(const Struct_8009A2A8& name, Struct_80021F3C* a,
                                   Struct_80021F3C* b, bool delay) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+    Struct_8004729C* script = fn_object()->unk24;
     if (gmCallScript::BeginObject(name.fn_80069074(), &script->unk18,
                                   script->fn_8004724C(), delay)) {
         if (a != 0) {
-            gmCallScript::AddParamUser(
-                static_cast<Struct_8004729C*>(a->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(a->fn_80022D64()->fn_8004724C());
         }
         if (b != 0) {
-            gmCallScript::AddParamUser(
-                static_cast<Struct_8004729C*>(b->fn_80022D64())->fn_8004724C());
+            gmCallScript::AddParamUser(b->fn_80022D64()->fn_8004724C());
         }
         gmCallScript::Thread()->m_user = (int)fn_object();
         gmCallScript::End();
@@ -535,7 +518,7 @@ bool Struct_8013B844::fn_8013CF78() {
 void Struct_8013B844::fn_8013CF8C(const Struct_80007C74& p) {
     Struct_8013B6E4_Object* o = fn_object();
     Struct_800331EC* c = static_cast<Struct_800331EC*>(o->unk28);
-    fn_setOffset(c, p - Struct_80007C74(o->unk6C->unk10.unk30));
+    fn_setOffset(c, p - Struct_80007C74(o->unk6C->unk10.pos));
 }
 
 // 0x8013CFFC
@@ -547,12 +530,12 @@ void Struct_8013B844::fn_8013CFFC() {
     }
     unk57C.unk0 = 0;
     unk580.unk0 = 0;
-    unk5B4.unk0 = 0;
-    unk5B8.unk0 = 0;
+    unk5B4.unk0.unk0 = 0;
+    unk5B8.unk0.unk0 = 0;
     unk5B0 = false;
     Struct_8013B844* other = fn_other();
-    other->unk5B4.unk0 = 0;
-    other->unk5B8.unk0 = 0;
+    other->unk5B4.unk0.unk0 = 0;
+    other->unk5B8.unk0.unk0 = 0;
     other->unk5B0 = false;
 }
 
@@ -574,57 +557,95 @@ void Struct_8013B844::fn_8013D0C0() {
     unk588 = o->unk50->fn_vt48(o->unk9C, 0, o->unk60[0]->unk2C->unk8, true);
 }
 
-// The bit of a button of the pad (through its map, if there is one)
-static inline unsigned int fn_buttonBit(Struct_80029550* pad, unsigned char button) {
-    unsigned char mapped = pad->unkC != 0 ? pad->unkC[button] : button;
-    return 1 << mapped;
-}
-
 // Whether the pad's button is held, and whether it was pressed this frame
 static inline bool fn_held(Struct_80029550* pad, int button) {
     return (pad->unk18 & (1 << (pad->unkC != 0 ? pad->unkC[button] : button))) != 0;
 }
 static inline bool fn_pressed(Struct_80029550* pad, unsigned char button) {
-    unsigned int bit = fn_buttonBit(pad, button);
+    unsigned char mapped = pad->unkC != 0 ? pad->unkC[button] : button;
+    int bit = 1 << mapped;
     return (pad->unk18 & bit) && !(pad->unk14 & bit);
 }
 
 // Turns the x axis of m (and its z) about the y axis, and its x and y about the z
-static inline void fn_scaleAxes(RwMatrix& m, float x, float y, float z) {
-    m.unk0.x *= x;
-    m.unk0.y *= x;
-    m.unk0.z *= x;
-    m.unk10.x *= y;
-    m.unk10.y *= y;
-    m.unk10.z *= y;
-    m.unk20.x *= z;
-    m.unk20.y *= z;
-    m.unk20.z *= z;
+static inline void fn_scaleAxes(RwMatrixTag& m, float x, float y, float z) {
+    m.right.x *= x;
+    m.right.y *= x;
+    m.right.z *= x;
+    m.up.x *= y;
+    m.up.y *= y;
+    m.up.z *= y;
+    m.at.x *= z;
+    m.at.y *= z;
+    m.at.z *= z;
+}
+
+// The part of the anchor a handle is for (0 if the object's gone)
+static inline Struct_8013A62C* fn_anchorOf(const Struct_80026CAC& h) {
+    return static_cast<Struct_8013A62C*>(Struct_8013B844::fn_partOf(h));
+}
+
+// The same, looked up the way the connection is
+static inline Struct_8013A62C* fn_anchorAt(const Struct_80026CAC& h) {
+    Struct_80021F3C* o = fn_getObject(h);
+    if (o != 0) {
+        return static_cast<Struct_8013A62C*>(o->unk34);
+    }
+    return 0;
+}
+
+// Turns m about its own y axis by a
+static inline void fn_swingY(RwMatrixTag& m, float a) {
+    float s = sinf(a);
+    float c = cosf(a);
+    float x = m.right.x;
+    m.right.x = m.right.x * c + m.at.x * -s;
+    m.at.x = x * s + m.at.x * c;
+    float y = m.right.y;
+    m.right.y = m.right.y * c + m.at.y * -s;
+    m.at.y = y * s + m.at.y * c;
+    float z = m.right.z;
+    m.right.z = m.right.z * c + m.at.z * -s;
+    m.at.z = z * s + m.at.z * c;
+}
+
+// How far round the line has swung
+static inline float fn_swingOf(const Struct_80143C28* conn) {
+    return conn->unkB4;
+}
+
+// The way the pair is going
+static inline Struct_80007C74 fn_wayOf(Struct_80143C28* conn) {
+    return conn->unk98;
+}
+
+// How fast it's going. The helper was inlined everywhere, its name is ours
+static float fn_speedOf(Struct_80143C28* conn) {
+    return sqrtf(fn_wayOf(conn).fn_lengthSq());
 }
 
 // 0x8013D164
 // Keeps the glow of the line where the player is: while it's swinging it's seen at the player's
 // side, turned to follow the line, and tinted by how fast it's going
 void Struct_8013B844::fn_8013D164() {
-    // NON-MATCHING: first draft
     Struct_8013B6E4_Object* o = fn_object();
     Struct_80021F3C* glow = fn_objectOf(unk584);
     Struct_80021F3C* end = fn_objectOf(unk588);
     if (fn_8012586C(fn_currentState(this), "Swinging")) {
         Struct_80143C28* conn = fn_connection();
-        RwMatrix m;
+        RwMatrixTag m;
         fn_identity(&m);
         if (conn->unkA4 > 0.0f) {
-            fn_turnY(m, 3.1415927f);
-            fn_turnZ(m, -conn->unkB4);
+            fn_swingY(m, 3.1415927f);
+            fn_turnZ(m, -fn_swingOf(conn));
         } else {
-            fn_turnZ(m, conn->unkB4);
+            fn_turnZ(m, fn_swingOf(conn));
         }
         Struct_80007C74 p = conn->fn_80144FC4(conn->fn_80145238(o));
-        m.unk30.x = p.x;
-        m.unk30.y = p.y;
-        m.unk30.z = p.z;
-        if (!conn->unkC1 || conn->unkC4 < 0.5f) {
+        m.pos.x = p.x;
+        m.pos.y = p.y;
+        m.pos.z = p.z;
+        if (!conn->unkC1 || (conn->unkC1 && conn->unkC4 < 0.5f)) {
             static_cast<Struct_80044C10*>(end->unk38)->fn_800454D4(false);
             unsigned char rgba[4];
             rgba[0] = o->unk90;
@@ -633,13 +654,13 @@ void Struct_8013B844::fn_8013D164() {
             rgba[3] = (unsigned char)(255.0f * fn_clamp(fabsf(conn->unkA4) / 6.0f, 0.0f, 1.0f));
             glow->unk38->fn_80023FD4(true);
             glow->unk38->fn_vt4C(true, rgba);
-            m.unkC &= ~0x20000;
+            m.flags &= ~0x20000;
             RwFrameTransform(glow->unk6C, &m, 0);
             return;
         }
         glow->unk38->fn_80023FD4(false);
         static_cast<Struct_80044C10*>(end->unk38)->fn_800454D4(true);
-        m.unkC &= ~0x20000;
+        m.flags &= ~0x20000;
         RwFrameTransform(end->unk6C, &m, 0);
         return;
     }
@@ -654,11 +675,6 @@ void Struct_8013B844::fn_8013D620() {
     unk58C = o->unk50->fn_vt48(o->unkB8, 0, o->unk60[0]->unk2C->unk8, true);
 }
 
-// The way the pair is going, and how fast
-static inline Struct_80007C74 fn_wayOf(Struct_80143C28* conn) {
-    return conn->unk98;
-}
-
 // Its angle, from straight down
 static inline float fn_angleOf(const Struct_80007C74& way) {
     return atan2(way.x, -way.y);
@@ -668,33 +684,32 @@ static inline float fn_angleOf(const Struct_80007C74& way) {
 // While it's in the air (falling or slung) the trail effect is put at its place, turned the way
 // it's going, stretched by how fast it goes and tinted by it
 void Struct_8013B844::fn_8013D684() {
-    // NON-MATCHING: first draft
     Struct_8013B6E4_Object* o = fn_object();
     Struct_80021F3C* trail = fn_objectOf(unk58C);
     if (fn_8012586C(fn_currentState(this), "Freefall") ||
         fn_8012586C(fn_currentState(this), "Slingshot")) {
         Struct_80143C28* conn = fn_connection();
-        RwMatrix m;
+        RwMatrixTag m;
         fn_identity(&m);
         float angle = 1.5707964f - fn_angleOf(fn_wayOf(conn));
-        fn_turnY(m, 3.1415927f);
+        fn_swingY(m, 3.1415927f);
         fn_turnZ(m, angle);
-        const RwMatrix* ltm = RwFrameGetLTM(fn_object()->unk6C);
-        m.unk30.x = ltm->unk30.x;
-        m.unk30.y = ltm->unk30.y;
-        m.unk30.z = ltm->unk30.z;
-        float s = fn_clamp(sqrtf(fn_wayOf(conn).fn_lengthSq()) / 30.0f, 0.0f, 1.0f);
+        const RwMatrixTag* ltm = RwFrameGetLTM(fn_object()->unk6C);
+        Struct_80007C74 at(ltm->pos);
+        m.pos.x = at.x;
+        m.pos.y = at.y;
+        m.pos.z = at.z;
+        float s = fn_clamp(fn_speedOf(conn) / 30.0f, 0.0f, 1.0f);
         float stretch = fn_clamp(2.5f * s + 0.1f, 0.1f, 2.5f);
         fn_scaleAxes(m, stretch, 1.0f, 1.0f);
         unsigned char rgba[4];
         rgba[0] = o->unk90;
         rgba[1] = o->unk94;
         rgba[2] = o->unk98;
-        rgba[3] = (unsigned char)(255.0f * fn_clamp(sqrtf(fn_wayOf(conn).fn_lengthSq()) * 0.0625f,
-                                                    0.0f, 1.0f));
+        rgba[3] = (unsigned char)(255.0f * fn_clamp(fn_speedOf(conn) / 16.0f, 0.0f, 1.0f));
         trail->unk38->fn_80023FD4(true);
         trail->unk38->fn_vt4C(true, rgba);
-        m.unkC &= ~0x20000;
+        m.flags &= ~0x20000;
         RwFrameTransform(trail->unk6C, &m, 0);
     } else {
         trail->unk38->fn_80023FD4(false);
@@ -712,24 +727,23 @@ void Struct_8013B844::fn_8013DD5C() {
 // The marker effect is put where the player is while it's inside the box the connection keeps, and
 // hidden when it isn't
 void Struct_8013B844::fn_8013DDC0() {
-    // NON-MATCHING: first draft
-    Struct_8013B6E4_Object* o = fn_object();
+    Struct_8013B6E4_Object* const o = fn_object();
+    Struct_80021F3C* self = o;  // (the original keeps a second copy of the pointer)
     Struct_80021F3C* const marker = fn_objectOf(unk590);
     Struct_80143C28* conn = static_cast<Struct_80143C28*>(fn_partOf(unk574));
-    const RwMatrix* ltm = RwFrameGetLTM(o->unk6C);
-    float x = ltm->unk30.x;
-    float y = ltm->unk30.y;
-    Struct_80007C74 lo = conn->fn_801461F8();
-    Struct_80007C74 hi = conn->fn_80146214();
-    if (x > lo.x && x < hi.x && y > lo.y && y < hi.y) {
+    const RwMatrixTag* ltm = RwFrameGetLTM(o->unk6C);
+    Struct_80007C74 at(ltm->pos);
+    Struct_80007C74 topLeft = conn->fn_801461F8();
+    Struct_80007C74 bottomRight = conn->fn_80146214();
+    if (at.x > topLeft.x && at.x < bottomRight.x && at.y > bottomRight.y && at.y < topLeft.y) {
         marker->unk38->fn_80023FD4(true);
-        RwMatrix m;
+        RwMatrixTag m;
         fn_identity(&m);
-        Struct_80007C74 p = conn->fn_80144FC4(conn->fn_80145238(o));
-        m.unk30.x = p.x;
-        m.unk30.y = p.y;
-        m.unk30.z = p.z;
-        m.unkC &= ~0x20000;
+        Struct_80007C74 p = conn->fn_80144FC4(conn->fn_80145238(self));
+        m.pos.x = p.x;
+        m.pos.y = p.y;
+        m.pos.z = p.z;
+        m.flags &= ~0x20000;
         RwFrameTransform(marker->unk6C, &m, 0);
         return;
     }
@@ -741,19 +755,18 @@ void Struct_8013B844::fn_8013DDC0() {
 // anchor for the pair to end up at, and they take the way there an anchor at a time; with a pad's
 // player it goes on in the direction it came from
 Struct_80026CAC Struct_8013B844::fn_8013DFC8() {
-    // NON-MATCHING: first draft
     Struct_8013B6E4_Object* o = fn_object();
     Struct_8013B844* other = fn_other();
-    Struct_8013A62C* held = static_cast<Struct_8013A62C*>(fn_partOf(other->unk57C));
+    Struct_8013A62C* held = fn_anchorAt(other->unk57C);
     Struct_80138D74* line = fn_line();
     if (!fn_other()->fn_vt48()) {
         Struct_80062440_node path;
         path.unk8 = held->fn_8013B258();
         if (fn_8013E88C() || other->fn_8013E88C()) {
             if (fn_8013E88C()) {
-                path.unkC = static_cast<Struct_8013A62C*>(fn_partOf(unk5B8))->fn_8013B258();
+                path.unkC = static_cast<Struct_8013A62C*>(fn_partOf(unk5B8.unk0))->fn_8013B258();
             } else if (other->fn_8013E88C()) {
-                path.unkC = static_cast<Struct_8013A62C*>(fn_partOf(other->unk5B8))->fn_8013B258();
+                path.unkC = static_cast<Struct_8013A62C*>(fn_partOf(other->unk5B8.unk0))->fn_8013B258();
             }
             o->unk50->unk5C->fn_80062FC4(&path, true);
             if (path.unk10->unk4 >= 2) {
@@ -767,9 +780,9 @@ Struct_80026CAC Struct_8013B844::fn_8013DFC8() {
         if (goal.unk0 == 0) {
             return Struct_80026CAC();
         }
-        unk5B8 = goal;
+        unk5B8.unk0 = Struct_80026CAC(goal);
         unk5B0 = true;
-        path.unkC = static_cast<Struct_8013A62C*>(fn_objectOf(Struct_80026CAC(goal))->unk34)
+        path.unkC = static_cast<Struct_8013A62C*>(fn_objectOf(goal)->unk34)
                          ->fn_8013B258();
         o->unk50->unk5C->fn_80062FC4(&path, true);
         if (path.unk10->unk4 < 2) {
@@ -782,7 +795,7 @@ Struct_80026CAC Struct_8013B844::fn_8013DFC8() {
     }
     Struct_80007C74 at = held->fn_8013B1EC();
     Struct_80007C74 way;
-    Struct_8013A62C* last = static_cast<Struct_8013A62C*>(fn_partOf(unk578));
+    Struct_8013A62C* last = fn_anchorOf(unk578);
     if (last != 0 && last != held) {
         way = at - last->fn_8013B1EC();
         fn_normalize(&way);
@@ -796,11 +809,10 @@ Struct_80026CAC Struct_8013B844::fn_8013DFC8() {
 // 0x8013E61C
 // Looks along the line for an anchor to go to, from where the other player holds on
 Struct_80026CAC Struct_8013B844::fn_8013E61C() {
-    // NON-MATCHING: first draft
-    Struct_8013A62C* held = static_cast<Struct_8013A62C*>(fn_partOf(fn_other()->unk57C));
+    Struct_8013A62C* held = fn_anchorOf(fn_other()->unk57C);
     Struct_80138D74* line = fn_line();
     Struct_80026CAC around[8];
-    line->fn_80139718(held->fn_object(), around, fn_connection()->fn_801461F0());
+    line->fn_80139718(held->fn_object(), around, static_cast<Struct_80143C28*>(fn_partOf(unk574))->fn_801461F0());
     if (around[3].unk0 != 0) {
         return around[3];
     }
@@ -833,20 +845,23 @@ void Struct_8013B844::fn_8013E894() {
 
 // Moves o to at (it stays turned the way it is)
 static inline void fn_moveTo(Struct_80021F3C* o, const Struct_80007C74& at) {
-    // NON-MATCHING: first draft
-    RwMatrix m = o->fn_matrix();
-    m.unk30.x = at.x;
-    m.unk30.y = at.y;
-    m.unk30.z = at.z;
-    m.unkC &= ~0x20000;
+    RwMatrixTag m = o->fn_matrix();
+    m.pos.x = at.x;
+    m.pos.y = at.y;
+    m.pos.z = at.z;
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
 }
 
 // Shows the marker at the anchor
 static inline void fn_mark(Struct_80021F3C* marker, Struct_80021F3C* anchor) {
-    // NON-MATCHING: first draft
-    fn_moveTo(marker, Struct_80007C74(anchor->unk6C->unk10.unk30));
+    fn_moveTo(marker, Struct_80007C74(anchor->unk6C->unk10.pos));
     marker->unk38->fn_80023FD4(true);
+}
+
+// Whether h is for another object than o
+static inline bool fn_isOther(const Struct_80026CAC& h, const Struct_80026CAC& o) {
+    return h.unk0 != o.unk0;
 }
 
 // 0x8013E8F8
@@ -854,30 +869,28 @@ static inline void fn_mark(Struct_80021F3C* marker, Struct_80021F3C* anchor) {
 // is looked at first): when one's picked it's marked on the other player and the marker is put on
 // it, and it's chosen once it's stayed picked long enough
 void Struct_8013B844::fn_8013E8F8(const Struct_8009D394& aim, float dt) {
-    // NON-MATCHING: first draft
     Struct_80143C28* conn = fn_connection();
     Struct_8013B844* other = fn_other();
     if (conn->fn_80146198(&aim.unk0)) {
         Struct_80007C74 way(aim.unk0, aim.unk4, 0.0f);
         fn_normalize(&way);
         Struct_80138D74* line = fn_line();
-        Struct_80021F3C* held = fn_objectOf(unk57C);
-        Struct_8013A62C* heldPart = static_cast<Struct_8013A62C*>(fn_partOf(unk57C));
-        Struct_80026CAC picked = line->fn_80139244(held, heldPart->fn_8013B1EC(), way, false, false,
+        Struct_80021F3C* held = fn_getObject(unk57C);
+        Struct_8013A62C* heldPart = fn_anchorOf(unk57C);
+        const Struct_80026CAC picked = line->fn_80139244(held, heldPart->fn_8013B1EC(), way, false, false,
                                                    conn->fn_801461F0());
         if (picked.unk0 != 0) {
             unk5C4 += dt;
             if (other->unk57C.unk0 != 0) {
                 unk5C0 = false;
-                Struct_80026CAC current(fn_objectOf(other->unk57C));
-                if (picked.unk0 != current.unk0 && picked.unk0 != unk5C8.unk0) {
+                if (fn_isOther(picked, fn_objectOf(other->unk57C)) &&
+                    picked.unk0 != unk5C8.unk0) {
                     unk5C4 = 0.0f;
                     unk5C8 = picked;
                     fn_mark(fn_objectOf(other->unk5CC), fn_objectOf(picked));
                 }
                 if (unk5C8.unk0 != 0 && unk5C4 > 0.5f) {
-                    Struct_80026CAC current(fn_objectOf(other->unk57C));
-                    if (unk5C8.unk0 != current.unk0) {
+                    if (fn_isOther(unk5C8, fn_objectOf(other->unk57C))) {
                         other->fn_goTo(Struct_80026CAC(unk5C8));
                         other->fn_letGo();
                         unk5C4 = 0.0f;
@@ -886,7 +899,7 @@ void Struct_8013B844::fn_8013E8F8(const Struct_8009D394& aim, float dt) {
                     }
                 }
             } else if (fn_8012586C(fn_currentState(other), "Swinging") && unk5C0 &&
-                       other->unk5B4.unk0 != picked.unk0 && unk5C4 > 0.2f) {
+                       other->unk5B4.unk0.unk0 != picked.unk0 && unk5C4 > 0.2f) {
                 fn_mark(fn_objectOf(other->unk5CC), fn_objectOf(picked));
                 other->fn_goTo(Struct_80026CAC(picked));
             }
@@ -901,29 +914,46 @@ void Struct_8013B844::fn_8013E8F8(const Struct_8009D394& aim, float dt) {
     }
 }
 
+// How fast the line swings
+static inline float fn_swingSpeedOf(const Struct_80143C28* conn) {
+    return conn->unkA4;
+}
+
+// The angle between a and b (of length 1)
+static inline float fn_angleBetween(const Struct_80007C74& a, const Struct_80007C74& b) {
+    return acos(fn_dot(a, b));
+}
+
+// The way from b to a (the original works out z first)
+static inline void fn_between(Struct_80007C74& d, const Struct_80007C74& a, const Struct_80007C74& b) {
+    d.z = a.z - b.z;
+    d.y = a.y - b.y;
+    d.x = a.x - b.x;
+}
+
 // 0x8013F0C8
 // Whether the other player has just let go and this one should drop its hold: it watches the stick
 // (and how the line swings) and when it's been pushed against the swing it throws itself off
 bool Struct_8013B844::fn_8013F0C8(float dt) {
-    // NON-MATCHING: first draft
     if (fn_8012586C(fn_lastState(this), "AnchorRespawn") ||
         fn_8012586C(fn_lastState(this), "HangNoAction")) {
         return false;
     }
     Struct_80143C28* conn = fn_connection();
     Struct_8013B844* other = fn_other();
-    float swing = conn->unkA4;
+    float swing = fn_swingSpeedOf(conn);
     const Struct_80026CAC* goal = 0;
     if (unk5B0) {
-        goal = &unk5B8;
+        goal = &unk5B8.unk0;
     } else if (other->unk5B0) {
-        goal = &other->unk5B8;
+        goal = &other->unk5B8.unk0;
     }
     if (goal != 0 && fn_isSet(*goal)) {
-        Struct_80007C74 here = fn_handNow();
-        Struct_80007C74 way = static_cast<Struct_8013A62C*>(fn_partOf(*goal))->fn_8013B1EC() - here;
+        Struct_80007C74 way;
+        fn_between(way, static_cast<Struct_8013A62C*>(fn_partOf(*goal))->fn_8013B1EC(),
+                   fn_handNow());
         if (!unk5D4) {
-            if (sqrtf(way.fn_lengthSq()) > 6.0f && way.y > -1.0f && conn->fn_801463C0() != 0.0f) {
+            if (sqrtf(way.fn_lengthSq()) > 6.0f && way.y > -1.0f && conn->fn_801463C0()) {
                 unk5D0 += dt;
                 if (unk5D0 > 0.2f) {
                     float chance = fn_800BF968(0, true, unk150);
@@ -937,7 +967,7 @@ bool Struct_8013B844::fn_8013F0C8(float dt) {
         } else {
             Struct_80007C74 throwWay(unk5D8);
             float len = fn_normalize(&throwWay);
-            float angle = acos(fn_dot(throwWay, conn->fn_80146000()));
+            float angle = fn_angleBetween(throwWay, conn->fn_80146000());
             float limit = fn_clamp(0.25f * len, 0.0f, 5.0f);
             if (angle > 0.3f && angle < 0.5f &&
                 ((throwWay.x > 0.0f && swing > limit) || (throwWay.x < 0.0f && swing < -limit))) {
@@ -981,7 +1011,6 @@ void Struct_8013B844::fn_8013F874() {
 // AnchorRespawn: waits for the button to be held for a while (or for the pad's player to take
 // hold), then climbs onto the anchor and lands in the hold
 void Struct_8013B844::fn_8013F884(float dt) {
-    // NON-MATCHING: first draft
     Struct_8013B6E4_Object* o = fn_object();
     if (!unk608) {
         unk5FC.unk0 += dt;
@@ -1037,7 +1066,6 @@ void Struct_8013B844::fn_8013FD2C() {
 // 0x8013FD94
 // AnchorHoldWaiting: waits until the connection says it's time, or goes to the hold
 void Struct_8013B844::fn_8013FD94(float dt) {
-    // NON-MATCHING: first draft
     Struct_8013B6E4_Object* o = fn_object();
     Struct_80143C28* conn = fn_connection();
     if (conn->fn_80145D24()) {
@@ -1112,7 +1140,7 @@ void Struct_8013B844::fn_80140318() {
 void Struct_8013B844::fn_801407AC() {
     Struct_8013B6E4_Object* o = fn_object();
     unk5BC.unk0 = 0;
-    static_cast<Struct_80047DF8*>(o->fn_80022EF4())->fn_80047F68(unk40 + "let_go", false, 0.0f);
+    o->fn_80022EF4()->fn_80047F68(unk40 + "let_go", false, 0.0f);
     if (fn_vt48()) {
         if (!fn_other()->fn_vt48()) {
             Struct_80021F3C* marker = fn_objectOf(fn_other()->unk5CC);
@@ -1180,8 +1208,8 @@ void Struct_8013B844::fn_80140968(float dt) {
 void Struct_8013B844::fn_801411C4() {
     unk5AC = 0;
     if (!fn_vt48()) {
-        if (!fn_isSet(unk5B4)) {
-            unk5B4 = fn_8013DFC8();
+        if (!fn_isSet(unk5B4.unk0)) {
+            unk5B4.unk0 = fn_8013DFC8();
         }
     }
     unk5E4 = 0.0f;
@@ -1189,16 +1217,20 @@ void Struct_8013B844::fn_801411C4() {
 
 // 0x80141284
 void Struct_8013B844::fn_80141284() {
-    unk5B4.unk0 = 0;
+    unk5B4.unk0.unk0 = 0;
+}
+
+// Whether the other player is played by a person
+static inline bool fn_otherPlays(Struct_8013B844* p) {
+    return p->fn_other()->fn_vt48();
 }
 
 // 0x80141290
 // Swinging: steered by the stick (or by itself), it swings towards the anchor it's picked and lets
 // go to slingshot there, or misses and falls
 void Struct_8013B844::fn_80141290(float dt) {
-    // NON-MATCHING: first draft
     Struct_8013B6E4_Object* const o = fn_object();
-    Struct_80143C28* conn = fn_connection();
+    Struct_80143C28* conn = static_cast<Struct_80143C28*>(fn_partOf(unk574));
     Struct_8013B844* other = fn_other();
     Struct_80029550* pad = fn_vt48() ? lbl_804E675C->fn_vt0C(unk148, 4) : 0;
     Struct_8009D394 stick = lbl_804E68F0;
@@ -1211,18 +1243,18 @@ void Struct_8013B844::fn_80141290(float dt) {
                     conn->fn_80145314(&stick.unk0);
                 }
                 // The other two buttons make the computer's player let go
-                if (!fn_other()->fn_vt48() && fn_8012586C(fn_currentState(other), "AnchorHold") &&
+                if (!fn_otherPlays(this) && fn_8012586C(fn_currentState(other), "AnchorHold") &&
                     (fn_pressed(pad, 0x21) || fn_pressed(pad, 0x22))) {
                     fn_other()->fn_letGo();
                     return;
                 }
             }
-        } else if (fn_isSet(unk5B4)) {
+        } else if (fn_isSet(unk5B4.unk0)) {
             float angle = conn->unkB4;
             unk5E4 += dt;
             // How it swings: 0 the way the line goes, 1 at random, 2 to the left
             int kind = 0;
-            if (!fn_other()->fn_vt48() && unk5E4 < 4.0f && !unk5D4) {
+            if (!fn_otherPlays(this) && unk5E4 < 4.0f && !unk5D4) {
                 if (conn->unkB0) {
                     if ((float)(fn_randRange(0.0f, 1.0f) < fn_800BF968(1, true, unk150))) {
                         unk5E8 = 0;
@@ -1310,12 +1342,16 @@ void Struct_8013B844::fn_80141290(float dt) {
     if (unk5AC == 0) {
         if (fn_vt48()) {
             if (pad != 0 && fn_pressed(pad, 0x20) &&
-                (unk594.fn_done() || (!unk594.fn_done() && !fn_inReach(unk578)))) {
+                (unk594.fn_done() ||
+                 (!unk594.fn_done() &&
+                  !fn_line()->fn_80139C40(unk578, fn_hand(), fn_lineObject()->unkEC)))) {
                 unk5AC = 1;
             }
-        } else if (fn_other()->fn_vt48() || (!fn_other()->fn_vt48() && !other->unk5D4)) {
-            if (fn_isSet(unk5B4) && fn_linedUp() &&
-                (unk594.fn_done() || (!unk594.fn_done() && !fn_inReach(unk578)))) {
+        } else if (fn_otherPlays(this) || (!fn_otherPlays(this) && !other->unk5D4)) {
+            if (fn_isSet(unk5B4.unk0) && fn_linedUp() &&
+                (unk594.fn_done() ||
+                 (!unk594.fn_done() &&
+                  !fn_line()->fn_80139C40(unk578, fn_hand(), fn_lineObject()->unkEC)))) {
                 unk5AC = 1;
             }
         }
@@ -1339,7 +1375,7 @@ void Struct_8013B844::fn_80141290(float dt) {
             unk609 = true;
         }
         if (leanLeft && unk609) {
-            float f = fn_clamp(fabsf(speed) * 0.5f, 0.0f, 1.0f);
+            float f = fn_clamp(fabsf(speed) / 2.0f, 0.0f, 1.0f);
             unk3B8[4].unkC = f;
             unk3B8[0].unkC = 1.0f - f;
         }
@@ -1348,7 +1384,7 @@ void Struct_8013B844::fn_80141290(float dt) {
             unk609 = true;
         }
         if (leanRight && unk609) {
-            float f = fn_clamp(fabsf(speed) * 0.5f, 0.0f, 1.0f);
+            float f = fn_clamp(fabsf(speed) / 2.0f, 0.0f, 1.0f);
             unk3B8[5].unkC = f;
             unk3B8[0].unkC = 1.0f - f;
         }
@@ -1361,7 +1397,7 @@ void Struct_8013B844::fn_80141290(float dt) {
         }
         if (!unk609) {
             // It hangs still near the bottom
-            float still = 0.4712389f;
+            float still = 0.15f * 3.1415927f;
             if (swing > -still && swing < still && angle > -still && angle < still) {
                 unk3B8[0].unkC = 1.0f;
             } else {
@@ -1377,12 +1413,12 @@ void Struct_8013B844::fn_80141290(float dt) {
         }
         unk68.fn_8001CE54();
     } else if (unk5AC == 1) {
-        Struct_80021F3C* anchor = fn_objectOf(fn_line()->fn_80138F34(
+        Struct_80021F3C* const anchor = fn_objectOf(fn_line()->fn_80138F34(
             Struct_80026CAC(), fn_handNow(), false, true, 0.0f, fn_lineObject()->unkEC));
         if (anchor != 0) {
-            if (!fn_vt48() && !fn_other()->fn_vt48()) {
+            if (!fn_vt48() && !fn_otherPlays(this)) {
                 // The computer's only takes the one it was going to
-                if (fn_isSet(unk5B4) && fn_objectOf(unk5B4) == anchor) {
+                if (fn_isSet(unk5B4.unk0) && fn_objectOf(unk5B4.unk0) == anchor) {
                     unk580 = anchor;
                     fn_vt0C("AnchorHoldWaiting", true, 0.0f);
                     return;
@@ -1393,7 +1429,13 @@ void Struct_8013B844::fn_80141290(float dt) {
                 return;
             }
         }
-        fn_missed(o);
+        unk68.fn_8001CE00(o->unk30);
+        unk3B8[6].unkC = 1.0f;
+        unk68.fn_8001CE54();
+        if (fn_phaseOf(unk3B8[6]) > 0.95f) {
+            unk5AC = 2;
+            fn_effects(o)->fn_80047F68(unk40 + "miss_peg", false, 0.0f);
+        }
     } else if (unk5AC == 2) {
         fn_recover(o);
     }
@@ -1414,12 +1456,7 @@ void Struct_8013B844::fn_80142A9C() {
 // 0x80142B38
 // Freefall: stops the effect and gives the connection its count back
 void Struct_8013B844::fn_80142B38() {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = fn_getObject(unk574);
-    Struct_80143C28* conn = 0;
-    if (o != 0) {
-        conn = static_cast<Struct_80143C28*>(o->unk34);
-    }
+    Struct_80143C28* conn = fn_connection();
     conn->unkDC = 0;
     Struct_800477D4* sound = unk60C;
     if (sound != 0) {
@@ -1429,18 +1466,27 @@ void Struct_8013B844::fn_80142B38() {
     }
 }
 
+// Where p's hand is
+static inline Struct_80007C74 fn_handOf(const Struct_8013B844* p) {
+    return p->fn_hand();
+}
+
 // 0x80142BD8
 // Freefall: the player falls, tries to catch the anchors that go by and lands in the hold, or the
 // connection respawns it
 void Struct_8013B844::fn_80142BD8(float dt) {
-    // NON-MATCHING: first draft
     Struct_8013B6E4_Object* o = fn_object();
     Struct_80029550* pad = fn_vt48() ? lbl_804E675C->fn_vt0C(unk148, 4) : 0;
     if (unk5AC == 0) {
         if (fn_vt48()) {
             if (pad != 0 && fn_held(pad, 0x20)) {
-                if (unk594.fn_done() || (!unk594.fn_done() && !fn_inReach(unk578))) {
-                    if (fn_nearest().unk0 != 0) {
+                if (unk594.fn_done() ||
+                    (!unk594.fn_done() &&
+                     !fn_line()->fn_80139C40(unk578, fn_hand(), fn_lineObject()->unkEC))) {
+                    if (fn_line()
+                            ->fn_80138F34(Struct_80026CAC(), fn_handOf(this), false, true, 0.0f,
+                                          fn_lineObject()->unkEC)
+                            .unk0 != 0) {
                         unk5AC = 1;
                     }
                 }
@@ -1451,17 +1497,22 @@ void Struct_8013B844::fn_80142BD8(float dt) {
             const Struct_80026CAC* goal = 0;
             bool near = false;
             if (unk5B0) {
-                goal = &unk5B8;
+                goal = &unk5B8.unk0;
             } else if (other->unk5B0) {
-                goal = &other->unk5B8;
+                goal = &other->unk5B8.unk0;
             }
             if (goal != 0) {
                 near = fn_line()->fn_80139C40(Struct_80026CAC(*goal), fn_hand(),
                                                 fn_lineObject()->unkEC);
             }
             if (fn_connection()->unk98.y < 1.0f || near) {
-                if (unk594.fn_done() || (!unk594.fn_done() && !fn_inReach(unk578))) {
-                    if (fn_nearest().unk0 != 0) {
+                if (unk594.fn_done() ||
+                    (!unk594.fn_done() &&
+                     !fn_line()->fn_80139C40(unk578, fn_hand(), fn_lineObject()->unkEC))) {
+                    if (fn_line()
+                            ->fn_80138F34(Struct_80026CAC(), fn_handOf(this), false, true, 0.0f,
+                                          fn_lineObject()->unkEC)
+                            .unk0 != 0) {
                         unk5AC = 1;
                     }
                 }
@@ -1469,7 +1520,7 @@ void Struct_8013B844::fn_80142BD8(float dt) {
         }
         // The animation follows the way it goes
         Struct_80143C28* conn = fn_connection();
-        Struct_80007C74 way = fn_normalized(Struct_80007C74(conn->unk98.x, conn->unk98.y, conn->unk98.z));
+        Struct_80007C74 way = fn_normalized(fn_wayOf(conn));
         unk68.fn_8001CE00(o->unk30);
         unk3B8[0].unkC = 1.0f;
         if (way.x < 0.0f) {
@@ -1516,12 +1567,7 @@ void Struct_8013B844::fn_801439B4() {
 // 0x80143A48
 // Slingshot: stops the effect and gives the connection its count back
 void Struct_8013B844::fn_80143A48() {
-    // NON-MATCHING: first draft
-    Struct_80021F3C* o = fn_getObject(unk574);
-    Struct_80143C28* conn = 0;
-    if (o != 0) {
-        conn = static_cast<Struct_80143C28*>(o->unk34);
-    }
+    Struct_80143C28* conn = fn_connection();
     conn->unkDC = 0;
     Struct_800477D4* sound = unk60C;
     if (sound != 0) {

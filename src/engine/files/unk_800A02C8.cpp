@@ -2,7 +2,6 @@
 // Reading files from the disc: finding a file's number from its name (kept in a table), opening,
 // seeking and reading with the drive's alignment rules, and reads that are queued and run one after
 // another. The names are made up.
-// NON-MATCHING: fn_800A0A18 and fn_800A0F7C differ in register numbers, fn_800A1250 and fn_800A1308 in the hash's add order and a register.
 #include "engine/files/unk_800A02C8.h"
 #include "engine/util/unk_8009A140.h"
 #include "dolphin/os.h"
@@ -18,11 +17,13 @@ static bool (*lbl_804E6908)(int status);
 // How much of the file is read through the buffer at a time
 static int lbl_804E56A0 = 0x2800;
 
+// 0x800A02C8
 // Sets the check the drive's status is run through
 void fn_800A02C8(bool (*check)(int status)) {
     lbl_804E6908 = check;
 }
 
+// 0x800A02D0
 // Whether the drive is fine
 bool fn_800A02D0() {
     s32 status = DVDGetDriveStatus();
@@ -40,6 +41,7 @@ bool fn_800A02D0() {
     return true;
 }
 
+// 0x800A0358
 // A file's number on the disc (-1 if there is no such file)
 int fn_800A0358(const char* path) {
     if (path == 0 || *path == '\0' || lbl_804E68FC == 0) {
@@ -64,12 +66,14 @@ int fn_800A0358(const char* path) {
 }
 
 extern "C" {
+// 0x800A044C
 void fn_800A044C() {
     lbl_804E68F8 = new Struct_80095A70(1, 0x1000);
     lbl_804E68FC = new Struct_800A1188(0x100);
     DVDInit();
 }
 
+// 0x800A04B0
 void fn_800A04B0() {
     if (lbl_804E68FC != 0) {
         delete lbl_804E68FC;
@@ -84,6 +88,7 @@ void fn_800A04B0() {
 
 void fn_800A0564(char next);
 
+// 0x800A0514
 // A read in the queue is done
 void fn_800A0514(s32 result, DVDFileInfo* file) {
     if (lbl_804E6900 != 0) {
@@ -92,6 +97,7 @@ void fn_800A0514(s32 result, DVDFileInfo* file) {
     }
 }
 
+// 0x800A0564
 // Starts the first read in the queue (after the one that is done if next is set)
 void fn_800A0564(char next) {
     if (lbl_804E6900 != 0) {
@@ -110,6 +116,7 @@ void fn_800A0564(char next) {
     }
 }
 
+// 0x800A07EC
 // Opens a file for reading (0 if it can't be)
 void* fn_800A07EC(const char* name, int mode) {
     if ((mode & 1) == 1) {
@@ -136,11 +143,13 @@ void* fn_800A07EC(const char* name, int mode) {
     return f;
 }
 
+// 0x800A096C
 void fn_800A096C(void* file) {
     DVDClose((Struct_800A07EC*)file);
     fn_80095A24(file);
 }
 
+// 0x800A09A0
 // Moves to offset (from the start 0, from here 1, from the end 2)
 int fn_800A09A0(void* file, int offset, int whence) {
     Struct_800A07EC* f = (Struct_800A07EC*)file;
@@ -183,9 +192,9 @@ static inline void fn_readBlocking(Struct_800A07EC* f, void* buf, int length, co
     }
 }
 
+// 0x800A0A18
 // Reads up to size bytes from where the file is (the number of bytes)
 int fn_800A0A18(void* buf, int size, void* file) {
-    // NON-MATCHING: register moves; register allocation (1 fewer instruction than the original)
     int length;
     Struct_800A07EC* f = (Struct_800A07EC*)file;
     length = f->unk3C - f->unk40;
@@ -202,7 +211,7 @@ int fn_800A0A18(void* buf, int size, void* file) {
         int left = length;
         char* dst = (char*)buf;
         int offset = f->unk40;
-        if (offset % 4 != 0) {
+        if (f->unk40 % 4 != 0) {
             int start = offset / 4 * 4;
             fn_readBlocking(f, temp, 0x20, start, "ngcfread() - read error at file offset %d for %d bytes (res=%d)\n");
             int skip = f->unk40 - start;
@@ -221,14 +230,11 @@ int fn_800A0A18(void* buf, int size, void* file) {
                 chunk = (left + 0x1F) & ~0x1F;
             }
             fn_readBlocking(f, temp, chunk, offset, "ngcfread() - read error at file offset %d for %d bytes (res=%d). Retrying...\n");
-            int n = lbl_804E56A0;
-            if (left < n) {
-                n = left;
-            }
+            offset += 0x2800;
+            int n = left < lbl_804E56A0 ? left : lbl_804E56A0;
             memcpy(dst, temp, n);
             dst += n;
             left -= 0x2800;
-            offset += 0x2800;
         }
         fn_80095A24(temp);
     }
@@ -236,23 +242,28 @@ int fn_800A0A18(void* buf, int size, void* file) {
     return length;
 }
 
+// 0x800A0E08
 // What a file can't do: write, and whether it's at its end; where it is, and how big it is
 int fn_800A0E08(const void* buf, int size, void* file) {
     return 0;
 }
 
+// 0x800A0E10
 int fn_800A0E10(void* file) {
     return ((Struct_800A07EC*)file)->unk40;
 }
 
+// 0x800A0E18
 unsigned int fn_800A0E18(void* file) {
     return 0;
 }
 
+// 0x800A0E20
 int fn_800A0E20(void* file) {
     return ((Struct_800A07EC*)file)->unk3C;
 }
 
+// 0x800A0E28
 // Opens a file for writing (0 if it can't be)
 void* fn_800A0E28(const char* name) {
     int number = fn_800A0358(name);
@@ -271,11 +282,11 @@ void* fn_800A0E28(const char* name) {
     return f;
 }
 
+// 0x800A0F7C
 // Queues a read of size bytes at offset into buf (the read)
 int fn_800A0F7C(void* buf, int offset, int sizeArg, void* file) {
-    // NON-MATCHING: register allocation
+    int size = sizeArg;
     Struct_800A07EC* f = (Struct_800A07EC*)file;
-    unsigned int size = sizeArg;
     Struct_800A0F7C* r = (Struct_800A0F7C*)fn_800959F4(sizeof(Struct_800A0F7C), 0);
     r->unk0 = f;
     r->unk4 = 1;
@@ -288,7 +299,9 @@ int fn_800A0F7C(void* buf, int offset, int sizeArg, void* file) {
         r->unk8 = 1;
         r->unkC = size;
         if ((size & 0x1F) != 0) {
-            size = ((size >> 5) + 1) * 0x20;
+            size = (unsigned int)size >> 5;
+            size++;
+            size <<= 5;
         }
     }
     r->unk14 = size;
@@ -317,9 +330,9 @@ int fn_800A0F7C(void* buf, int offset, int sizeArg, void* file) {
     return (int)r;
 }
 
+// 0x800A109C
 // Checks on a queued read (1 while it's reading, 2 or 3 when it's done; status is how many bytes)
 int fn_800A109C(int request, void* status) {
-    // NON-MATCHING: register allocation
     Struct_800A0F7C* r = (Struct_800A0F7C*)request;
     int state = r->unk4;
     *(int*)status = r->unkC;
@@ -330,13 +343,12 @@ int fn_800A109C(int request, void* status) {
             *(int*)status = 0;
         }
         Struct_800A07EC* f = r->unk1C;
-        Struct_800A0F7C_Node* first = f->unk48;
-        Struct_800A0F7C_Node* n = first;
-        Struct_800A0F7C_Node* prev = first;
+        Struct_800A0F7C_Node* n = f->unk48;
+        Struct_800A0F7C_Node* prev = n;
         for (; n != 0; n = n->unk4) {
             if (n->unk0 == r) {
                 if (prev == n) {
-                    f->unk48 = first->unk4;
+                    f->unk48 = f->unk48->unk4;
                     if (n == f->unk4C) {
                         f->unk4C = 0;
                     }
@@ -356,6 +368,7 @@ int fn_800A109C(int request, void* status) {
     return state;
 }
 
+// 0x800A1188
 Struct_800A1188::Struct_800A1188(int size) {
     unk8 = size;
     unk0 = new Node*[size];
@@ -366,19 +379,16 @@ Struct_800A1188::Struct_800A1188(int size) {
     unk4 = 0;
 }
 
+// 0x800A11F8
 Struct_800A1188::~Struct_800A1188() {
     fn_800A1400();
     delete[] unk0;
 }
 
+// 0x800A1250
 int* Struct_800A1188::fn_800A1250(const char* const& name) {
-    // NON-MATCHING: instruction order; register allocation
-    unsigned int hash = 0;
-    for (const unsigned char* p = (const unsigned char*)name; *p != 0; p++) {
-        unsigned int sum = *p + hash;
-        hash = (hash << 5) + sum;
-    }
-    for (Node** link = &unk0[hash & (unk8 - 1)]; *link != 0; link = &(*link)->unk8) {
+    unsigned int hash = fn_hash(name);
+    for (Node** link = &unk0[(unk8 - 1) & hash]; *link != 0; link = &(*link)->unk8) {
         int c = strcmp((*link)->unk0, name);
         if (c == 0) {
             return &(*link)->unk4;
@@ -390,14 +400,10 @@ int* Struct_800A1188::fn_800A1250(const char* const& name) {
     return 0;
 }
 
+// 0x800A1308
 bool Struct_800A1188::fn_800A1308(const char* const& name, const int& value) {
-    // NON-MATCHING: instruction order; register allocation
-    unsigned int hash = 0;
-    for (const unsigned char* p = (const unsigned char*)name; *p != 0; p++) {
-        unsigned int sum = *p + hash;
-        hash = (hash << 5) + sum;
-    }
-    Node** link = &unk0[hash & (unk8 - 1)];
+    unsigned int hash = fn_hash(name);
+    Node** link = &unk0[(unk8 - 1) & hash];
     for (; *link != 0; link = &(*link)->unk8) {
         int c = strcmp(name, (*link)->unk0);
         if (c == 0) {
@@ -416,6 +422,7 @@ bool Struct_800A1188::fn_800A1308(const char* const& name, const int& value) {
     return true;
 }
 
+// 0x800A1400
 void Struct_800A1188::fn_800A1400() {
     int i = unk8;
     while (i-- != 0) {

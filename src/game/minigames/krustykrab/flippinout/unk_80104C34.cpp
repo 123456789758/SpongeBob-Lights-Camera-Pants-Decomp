@@ -16,7 +16,7 @@ Struct_80104C34::~Struct_80104C34() {
 // 0x80104CE4
 // Sets it up from its data: the part that makes it a character
 bool Struct_80104C34::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
-    Struct_800B73C8::fn_vt24(world, data);
+    Struct_800B608C::fn_vt24(world, data);
     unk34 = fn_80109184(this, data);
     return true;
 }

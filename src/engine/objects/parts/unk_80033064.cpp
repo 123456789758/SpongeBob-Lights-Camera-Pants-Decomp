@@ -3,8 +3,6 @@
 // front of something), speeding up, braking and turning, finding its way along the waypoints, pushed
 // by impulses and gravity, and tinted by the floor it stands on. Then the scripts' functions for it
 // (IMoveBiPedSetTarget and the rest). The names are made up.
-// NON-MATCHING: the physics functions (fn_vt2C, fn_80034748, fn_80034FF4, fn_8003584C,
-// fn_80036360, fn_80037388) are at 80-96% and about a dozen others at 88-99%; the rest match.
 #include "engine/objects/parts/unk_80032EE0.h"
 #include "engine/physics/unk_80009DAC.h"
 #include "engine/physics/unk_8000C478.h"
@@ -15,6 +13,7 @@
 #include "engine/physics/unk_80007BC8.h"
 #include "engine/world/unk_8006E550.h"
 #include "engine/physics/unk_8000B700.h"
+#include "engine/world/unk_8005C3B0.h"
 #include "gmThread.h"
 #include "gmMachine.h"
 #include "gmVector3Lib.h"
@@ -29,25 +28,26 @@ inline Struct_80007C74::Struct_80007C74() {}
 
 // What a biped's data gives it
 struct Struct_80033064 {
-    int unk0;
-    float unk4;
-    float unk8;
-    float unkC;
-    float unk10;
-    float unk14;
-    float unk18;
-    float unk1C;
-    RwV3d unk20;
-    bool unk2C;
-    Struct_8003272C unk30;
-    int unk3C;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ float unk4;
+    /* 0x08 */ float unk8;
+    /* 0x0C */ float unkC;
+    /* 0x10 */ float unk10;
+    /* 0x14 */ float unk14;
+    /* 0x18 */ float unk18;
+    /* 0x1C */ float unk1C;
+    /* 0x20 */ RwV3d unk20;
+    /* 0x2C */ bool unk2C;
+    /* 0x30 */ Struct_8003272C unk30;
+    /* 0x3C */ int unk3C;
 };
 
+// 0x80033064
 Struct_80031DC8* fn_80033064(Struct_80021F3C* o, Struct_80024768* data) {
-    // NON-MATCHING: register moves, comparisons, branch layout; register allocation (4 more instructions than the original)
     Struct_80033064* d = (Struct_80033064*)data;
-    Struct_800331EC* p = new (fn_800959F4(sizeof(Struct_800331EC), 0)) Struct_800331EC;
-    static_cast<Struct_80023F8C*>(p)->fn_vt10(o);
+    Struct_800331EC* p = (Struct_800331EC*)fn_800959F4(sizeof(Struct_800331EC), 0);
+    new (p) Struct_800331EC;
+    p->fn_vt10(o);
     if (d != 0) {
         p->fn_vt98(d->unk4);
         p->fn_vtA0(d->unk8);
@@ -66,8 +66,8 @@ Struct_80031DC8* fn_80033064(Struct_80021F3C* o, Struct_80024768* data) {
     return p;
 }
 
+// 0x800331EC
 Struct_800331EC::Struct_800331EC() {
-    // NON-MATCHING: loads and stores; register allocation (2 fewer instructions than the original)
     unk214 = -1;
     unk218 = -1;
     unk21C = false;
@@ -80,21 +80,21 @@ Struct_800331EC::Struct_800331EC() {
     unkE0 = -1.0f;
     unkE4 = -1.0f;
     unkE8 = -1.0f;
-    unkC0.z = unkC0.y = unkC0.x = 0.0f;
+    unkC0.x = unkC0.y = unkC0.z = 0.0f;
     fn_identity(&unk80);
     fn_identity(&unkF0);
-    unk130.z = unk130.y = unk130.x = 0.0f;
+    unk130.x = unk130.y = unk130.z = 0.0f;
     unk13C = 1.0f;
     unk140 = 1.0f;
-    unk150.z = unk150.y = unk150.x = 0.0f;
-    unk15C.z = unk15C.y = unk15C.x = 0.0f;
+    unk150.x = unk150.y = unk150.z = 0.0f;
+    unk15C.x = unk15C.y = unk15C.z = 0.0f;
     unk168 = true;
     unk170 = 1.0471976f;
     unk174 = 1.0f;
     unk178 = 1.0f;
-    unk17C.z = unk17C.y = unk17C.x = 0.0f;
-    unk188.z = unk188.y = unk188.x = 0.0f;
-    unk194.z = unk194.y = unk194.x = 0.0f;
+    unk17C.x = unk17C.y = unk17C.z = 0.0f;
+    unk188.x = unk188.y = unk188.z = 0.0f;
+    unk194.x = unk194.y = unk194.z = 0.0f;
     unk1A0 = 1.0f;
     unk16C = 0;
     unk144 = 0;
@@ -102,24 +102,22 @@ Struct_800331EC::Struct_800331EC() {
     unk14C = false;
     unk1A8 = false;
     unk1A4 = 0.94f;
-    unk1AC.z = unk1AC.y = unk1AC.x = 0.0f;
+    unk1AC.x = unk1AC.y = unk1AC.z = 0.0f;
     unk1B8 = false;
     unk1B9 = false;
     unk1BA = false;
-    unk1BC.z = unk1BC.y = unk1BC.x = 0.0f;
+    unk1BC.x = unk1BC.y = unk1BC.z = 0.0f;
     unk1C8 = 5.0f;
     unk1CC = 0.5f;
-    unk1D0.z = unk1D0.y = unk1D0.x = 0.0f;
+    unk1D0.x = unk1D0.y = unk1D0.z = 0.0f;
     unk1DC.x = -1.0f;
-    unk1DC.z = unk1DC.y = 0.0f;
+    unk1DC.y = unk1DC.z = 0.0f;
     unk1BB = false;
     unk1E8 = true;
     unk1E9 = false;
     unk20C = 0.0f;
-    for (int i = 0; i < 4; i++) {
-        unk1EC[i] = 1.0f;
-        unk1FC[i] = 1.0f;
-    }
+    unk1EC = Struct_80033CF0(1.0f, 1.0f, 1.0f, 1.0f);
+    unk1FC = Struct_80033CF0(1.0f, 1.0f, 1.0f, 1.0f);
     unk210[0] = 0xFF;
     unk210[1] = 0xFF;
     unk210[2] = 0xFF;
@@ -141,46 +139,50 @@ inline void Struct_800331EC::fn_stopPath() {
     }
 }
 
+// 0x8003347C
 void Struct_800331EC::fn_vt0C() {
     fn_stopPath();
     Struct_80031DC8::fn_vt0C();
 }
 
+// 0x80033500
 Struct_80007C74 Struct_800331EC::fn_vt84() {
     if (fn_vt70(1)) {
-        float x = unk80.unk30.x;
-        float y = unk80.unk30.y;
-        float z = unk80.unk30.z;
+        float x = unk80.pos.x;
+        float y = unk80.pos.y;
+        float z = unk80.pos.z;
         Struct_80007C74* r = fn_vt80();
         return Struct_80007C74(x + r->x, y + r->y, z + r->z);
     }
     return *fn_vt80();
 }
 
+// 0x800335F8
 Struct_80007C74 Struct_800331EC::fn_vt88() {
     if (fn_vt70(1)) {
         return *fn_vt80();
     }
-    float x = unk80.unk30.x;
-    float y = unk80.unk30.y;
-    float z = unk80.unk30.z;
+    float x = unk80.pos.x;
+    float y = unk80.pos.y;
+    float z = unk80.pos.z;
     Struct_80007C74* r = fn_vt80();
     return Struct_80007C74(r->x - x, r->y - y, r->z - z);
 }
 
+// 0x800336F0
 void Struct_800331EC::fn_vt8C(const Struct_80007C74* target) {
-    // NON-MATCHING: float register allocation, stack layout, offsets or constants
     if (unk14C) {
         // Gives up on reaching it once it's further than it can turn around in
-        RwMatrix* m = &(Struct_80023F8C::unk4->unk6C->unk10);
-        Struct_80007C74 axis(m->unk20);
+        RwMatrixTag* m = &(Struct_80023F8C::unk4->unk6C->unk10);
+        Struct_80007C74 axis(m->at);
         float scale = sqrtf(axis.fn_lengthSq());
-        float limit = 1.5f * ((unkCC * scale) * (6.2832f / (0.017453292f * unkDC)) / 3.14159f);
+        float speed = unkCC * scale;
+        float time = 6.2832f / (0.017453292f * unkDC);
+        float limit = 1.5f * (speed * time / 3.14159f);
         Struct_80031DC8_Matrix self = unk80;
-        float dy = self.unk30.y - target->y;
-        float dx = self.unk30.x - target->x;
-        float dz = self.unk30.z - target->z;
-        float dist = sqrtf(dy * dy + dx * dx + dz * dz);
+        Struct_80007C74 d(self.pos);
+        d -= *target;
+        float dist = sqrtf(d.fn_lengthSq());
         if (dist > limit) {
             unk14C = false;
         }
@@ -193,9 +195,10 @@ void Struct_800331EC::fn_vt8C(const Struct_80007C74* target) {
     }
 }
 
+// 0x80033A30
 void Struct_800331EC::fn_vt90(const Struct_80007C74* target) {
     if (fn_vt70(1)) {
-        Struct_80007C74 r = *target - Struct_80007C74(unk80.unk30);
+        Struct_80007C74 r = *target - Struct_80007C74(unk80.pos);
         fn_vt8C(&r);
     } else {
         fn_vt8C(target);
@@ -203,21 +206,27 @@ void Struct_800331EC::fn_vt90(const Struct_80007C74* target) {
 }
 
 // Moves m by v along its own axes
-static inline void fn_moveLocal(RwMatrix* m, const RwV3d* v) {
-    m->unk30.x = m->unk30.x + (m->unk0.x * v->x + m->unk10.x * v->y + m->unk20.x * v->z);
-    m->unk30.y = m->unk30.y + (m->unk0.y * v->x + m->unk10.y * v->y + m->unk20.y * v->z);
-    m->unk30.z = m->unk30.z + (m->unk0.z * v->x + m->unk10.z * v->y + m->unk20.z * v->z);
+static inline void fn_moveLocal(RwMatrixTag* m, const RwV3d* v) {
+    m->pos.x = m->pos.x + (m->right.x * v->x + m->up.x * v->y + m->at.x * v->z);
+    m->pos.y = m->pos.y + (m->right.y * v->x + m->up.y * v->y + m->at.y * v->z);
+    m->pos.z = m->pos.z + (m->right.z * v->x + m->up.z * v->y + m->at.z * v->z);
+}
+static inline void fn_moveLocal(RwMatrixTag* m, const Struct_80007C74* v) {
+    m->pos.x = m->pos.x + (m->right.x * v->x + m->up.x * v->y + m->at.x * v->z);
+    m->pos.y = m->pos.y + (m->right.y * v->x + m->up.y * v->y + m->at.y * v->z);
+    m->pos.z = m->pos.z + (m->right.z * v->x + m->up.z * v->y + m->at.z * v->z);
 }
 
+// 0x80033AE4
 void Struct_800331EC::fn_vt128(const Struct_80007C74* impulse) {
     if (unk1E8) {
         unk1BC.x += impulse->x;
         unk1BC.y += impulse->y;
         unk1BC.z += impulse->z;
         Struct_80031DC8_Matrix m = Struct_80023F8C::unk4->unk6C->unk10;
-        m.unk30.x = 0.0f;
-        m.unk30.y = 0.0f;
-        m.unk30.z = 0.0f;
+        m.pos.x = 0.0f;
+        m.pos.y = 0.0f;
+        m.pos.z = 0.0f;
         fn_moveLocal(&m, &unk1BC);
         unk150.y += unk1BC.y;
         unk1BC.y = 0.0f;
@@ -226,71 +235,67 @@ void Struct_800331EC::fn_vt128(const Struct_80007C74* impulse) {
     }
 }
 
-// A colour
-struct Struct_80033CF0 {
-    Struct_80033CF0(float r, float g, float b, float a) : r(r), g(g), b(b), a(a) {}
-    float r;
-    float g;
-    float b;
-    float a;
-};
+// The darker of a and b, part by part
+static inline void fn_min(Struct_80033CF0& out, const Struct_80033CF0& a, const Struct_80033CF0& b) {
+    out.r = a.r < b.r ? a.r : b.r;
+    out.g = a.g < b.g ? a.g : b.g;
+    out.b = a.b < b.b ? a.b : b.b;
+}
 
+// 0x80033CF0
 void Struct_800331EC::fn_80033CF0(unsigned char* rgba) {
-    // NON-MATCHING: float loads and stores, register moves, branch layout; float register allocation (1 fewer instruction than the original)
     // Eases towards the floor's tint
-    float k = 0.1f;
-    float dr = (unk1EC[0] - unk1FC[0]) * k;
-    float dg = (unk1EC[1] - unk1FC[1]) * k;
-    float db = (unk1EC[2] - unk1FC[2]) * k;
-    unk1FC[0] += dr;
-    unk1FC[1] += dg;
-    unk1FC[2] += db;
+    Struct_80033CF0 d = unk1EC - unk1FC;
+    d *= 0.1f;
+    unk1FC += d;
     static Struct_80033CF0 lbl_803ABCC0(1.0f, 1.0f, 1.0f, 1.0f);
     static Struct_80033CF0 lbl_803ABCD0(0.3f, 0.3f, 0.3f, 1.0f);
-    float r = unk1FC[0] + lbl_803ABCD0.r;
-    float g = unk1FC[1] + lbl_803ABCD0.g;
-    float b = unk1FC[2] + lbl_803ABCD0.b;
-    float cr;
-    if (lbl_803ABCC0.r < r) {
-        cr = lbl_803ABCC0.r;
-    } else {
-        cr = r;
-    }
-    float cg;
-    if (lbl_803ABCC0.g < g) {
-        cg = lbl_803ABCC0.g;
-    } else {
-        cg = g;
-    }
-    float cb;
-    if (lbl_803ABCC0.b < b) {
-        cb = lbl_803ABCC0.b;
-    } else {
-        cb = b;
-    }
-    rgba[0] = cr * unk210[0];
-    rgba[1] = cg * unk210[1];
-    rgba[2] = cb * unk210[2];
+    // A little brighter, up to white
+    Struct_80033CF0 tint = unk1FC;
+    tint += lbl_803ABCD0;
+    fn_min(tint, lbl_803ABCC0, tint);
+    rgba[0] = tint.r * unk210[0];
+    rgba[1] = tint.g * unk210[1];
+    rgba[2] = tint.b * unk210[2];
     rgba[3] = unk210[3];
 }
 
+// q multiplied by a
+static inline void fn_multiply(RtQuat* q, const RtQuat* a) {
+    float x = q->imag.x;
+    float w = q->real;
+    float z = q->imag.z;
+    float y = q->imag.y;
+    q->imag.x = w * a->imag.x + x * a->real + y * a->imag.z - z * a->imag.y;
+    q->imag.y = w * a->imag.y - x * a->imag.z + y * a->real + z * a->imag.x;
+    q->imag.z = w * a->imag.z + x * a->imag.y - y * a->imag.x + z * a->real;
+    q->real = w * a->real - x * a->imag.x - y * a->imag.y - z * a->imag.z;
+}
+
+// v's length squared
+static inline float fn_sumSq(const RwV3d& v) {
+    float x = v.x * v.x;
+    float y = v.y * v.y;
+    float z = v.z * v.z;
+    return x + y + z;
+}
+
+// 0x80033EB0
 void Struct_800331EC::fn_vt2C(float dt) {
-    // NON-MATCHING: multiply-adds fused differently, comparisons, float arithmetic, branch layout; register allocation (integer and float), stack layout (4 more instructions than the original)
     Struct_80031DC8::fn_vt2C(dt);
     fn_80037388(dt);
     unk80 = Struct_80023F8C::unk4->unk6C->unk10;
     unk1BB = false;
     if (unk1B8) {
         // Moved by an impulse at once
-        if (sqrtf(unk1AC.x * unk1AC.x + unk1AC.y * unk1AC.y + unk1AC.z * unk1AC.z) > 0.001f) {
+        if (sqrtf(fn_sumSq(unk1AC)) > 0.001f) {
             unk1BB = true;
         }
-        float x = unk80.unk30.x + unk1AC.x;
-        float y = unk80.unk30.y + unk1AC.y;
-        float z = unk80.unk30.z + unk1AC.z;
-        unk80.unk30.x = x;
-        unk80.unk30.y = y;
-        unk80.unk30.z = z;
+        Struct_80007C74 v(unk80.pos);
+        v += unk1AC;
+        unk80.pos.x = v.x;
+        unk80.pos.y = v.y;
+        unk80.pos.z = v.z;
         unk1AC.x = 0.0f;
         unk1AC.y = 0.0f;
         unk1AC.z = 0.0f;
@@ -299,14 +304,17 @@ void Struct_800331EC::fn_vt2C(float dt) {
         unk1B9 = false;
     }
     fn_80096AAC(&unk40, &unk80, 1);
-    unk50 = unk80.unk30;
+    unk50 = unk80.pos;
     if (unk3C & 0x20) {
         // Takes off the turn its animation gave it
         RtQuat q;
         fn_80096AAC(&q, &unk80, 1);
         RtQuat* a = &unk68;
-        float n = a->imag.x * a->imag.x + a->imag.y * a->imag.y + a->imag.z * a->imag.z +
-                  a->real * a->real;
+        float xx = a->imag.x * a->imag.x;
+        float yy = a->imag.y * a->imag.y;
+        float zz = a->imag.z * a->imag.z;
+        float ww = a->real * a->real;
+        float n = xx + yy + zz + ww;
         a->imag.x = -a->imag.x;
         a->imag.y = -a->imag.y;
         a->imag.z = -a->imag.z;
@@ -315,53 +323,30 @@ void Struct_800331EC::fn_vt2C(float dt) {
         a->imag.y *= inv;
         a->imag.z *= inv;
         a->real *= inv;
-        float rx = q.real * a->imag.x + q.imag.x * a->real + q.imag.y * a->imag.z -
-                   q.imag.z * a->imag.y;
-        float ry = q.real * a->imag.y - q.imag.x * a->imag.z + q.imag.y * a->real +
-                   q.imag.z * a->imag.x;
-        float rz = q.real * a->imag.z + q.imag.x * a->imag.y - q.imag.y * a->imag.x +
-                   q.imag.z * a->real;
-        float rw = q.real * a->real - q.imag.x * a->imag.x - q.imag.y * a->imag.y -
-                   q.imag.z * a->imag.z;
-        q.imag.x = rx;
-        q.imag.y = ry;
-        q.imag.z = rz;
-        q.real = rw;
-        float px = unk80.unk30.x;
-        float py = unk80.unk30.y;
-        float pz = unk80.unk30.z;
+        fn_multiply(&q, a);
+        float px = unk80.pos.x;
+        float py = unk80.pos.y;
+        float pz = unk80.pos.z;
         fn_80093DFC(&unk80, &q);
-        unk80.unk30.x = px;
-        unk80.unk30.y = py;
-        unk80.unk30.z = pz;
+        unk80.pos.x = px;
+        unk80.pos.y = py;
+        unk80.pos.z = pz;
     } else if (!unk7C) {
         unk7C = true;
-        unk68.imag.z = unk68.imag.y = unk68.imag.x = 0.0f;
+        unk68.imag.x = unk68.imag.y = unk68.imag.z = 0.0f;
         unk68.real = 1.0f;
     }
     fn_80036360(dt);
     fn_800371E0(dt);
     unk38 &= ~0xC;
-    if (unk38 == 0) {
+    int state = unk38;
+    if (state == 0) {
         if (unkCC > 0.001f) {
             fn_80035774(dt);
             fn_80034FF4(dt);
         }
         fn_8003584C(dt);
-    } else if (!(unk38 & 1)) {
-        if (unk38 & 2) {
-            // Turning to the target
-            fn_80035774(dt);
-            if (unkCC > 0.001f) {
-                fn_80034FF4(dt);
-            }
-            fn_80034748(dt);
-            fn_8003584C(dt);
-            if (!(unk38 & 2)) {
-                fn_8006CA64("DONE");
-            }
-        }
-    } else {
+    } else if (state & 1) {
         // Moving to the target
         if ((unk3C & 0x80) && unk21C) {
             if (unk220.unk10 == 0) {
@@ -377,83 +362,140 @@ void Struct_800331EC::fn_vt2C(float dt) {
         unk38 |= 2;
         fn_80034748(dt);
         if (unk38 & 4) {
-            if (!(unk38 & 8)) {
-                fn_80035774(dt);
-            } else {
+            if (unk38 & 8) {
                 unk38 &= ~4;
                 fn_800357AC(dt);
+            } else {
+                fn_80035774(dt);
             }
         } else if (unk3C & 8) {
             float top = unkD0 * unk174;
-            if (unkCC <= top) {
-                fn_800357E4(dt);
-            } else {
+            if (unkCC > top) {
                 fn_80035774(dt);
                 if (unkCC < top) {
                     unkCC = top;
                 }
-            }
-        } else if (!(unk3C & 2)) {
-            fn_800357E4(dt);
-        } else {
-            // Brakes once it's within its braking distance
-            float brake = -1.0f;
-            if (unkD8 > 0.0f) {
-                RwMatrix* m = &(Struct_80023F8C::unk4->unk6C->unk10);
-                float scale = sqrtf(m->unk20.z * m->unk20.z + m->unk20.x * m->unk20.x +
-                                    m->unk20.y * m->unk20.y);
-                float speed = unk174 * (unkCC * scale);
-                brake = (0.5f * speed * speed) / unkD8;
-            }
-            float dy = unkC0.y - unk80.unk30.y;
-            float dx = unkC0.x - unk80.unk30.x;
-            float dz = unkC0.z - unk80.unk30.z;
-            if (fabsf(dy) < 10.0f) {
-                dy = 0.0f;
-            }
-            if (sqrtf(dz * dz + dx * dx + dy * dy) <= brake) {
-                fn_80035774(dt);
             } else {
                 fn_800357E4(dt);
             }
+        } else if (unk3C & 2) {
+            // Brakes once it's within its braking distance
+            float brake = -1.0f;
+            if (unkD8 > 0.0f) {
+                Struct_80007C74 axis(Struct_80023F8C::unk4->unk6C->unk10.at);
+                float speed = unk174 * (unkCC * sqrtf(axis.fn_lengthSq()));
+                brake = 0.5f * speed * speed / unkD8;
+            }
+            Struct_80007C74 d(unkC0);
+            d -= unk80.pos;
+            if (fabsf(d.y) < 10.0f) {
+                d.y = 0.0f;
+            }
+            if (brake < sqrtf(d.fn_lengthSq())) {
+                fn_800357E4(dt);
+            } else {
+                fn_80035774(dt);
+            }
+        } else {
+            fn_800357E4(dt);
         }
         fn_80034FF4(dt);
         fn_8003584C(dt);
         if (!(unk38 & 1)) {
             fn_8006CA64("DONE");
         }
+    } else if (state & 2) {
+        // Turning to the target
+        fn_80035774(dt);
+        if (unkCC > 0.001f) {
+            fn_80034FF4(dt);
+        }
+        fn_80034748(dt);
+        fn_8003584C(dt);
+        if (!(unk38 & 2)) {
+            fn_8006CA64("DONE");
+        }
     }
 }
 
 // Scales m's axes by scale
-static inline void fn_scaleAxes(RwMatrix* m, const Struct_80007C74* scale) {
-    m->unk0.x *= scale->x;
-    m->unk0.y *= scale->x;
-    m->unk0.z *= scale->x;
-    m->unk10.x *= scale->y;
-    m->unk10.y *= scale->y;
-    m->unk10.z *= scale->y;
-    m->unk20.x *= scale->z;
-    m->unk20.y *= scale->z;
-    m->unk20.z *= scale->z;
+static inline void fn_scaleAxes(RwMatrixTag* m, const Struct_80007C74* scale) {
+    m->right.x *= scale->x;
+    m->right.y *= scale->x;
+    m->right.z *= scale->x;
+    m->up.x *= scale->y;
+    m->up.y *= scale->y;
+    m->up.z *= scale->y;
+    m->at.x *= scale->z;
+    m->at.y *= scale->z;
+    m->at.z *= scale->z;
 }
 
+// v made a unit vector (or 0)
+static inline void fn_normalize(Struct_80007C74& v) {
+    float len = sqrtf(v.fn_lengthSq());
+    if (len == 0.0f) {
+        v.x = v.y = v.z = 0.0f;
+    } else {
+        v *= 1.0f / len;
+    }
+}
+
+// v placed by m
+static inline void fn_transform(Struct_80007C74* v, const RwMatrixTag* m) {
+    float x = m->pos.x + (v->x * m->right.x + v->y * m->up.x + v->z * m->at.x);
+    float y = m->pos.y + (v->x * m->right.y + v->y * m->up.y + v->z * m->at.y);
+    float z = m->pos.z + (v->x * m->right.z + v->y * m->up.z + v->z * m->at.z);
+    v->x = x;
+    v->y = y;
+    v->z = z;
+}
+
+static inline void fn_transform(Struct_80007C74& v, const RwMatrixTag& m) {
+    fn_transform(&v, &m);
+}
+
+// The angle to v from straight ahead, placed by m
+static inline float fn_heading(Struct_80007C74& v, const RwMatrixTag& m) {
+    fn_transform(v, m);
+    if (fabsf(v.z) <= 1e-6f) {
+        v.z = 2e-6f;
+    }
+    v.y = 0.0f;
+    float len = sqrtf(v.fn_lengthSq());
+    if (len == 0.0f) {
+        v.x = v.y = v.z = 0.0f;
+    } else {
+        v *= 1.0f / len;
+    }
+    return atan2(v.x, v.z);
+}
+
+// m as a turn about the y axis
+static inline void fn_turnY(RwMatrixTag* m, float angle) {
+    fn_identity(m);
+    float s = sin(angle);
+    float c = cos(angle);
+    m->right.x = c;
+    m->at.x = s;
+    m->at.z = c;
+    m->right.z = -s;
+}
+
+// 0x80034748
 void Struct_800331EC::fn_80034748(float dt) {
-    // NON-MATCHING: multiply-adds fused differently, register moves, float arithmetic, branch layout; register allocation (integer and float), stack layout (2 more instructions than the original)
     // Turns towards the target (or the next waypoint on its path)
     Struct_80007C74 scale;
     fn_80094F10(&unk80, &scale);
     fn_80094B58((Struct_80007BC8*)&unk80, 0);
     Struct_80031DC8_Matrix m = unk80;
-    float x = m.unk30.x;
-    float z = m.unk30.z;
+    float x = m.pos.x;
+    float z = m.pos.z;
     fn_800953D0(&m, &unkF0);
-    m.unk30.x = 0.0f;
-    m.unk30.y = 0.0f;
-    m.unk30.z = 0.0f;
-    float tx = unkC0.x;
-    float ty = unkC0.y;
-    float tz = unkC0.z;
+    m.pos.x = 0.0f;
+    m.pos.y = 0.0f;
+    m.pos.z = 0.0f;
+    Struct_80007C74 to(unkC0);
     if ((unk38 & 1) && (unk3C & 0x80)) {
         if (unk21C) {
             if (unk220.unk10 == 0) {
@@ -462,64 +504,54 @@ void Struct_800331EC::fn_80034748(float dt) {
             unk21C = false;
             unk218 = 0;
         }
-        Struct_80009A94<unsigned long>* path = unk220.unk10;
-        if (path != 0 && unk218 >= 0 && path->unk4 != 0) {
-            Struct_80062440_Point* p = &fn_waypoints(this)->unk14[path->unk0[unk218] & 0xFFFF];
-            tx = p->unk0;
-            ty = p->unk4;
-            tz = p->unk8;
+        if (unk220.unk10 != 0 && unk218 >= 0 && unk220.unk10->unk4 != 0) {
+            Struct_80062440_Point* p = &fn_waypoints(this)->unk14[(*unk220.unk10)[unk218] & 0xFFFF];
+            to.x = p->unk0;
+            to.y = p->unk4;
+            to.z = p->unk8;
         }
     }
     float dist = 1000.0f;
     if (!(unk3C & 1)) {
-        tx -= x;
-        ty = 0.0f;
-        tz -= z;
-        dist = sqrtf(tz * tz + (tx * tx + ty * ty));
+        to.x -= x;
+        to.y = 0.0f;
+        to.z -= z;
+        dist = sqrtf(to.fn_lengthSq());
     }
     // The angle to it, from straight ahead
     fn_80094840(&m);
-    float lz = m.unk30.z + (tz * m.unk20.z + (tx * m.unk0.z + ty * m.unk10.z));
-    float lx = m.unk30.x + (tz * m.unk20.x + (tx * m.unk0.x + ty * m.unk10.x));
-    if (fabsf(lz) <= 1e-6f) {
-        lz = 2e-6f;
-    }
-    float len = sqrtf(lz * lz + (lx * lx + 0.0f));
-    float nx = 0.0f;
-    float nz = 0.0f;
-    if (0.0f != len) {
-        nx = lx * (1.0f / len);
-        nz = lz * (1.0f / len);
-    }
-    float angle = atan2(nx, nz);
-    if (unkE0 > 0.0f && 0.017453292f * unkE0 < fabsf(angle)) {
+    float angle = fn_heading(to, m);
+    float turn = angle;
+    if (unkE0 > 0.0f && fabsf(angle) > 0.017453292f * unkE0) {
         // Too far round: it stops to turn
         unk38 |= 4;
-        if (unkE4 > 0.0f && unkE4 < unkCC) {
+        if (unkE4 > 0.0f && unkCC > unkE4) {
             unk38 |= 8;
             fn_scaleAxes(&unk80, &scale);
             return;
         }
     }
-    float turn;
-    if (unkDC >= 1e-6f || fabsf(angle) >= 0.005f) {
-        turn = 0.017453292f * unkDC * dt;
-        if (angle <= turn && (turn = -turn) <= angle) {
-            unk38 &= ~2;
-            turn = angle;
-        }
-    } else {
+    if (unkDC < 1e-6f && fabsf(angle) < 0.005f) {
         unk38 &= ~2;
-        turn = angle;
+    } else {
+        float most = 0.017453292f * unkDC * dt;
+        if (angle > most) {
+            turn = most;
+        } else if (angle < -most) {
+            turn = -most;
+        } else {
+            unk38 &= ~2;
+        }
     }
     if ((unk38 & 2) && (unk38 & 1) && dt > 0.001f) {
         // Brakes while the target is inside the circle it turns in
-        RwMatrix* ltm = &(Struct_80023F8C::unk4->unk6C->unk10);
-        float s = sqrtf(ltm->unk20.z * ltm->unk20.z + ltm->unk20.x * ltm->unk20.x +
-                        ltm->unk20.y * ltm->unk20.y);
+        Struct_80007C74 axis(Struct_80023F8C::unk4->unk6C->unk10.at);
+        float s = sqrtf(axis.fn_lengthSq());
         float r;
         do {
-            r = 1.5f * ((unkCC * s) * (6.2832f / (0.017453292f * unkDC)) / 3.14159f);
+            float speed = unkCC * s;
+            float time = 6.2832f / (0.017453292f * unkDC);
+            r = 1.5f * (speed * time / 3.14159f);
             if (dist < r) {
                 if (unk3C & 0x100) {
                     unk38 = 0;
@@ -531,53 +563,16 @@ void Struct_800331EC::fn_80034748(float dt) {
             }
         } while (dist < r);
     }
-    Struct_80031DC8_Matrix rot;
-    rot.unk0.x = 1.0f;
-    rot.unk10.x = 0.0f;
-    rot.unk20.x = 0.0f;
-    rot.unk30.x = 0.0f;
-    rot.unk0.y = 0.0f;
-    rot.unk10.y = 1.0f;
-    rot.unk20.y = 0.0f;
-    rot.unk30.y = 0.0f;
-    rot.unk0.z = 0.0f;
-    rot.unk10.z = 0.0f;
-    rot.unk20.z = 1.0f;
-    rot.unk30.z = 0.0f;
-    rot.unkC = 0;
-    rot.unk1C = 0;
-    rot.unk2C = 0;
-    rot.unk3C = 0;
-    float sn = sin(turn);
-    rot.unk0.x = cos(turn);
-    rot.unk20.x = sn;
-    rot.unk0.z = -sn;
-    rot.unk20.z = rot.unk0.x;
-    fn_800953D0(&unk80, &rot);
+    fn_turnY(&m, turn);
+    fn_800953D0(&unk80, &m);
     fn_scaleAxes(&unk80, &scale);
-}
-
-// How long v is
-static inline float fn_length(const RwV3d& v) {
-    Struct_80007C74 t(v);
-    return sqrtf(t.fn_lengthSq());
-}
-
-// v made a unit vector (or 0)
-static inline void fn_normalize(Struct_80007C74& v) {
-    float len = sqrtf(v.fn_lengthSq());
-    if (len == 0.0f) {
-        v.z = v.y = v.x = 0.0f;
-    } else {
-        v *= 1.0f / len;
-    }
 }
 
 template <class V>
 static inline void fn_normalize(V* v) {
-    float len = sqrtf(v->z * v->z + v->x * v->x + v->y * v->y);
+    float len = sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
     if (len == 0.0f) {
-        v->z = v->y = v->x = 0.0f;
+        v->x = v->y = v->z = 0.0f;
     } else {
         float inv = 1.0f / len;
         v->x *= inv;
@@ -586,16 +581,14 @@ static inline void fn_normalize(V* v) {
     }
 }
 
+// 0x80034FF4
 void Struct_800331EC::fn_80034FF4(float dt) {
-    // NON-MATCHING: multiply-adds fused differently, float loads and stores, register moves, loads and stores, comparisons, float arithmetic, branch layout; register allocation (integer and float), stack layout (11 more instructions than the original)
     // Walks forwards (towards the target, or the next waypoint on its path)
     Struct_80031DC8_Matrix m = unk80;
     if (unk3C & 0x400) {
         fn_80094B58((Struct_80007BC8*)&m, 0);
     }
-    float x = m.unk30.x;
-    float y = m.unk30.y;
-    float z = m.unk30.z;
+    Struct_80007C74 pos(m.pos);
     fn_800953D0(&m, &unkF0);
     if (!(unk3C & 1)) {
         float tx = unkC0.x;
@@ -609,56 +602,57 @@ void Struct_800331EC::fn_80034FF4(float dt) {
                 unk21C = false;
                 unk218 = 0;
             }
-            Struct_80009A94<unsigned long>* path = unk220.unk10;
-            if (path != 0 && unk218 >= 0 && path->unk4 != 0) {
-                Struct_80062440_Point* p =
-                    &fn_waypoints(this)->unk14[path->unk0[unk218] & 0xFFFF];
+            if (unk220.unk10 != 0 && unk218 >= 0 && unk220.unk10->unk4 != 0) {
+                Struct_80062440_Point* p = &fn_waypoints(this)->unk14[(*unk220.unk10)[unk218] & 0xFFFF];
                 tx = p->unk0;
                 ty = p->unk4;
                 tz = p->unk8;
             }
         }
-        float dx = tx - x;
-        float dz = tz - z;
-        float dy = ty - y;
-        if (fabsf(dy) < 10.0f) {
-            dy = 0.0f;
+        tx -= pos.x;
+        ty -= pos.y;
+        tz -= pos.z;
+        if (fabsf(ty) < 10.0f) {
+            ty = 0.0f;
         }
         float speed = unkCC;
         if (speed < 0.1f) {
             speed = 0.1f;
         }
-        float dist = sqrtf(dz * dz + dx * dx + dy * dy);
+        float dist = sqrtf(tx * tx + ty * ty + tz * tz);
         float reach = 1.1f * (speed * dt);
         if (dist <= reach) {
             // Got there: on to the next waypoint, if there's one
             unk38 &= ~1;
             if ((unk3C & 0x80) && unk220.unk10 != 0 && unk218 >= 0) {
                 unk218++;
-                if (unk218 < unk220.unk10->unk4) {
-                    unk38 |= 1;
-                } else {
+                if (unk218 >= (int)unk220.unk10->unk4) {
                     unk218 = -1;
-                    float ex = unkC0.x - dx;
-                    float ez = unkC0.z - dz;
-                    if (sqrtf(ez * ez + (ex * ex + 0.0f)) > reach) {
+                    float ez = unkC0.z - tz;
+                    float ey = 0.0f;
+                    float ex = unkC0.x - tx;
+                    if (sqrtf(ex * ex + ey * ey + ez * ez) > reach) {
                         unk38 |= 1;
                     }
                     fn_waypoints(this)->fn_8006307C(&unk220);
                     unk220.unk10 = 0;
+                } else {
+                    unk38 |= 1;
                 }
             }
         }
     }
-    float speed = unkCC;
-    float grip = unk140 * unk13C;
+    Struct_80007C74 step(m.at);
+    step *= unkCC;
+    step *= dt;
+    float grip = unk140;
+    grip *= unk13C;
     if (grip > 1.0f) {
         grip = 1.0f;
     }
+    step *= grip;
     if (!unk169) {
-        x += m.unk20.x * speed * dt * grip;
-        y += m.unk20.y * speed * dt * grip;
-        z += m.unk20.z * speed * dt * grip;
+        pos += step;
     } else {
         // Held: it can't move
         if (unk38 & 1) {
@@ -667,21 +661,24 @@ void Struct_800331EC::fn_80034FF4(float dt) {
         }
         unkCC = 0.0f;
     }
-    unk80.unk30.x = x;
-    unk80.unk30.y = y;
-    unk80.unk30.z = z;
+    unk80.pos.x = pos.x;
+    unk80.pos.y = pos.y;
+    unk80.pos.z = pos.z;
     if (unk16C != 0) {
         // On the floor, it's pushed a little along its gravity
-        if (sqrtf(unk15C.z * unk15C.z + unk15C.x * unk15C.x + unk15C.y * unk15C.y) > 0.001f) {
-            RwV3d g = unk15C;
-            fn_normalize(&g);
-            unk80.unk30.x = x + g.x * 0.01f;
-            unk80.unk30.y = y + g.y * 0.01f;
-            unk80.unk30.z = z + g.z * 0.01f;
+        if (sqrtf(unk15C.x * unk15C.x + unk15C.y * unk15C.y + unk15C.z * unk15C.z) > 0.001f) {
+            Struct_80007C74 g(unk15C);
+            fn_normalize(g);
+            g *= 0.01f;
+            pos += g;
+            unk80.pos.x = pos.x;
+            unk80.pos.y = pos.y;
+            unk80.pos.z = pos.z;
         }
     }
 }
 
+// 0x80035774
 void Struct_800331EC::fn_80035774(float dt) {
     if (unkD8 < 0.0f) {
         unkCC = 0.0f;
@@ -693,6 +690,7 @@ void Struct_800331EC::fn_80035774(float dt) {
     }
 }
 
+// 0x800357AC
 void Struct_800331EC::fn_800357AC(float dt) {
     if (unkE8 < 0.0f) {
         unkCC = 0.0f;
@@ -704,6 +702,7 @@ void Struct_800331EC::fn_800357AC(float dt) {
     }
 }
 
+// 0x800357E4
 void Struct_800331EC::fn_800357E4(float dt) {
     if (unk14C) {
         if (unk38 & 2) {
@@ -723,16 +722,22 @@ void Struct_800331EC::fn_800357E4(float dt) {
     }
 }
 
+// Moves the object's frame to m
+static inline void fn_place(Struct_80021F3C* o, RwMatrixTag* m) {
+    m->flags &= ~0x20000;
+    RwFrameTransform(o->unk6C, m, 0);
+}
+
+// 0x8003584C
 void Struct_800331EC::fn_8003584C(float dt) {
-    // NON-MATCHING: register moves; register allocation (integer and float) (1 more instruction than the original)
     // Moves it by its velocity and the impulse it's been given
-    float x = unk80.unk30.x;
-    float y = unk80.unk30.y;
-    float z = unk80.unk30.z;
+    float x = unk80.pos.x;
+    float y = unk80.pos.y;
+    float z = unk80.pos.z;
     Struct_80031DC8_Matrix m = Struct_80023F8C::unk4->unk6C->unk10;
-    m.unk30.x = 0.0f;
-    m.unk30.y = 0.0f;
-    m.unk30.z = 0.0f;
+    m.pos.x = 0.0f;
+    m.pos.y = 0.0f;
+    m.pos.z = 0.0f;
     fn_moveLocal(&m, &unk130);
     fn_moveLocal(&m, &unk1BC);
     unk130.y = 0.0f;
@@ -742,7 +747,8 @@ void Struct_800331EC::fn_8003584C(float dt) {
     fn_moveLocal(&m, &unk130);
     fn_moveLocal(&m, &unk1BC);
     // The floor's grip takes some of its velocity
-    float grip = unk140 * unk13C;
+    float grip = unk140;
+    grip *= unk13C;
     if (grip > 1.0f) {
         grip = 1.0f;
     }
@@ -762,12 +768,14 @@ void Struct_800331EC::fn_8003584C(float dt) {
         unk130.z -= unk50.z;
     }
     Struct_80007C74 push(unk1BC);
-    Struct_80007C74 moved(x, y, z);
-    moved += push * dt;
-    unk80.unk30.x = moved.x;
-    unk80.unk30.y = moved.y;
-    unk80.unk30.z = moved.z;
-    fn_80036088(dt);
+    push *= dt;
+    x += push.x;
+    y += push.y;
+    z += push.z;
+    unk80.pos.x = x;
+    unk80.pos.y = y;
+    unk80.pos.z = z;
+    fn_80036088();
     Struct_80030D80* c = Struct_80023F8C::unk4->unk2C;
     unk148 += dt;
     if (unk148 > 5.0f) {
@@ -776,50 +784,49 @@ void Struct_800331EC::fn_8003584C(float dt) {
         Struct_80007C74 scale;
         fn_80094F10(&unk80, &scale);
         fn_80094B58((Struct_80007BC8*)&unk80, 0);
-        Struct_80007C74 at(unk80.unk20);
-        Struct_80007C74 up(unk80.unk10);
+        Struct_80007C74 at(unk80.at);
+        Struct_80007C74 up(unk80.up);
         fn_normalize(at);
         fn_normalize(up);
-        RwV3d right;
-        right.y = up.z * at.x - up.x * at.z;
-        right.x = up.y * at.z - up.z * at.y;
-        right.z = up.x * at.y - up.y * at.x;
-        unk80.unk0 = right;
-        unk80.unk10.x = at.y * right.z - at.z * right.y;
-        unk80.unk10.y = at.z * right.x - at.x * right.z;
-        unk80.unk10.z = at.x * right.y - at.y * right.x;
-        unk80.unk20.x = at.x;
-        unk80.unk20.y = at.y;
-        unk80.unk20.z = at.z;
+        Struct_80007C74 right(up.y * at.z - up.z * at.y, up.z * at.x - up.x * at.z, up.x * at.y - up.y * at.x);
+        unk80.right.x = right.x;
+        unk80.right.y = right.y;
+        unk80.right.z = right.z;
+        unk80.up.x = at.y * right.z - at.z * right.y;
+        unk80.up.y = at.z * right.x - at.x * right.z;
+        unk80.up.z = at.x * right.y - at.y * right.x;
+        unk80.at.x = at.x;
+        unk80.at.y = at.y;
+        unk80.at.z = at.z;
         fn_scaleAxes(&unk80, &scale);
     }
     if (c != 0) {
-        if (unk1BB || unk80.unk30.x != unk50.x || unk80.unk30.y != unk50.y ||
-            unk80.unk30.z != unk50.z) {
+        Struct_80007C74 pos(unk80.pos);
+        if (unk1BB || pos.x != unk50.x || pos.y != unk50.y || pos.z != unk50.z) {
             c->fn_80030BD8(&unk80, true, false);
         } else {
             // It hasn't moved, so there's nothing to collide with
             unk1BA = false;
-            unk80.unkC &= ~0x20000;
-            RwFrameTransform(Struct_80023F8C::unk4->unk6C, &unk80, 0);
+            fn_place(Struct_80023F8C::unk4, &unk80);
         }
     } else {
-        unk80.unkC &= ~0x20000;
-        RwFrameTransform(Struct_80023F8C::unk4->unk6C, &unk80, 0);
+        fn_place(Struct_80023F8C::unk4, &unk80);
     }
-    RwMatrix* ltm = &(Struct_80023F8C::unk4->unk6C->unk10);
-    unk17C = unk80.unk30;
-    unk17C.x -= ltm->unk30.x;
-    unk17C.y -= ltm->unk30.y;
-    unk17C.z -= ltm->unk30.z;
+    Struct_80007C74 last(Struct_80023F8C::unk4->unk6C->unk10.pos);
+    unk17C.x = unk80.pos.x;
+    unk17C.y = unk80.pos.y;
+    unk17C.z = unk80.pos.z;
+    unk17C.x -= last.x;
+    unk17C.y -= last.y;
+    unk17C.z -= last.z;
 }
 
-void Struct_800331EC::fn_80036088(float dt) {
-    // NON-MATCHING: register moves, loads and stores; register allocation (integer and float) (2 fewer instructions than the original)
+// 0x80036088
+void Struct_800331EC::fn_80036088() {
     // Moves it by its animation's root motion (and turn) when the flags say so
-    float x = unk80.unk30.x;
-    float y = unk80.unk30.y;
-    float z = unk80.unk30.z;
+    float x = unk80.pos.x;
+    float y = unk80.pos.y;
+    float z = unk80.pos.z;
     Struct_8001DA18* anim = Struct_80023F8C::unk4->unk30;
     if (unk3C & 0x10) {
         if (anim != 0) {
@@ -828,20 +835,20 @@ void Struct_800331EC::fn_80036088(float dt) {
             z -= unk5C.z;
             anim->fn_8001C1EC();
             if (unk144 < 2) {
-                unk5C.x = anim->Struct_8001BF64::unk14;
-                unk5C.y = anim->Struct_8001BF64::unk18;
-                unk5C.z = anim->Struct_8001BF64::unk1C;
+                unk5C.x = anim->Struct_8001BF64::unk14.x;
+                unk5C.y = anim->Struct_8001BF64::unk14.y;
+                unk5C.z = anim->Struct_8001BF64::unk14.z;
             }
             Struct_80031DC8_Matrix m = unk80;
-            m.unk30.x = 0.0f;
-            m.unk30.y = 0.0f;
-            m.unk30.z = 0.0f;
-            float vy = unk5C.y;
-            float vx = unk5C.x;
-            float vz = unk5C.z;
-            unk5C.x = vx * m.unk0.x + vy * m.unk10.x + vz * m.unk20.x + m.unk30.x;
-            unk5C.y = vx * m.unk0.y + vy * m.unk10.y + vz * m.unk20.y + m.unk30.y;
-            unk5C.z = vx * m.unk0.z + vy * m.unk10.z + vz * m.unk20.z + m.unk30.z;
+            m.pos.x = 0.0f;
+            m.pos.y = 0.0f;
+            m.pos.z = 0.0f;
+            float vx = m.pos.x + (unk5C.x * m.right.x + unk5C.y * m.up.x + unk5C.z * m.at.x);
+            float vy = m.pos.y + (unk5C.x * m.right.y + unk5C.y * m.up.y + unk5C.z * m.at.y);
+            float vz = m.pos.z + (unk5C.x * m.right.z + unk5C.y * m.up.z + unk5C.z * m.at.z);
+            unk5C.x = vx;
+            unk5C.y = vy;
+            unk5C.z = vz;
             if (unk144 == 0) {
                 x += unk5C.x;
                 y += unk5C.y;
@@ -852,31 +859,50 @@ void Struct_800331EC::fn_80036088(float dt) {
             unk7D = false;
         }
     } else if (anim != 0) {
-        unk5C.x = anim->Struct_8001BF64::unk14;
-        unk5C.y = anim->Struct_8001BF64::unk18;
-        unk5C.z = anim->Struct_8001BF64::unk1C;
+        unk5C.x = anim->Struct_8001BF64::unk14.x;
+        unk5C.y = anim->Struct_8001BF64::unk14.y;
+        unk5C.z = anim->Struct_8001BF64::unk14.z;
     }
     if ((unk3C & 0x20) && (anim = Struct_80023F8C::unk4->unk30) != 0 &&
         (anim->Struct_8001BF64::unk2C & 2)) {
         anim->fn_8001C1EC();
+        Struct_800331EC_Matrix r;
         unk68.imag.x = anim->Struct_8001BF64::unk30;
         unk68.imag.y = anim->Struct_8001BF64::unk34;
         unk68.imag.z = anim->Struct_8001BF64::unk38;
         unk68.real = anim->Struct_8001BF64::unk3C;
-        Struct_80031DC8_Matrix r;
         fn_80093DFC(&r, &unk68);
-        unk80.unk30.x = 0.0f;
-        unk80.unk30.y = 0.0f;
-        unk80.unk30.z = 0.0f;
+        unk80.pos.x = 0.0f;
+        unk80.pos.y = 0.0f;
+        unk80.pos.z = 0.0f;
         fn_800953D0(&unk80, &r);
     }
-    unk80.unk30.x = x;
-    unk80.unk30.y = y;
-    unk80.unk30.z = z;
+    unk80.pos.x = x;
+    unk80.pos.y = y;
+    unk80.pos.z = z;
 }
 
+// The angle between unit vectors a and b
+static inline float fn_angle(const Struct_80007C74& a, const Struct_80007C74& b) {
+    float c = a.x * b.x + a.y * b.y + a.z * b.z;
+    if (c > 1.0f) {
+        c = 1.0f;
+    }
+    return acos(c);
+}
+
+// How well surface grips
+static inline float fn_grip(const Struct_8001EBCC_Material* surface) {
+    return surface->unkC;
+}
+
+// Whether the collision part has flag set
+static inline bool fn_hasFlag(const Struct_80009DAC* c, int flag) {
+    return (c->unk9C & flag) == flag;
+}
+
+// 0x80036360
 void Struct_800331EC::fn_80036360(float dt) {
-    // NON-MATCHING: multiply-adds fused differently, float loads and stores, register moves, comparisons, float arithmetic, integer arithmetic; register allocation (integer and float), stack layout (8 fewer instructions than the original)
     // Stands it on the floor it's touching (or lets it fall), taking the floor's tint and grip,
     // slowing it on slopes and sliding it down steep ones
     unk174 = 1.0f;
@@ -885,18 +911,19 @@ void Struct_800331EC::fn_80036360(float dt) {
     if (unk16C > 0) {
         unk16C--;
     }
+    Struct_80030D80* part;
     Struct_80021F3C* o = Struct_80023F8C::unk4;
-    Struct_80030D80* part = o->unk2C;
+    part = o->unk2C;
     if (part != 0 && part->unk18 && o->unk10) {
         Struct_80009DAC* c = part->unk14;
         bool squashed = false;
         Struct_80009DAC* floor = c->unk78;
-        if (c->unk10 == 4 && (c->unk9C & 8) == 8) {
+        if (c->unk10 == 4 && fn_hasFlag(c, 8)) {
             squashed = true;
         }
         bool falls = true;
-        bool landed = false;
         // Whether it's moving along its gravity
+        bool along = false;
         Struct_80007C74 gdir(unk15C);
         float gl = sqrtf(gdir.fn_lengthSq());
         if (gl > 0.001f) {
@@ -906,23 +933,24 @@ void Struct_800331EC::fn_80036360(float dt) {
             if (vl > 0.001f) {
                 vdir *= 1.0f / vl;
                 if (gdir.x * vdir.x + gdir.y * vdir.y + gdir.z * vdir.z > -0.01f) {
-                    landed = true;
+                    along = true;
                 }
             }
         }
-        if (floor != 0 && landed) {
-            landed = true;
+        if (floor != 0 && along) {
+            bool landed = true;
             Struct_80007C74 n(c->unk7C);
+            int index = c->unk92;
             fn_normalize(n);
             Struct_8000DBA0 poly;
-            if (floor->fn_8000A5D4(c->unk92, &poly)) {
-                unk1EC[0] = poly.unk1C.bytes[0] / 255.0f;
-                unk1EC[1] = poly.unk1C.bytes[1] / 255.0f;
-                unk1EC[2] = poly.unk1C.bytes[2] / 255.0f;
-                unk1EC[3] = poly.unk1C.bytes[3] / 255.0f;
+            if (floor->fn_8000A5D4(index, &poly)) {
+                unk1EC.r = poly.unk1C.bytes[0] / 255.0f;
+                unk1EC.g = poly.unk1C.bytes[1] / 255.0f;
+                unk1EC.b = poly.unk1C.bytes[2] / 255.0f;
+                unk1EC.a = poly.unk1C.bytes[3] / 255.0f;
                 Struct_8001EBCC_Material* surface = Struct_80023F8C::unk4->unk50->unk58->fn_8001F7B8(poly.unk14);
                 if (surface != 0) {
-                    if (fabsf(surface->unkC - unk13C) > 0.01f) {
+                    if (fabsf(fn_grip(surface) - unk13C) > 0.01f) {
                         fn_vtD8(surface->unkC);
                     }
                 } else {
@@ -932,34 +960,32 @@ void Struct_800331EC::fn_80036360(float dt) {
             // How steep the floor is
             Struct_80007C74 g(unk15C);
             fn_normalize(g);
-            float cosA = -g.z * n.z + (-g.x * n.x + -g.y * n.y);
-            if (cosA > 1.0f) {
-                cosA = 1.0f;
-            }
-            float slope = acos(cosA);
+            Struct_80007C74 up(-g.x, -g.y, -g.z);
+            float slope = fn_angle(up, n);
             Struct_80031DC8_Matrix m = Struct_80023F8C::unk4->unk6C->unk10;
-            m.unk30.x = 0.0f;
-            m.unk30.y = 0.0f;
-            m.unk30.z = 0.0f;
+            m.pos.x = 0.0f;
+            m.pos.y = 0.0f;
+            m.pos.z = 0.0f;
             fn_800953D0(&m, &unkF0);
             fn_80094840(&m);
-            float fy = m.unk30.y + (n.z * m.unk20.y + (n.x * m.unk0.y + n.y * m.unk10.y));
+            Struct_80007C74 t(n);
+            fn_transform(t, m);
             unk178 = n.y;
-            float fz = m.unk30.z + (n.z * m.unk20.z + (n.x * m.unk0.z + n.y * m.unk10.z));
-            float up = fy;
-            if (up > 1.0f) {
-                up = 1.0f;
+            float ty = t.y;
+            if (ty > 1.0f) {
+                ty = 1.0f;
             }
-            if (up < 0.96f && up > 0.5f) {
+            if (ty < 0.96f && ty > 0.5f) {
                 // Walking up a slope slows it
-                float len = sqrtf(fz * fz + (fy * fy + 0.0f));
+                t.x = 0.0f;
+                float len = sqrtf(t.fn_lengthSq());
                 if (len > 0.001f) {
                     if (len == 0.0f) {
-                        fz = 0.0f;
+                        t.x = t.y = t.z = 0.0f;
                     }
-                    fz = fz * (1.0f / len);
-                    if (fz < 0.0f) {
-                        unk174 = 0.9f * fz + 1.0f;
+                    t *= 1.0f / len;
+                    if (t.z < 0.0f) {
+                        unk174 = 0.9f * t.z + 1.0f;
                     }
                 }
             }
@@ -969,18 +995,19 @@ void Struct_800331EC::fn_80036360(float dt) {
                 unk130.x = 0.0f;
                 unk130.y = 0.0f;
                 unk130.z = 0.0f;
-                RwMatrix* ltm = &(Struct_80023F8C::unk4->unk6C->unk10);
-                if (ltm->unk20.x * n.x + ltm->unk20.y * n.y + ltm->unk20.z * n.z < 0.0f) {
+                RwMatrixTag* ltm = &(Struct_80023F8C::unk4->unk6C->unk10);
+                if (ltm->at.x * n.x + ltm->at.y * n.y + ltm->at.z * n.z < 0.0f) {
                     unk169 = true;
                 }
             } else if (fn_vtE0() < 1.0f) {
                 // Slides down it
                 n.y = 0.0f;
-                float s = dt * sqrtf(unk15C.z * unk15C.z + unk15C.x * unk15C.x + unk15C.y * unk15C.y);
-                float k = 0.25f * dt;
-                unk130.x += n.x * s * k;
-                unk130.y += n.y * s * k;
-                unk130.z += n.z * s * k;
+                Struct_80007C74 push(n);
+                push *= dt * sqrtf(unk15C.x * unk15C.x + unk15C.y * unk15C.y + unk15C.z * unk15C.z);
+                push *= 0.25f * dt;
+                unk130.x += push.x;
+                unk130.y += push.y;
+                unk130.z += push.z;
             }
             if (landed) {
                 unk150 = unk15C;
@@ -991,13 +1018,14 @@ void Struct_800331EC::fn_80036360(float dt) {
                 unk150.y *= 0.00999999f;
                 unk150.z *= 0.00999999f;
                 // Its impulse wears off
-                float s = fn_length(unk1BC);
+                float s = sqrtf(unk1BC.x * unk1BC.x + unk1BC.y * unk1BC.y + unk1BC.z * unk1BC.z);
                 float f = unk1C8 * dt;
                 if (s > f) {
                     fn_normalize(&unk1BC);
-                    unk1BC.x *= s - f;
-                    unk1BC.y *= s - f;
-                    unk1BC.z *= s - f;
+                    s -= f;
+                    unk1BC.x *= s;
+                    unk1BC.y *= s;
+                    unk1BC.z *= s;
                 } else {
                     unk1BC.x = 0.0f;
                     unk1BC.y = 0.0f;
@@ -1012,22 +1040,23 @@ void Struct_800331EC::fn_80036360(float dt) {
         if (falls && unk168) {
             // Falls
             Struct_80007C74 grav(unk15C);
-            Struct_80007C74 vel(unk150);
-            vel += grav * dt;
-            unk150.x = vel.x;
-            unk150.y = vel.y;
-            unk150.z = vel.z;
-            Struct_80007C74 pos(unk80.unk30);
-            pos += vel * dt;
-            unk80.unk30.x = pos.x;
-            unk80.unk30.y = pos.y;
-            unk80.unk30.z = pos.z;
+            grav *= dt;
+            unk150.x += grav.x;
+            unk150.y += grav.y;
+            unk150.z += grav.z;
+            Struct_80007C74 pos(unk80.pos);
+            Struct_80007C74 by(unk150);
+            by *= dt;
+            pos += by;
+            unk80.pos.x = pos.x;
+            unk80.pos.y = pos.y;
+            unk80.pos.z = pos.z;
         }
     }
 }
 
+// 0x800371E0
 void Struct_800331EC::fn_800371E0(float dt) {
-    // NON-MATCHING: float loads and stores; register allocation (integer and float), stack layout (1 fewer instruction than the original)
     if (!unk1E9) {
         return;
     }
@@ -1038,15 +1067,16 @@ void Struct_800331EC::fn_800371E0(float dt) {
             if (o->unk5C != 0) {
                 Struct_80009DAC* c = o->unk60[0]->unk30;
                 if (c != 0) {
-                    Struct_80007C74 down(unk50.x, unk50.y - 4.0f, unk50.z);
+                    Struct_80007C74 down(unk50);
+                    down.y -= 4.0f;
                     Struct_8000A870 hit;
                     Struct_8000DBA0 poly;
                     if (c->fn_8000A5BC((const Struct_80007C74*)&unk50, &down, &hit) &&
                         c->fn_8000A5D4(hit.unk1C, &poly)) {
-                        unk1EC[0] = poly.unk1C.bytes[0] / 255.0f;
-                        unk1EC[1] = poly.unk1C.bytes[1] / 255.0f;
-                        unk1EC[2] = poly.unk1C.bytes[2] / 255.0f;
-                        unk1EC[3] = poly.unk1C.bytes[3] / 255.0f;
+                        unk1EC.r = poly.unk1C.bytes[0] / 255.0f;
+                        unk1EC.g = poly.unk1C.bytes[1] / 255.0f;
+                        unk1EC.b = poly.unk1C.bytes[2] / 255.0f;
+                        unk1EC.a = poly.unk1C.bytes[3] / 255.0f;
                     }
                 }
             }
@@ -1063,8 +1093,15 @@ void Struct_800331EC::fn_800371E0(float dt) {
     Struct_80023F8C::unk4->fn_80023B6C(true, rgba);
 }
 
+// How much of n to take off v (of length s) for it to bounce off a wall facing n
+static inline float fn_bounce(const Struct_80007C74& v, const Struct_80007C74& n, float s) {
+    float k = v.x * n.x + v.y * n.y + v.z * n.z;
+    k = 2.0f * k;
+    return k * s;
+}
+
+// 0x80037388
 void Struct_800331EC::fn_80037388(float dt) {
-    // NON-MATCHING: multiply-adds fused differently, float loads and stores, register moves, loads and stores, float arithmetic, branch layout; register allocation (integer and float), stack layout (37 fewer instructions than the original)
     // Works out how it moved last frame, and what pushed it
     unk1A8 = false;
     unk188.x = 0.0f;
@@ -1080,32 +1117,33 @@ void Struct_800331EC::fn_80037388(float dt) {
     Struct_80009DAC* c;
     if (unk1A0 > 0.001f &&
         (part = Struct_80023F8C::unk4->unk2C) != 0 &&
-        ((c = part->unk14)->unk9C & 1) == 1) {
+        fn_hasFlag(c = part->unk14, 1)) {
         // Something pushed it: it's pushed away
         c->unk9C &= ~1;
-        RwMatrix* ltm = &(Struct_80023F8C::unk4->unk6C->unk10);
-        RwV3d d;
-        d.x = ltm->unk30.x - unk50.x;
-        d.y = 0.0f;
-        d.z = ltm->unk30.z - unk50.z;
-        float moved = sqrtf(d.z * d.z + d.x * d.x + d.y * d.y);
+        Struct_80007C74 v(Struct_80023F8C::unk4->unk6C->unk10.pos);
+        v.x -= unk50.x;
+        v.y -= unk50.y;
+        v.z -= unk50.z;
+        v.y = 0.0f;
+        float moved = sqrtf(v.fn_lengthSq());
         if (moved > 0.01f) {
-            ltm = &(Struct_80023F8C::unk4->unk6C->unk10);
-            unk1D0.x = unk50.x - ltm->unk30.x;
-            unk1D0.y = unk50.y - ltm->unk30.y;
-            unk1D0.z = unk50.z - ltm->unk30.z;
+            v = Struct_80023F8C::unk4->unk6C->unk10.pos;
+            Struct_80007C74 back(unk50.x - v.x, unk50.y - v.y, unk50.z - v.z);
+            unk1D0.x = back.x;
+            unk1D0.y = back.y;
+            unk1D0.z = back.z;
             unk1D0.y = 0.0f;
             float inv = 1.0f / unk1A0;
             unk1D0.x *= inv;
             unk1D0.y *= inv;
             unk1D0.z *= inv;
-            if (0.0f < unk1DC.x && unk1DC.x < moved / unk1A0) {
-                Struct_80007C74 v(unk1D0);
-                float speed = sqrtf(v.z * v.z + v.x * v.x + v.y * v.y);
-                fn_normalize(&v);
-                v.x = v.x * unk1DC.y * speed;
-                v.z = v.z * unk1DC.y * speed;
-                v.y = unk1DC.z * speed;
+            if (unk1DC.x > 0.0f && moved / unk1A0 > unk1DC.x) {
+                v = unk1D0;
+                float speed = sqrtf(v.fn_lengthSq());
+                fn_normalize(v);
+                v *= unk1DC.y;
+                v.y = unk1DC.z;
+                v *= speed;
                 fn_vt128(&v);
             }
         }
@@ -1117,9 +1155,9 @@ void Struct_800331EC::fn_80037388(float dt) {
     if (unk1A0 > 0.001f) {
         unk194 = unk130;
         Struct_80031DC8_Matrix m = Struct_80023F8C::unk4->unk6C->unk10;
-        m.unk30.x = 0.0f;
-        m.unk30.y = 0.0f;
-        m.unk30.z = 0.0f;
+        m.pos.x = 0.0f;
+        m.pos.y = 0.0f;
+        m.pos.z = 0.0f;
         fn_moveLocal(&m, &unk194);
         unk194.y = 0.0f;
         fn_80094840(&m);
@@ -1135,42 +1173,40 @@ void Struct_800331EC::fn_80037388(float dt) {
             unk188.x = c->unk18.x;
             unk188.y = c->unk18.y;
             unk188.z = c->unk18.z;
-            RwV3d n;
-            n.x = unk80.unk30.x - c->unk30.x;
-            n.y = unk80.unk30.y - c->unk30.y;
-            n.z = unk80.unk30.z - c->unk30.z;
+            Struct_80007C74 n(unk80.pos);
+            n -= c->unk30;
             Struct_80031DC8_Matrix m2 = Struct_80023F8C::unk4->unk6C->unk10;
-            m2.unk30.x = 0.0f;
-            m2.unk30.y = 0.0f;
-            m2.unk30.z = 0.0f;
+            m2.pos.x = 0.0f;
+            m2.pos.y = 0.0f;
+            m2.pos.z = 0.0f;
             fn_moveLocal(&m2, &n);
-            fn_80094840(&m2);
             n.y = 0.0f;
-            float len = sqrtf(n.z * n.z + (n.x * n.x + n.y * n.y));
+            fn_80094840(&m2);
+            fn_moveLocal(&m2, &n);
+            float len = sqrtf(n.fn_lengthSq());
             if (len > 0.01f) {
-                float inv = 1.0f / len;
-                n.y *= inv;
-                n.x *= inv;
-                n.z *= inv;
-                RwMatrix* ltm = &(Struct_80023F8C::unk4->unk6C->unk10);
-                if (unk1A4 < n.z * ltm->unk20.z + (n.x * ltm->unk20.x + n.y * ltm->unk20.y)) {
+                n *= 1.0f / len;
+                RwMatrixTag* ltm = &(Struct_80023F8C::unk4->unk6C->unk10);
+                if (n.x * ltm->at.x + n.y * ltm->at.y + n.z * ltm->at.z > unk1A4) {
                     unk1A8 = true;
                     unk130.x = 0.0f;
                     unk130.y = 0.0f;
                     unk130.z = 0.0f;
                 }
-                float s = sqrtf(unk1BC.z * unk1BC.z + unk1BC.x * unk1BC.x + unk1BC.y * unk1BC.y);
+                float s = sqrtf(unk1BC.x * unk1BC.x + unk1BC.y * unk1BC.y + unk1BC.z * unk1BC.z);
                 if (s > 0.001f) {
                     // Its impulse bounces off what it hit
-                    RwV3d i = unk1BC;
-                    fn_normalize(&i);
-                    float k = 2.0f * (i.z * n.z + (i.x * n.x + i.y * n.y)) * s;
-                    unk1BC.x -= n.x * k;
-                    unk1BC.y -= n.y * k;
-                    unk1BC.z -= n.z * k;
-                    unk1BC.x *= unk1CC;
-                    unk1BC.y *= unk1CC;
-                    unk1BC.z *= unk1CC;
+                    Struct_80007C74 i(unk1BC);
+                    fn_normalize(i);
+                    Struct_80007C74 by(n);
+                    by *= fn_bounce(i, n, s);
+                    unk1BC.x -= by.x;
+                    unk1BC.y -= by.y;
+                    unk1BC.z -= by.z;
+                    float bounce = unk1CC;
+                    unk1BC.x *= bounce;
+                    unk1BC.y *= bounce;
+                    unk1BC.z *= bounce;
                 }
             }
         }
@@ -1181,40 +1217,39 @@ void Struct_800331EC::fn_80037388(float dt) {
     unk1A0 = dt;
 }
 
+// 0x800380A8
 void Struct_800331EC::fn_800380A8(const Struct_80007C74* target) {
-    // NON-MATCHING: loads and stores, comparisons, integer arithmetic, branch layout; register allocation (integer and float) (5 fewer instructions than the original)
     Struct_80021F3C* o = Struct_80023F8C::unk4;
-    Struct_80062440* w = o->unk50->unk5C;
-    if (w == 0) {
+    if (fn_waypoints(this) == 0) {
         return;
     }
     Struct_8006E550* room = 0;
     if (o->unk5C > 0) {
         room = o->unk60[0];
     }
-    int to = w->fn_800626D4((const Struct_80007C74*)target, 0, -1, true);
+    unsigned int to = o->unk50->unk5C->fn_800626D4(target, 0, -1, true);
     if (to == unk214 && unk220.unk10 != 0 && unk218 >= 0 && unk220.unk10->unk4 != 0) {
         return;
     }
     unk214 = to;
     // Starts from where it is on its path (or the waypoint nearest it)
-    int from = -1;
-    Struct_80009A94<unsigned long>* path = unk220.unk10;
-    if (path != 0 && unk218 >= 0 && path->unk4 != 0) {
-        from = path->unk0[unk218];
+    unsigned int from = -1;
+    if (unk220.unk10 != 0 && unk218 >= 0 && unk220.unk10->unk4 != 0) {
+        from = (*unk220.unk10)[unk218];
     }
-    if (unk21C && path == 0) {
+    if (unk21C && unk220.unk10 == 0) {
         fn_waypoints(this)->fn_8006304C(&unk220);
     }
     if (unk220.unk10 != 0) {
         fn_waypoints(this)->fn_8006307C(&unk220);
         unk220.unk10 = 0;
     }
-    RwMatrix* m = &(Struct_80023F8C::unk4->unk6C->unk10);
-    Struct_80007C74 pos(m->unk30.x, m->unk30.y, m->unk30.z);
-    if (from == -1) {
-        from = fn_waypoints(this)->fn_800626D4(&pos, room, -1, true);
-    }
+    RwMatrixTag* m = &(Struct_80023F8C::unk4->unk6C->unk10);
+    Struct_80007C74 pos;
+    pos.x = m->pos.x;
+    pos.y = m->pos.y;
+    pos.z = m->pos.z;
+    from = from == -1 ? fn_waypoints(this)->fn_800626D4(&pos, room, -1, true) : from;
     unk21C = true;
     unk220.unkC = unk214;
     unk218 = -1;
@@ -1231,6 +1266,7 @@ static inline Struct_800331EC* fn_biped(Struct_80021F3C* o) {
     return static_cast<Struct_800331EC*>(o->unk28);
 }
 
+// 0x80038268
 // IMoveBiPedSetTarget(point)
 int fn_80038268(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -1243,6 +1279,7 @@ int fn_80038268(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80038334
 // IMoveBiPedSetTargetDirection(direction)
 int fn_80038334(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -1256,13 +1293,17 @@ int fn_80038334(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80038418
 // IMoveBiPedSetTargetWaypoint(name)
 int fn_80038418(gmThread* a_thread) {
-    // NON-MATCHING: register allocation
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && fn_80032788(o, 3)) {
-        GM_CHECK_STRING_PARAM(name, 0);
+        if (a_thread->ParamType(0) != GM_STRING) {
+            return GM_EXCEPTION;
+        }
+        gmStringObject* id = (gmStringObject*)GM_OBJECT(a_thread->ParamRef(0));
         Struct_80062440* w = o->unk50->unk5C;
+        const char* name = id->GetString();
         if (w != 0) {
             unsigned int i = w->fn_80062820(name);
             if (i != 0xFFFFFFFF) {
@@ -1279,19 +1320,19 @@ int fn_80038418(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80038520
 // IMoveBiPedSetTargetNear(point, distance = 0): the point the given distance short of point
 int fn_80038520(gmThread* a_thread) {
-    // NON-MATCHING: stack layout
     GM_CHECK_NUM_PARAMS(2);
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && fn_80032788(o, 3)) {
         GM_CHECK_USER_PARAM(Struct_80007C74*, GM_VECTOR3, p, 0);
         float dist = a_thread->ParamFloat(1, 0.0f);
-        Struct_80007C74 v(o->unk6C->unk10.unk30);
+        Struct_80007C74 v(o->unk6C->unk10.pos);
         v -= *p;
         float len = sqrtf(v.fn_lengthSq());
         if (len == 0.0f) {
-            v.z = v.y = v.x = 0.0f;
+            v.x = v.y = v.z = 0.0f;
         } else {
             v *= 1.0f / len;
         }
@@ -1303,23 +1344,26 @@ int fn_80038520(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80038804
 // IMoveBiPedSetTargetInFront(object, distance = 0): the point the given distance in front of it
 int fn_80038804(gmThread* a_thread) {
-    // NON-MATCHING: float loads and stores; float register allocation, stack layout (3 more instructions than the original)
     GM_CHECK_NUM_PARAMS(2);
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && fn_80032788(o, 3)) {
         float dist = a_thread->ParamFloat(1, 0.0f);
         GM_CHECK_USER_PARAM(Struct_80021F3C*, lbl_804E6800, other, 0);
-        RwMatrix* m = &other->unk6C->unk10;
-        Struct_80007C74 target = Struct_80007C74(m->unk30);
-        target += Struct_80007C74(m->unk20) * dist;
+        RwMatrixTag* m = &other->unk6C->unk10;
+        Struct_80007C74 target(m->pos);
+        Struct_80007C74 ahead(m->at);
+        ahead *= dist;
+        target += ahead;
         fn_biped(o)->fn_vt8C(&target);
         return GM_OK;
     }
     return GM_EXCEPTION;
 }
 
+// 0x8003898C
 // IMoveBiPedMoveToTarget(topSpeed = -1): walks to the target (signalling "MOVETOTARGET")
 int fn_8003898C(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -1337,6 +1381,7 @@ int fn_8003898C(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80038B1C
 // IMoveBiPedMoveToTargetAndStop(topSpeed = -1): walks to the target and stops there
 int fn_80038B1C(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -1354,6 +1399,7 @@ int fn_80038B1C(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80038CAC
 // IMoveBiPedTurnToTarget()
 int fn_80038CAC(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -1366,6 +1412,7 @@ int fn_80038CAC(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80038D9C
 // IMoveBiPedStopped(): whether it's stopped
 int fn_80038D9C(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -1375,6 +1422,7 @@ int fn_80038D9C(gmThread* a_thread) {
     return GM_OK;
 }
 
+// 0x80038E54
 // IMoveBiPedSetGripMultiplier(f = 1)
 int fn_80038E54(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -1387,6 +1435,7 @@ int fn_80038E54(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80038F74
 // IMoveBiPedSetPushAwayImpulseOnPush(x, y, z)
 int fn_80038F74(gmThread* a_thread) {
     GM_CHECK_FLOAT_PARAM(x, 0);
@@ -1400,24 +1449,19 @@ int fn_80038F74(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x8003912C
 // IMoveBiPedApplyPhysicsImpulseObject(name, strength): pushes it away from the named object
 int fn_8003912C(gmThread* a_thread) {
-    // NON-MATCHING: float loads and stores; register allocation (integer and float), stack layout (3 fewer instructions than the original)
     GM_CHECK_FLOAT_PARAM(strength, 1);
     GM_CHECK_STRING_PARAM(name, 0);
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     Struct_80021F3C* from = o->unk50->fn_8005E4E0(name);
     if (o != 0 && from != 0 && fn_80032788(o, 3)) {
-        RwV3d* pos = &o->unk6C->unk10.unk30;
-        RwV3d* fromPos = &from->unk6C->unk10.unk30;
-        Struct_80007C74 d(pos->x - fromPos->x, pos->y - fromPos->y, pos->z - fromPos->z);
+        Struct_80007C74 fromPos(from->unk6C->unk10.pos);
+        Struct_80007C74 d(o->unk6C->unk10.pos);
+        d -= fromPos;
         if (sqrtf(d.fn_lengthSq()) > 0.001f) {
-            float len = sqrtf(d.fn_lengthSq());
-            if (len == 0.0f) {
-                d.z = d.y = d.x = 0.0f;
-            } else {
-                d *= 1.0f / len;
-            }
+            fn_normalize(d);
             d *= strength;
             fn_biped(o)->fn_vt128(&d);
         }
@@ -1426,6 +1470,7 @@ int fn_8003912C(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x800394F4
 // IMoveBiPedApplyPhysicsImpulse(impulse)
 int fn_800394F4(gmThread* a_thread) {
     GM_CHECK_NUM_PARAMS(1);
@@ -1438,6 +1483,7 @@ int fn_800394F4(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x800395C0
 // IMoveBiPedStopPhysics(): stops it, and returns the velocity it had
 int fn_800395C0(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -1458,6 +1504,7 @@ int fn_800395C0(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x800396C4
 // IMoveBiPedSetGravityVector(g)
 int fn_800396C4(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -1469,6 +1516,7 @@ int fn_800396C4(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x8003977C
 // IMoveBiPedSetTopSpeed(speed)
 int fn_8003977C(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -1491,16 +1539,16 @@ static inline void fn_stopPathOf(Struct_80021F3C* o) {
     }
 }
 
+// 0x80039864
 // IMoveBiPedEnablePathSearching(on)
 int fn_80039864(gmThread* a_thread) {
-    // NON-MATCHING: branch layout
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
     if (o != 0 && fn_80032788(o, 3)) {
         GM_CHECK_INT_PARAM(on, 0);
-        if (on == 0) {
-            fn_biped(o)->fn_vt6C(0x80);
-        } else {
+        if (on != 0) {
             fn_biped(o)->fn_vt64(0x80);
+        } else {
+            fn_biped(o)->fn_vt6C(0x80);
         }
         fn_stopPathOf(o);
         return GM_OK;
@@ -1508,6 +1556,7 @@ int fn_80039864(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80039994
 // IMoveBiPedStop(now): stops walking (at once if now)
 int fn_80039994(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -1523,6 +1572,7 @@ int fn_80039994(gmThread* a_thread) {
     return GM_EXCEPTION;
 }
 
+// 0x80039AC0
 // IMoveBiPedSetTintMultiplier(r = 255, g = 255, b = 255, a = 255)
 int fn_80039AC0(gmThread* a_thread) {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -1563,6 +1613,7 @@ gmFunctionEntry lbl_803938A0[] = {
     {"IMoveBiPedSetTintMultiplier", fn_80039AC0},
 };
 
+// 0x80039C38
 void fn_80039C38(gmMachine* a_machine, int a_type) {
     a_machine->RegisterTypeLibrary(a_type, lbl_803938A0, 19);
 }

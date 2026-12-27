@@ -1,7 +1,6 @@
 // Rope Burn: The winch object (type 0x59), whose part is the rope. Also angle helpers (the heading
 // of a direction, the turn between two, a vector turned about an axis). The file name and the names
 // in it are made up.
-// NON-MATCHING: 3 functions
 #include "game/minigames/downtown/ropeburn/unk_8018D284.h"
 #include "game/minigames/downtown/ropeburn/unk_8019023C.h"
 #include "engine/objects/unk_80021BB0.h"
@@ -11,11 +10,23 @@
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/sound/unk_80047788.h"
 #include "engine/world/unk_8005C3B0.h"
-#include "engine/system/unk_80020014.h"
 #include <math.h>
 
 inline Struct_80007C74::Struct_80007C74()
 {
+}
+
+// Brings an angle into -pi to pi (it isn't in the game by itself, only as part of fn_8018D2C8; its name
+// is ours)
+float fn_wrapAngle(float angle)
+{
+    while (angle > 3.1415927f) {
+        angle -= 6.2831855f;
+    }
+    while (angle < -3.1415927f) {
+        angle += 6.2831855f;
+    }
+    return angle;
 }
 
 // 0x8018D284
@@ -30,59 +41,46 @@ float fn_8018D284(float x, float y)
 float fn_8018D2C8(float ax, float ay, float bx, float by)
 {
     float a = fn_8018D284(ax, ay);
-    float d = fn_8018D284(bx, by) - a;
-    while (d > 3.1415927f) {
-        d -= 6.2831855f;
-    }
-    while (d < -3.1415927f) {
-        d += 6.2831855f;
-    }
-    return d;
+    return fn_wrapAngle(fn_8018D284(bx, by) - a);
 }
 
 // 0x8018D39C
 // v turned by angle about the x axis
 void fn_8018D39C(Struct_80007C74* out, const Struct_80007C74* v, float angle)
 {
-    // NON-MATCHING: first draft
-    float s = sin(angle);
-    float c = cos(angle);
-    float x = v->x;
-    float y = c * v->y - v->z * s;
-    float z = v->y * s + v->z * c;
-    out->x = x;
-    out->y = y;
-    out->z = z;
+    float s = sinf(angle);
+    float c = cosf(angle);
+    Struct_80007C74 r;
+    r.x = v->x;
+    r.y = v->y * c - v->z * s;
+    r.z = v->y * s + v->z * c;
+    *out = r;
 }
 
 // 0x8018D430
 // v turned by angle about the y axis
 void fn_8018D430(Struct_80007C74* out, const Struct_80007C74* v, float angle)
 {
-    // NON-MATCHING: first draft
-    float s = sin(angle);
-    float c = cos(angle);
-    float x = v->z * s + v->x * c;
-    float y = v->y;
-    float z = v->z * c - v->x * s;
-    out->x = x;
-    out->y = y;
-    out->z = z;
+    float s = sinf(angle);
+    float c = cosf(angle);
+    Struct_80007C74 r;
+    r.x = v->z * s + v->x * c;
+    r.y = v->y;
+    r.z = v->z * c - v->x * s;
+    *out = r;
 }
 
 // 0x8018D4C4
 // v turned by angle about the z axis
 void fn_8018D4C4(Struct_80007C74* out, const Struct_80007C74* v, float angle)
 {
-    // NON-MATCHING: first draft
-    float s = sin(angle);
-    float c = cos(angle);
-    float x = v->x * c - v->y * s;
-    float y = v->x * s + c * v->y;
-    float z = v->z;
-    out->x = x;
-    out->y = y;
-    out->z = z;
+    float s = sinf(angle);
+    float c = cosf(angle);
+    Struct_80007C74 r;
+    r.x = v->x * c - v->y * s;
+    r.y = v->x * s + v->y * c;
+    r.z = v->z;
+    *out = r;
 }
 
 // 0x8018D558

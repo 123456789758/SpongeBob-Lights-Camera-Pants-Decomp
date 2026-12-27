@@ -1,6 +1,5 @@
 // The Bouncers: The part of a piece of falling food: how it flies from tray to tray, spinning,
 // until it's delivered or dropped. The file name and the names in it are made up.
-// NON-MATCHING: 9 functions
 
 #include "engine/memory/unk_8009597C.h"
 #include "engine/math/unk_8009D3A8.h"
@@ -18,119 +17,114 @@
 #include "game/minigames/krustykrab/thebouncers/unk_801DC55C.h"
 #include "game/minigames/krustykrab/thebouncers/unk_801DDCD0.h"
 
+// The vector's default constructor
+inline Struct_80007C74::Struct_80007C74() {}
+
+#pragma explicit_zero_data on
 // The bounds of the clamps
 static float lbl_804E5DC8 = 0.0f;
 static float lbl_804E5DCC = 0.0f;
 static float lbl_804E5DD0 = 1.0f;
 static float lbl_804E5DD4 = 0.0f;
 static float lbl_804E5DD8 = 1.0f;
+#pragma explicit_zero_data off
 
 // An angle brought between 0 and a full turn
 static inline float fn_wrapAngle(float a) {
-    // NON-MATCHING: first draft
     if (a >= 6.2831855f) {
         return a - 6.2831855f * (float)(int)(0.15915494f * a);
     }
     if (a < 0.0f) {
-        float r = a - 6.2831855f * (float)(int)(0.15915494f * a - 1.0f);
-        if (r == 6.2831855f) {
+        a -= 6.2831855f * (float)(int)(0.15915494f * a - 1.0f);
+        if (a == 6.2831855f) {
             return 0.0f;
         }
-        return r;
+        return a;
     }
     return a;
 }
 
 // Makes m the identity
 static inline void fn_identity(Struct_80031DC8_Matrix& m) {
-    // NON-MATCHING: first draft
-    m.unk0.x = 1.0f;
-    m.unk10.x = 0.0f;
-    m.unk20.x = 0.0f;
-    m.unk30.x = 0.0f;
-    m.unk0.y = 0.0f;
-    m.unk10.y = 1.0f;
-    m.unk20.y = 0.0f;
-    m.unk30.y = 0.0f;
-    m.unk0.z = 0.0f;
-    m.unk10.z = 0.0f;
-    m.unk20.z = 1.0f;
-    m.unk30.z = 0.0f;
-    m.unkC = 0;
-    m.unk1C = 0;
-    m.unk2C = 0;
-    m.unk3C = 0;
+    m.right.x = 1.0f;
+    m.up.x = 0.0f;
+    m.at.x = 0.0f;
+    m.pos.x = 0.0f;
+    m.right.y = 0.0f;
+    m.up.y = 1.0f;
+    m.at.y = 0.0f;
+    m.pos.y = 0.0f;
+    m.right.z = 0.0f;
+    m.up.z = 0.0f;
+    m.at.z = 1.0f;
+    m.pos.z = 0.0f;
+    m.flags = 0;
+    m.pad1 = 0;
+    m.pad2 = 0;
+    m.pad3 = 0;
 }
 
 // Turns a vector about y and about z, by an angle's sine and cosine
 static inline void fn_turnY(RwV3d& v, float s, float c) {
-    // NON-MATCHING: first draft
     float x = v.x;
-    float z = v.z;
-    v.x = x * c + z * s;
-    v.z = x * -s + z * c;
+    v.x = v.x * c + v.z * s;
+    v.z = x * -s + v.z * c;
 }
 
 static inline void fn_turnZ(RwV3d& v, float s, float c) {
-    // NON-MATCHING: first draft
     float x = v.x;
-    float y = v.y;
-    v.x = x * c + y * -s;
-    v.y = x * s + y * c;
+    v.x = v.x * c + v.y * -s;
+    v.y = x * s + v.y * c;
+}
+
+// The way from b to a
+static inline Struct_80007C74 fn_difference(Struct_80007C74 a, Struct_80007C74 b) {
+    return a - b;
 }
 
 inline Struct_801DC5E8* Struct_801D8004::fn_part() {
-    // NON-MATCHING: first draft
-    Struct_801D7BC4* spawner = fn_801D9210();
+    Struct_801D7BC4* spawner = static_cast<Struct_801D7BC4*>(fn_findObject(unk1AC));
     return spawner != 0 ? static_cast<Struct_801DC5E8*>(spawner->unk34) : 0;
 }
 
 inline Struct_801E00A8* Struct_801D8004::fn_path() {
-    // NON-MATCHING: first draft
     return fn_part()->fn_801DCF44();
 }
 
 // Where a transform puts things
 static inline Struct_80007C74 fn_place(const Struct_80007BC8& m) {
-    // NON-MATCHING: first draft
     return Struct_80007C74(m.unk30.x, m.unk30.y, m.unk30.z);
 }
 
 inline Struct_80007BC8 Struct_801D8004::fn_transform() const {
-    // NON-MATCHING: first draft
     return *reinterpret_cast<const Struct_80007BC8*>(RwFrameGetLTM(fn_tray()->unk6C));
 }
 
 inline Struct_80007C74 Struct_801D8004::fn_position() const {
-    // NON-MATCHING: first draft
-    return RwFrameGetLTM(fn_tray()->unk6C)->unk30;
+    return RwFrameGetLTM(fn_tray()->unk6C)->pos;
 }
 
 inline Struct_80007C74 Struct_801D8004::fn_extent() const {
-    // NON-MATCHING: first draft
     return *fn_tray()->unk2C->unk14->fn_extent();
 }
 
 inline void Struct_801D8004::fn_moveTo(const Struct_80007C74& pos) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = Struct_80023F8C::unk4;
     Struct_80031DC8_Matrix m = o->fn_matrix();
-    m.unk30.x = pos.x;
-    m.unk30.y = pos.y;
-    m.unk30.z = pos.z;
-    m.unkC &= ~0x20000;
+    m.pos.x = pos.x;
+    m.pos.y = pos.y;
+    m.pos.z = pos.z;
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
 }
 
 // How many players a path has
 static inline int fn_count(const Struct_801E00A8* path) {
-    // NON-MATCHING: first draft
     return path->unk3C.unk4;
 }
 
 inline const Struct_801D7978_Bounce* Struct_801D8004::fn_bounce() {
-    // NON-MATCHING: first draft
-    Struct_801D7978* tray = fn_tray();
+    Struct_801D7978* const tray = fn_tray();
     if (unk208 == 0) {
         return &tray->unk74[0];
     }
@@ -310,10 +304,10 @@ inline Struct_801D7BC4* Struct_801D8004::fn_801D9210() {
 void Struct_801D8004::fn_801D9248(Struct_80007C74 pos, int i) {
     Struct_80021F3C* o = Struct_80023F8C::unk4;
     Struct_80031DC8_Matrix m = o->fn_matrix();
-    m.unk30.x = pos.x;
-    m.unk30.y = pos.y;
-    m.unk30.z = pos.z;
-    m.unkC &= ~0x20000;
+    m.pos.x = pos.x;
+    m.pos.y = pos.y;
+    m.pos.z = pos.z;
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
     unk210 = i;
     unk208 = -1;
@@ -321,7 +315,7 @@ void Struct_801D8004::fn_801D9248(Struct_80007C74 pos, int i) {
 }
 
 // 0x801D9390
-void Struct_801D8004::fn_801D9390(Struct_80026CAC h) {
+void Struct_801D8004::fn_801D9390(const Struct_80026CAC& h) {
     unk1AC = h;
 }
 
@@ -351,14 +345,47 @@ void Struct_801D8004::fn_801D96C4(float duration, float height, const Struct_800
     unk1F0 = unk1FC;
 }
 
+// Sets m to a turn about the x axis
+static inline void fn_rotateX(Struct_80031DC8_Matrix& m, float angle)
+{
+    fn_identity(m);
+    float s = sinf(angle);
+    float c = cosf(angle);
+    m.up.z = s;
+    m.up.y = c;
+    m.at.z = c;
+    m.at.y = -s;
+}
+
+// Turns every row of m about the y axis
+static inline void fn_rotateY(Struct_80031DC8_Matrix& m, float angle)
+{
+    float s = sinf(angle);
+    float c = cosf(angle);
+    fn_turnY(m.right, s, c);
+    fn_turnY(m.up, s, c);
+    fn_turnY(m.at, s, c);
+    fn_turnY(m.pos, s, c);
+}
+
+// Turns every row of m about the z axis
+static inline void fn_rotateZ(Struct_80031DC8_Matrix& m, float angle)
+{
+    float s = sinf(angle);
+    float c = cosf(angle);
+    fn_turnZ(m.right, s, c);
+    fn_turnZ(m.up, s, c);
+    fn_turnZ(m.at, s, c);
+    fn_turnZ(m.pos, s, c);
+}
+
 // 0x801D97A0
 float Struct_801D8004::fn_801D97A0(float dt, bool easeOut) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = Struct_80023F8C::unk4;
     unk1DC = fn_clamp(unk1DC + dt, lbl_804E5DC8, unk1D8);
     float t = unk1DC / unk1D8;
     Struct_80007C74 way = unk1BC;
-    way -= unk1B0;
+    way = fn_difference(way, unk1B0);
     unk1C8 = unk1B0 + way * t;
     unk1D4 = unk1E0 * fn_801DA2C8(t);
     float a = easeOut ? (1.0f - t) * (1.0f - t) : t * t;
@@ -382,50 +409,35 @@ float Struct_801D8004::fn_801D97A0(float dt, bool easeOut) {
         unk1FC.z = w * (to - unk1F0.z) + unk1F0.z;
     }
     Struct_80031DC8_Matrix m = o->unk6C->unk10;
-    float angle = unk1FC.x;
-    fn_identity(m);
-    float s = sinf(angle);
-    float c = cosf(angle);
-    m.unk10.z = s;
-    m.unk10.y = c;
-    m.unk20.z = c;
-    m.unk20.y = -s;
-    angle = unk1FC.y;
-    s = sinf(angle);
-    c = cosf(angle);
-    fn_turnY(m.unk0, s, c);
-    fn_turnY(m.unk10, s, c);
-    fn_turnY(m.unk20, s, c);
-    fn_turnY(m.unk30, s, c);
-    angle = unk1FC.z;
-    s = sinf(angle);
-    c = cosf(angle);
-    fn_turnZ(m.unk0, s, c);
-    fn_turnZ(m.unk10, s, c);
-    fn_turnZ(m.unk20, s, c);
-    fn_turnZ(m.unk30, s, c);
-    m.unkC &= ~0x20000;
+    fn_rotateX(m, unk1FC.x);
+    fn_rotateY(m, unk1FC.y);
+    fn_rotateZ(m, unk1FC.z);
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
     fn_moveTo(unk1C8 + Struct_80007C74(0.0f, unk1D4, 0.0f));
     return t;
 }
 
-// 0x801D9D20
-Struct_80007C74 Struct_801D8004::fn_801D9D20(const Struct_80007C74& v) {
-    // NON-MATCHING: first draft
-    return Struct_80007C74(fn_wrapAngle(v.x), fn_wrapAngle(v.y), fn_wrapAngle(v.z));
-}
-
-// 0x801D9F30
-float Struct_801D8004::fn_801D9F30(float from, float to, float w) {
-    // NON-MATCHING: first draft
-    to = fn_wrapAngle(to);
-    float d = to - fn_wrapAngle(from);
+// The angle between two wrapped angles, the short way round. The helper was inlined everywhere,
+// its name is ours
+static float fn_shortWay(float d) {
     if (d > 3.1415927f) {
         d -= 6.2831855f;
     } else if (d < -3.1415927f) {
         d = 6.2831855f + d;
     }
+    return d;
+}
+
+// 0x801D9D20
+Struct_80007C74 Struct_801D8004::fn_801D9D20(const Struct_80007C74& v) {
+    return Struct_80007C74(fn_wrapAngle(v.x), fn_wrapAngle(v.y), fn_wrapAngle(v.z));
+}
+
+// 0x801D9F30
+float Struct_801D8004::fn_801D9F30(float from, float to, float w) {
+    to = fn_wrapAngle(to);
+    float d = fn_shortWay(to - fn_wrapAngle(from));
     return fn_wrapAngle(w * d + from);
 }
 
@@ -462,8 +474,7 @@ float Struct_801D8004::fn_801DA15C(float a) {
 
 // 0x801DA2C8
 inline float Struct_801D8004::fn_801DA2C8(float t) {
-    float u = t - 0.5f;
-    return 1.0f - 4.0f * (u * u);
+    return 1.0f - 4.0f * ((t - 0.5f) * (t - 0.5f));
 }
 
 // 0x801DA2E4
@@ -515,7 +526,6 @@ void Struct_801D8004::fn_801DA7E8(bool freeze) {
 
 // 0x801DA7F0
 void Struct_801D8004::fn_801DA7F0() {
-    // NON-MATCHING: first draft
     Struct_801D7978* tray = fn_tray();
     Struct_801DC5E8* part = fn_part();
     if (part == 0) {
@@ -526,25 +536,33 @@ void Struct_801D8004::fn_801DA7F0() {
         return;
     }
     float y = fn_801DB308();
+    Struct_80007C74 b;
+    // (never read; that the original zeroes it here is a guess)
+    b.x = b.y = b.z = 0.0f;
     Struct_80007C74 a = part->fn_801DCF9C(true);
-    unk218 = 1.0f / tray->unk74[0].unk4 * sqrtf((a - fn_801DB1D8(0)).fn_lengthSq());
+    b = fn_801DB1D8(0);
+    unk218 = 1.0f / tray->unk74[0].unk4 * sqrtf((a - b).fn_lengthSq());
     a = path->fn_801E066C(fn_count(path) - 1);
     a.y = y;
-    unk21C = 1.0f / tray->unk74[1].unk4 * sqrtf((a - part->fn_801DCF9C(false)).fn_lengthSq());
+    b = part->fn_801DCF9C(false);
+    unk21C = 1.0f / tray->unk74[1].unk4 * sqrtf((a - b).fn_lengthSq());
     a = path->fn_801E066C(0);
     a.y = y;
-    unk220 = 1.0f / tray->unk74[2].unk4 * sqrtf((a - fn_801DB1D8(1)).fn_lengthSq());
+    b = fn_801DB1D8(1);
+    unk220 = 1.0f / tray->unk74[2].unk4 * sqrtf((a - b).fn_lengthSq());
     if (path->fn_801E0584(0) != 0 && path->fn_801E05D0(0) != 0) {
         a = part->fn_801DCF9C(true);
-        Struct_80007C74 b = fn_801DB1D8(0);
-        float s = fn_801DB0B4(tray->unk74[0].unk0, y, a, b - a);
+        b = fn_801DB1D8(0);
+        Struct_80007C74 d = b - a;
+        float s = fn_801DB0B4(tray->unk74[0].unk0, y, a, d);
         unk224 = 1.0f / tray->unk74[0].unk4 * sqrtf((a - b).fn_lengthSq());
         unk224 *= s;
         a = path->fn_801E066C(0);
         a.y = y;
-        b = fn_801DB1D8(1);
-        s = fn_801DB0B4(tray->unk74[2].unk0, y, a, b - a);
-        unk228 = 1.0f / tray->unk74[2].unk4 * sqrtf((a - b).fn_lengthSq());
+        Struct_80007C74 end = fn_801DB1D8(1);
+        d = end - a;
+        s = fn_801DB0B4(tray->unk74[2].unk0, y, a, d);
+        unk228 = 1.0f / tray->unk74[2].unk4 * sqrtf((a - end).fn_lengthSq());
         unk228 *= s;
         unk214 = true;
     }
@@ -553,13 +571,13 @@ void Struct_801D8004::fn_801DA7F0() {
 // 0x801DB0B4
 float Struct_801D8004::fn_801DB0B4(float height, float y, const Struct_80007C74& a,
                                    const Struct_80007C74& d) {
-    // NON-MATCHING: first draft
     bool up = true;
-    float step = 0.1f;
     float t = 0.5f;
+    float step = 0.1f;
     while (true) {
+        Struct_80007C74 move = d * t;
         Struct_80007C74 p = a;
-        p += d * t;
+        p += move;
         float v = height * fn_801DA2C8(t) + p.y;
         if (v < 0.01f + y && v >= y - 0.01f) {
             return t;
@@ -592,17 +610,23 @@ float Struct_801D8004::fn_801DB0B4(float height, float y, const Struct_80007C74&
     }
 }
 
+// How far from a path's place a piece of food of this size stops: x along the tray (the other way
+// on a mirrored path) and half its height up
+static inline Struct_80007C74 fn_offsetFor(Struct_801E00A8* path, float x, const RwV3d& extent)
+{
+    Struct_80007C74 offset(x, 0.5f * extent.y, 0.0f);
+    if (path->fn_801E07A0()) {
+        offset.x = -x;
+    }
+    return offset;
+}
+
 // 0x801DB1D8
 inline Struct_80007C74 Struct_801D8004::fn_801DB1D8(int side) {
-    // NON-MATCHING: first draft
-    Struct_801D7978* tray = fn_tray();
-    Struct_801E00A8* path = fn_path();
+    Struct_801D7978* const tray = fn_tray();
+    Struct_801E00A8* path = fn_part()->fn_801DCF44();
     float x = side == 0 ? tray->unk74[0].unk14 : tray->unk74[2].unk14;
-    float h = 0.5f * fn_extent().y;
-    if (path->fn_801E07A0()) {
-        x = -x;
-    }
-    return path->fn_801E066C(side) + Struct_80007C74(x, h, 0.0f);
+    return path->fn_801E066C(side) + fn_offsetFor(path, x, fn_extent());
 }
 
 // 0x801DB308
@@ -615,14 +639,14 @@ float Struct_801D8004::fn_801DB308() {
 
 // 0x801DB3E8
 void Struct_801D8004::fn_801DB3E8() {
-    // NON-MATCHING: first draft
     Struct_801D7978* tray = fn_tray();
     unk208++;
     Struct_801E00A8* path = fn_path();
     Struct_80007C74 from = fn_position();
     float duration = unk208 == 0 ? unk218 * fn_path()->unk38 : unk220 * fn_path()->unk38;
-    Struct_80007C74 to = fn_801DB1D8(unk208);
-    fn_801D96C4(duration, fn_bounce()->unk0, from, to, (const Struct_80007C74&)fn_bounce()->unk8);
+    const RwV3d& to = fn_801DB1D8(unk208);
+    fn_801D96C4(duration, fn_bounce()->unk0, from, (const Struct_80007C74&)to,
+                (const Struct_80007C74&)fn_bounce()->unk8);
     tray->unk38->fn_80023FD4(true);
 }
 
@@ -642,9 +666,8 @@ void Struct_801D8004::fn_801DB814() {
 // 0x801DB820
 // Sees whether a player hits it, or it goes past them
 void Struct_801D8004::fn_801DB820(float dt) {
-    // NON-MATCHING: first draft
     Struct_801D7978* tray = fn_tray();
-    Struct_801E00A8* path = fn_path();
+    Struct_801E00A8* path = fn_part()->fn_801DCF44();
     int player = path->fn_801E06F0(unk208);
     float t = fn_801D97A0(dt, true);
     if (t == 1.0f) {
@@ -677,7 +700,7 @@ void Struct_801D8004::fn_801DB820(float dt) {
 // 0x801DBC60
 void Struct_801D8004::fn_801DBC60() {
     Struct_801D7978* tray = fn_tray();
-    Struct_801E00A8* path = fn_path();
+    Struct_801E00A8* path = fn_part()->fn_801DCF44();
     int player = path->fn_801E06F0(unk208);
     if (player != -1) {
         path->fn_801E05D0(player)->fn_801DEE54();
@@ -685,10 +708,10 @@ void Struct_801D8004::fn_801DBC60() {
     Struct_80007C74 pos = fn_position();
     Struct_80031DC8_Matrix m;
     fn_identity(m);
-    m.unk30.x = pos.x;
-    m.unk30.y = pos.y;
-    m.unk30.z = pos.z;
-    m.unkC &= ~0x20000;
+    m.pos.x = pos.x;
+    m.pos.y = pos.y;
+    m.pos.z = pos.z;
+    m.flags &= ~0x20000;
     RwFrameTransform(tray->unk6C, &m, 0);
 }
 
@@ -724,7 +747,6 @@ void Struct_801D8004::fn_801DC0E8(float dt) {
 
 // 0x801DC1EC
 void Struct_801D8004::fn_801DC1EC() {
-    // NON-MATCHING: first draft
     Struct_80007C74 from = fn_position();
     float duration = unk21C * fn_path()->unk38;
     fn_801D96C4(duration, fn_bounce()->unk0, from, fn_part()->fn_801DCF9C(false),

@@ -32,3 +32,9 @@ bool Struct_8026DA14::fn_vt24(Struct_8005DF84* world, Struct_80022270* data)
     unk34 = fn_8026A730(this, d);
     return true;
 }
+
+// 0x8026DB20
+void Struct_8026DA14::fn_vt0C()
+{
+    Struct_80021F3C::fn_vt0C();
+}

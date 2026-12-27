@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // The car race's camera tracks: their loader, and where the camera is at a time. The names are made
 // up.
-// NON-MATCHING: 1 function
 
 #include "game/camera/unk_80200FD0.h"
 #include "engine/unk_types.h"
@@ -24,7 +23,7 @@ RwStream* RwStreamReadInt16(RwStream* stream, short* values, unsigned int size);
 RwStream* RwStreamReadReal(RwStream* stream, float* values, unsigned int size);
 }
 
-// The custom stream the loaders read the file being loaded through (unk_80020014.cpp)
+// The custom stream the loaders read the file being loaded through (unk_8002096C.cpp)
 struct RwStreamCustom;
 extern RwStreamCustom lbl_804AFD20;
 
@@ -46,7 +45,6 @@ static inline void fn_copyKey(const Struct_80201490_Key& k, Struct_80007C74* pos
 bool Struct_80201490::fn_80200FD0(float time, Struct_80007C74* pos, RtQuat* q, float* fov,
                                   bool loop)
 {
-    // NON-MATCHING: first draft
     int last = unk8 - 1;
     float t;
     if (!loop) {
@@ -56,7 +54,7 @@ bool Struct_80201490::fn_80200FD0(float time, Struct_80007C74* pos, RtQuat* q, f
         }
         t = fn_clamp(time, 0.0f, unkC);
     } else {
-        t = fmod(time, unkC);
+        t = fmodf(time, unkC);
     }
     int lo = 0;
     int hi = last;
@@ -78,17 +76,16 @@ bool Struct_80201490::fn_80200FD0(float time, Struct_80007C74* pos, RtQuat* q, f
             lo = mid + 1;
         }
     }
-    Struct_80201490_Key& a = unk4[mid];
-    Struct_80201490_Key& b = unk4[mid + 1];
-    if (b.unk0 != 0) {
-        fn_copyKey(a, pos, q, fov);
+    Struct_80201490_Key* a = &unk4[mid];
+    if (a[1].unk0 != 0) {
+        fn_copyKey(*a, pos, q, fov);
     } else {
-        float f = fn_clamp((t - a.unk4) / (b.unk4 - a.unk4), 0.0f, 1.0f);
-        pos->x = f * (b.unk8.x - a.unk8.x) + a.unk8.x;
-        pos->y = f * (b.unk8.y - a.unk8.y) + a.unk8.y;
-        pos->z = f * (b.unk8.z - a.unk8.z) + a.unk8.z;
-        fn_800973CC(q, &a.unk14, &b.unk14, f);
-        *fov = f * (b.unk24 - a.unk24) + a.unk24;
+        float f = fn_clamp((t - a->unk4) / (a[1].unk4 - a->unk4), 0.0f, 1.0f);
+        pos->x = f * (a[1].unk8.x - a->unk8.x) + a->unk8.x;
+        pos->y = f * (a[1].unk8.y - a->unk8.y) + a->unk8.y;
+        pos->z = f * (a[1].unk8.z - a->unk8.z) + a->unk8.z;
+        fn_800973CC(q, &a->unk14, &a[1].unk14, f);
+        *fov = f * (a[1].unk24 - a->unk24) + a->unk24;
     }
     return true;
 }
@@ -113,12 +110,17 @@ static void* fn_80201244(void* x, void* y, int fileSize, const char* name, int* 
         RwStreamReadReal(stream, &length, 4);
         track = new Struct_80201490(count, x2, length);
         for (int i = 0; i < count; i++) {
-            RwStreamReadInt32(stream, &track->unk4[i].unk0, 4);
+            RwStreamReadInt32(stream, reinterpret_cast<int*>(&track->unk4[i].unk0), 4);
             RwStreamReadReal(stream, &track->unk4[i].unk4, 0x24);
         }
         RwStreamClose(stream, &lbl_804AFD20);
     }
     return track;
+}
+
+// 0x802013D0
+Struct_80201490_Key::Struct_80201490_Key()
+{
 }
 
 // 0x802013D4

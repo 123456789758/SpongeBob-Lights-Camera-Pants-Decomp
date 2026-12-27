@@ -2,7 +2,6 @@
 // objects it's given and picks one of them: by how far it is from a point, or by which way it lies
 // from it, or the ones in the 8 directions around one. The file name and the names in it are made
 // up.
-// NON-MATCHING: 2 functions
 #include "game/minigames/downtown/flinginandswingin/unk_80138D50.h"
 #include "game/minigames/downtown/flinginandswingin/unk_8013A62C.h"
 #include "game/minigames/downtown/flinginandswingin/unk_8013B6E4.h"
@@ -15,6 +14,17 @@
 // The first of the objects to pick from
 #pragma explicit_zero_data on
 int lbl_804E58E8 = 0;
+
+// x, held to lo..hi (unlike fn_clamp it returns from each test)
+static inline int fn_clampIndex(const int& x, const int& lo, const int& hi) {
+    if (x < lo) {
+        return lo;
+    }
+    if (x > hi) {
+        return hi;
+    }
+    return x;
+}
 #pragma explicit_zero_data off
 
 // The vector's default constructor, inline here as in the original
@@ -28,6 +38,12 @@ static inline void fn_normalize(Struct_80007C74& v) {
     } else {
         v = v * (1.0f / len);
     }
+}
+
+// v as a unit vector
+static inline Struct_80007C74 fn_normalized(Struct_80007C74 v) {
+    fn_normalize(v);
+    return v;
 }
 
 // a . b
@@ -83,7 +99,6 @@ void Struct_80138D74::fn_80138EB8(const Struct_80026CAC& h) {
 Struct_80026CAC Struct_80138D74::fn_80138F34(const Struct_80026CAC& exclude,
                                              const Struct_80007C74& pos, bool skipTaken, bool limit,
                                              float pick, float maxDist) {
-    // NON-MATCHING: first draft
     Struct_80138F34_Entry* entries =
         static_cast<Struct_80138F34_Entry*>(alloca(unk70.unk4 * sizeof(Struct_80138F34_Entry)));
     int n = 0;
@@ -105,7 +120,7 @@ Struct_80026CAC Struct_80138D74::fn_80138F34(const Struct_80026CAC& exclude,
         return Struct_80026CAC();
     }
     qsort(entries, n, sizeof(Struct_80138F34_Entry), fn_80138D50);
-    int index = fn_clamp((int)(pick * n), lbl_804E58E8, n - 1);
+    int index = fn_clampIndex((int)(pick * n), lbl_804E58E8, n - 1);
     return unk70.unk0[entries[index].unk0];
 }
 
@@ -116,12 +131,12 @@ Struct_80026CAC Struct_80138D74::fn_80139244(const Struct_80026CAC& exclude,
                                              const Struct_80007C74& pos,
                                              const Struct_80007C74& dir, bool sideFirst,
                                              bool skipTaken, float maxDist) {
-    // NON-MATCHING: first draft
     Struct_80026CAC best;
+    best.unk0 = 0;  // (cleared a second time, as the original does)
     float bestAngle = 6.2831855f;
     bool foundSide = false;
     bool leansRight;
-    if (fn_dot(Struct_80007C74(1.0f, 0.0f, 0.0f), dir) >= 0.0f) {
+    if (fn_dot(dir, Struct_80007C74(1.0f, 0.0f, 0.0f)) >= 0.0f) {
         leansRight = true;
     } else {
         leansRight = false;
@@ -133,9 +148,8 @@ Struct_80026CAC Struct_80138D74::fn_80139244(const Struct_80026CAC& exclude,
             if (o->unk38->unk2C_80 && (!skipTaken || !part->fn_8013B250())) {
                 float dist = sqrtf((part->fn_8013B1EC() - pos).fn_lengthSq());
                 if (!(dist > 0.25f + maxDist)) {
-                    Struct_80007C74 v = part->fn_8013B1EC() - pos;
-                    fn_normalize(v);
-                    float angle = (float)acos(fn_dot(dir, v));
+                    Struct_80007C74 v = fn_normalized(part->fn_8013B1EC() - pos);
+                    float angle = acosf(fn_dot(dir, v));
                     if (sideFirst) {
                         float side = fn_dot(v, Struct_80007C74(1.0f, 0.0f, 0.0f));
                         bool sameSide;

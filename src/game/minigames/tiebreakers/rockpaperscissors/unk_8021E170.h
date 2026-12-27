@@ -15,7 +15,6 @@ class Struct_8021AF54;
 
 // Whether a button of pad was just pressed
 static inline bool fn_pressed(Struct_80029550* pad, int button) {
-    // NON-MATCHING: first draft
     unsigned char mapped = pad->unkC != 0 ? pad->unkC[button] : button;
     int bit = 1 << mapped;
     return (pad->unk18 & bit) != 0 && (pad->unk14 & bit) == 0;
@@ -33,15 +32,18 @@ public:
     virtual void fn_vt0C();
     using Struct_80125D00::fn_vt0C;
     virtual void fn_vt18();
+    // 0x8021F844
     // Its animations (and how many)
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 2;
+        return unk3B8;
+    }
     virtual void fn_vt58();
 
     // The manager's part (0 if its object has been freed)
     Struct_8021AF54* fn_getManager() const;
     // Plays the i'th animation
     void fn_playAnim(int i) {
-        // NON-MATCHING: first draft
         unk68.fn_8001CE00(fn_object()->unk30);
         unk3B8[i].unkC = 1.0f;
         unk68.fn_8001CE54();

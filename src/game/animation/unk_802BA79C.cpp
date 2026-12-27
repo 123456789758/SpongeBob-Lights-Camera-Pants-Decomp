@@ -3,7 +3,6 @@
 // packing a quaternion, making a matrix from a frame, interpolating, blending and adding frames,
 // reading and writing the animation, turning frames into differences from a start frame, and
 // registering the scheme with RenderWare. The names are made up.
-// NON-MATCHING: 1 function (two registers are swapped).
 #include "game/animation/unk_802BA79C.h"
 #include "game/menus/unk_802BA06C.h"
 
@@ -35,32 +34,6 @@ static inline int fn_limit(const int& v, const int& min, const int& max)
         return max;
     }
     return v;
-}
-
-// A packed quaternion: three parts, and which the other (the largest) is and its sign
-static inline void fn_unpackQuat(RtQuat* q, const unsigned short* packed)
-{
-    float scale = lbl_804E6AA8 / 16384.0f;
-    int negative = packed[0] >> 15;
-    int i = (packed[1] >> 15) * 2 + (packed[2] >> 15);
-    float a = ((packed[0] & 0x7FFF) - 0x4000) * scale;
-    float b = ((packed[1] & 0x7FFF) - 0x4000) * scale;
-    float c = ((packed[2] & 0x7FFF) - 0x4000) * scale;
-    ((float*)q)[(i + 1) % 4] = a;
-    ((float*)q)[(i + 2) % 4] = b;
-    ((float*)q)[(i + 3) % 4] = c;
-    ((float*)q)[i] = sqrtf(1.0f - a * a - b * b - c * c);
-    if (negative) {
-        ((float*)q)[i] = -((float*)q)[i];
-    }
-}
-
-// A key frame's scale (8192 is 1)
-static inline void fn_unpackScale(float* scale, const unsigned short* packed)
-{
-    for (int i = 0; i < 3; i++) {
-        scale[i] = packed[i] * (1.0f / 8192.0f);
-    }
 }
 
 // o = q's inverse (o isn't set if q is zero)
@@ -108,22 +81,18 @@ static inline void fn_slerpWeights(float d, float& s, float& t)
     }
 }
 
-// A scale as a key frame keeps it (rounded to 1/8192)
-static inline void fn_packScale(unsigned short* packed, const float* scale)
-{
-    int x = 8192.0f * scale[0] + 0.5f;
-    int y = 8192.0f * scale[1] + 0.5f;
-    int z = 8192.0f * scale[2] + 0.5f;
-    packed[0] = fn_limit(x, lbl_804E6328, lbl_804E632C);
-    packed[1] = fn_limit(y, lbl_804E6330, lbl_804E6334);
-    packed[2] = fn_limit(z, lbl_804E6338, lbl_804E633C);
-}
-
 static inline void fn_lerp(RwV3d* out, const RwV3d* a, const RwV3d* b, float t)
 {
     out->x = fn_lerp(a->x, b->x, t);
     out->y = fn_lerp(a->y, b->y, t);
     out->z = fn_lerp(a->z, b->z, t);
+}
+
+static inline void fn_lerp(RwV3d* out, const float* a, const float* b, float t)
+{
+    out->x = fn_lerp(a[0], b[0], t);
+    out->y = fn_lerp(a[1], b[1], t);
+    out->z = fn_lerp(a[2], b[2], t);
 }
 
 // q = -q (the same rotation)
@@ -169,7 +138,7 @@ static inline void fn_scale(RwV3d* v, const float& s)
 }
 
 // m from a unit quaternion
-static inline void fn_toMatrix(RwMatrix* m, const RtQuat* q)
+static inline void fn_toMatrix(RwMatrixTag* m, const RtQuat* q)
 {
     RwV3d square;
     square.x = q->imag.x * q->imag.x;
@@ -183,19 +152,19 @@ static inline void fn_toMatrix(RwMatrix* m, const RtQuat* q)
     w.x = q->real * q->imag.x;
     w.y = q->real * q->imag.y;
     w.z = q->real * q->imag.z;
-    m->unk0.x = 1.0f - 2.0f * (square.y + square.z);
-    m->unk0.y = 2.0f * (cross.z + w.z);
-    m->unk0.z = 2.0f * (cross.y - w.y);
-    m->unk10.x = 2.0f * (cross.z - w.z);
-    m->unk10.y = 1.0f - 2.0f * (square.x + square.z);
-    m->unk10.z = 2.0f * (cross.x + w.x);
-    m->unk20.x = 2.0f * (cross.y + w.y);
-    m->unk20.y = 2.0f * (cross.x - w.x);
-    m->unk20.z = 1.0f - 2.0f * (square.x + square.y);
-    m->unk30.x = 0.0f;
-    m->unk30.y = 0.0f;
-    m->unk30.z = 0.0f;
-    m->unkC = 3;
+    m->right.x = 1.0f - 2.0f * (square.y + square.z);
+    m->right.y = 2.0f * (cross.z + w.z);
+    m->right.z = 2.0f * (cross.y - w.y);
+    m->up.x = 2.0f * (cross.z - w.z);
+    m->up.y = 1.0f - 2.0f * (square.x + square.z);
+    m->up.z = 2.0f * (cross.x + w.x);
+    m->at.x = 2.0f * (cross.y + w.y);
+    m->at.y = 2.0f * (cross.x - w.x);
+    m->at.z = 1.0f - 2.0f * (square.x + square.y);
+    m->pos.x = 0.0f;
+    m->pos.y = 0.0f;
+    m->pos.z = 0.0f;
+    m->flags = 3;
 }
 
 // A vector of four, 16 byte aligned
@@ -275,6 +244,26 @@ int Struct_802BA06C::fn_vt20()
     return 4;
 }
 
+// A scale as a key frame keeps it (rounded to 1/8192). Like fn_unpackScale and fn_unpackQuat below it
+// isn't in the game by itself, only as part of the functions that use it; the names are ours
+static void fn_packScale(unsigned short* packed, const float* scale)
+{
+    int x = 8192.0f * scale[0] + 0.5f;
+    int y = 8192.0f * scale[1] + 0.5f;
+    int z = 8192.0f * scale[2] + 0.5f;
+    packed[0] = fn_limit(x, lbl_804E6328, lbl_804E632C);
+    packed[1] = fn_limit(y, lbl_804E6330, lbl_804E6334);
+    packed[2] = fn_limit(z, lbl_804E6338, lbl_804E633C);
+}
+
+// A key frame's scale (8192 is 1)
+static void fn_unpackScale(float* scale, const unsigned short* packed)
+{
+    for (int i = 0; i < 3; i++) {
+        scale[i] = packed[i] * (1.0f / 8192.0f);
+    }
+}
+
 // 0x802BA89C
 void fn_802BA89C(RtQuat* q, unsigned short* packed)
 {
@@ -284,30 +273,46 @@ void fn_802BA89C(RtQuat* q, unsigned short* packed)
     packed[0] = (n[i] < 0.0f ? 1 : 0) << 15;
     packed[1] = (i / 2) << 15;
     packed[2] = i << 15;
-    float scale = 16384.0f / lbl_804E6AA8;
     for (int k = 0; k < 3; k++) {
         i = (i + 1) % 4;
-        int v = scale * n[i] + 16384.5f;
+        int v = n[i] * (16384.0f / lbl_804E6AA8) + 16384.5f;
         packed[k] |= (unsigned short)fn_limit(v, lbl_804E6340, lbl_804E6344);
     }
 }
 
+// A packed quaternion: three parts, and which the other (the largest) is and its sign
+static void fn_unpackQuat(RtQuat* q, const unsigned short* packed)
+{
+    float scale = lbl_804E6AA8 / 16384.0f;
+    int negative = packed[0] >> 15;
+    int i = (packed[1] >> 15) * 2 + (packed[2] >> 15);
+    float a = ((packed[0] & 0x7FFF) - 0x4000) * scale;
+    float b = ((packed[1] & 0x7FFF) - 0x4000) * scale;
+    float c = ((packed[2] & 0x7FFF) - 0x4000) * scale;
+    ((float*)q)[(i + 1) % 4] = a;
+    ((float*)q)[(i + 2) % 4] = b;
+    ((float*)q)[(i + 3) % 4] = c;
+    ((float*)q)[i] = sqrtf(1.0f - a * a - b * b - c * c);
+    if (negative) {
+        ((float*)q)[i] = -((float*)q)[i];
+    }
+}
+
 // 0x802BAB70
-void fn_802BAB70(RwMatrix* m, Struct_802BA79C_Interp* f)
+void fn_802BAB70(RwMatrixTag* m, Struct_802BA79C_Interp* f)
 {
     fn_toMatrix(m, &f->unk8);
-    m->unk30 = f->unk18;
-    fn_scale(&m->unk0, f->unk24.x);
-    fn_scale(&m->unk10, f->unk24.y);
-    fn_scale(&m->unk20, f->unk24.z);
-    m->unkC &= ~0x20001;
+    m->pos = f->unk18;
+    fn_scale(&m->right, f->unk24.x);
+    fn_scale(&m->up, f->unk24.y);
+    fn_scale(&m->at, f->unk24.z);
+    m->flags &= ~0x20001;
 }
 
 // 0x802BAD28
 void fn_802BAD28(Struct_802BA79C_Interp* out, Struct_802BA79C_Key* a,
                  Struct_802BA79C_Key* b, float time)
 {
-    // NON-MATCHING: first draft
     float t = (time - a->unk4) / (b->unk4 - a->unk4);
     RtQuat qa;
     RtQuat qb;
@@ -320,9 +325,7 @@ void fn_802BAD28(Struct_802BA79C_Interp* out, Struct_802BA79C_Key* a,
     float d = qa.imag.x * qb.imag.x + qa.imag.y * qb.imag.y + qa.imag.z * qb.imag.z
               + qa.real * qb.real;
     fn_lerp(&out->unk18, &a->unk8, &b->unk8, t);
-    out->unk24.x = fn_lerp(sa[0], sb[0], t);
-    out->unk24.y = fn_lerp(sa[1], sb[1], t);
-    out->unk24.z = fn_lerp(sa[2], sb[2], t);
+    fn_lerp(&out->unk24, sa, sb, t);
     if (d < 0.0f) {
         d = -d;
         fn_negate(&qb);
@@ -354,8 +357,8 @@ RtAnimAnimation* fn_802BB658(RwStream* stream, RtAnimAnimation* anim)
 {
     Struct_802BA79C_Key* f;
     int i;
-    Struct_802BA79C_Key* frames = (Struct_802BA79C_Key*)anim->unk10;
-    for (f = frames, i = 0; i < anim->unk4; f++, i++) {
+    Struct_802BA79C_Key* frames = (Struct_802BA79C_Key*)anim->pFrames;
+    for (f = frames, i = 0; i < anim->numFrames; f++, i++) {
         int offset;
         if (!RwStreamReadInt32(stream, &offset, sizeof(offset))) {
             return 0;
@@ -375,13 +378,13 @@ RtAnimAnimation* fn_802BB658(RwStream* stream, RtAnimAnimation* anim)
         if (offset < 0) {
             f->unk0 = 0;
         } else {
-            f->unk0 = frames + offset / sizeof(Struct_802BA79C_Key);
+            f->unk0 = &frames[offset / sizeof(Struct_802BA79C_Key)];
         }
     }
     // The first frames have none before them
-    if (anim->unk4 > 0 && frames->unk0 != 0) {
+    if (anim->numFrames > 0 && frames->unk0 != 0) {
         f = frames;
-        for (i = 0; i < anim->unk4; f++, i++) {
+        for (i = 0; i < anim->numFrames; f++, i++) {
             if (f->unk0 == frames) {
                 break;
             }
@@ -394,10 +397,10 @@ RtAnimAnimation* fn_802BB658(RwStream* stream, RtAnimAnimation* anim)
 // 0x802BB7B8
 int fn_802BB7B8(const RtAnimAnimation* anim, RwStream* stream)
 {
-    int n = anim->unk4;
+    int n = anim->numFrames;
     Struct_802BA79C_Key* f;
     int i;
-    Struct_802BA79C_Key* frames = (Struct_802BA79C_Key*)anim->unk10;
+    Struct_802BA79C_Key* frames = (Struct_802BA79C_Key*)anim->pFrames;
     for (f = frames, i = 0; i < n; f++, i++) {
         int offset;
         if (f->unk0 == 0) {
@@ -428,7 +431,7 @@ int fn_802BB7B8(const RtAnimAnimation* anim, RwStream* stream)
 int fn_802BB8C4(const RtAnimAnimation* anim)
 {
     int size = sizeof(Struct_802BA79C_Key);
-    size *= anim->unk4;
+    size *= anim->numFrames;
     return size;
 }
 
@@ -474,18 +477,18 @@ void fn_802BBF8C(Struct_802BA79C_Interp* out, Struct_802BA79C_Interp* a,
 bool fn_802BC0F0()
 {
     RtAnimInterpolatorInfo info;
-    info.unk0 = 0x102;
-    info.unk8 = sizeof(Struct_802BA79C_Key);
-    info.unk4 = sizeof(Struct_802BA79C_Interp);
-    info.unkC = fn_802BAB70;
-    info.unk10 = fn_802BB40C;
-    info.unk14 = fn_802BAD28;
-    info.unk18 = fn_802BBF8C;
-    info.unk1C = fn_802BB8D4;
-    info.unk20 = fn_802BB658;
-    info.unk24 = fn_802BB7B8;
-    info.unk28 = fn_802BB8C4;
-    info.unk2C = 0;
+    info.typeID = 0x102;
+    info.animKeyFrameSize = sizeof(Struct_802BA79C_Key);
+    info.interpKeyFrameSize = sizeof(Struct_802BA79C_Interp);
+    info.keyFrameApplyCB = (void (*)(void*, void*))fn_802BAB70;
+    info.keyFrameBlendCB = (void (*)(void*, void*, void*, float))fn_802BB40C;
+    info.keyFrameInterpolateCB = (void (*)(void*, void*, void*, float, void*))fn_802BAD28;
+    info.keyFrameAddCB = (void (*)(void*, void*, void*))fn_802BBF8C;
+    info.keyFrameMulRecipCB = (void (*)(void*, void*))fn_802BB8D4;
+    info.keyFrameStreamReadCB = fn_802BB658;
+    info.keyFrameStreamWriteCB = (int (*)(RtAnimAnimation*, RwStream*))fn_802BB7B8;
+    info.keyFrameStreamGetSizeCB = (int (*)(RtAnimAnimation*))fn_802BB8C4;
+    info.customDataSize = 0;
     if (!RtAnimRegisterInterpolationScheme(&info)) {
         return false;
     }

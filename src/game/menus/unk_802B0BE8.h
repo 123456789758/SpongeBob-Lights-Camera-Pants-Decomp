@@ -7,6 +7,7 @@
 // The progress map: the part of its object, its data and its scripts' functions
 // (unk_802B0BE8.cpp). The names are made up.
 
+struct Struct_80024768;
 class gmMachine;
 class Struct_801E1A2C;
 class Struct_801F4F98;
@@ -14,8 +15,7 @@ class Struct_801E8300;
 
 // A location on the progress map: its names and, once set up, its object and widgets
 struct Struct_802B0C74_Location {
-    // 0x802B0BE8
-    Struct_802B0C74_Location() {}
+    Struct_802B0C74_Location();
 
     /* 0x00 */ const char* unk0;  // its object's name
     /* 0x04 */ const char* unk4;  // its icon's texture
@@ -40,7 +40,7 @@ struct Struct_802B0C74_Times {
 
 // The data the progress map is made from
 struct Struct_802B0C74_Data : public Struct_80022270 {
-    /* 0x60 */ void* unk60;       // its script
+    /* 0x60 */ Struct_80024768* unk60;       // its script
     /* 0x64 */ const char* unk64;  // the camera to use
     /* 0x68 */ Struct_802B0C74_Times unk68;
     /* 0x78 */ Struct_802B0C74_Names unk78[9];
@@ -56,8 +56,8 @@ struct Struct_802B0C74_Data : public Struct_80022270 {
 // location's clapperboard, and then the leaders
 class Struct_802B0C74 : public Struct_8002CE84, public Struct_8006C9A0 {
 public:
-    Struct_802B0C74() : Struct_8002CE84(0, 4, 0), unk3C(0.0f) {
-        // NON-MATCHING: first draft
+    Struct_802B0C74() : Struct_8002CE84(0, 4, 0) {
+        unk3C = 0.0f;
         fn_clearWidgets();
     }
     virtual ~Struct_802B0C74();
@@ -65,8 +65,10 @@ public:
     virtual bool fn_vt14();
     virtual void fn_vt0C();
 
+    // The object it's a part of
+    Struct_80021F3C* fn_owner() const { return Struct_80023F8C::unk4; }
+
     // Forgets the widgets
-    // NON-MATCHING: first draft
     void fn_clearWidgets() {
         unk1CC = 0;
         unk1D0 = 0;

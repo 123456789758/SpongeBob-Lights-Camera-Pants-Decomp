@@ -5,6 +5,9 @@
 #include "engine/unk_types.h"
 #include "engine/util/unk_8009A140.h"
 #include "engine/files/unk_8009EB0C.h"
+#include "game/ui/widgets/unk_801EAE78.h"
+#include "game/ui/widgets/unk_801EAF40.h"
+#include "game/ui/widgets/unk_801EB0E0.h"
 
 // The screens' widgets (unk_801EB138.cpp has most of the base widget's code and its script
 // functions). The names are made up.
@@ -12,7 +15,7 @@
 class gmMachine;
 class gmThread;
 class gmUserObject;
-struct RwMatrix;
+struct RwMatrixTag;
 // The screens are in unk_801E1008.h
 class Struct_801E1A2C;
 class Struct_801E8300;
@@ -25,7 +28,6 @@ extern gmType lbl_804E6A68;
 #pragma cpp_extensions on
 union Struct_801F_Color {
     Struct_801F_Color& operator=(const Struct_801F_Color& c) {
-        // NON-MATCHING: first draft
         rgba = c.rgba;
         return *this;
     }
@@ -44,147 +46,17 @@ union Struct_801F_Color {
 struct Struct_801F_Size {
     // 0x801F6598
     Struct_801F_Size() {}
-    // NON-MATCHING: first draft
     Struct_801F_Size(float x, float y) : unk0(x), unk4(y) {}
 
     /* 0x00 */ float unk0;
     /* 0x04 */ float unk4;
 };
 
-// A growable array of floats (a widget's parameters as read from its file)
-struct Struct_801EAF40 {
-    Struct_801EAF40() {
-        // NON-MATCHING: first draft
-        unk0 = 0;
-        unk4 = 0;
-        unk8 = 0;
-        unkC = 0;
-    }
-    // NON-MATCHING: first draft
-    ~Struct_801EAF40() { fn_801EAF40(); }
-
-    void fn_add(float v) {
-        // NON-MATCHING: first draft
-        if (unk4 >= unk8) {
-            fn_801EAFD8(unk4 + 1, false);
-        }
-        new (unk0 + unk4) float(v);
-        unk4++;
-    }
-
-    // Frees the entries
-    void fn_801EAF40();
-    // Grows the capacity to at least n
-    void fn_801EAFD8(unsigned int n, bool);
-
-    /* 0x00 */ float* unk0;
-    /* 0x04 */ unsigned int unk4;
-    /* 0x08 */ unsigned int unk8;
-    /* 0x0C */ unsigned int unkC;
-};
-
-// A widget's growable array of its children
-struct Struct_801EAE78 {
-    Struct_801EAE78() {
-        // NON-MATCHING: first draft
-        unk0 = 0;
-        unk4 = 0;
-        unk8 = 0;
-        unkC = 0;
-    }
-
-    // NON-MATCHING: first draft
-    ~Struct_801EAE78() {
-        if (unk0 != 0) {
-            operator delete[](unk0);
-        }
-    }
-
-    void fn_add(Struct_801E8300* w) {
-        // NON-MATCHING: first draft
-        if (unk4 >= unk8) {
-            fn_801E2CA8(unk4 + 1, false);
-        }
-        unk0[unk4++] = w;
-    }
-    // The index of the last w (-1 if none)
-    unsigned int fn_find(Struct_801E8300* w) const {
-        // NON-MATCHING: first draft
-        if (unk4 == 0) {
-            return -1;
-        }
-        unsigned int i = unk4 - 1;
-        do {
-            if (unk0[i] == w) {
-                return i;
-            }
-        } while (i-- != 0);
-        return -1;
-    }
-    // Takes out the i'th entry, keeping the rest in order (if there is one)
-    void fn_eraseOrdered(unsigned int i) {
-        // NON-MATCHING: first draft
-        if (i < unk4) {
-            memmove(&unk0[i], &unk0[i + 1], (unk4 - (i + 1)) * sizeof(Struct_801E8300*));
-            unk4--;
-        }
-    }
-    // Takes out the last w (false if there is none)
-    bool fn_remove(Struct_801E8300* w) {
-        // NON-MATCHING: first draft
-        unsigned int i = fn_find(w);
-        if (i != -1) {
-            fn_eraseOrdered(i);
-            return true;
-        }
-        return false;
-    }
-    void fn_free() {
-        // NON-MATCHING: first draft
-        if (unk0 != 0) {
-            operator delete[](unk0);
-            unk0 = 0;
-        }
-        unk8 = 0;
-        unk4 = 0;
-    }
-
-    // Sets the count
-    void fn_801EAE78(unsigned int n);
-    // Empties it
-    void fn_801EAEC4();
-    // The count
-    unsigned int fn_801EAF0C() const;
-    // The i'th entry
-    Struct_801E8300** fn_801EAF14(int i);
-    // Grows the capacity to at least n (defined in unk_801E1008.cpp)
-    void fn_801E2CA8(unsigned int n, bool);
-
-    /* 0x00 */ Struct_801E8300** unk0;
-    /* 0x04 */ unsigned int unk4;
-    /* 0x08 */ unsigned int unk8;
-    /* 0x0C */ unsigned int unkC;
-};
-
-// An effect running on a widget (a fade, a throb, ...)
-class Struct_801EB0E0 : public Struct_80008A8C {
-public:
-    Struct_801EB0E0() {}
-    // NON-MATCHING: first draft
-    Struct_801EB0E0(Struct_801E8300* w) : unkC(w) {}
-    // Its kind, and its sub-kind
-    virtual int fn_vt08() = 0;
-    virtual int fn_vt0C() = 0;
-    virtual bool fn_vt10();
-    virtual void fn_vt14(float dt) = 0;
-    // 0x801EB0E0
-    virtual ~Struct_801EB0E0() {}
-
-    /* 0x0C */ Struct_801E8300* unkC;
-};
-
 // A node of a screen's file: an element with its attributes
 struct Struct_801E890C_Element {
+    // Its attributes
+    Struct_8009EB0C* fn_attributes() { return &unk8; }
+
     /* 0x00 */ int unk0[2];
     /* 0x08 */ Struct_8009EB0C unk8;
 };
@@ -200,14 +72,24 @@ public:
     virtual bool fn_vt10();
     // Steps it on by dt, draws it and releases it
     virtual bool fn_vt14(float dt);
-    virtual bool fn_vt18(RwMatrix* m, unsigned int depth);
+    virtual bool fn_vt18(RwMatrixTag* m, unsigned int depth);
     virtual bool fn_vt1C();
     // Copies it onto dst
     virtual bool fn_vt20(Struct_801E8300* dst);
-    virtual void fn_vt24(const Struct_801F_Size* size);
-    virtual void fn_vt28(bool visible);
+    // 0x801EAF2C
+    // Sets its size
+    virtual void fn_vt24(const Struct_801F_Size* size) {
+        unk40 = *size;
+    }
+    // 0x80198F08
+    virtual void fn_vt28(bool visible) {
+        unk6D = visible;
+    }
+    // 0x80198F10
     // Its type
-    virtual int fn_vt2C();
+    virtual int fn_vt2C() {
+        return 4;
+    }
     virtual void fn_vt30(Struct_801E1A2C* screen);
     virtual bool fn_vt34();
     // Adds, takes out (by name or widget) and takes out every child
@@ -233,10 +115,15 @@ public:
     void fn_801EAD84();
     gmUserObject* fn_801EAE0C();
     void fn_801EAE5C();
-    Struct_801E1A2C* fn_801EAF24() const;
+    // 0x801EAF24
+    // Its screen
+    Struct_801E1A2C* fn_801EAF24() const {
+        return unk4;
+    }
 
     // defined in unk_801E8300.cpp
-    bool fn_801E8BAC(Struct_8009EB0C* attributes, const Struct_8009A2A8& name, Struct_801EAF40* out);
+    bool fn_801E8BAC(Struct_8009EB0C* attributes, const Struct_8009A2A8& name,
+                     Struct_801EAF40<float>* out);
     void fn_801E8538(bool children);
     void fn_801E8CDC(float alpha, float time);
     void fn_801E8E20(const Struct_801F_Color* color, float time);
@@ -256,13 +143,9 @@ public:
     void fn_801EA050(float period);
     void fn_801EA134(bool on);
     void fn_801EA248(int justify);
-    // defined in unk_80262F40.cpp
-    void fn_8026377C();
-    void fn_80263808();
 
     // Moves it, colours it, fades it and scales it, stopping the effects that do the same
     void fn_setPosition(float x, float y) {
-        // NON-MATCHING: first draft
         fn_801EACD8(4);
         unk24 = x;
         unk28 = y;
@@ -275,46 +158,37 @@ public:
         unk38 = y;
     }
     void fn_setColor(const Struct_801F_Color& color) {
-        // NON-MATCHING: first draft
         fn_801EACD8(1);
         unk50 = color;
     }
     void fn_setAlpha(float alpha);
     // Whether it's a sprite
     bool fn_isSprite() {
-        // NON-MATCHING: first draft
         return fn_vt2C() == 1 ? true : false;
     }
     // Its colour, and colouring, moving and scaling it with its effects left running (for the
     // effects themselves)
-    // NON-MATCHING: first draft
     Struct_801F_Color fn_color() const { return unk50; }
     void fn_recolor(Struct_801F_Color color) {
-        // NON-MATCHING: first draft
         unk50 = color;
     }
     void fn_moveTo(float x, float y) {
-        // NON-MATCHING: first draft
         unk24 = x;
         unk28 = y;
     }
     void fn_moveTo(const Struct_801F_Size& p) {
-        // NON-MATCHING: first draft
         unk24 = p.unk0;
         unk28 = p.unk4;
     }
     void fn_scaleTo(float x, float y) {
-        // NON-MATCHING: first draft
         unk48 = x;
         unk4C = y;
     }
     void fn_scaleTo(const Struct_801F_Size& scale) {
-        // NON-MATCHING: first draft
         unk48 = scale.unk0;
         unk4C = scale.unk4;
     }
     void fn_setScale(float x, float y) {
-        // NON-MATCHING: first draft
         fn_801EACD8(2);
         unk48 = x;
         unk4C = y;

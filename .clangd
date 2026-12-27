@@ -6,8 +6,21 @@ Diagnostics:
   UnusedIncludes: None
   MissingIncludes: None
 ---
-# The Dolphin SDK keeps CodeWarrior's whole-function asm blocks, which clang can't parse
+# The borrowed library code (the Dolphin SDK, MSL, the runtime, MetroTRK and HVQM4) is right for
+# CodeWarrior and kept as it is. clang doesn't accept it (whole-function asm blocks, assignment to a
+# cast, undeclared functions), so no diagnostics are shown in its files. Files elsewhere that include
+# their headers still get their own. include/dolphin and include/libc are those libraries' headers.
 If:
-  PathMatch: src/dolphin/.*
+  PathMatch: [src/dolphin/.*, src/PowerPC_EABI_Support/.*, src/TRK_MINNOW_DOLPHIN/.*, src/hvqm4dec/.*,
+              include/dolphin/.*, include/libc/.*]
+CompileFlags:
+  # Without this clangd still reports "too many errors" for a file full of them
+  Add: [-ferror-limit=0]
 Diagnostics:
   Suppress: "*"
+---
+# A header has no compile command of its own: clangd borrows another file's, which can be a C file's
+If:
+  PathMatch: src/(engine|game)/.*\.h
+CompileFlags:
+  Add: [--language=c++, --std=c++98]

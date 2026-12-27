@@ -12,6 +12,7 @@
 #include "game/minigames/bonus/hooklineandcheddar/unk_8028010C.h"
 #include "game/minigames/bonus/hooklineandcheddar/unk_80276CE4.h"
 
+class Struct_802765C8;
 class gmThread;
 class Struct_802B426C;
 class gmMachine;
@@ -44,7 +45,6 @@ public:
     Struct_80125D00& fn_machine() { return *this; }
     // The state it's in, and the one it's waiting to go to ("None" if there isn't)
     Struct_80125D00_State* fn_state() {
-        // NON-MATCHING: first draft
         Struct_80125D00_State* s = unk10;
         if (s == 0) {
             s = unk8->fn_801258F4("None");
@@ -52,7 +52,6 @@ public:
         return s;
     }
     Struct_80125D00_State* fn_nextState() {
-        // NON-MATCHING: first draft
         Struct_80125D00_State* s = unk14;
         if (s == 0) {
             s = unk8->fn_801258F4("None");
@@ -61,13 +60,11 @@ public:
     }
     Struct_80276CE4* fn_player() const
     {
-        // NON-MATCHING: first draft
         return static_cast<Struct_80276CE4*>(Struct_80023F8C::unk4);
     }
     // How far through the i'th animation is
     float fn_animPhase(int i)
     {
-        // NON-MATCHING: first draft
         Struct_8001E37C* a = unk3B8[i].unk4;
         return a != 0 ? a->fn_phase() : 0.0f;
     }
@@ -75,7 +72,6 @@ public:
     // Shows the i'th animation alone for this step
     void fn_play(int i)
     {
-        // NON-MATCHING: first draft
         unk68.fn_8001CE00(fn_player()->unk30);
         unk3B8[i].unkC = 1.0f;
         unk68.fn_8001CE54();
@@ -88,7 +84,7 @@ public:
 
     // The manager, the line and the objects and parts it keeps handles to (0 if gone)
     Struct_8027FFDC* fn_80285CA0() const;
-    Struct_80021F3C* fn_80285CEC() const;
+    Struct_802765C8* fn_80285CEC() const;
     Struct_80276FC0* fn_80285D24() const;
     Struct_80276FC0* fn_80285D70() const;
     Struct_80021F3C* fn_80285DBC() const;
@@ -222,11 +218,16 @@ public:
 
 inline void Struct_802840BC::fn_pickTarget()
 {
-    // NON-MATCHING: first draft
-    Struct_80007C74 a = fn_partOf<Struct_8027FFDC>(unk538)->fn_802812A4();
-    Struct_80007C74 b = fn_partOf<Struct_8027FFDC>(unk538)->fn_802812C0();
-    unk5B4 = Struct_80007C74(fn_randRange(a.x + 0.1f * (b.x - a.x), b.x - 0.1f * (b.x - a.x)),
-                             fn_randRange(a.y - 0.2f * (a.y - b.y), b.y + 0.2f * (a.y - b.y)), unk544);
+    // From the play area's top left and bottom right corners
+    Struct_80007C74 lo, hi;
+    const Struct_80007C74& topLeft = fn_partOf<Struct_8027FFDC>(unk538)->fn_802812A4();
+    lo.x = topLeft.x;
+    hi.y = topLeft.y;
+    const Struct_80007C74& bottomRight = fn_partOf<Struct_8027FFDC>(unk538)->fn_802812C0();
+    lo.y = bottomRight.y;
+    hi.x = bottomRight.x;
+    unk5B4 = Struct_80007C74(fn_randRange(lo.x + 0.1f * (hi.x - lo.x), hi.x - 0.1f * (hi.x - lo.x)),
+                             fn_randRange(hi.y - 0.2f * (hi.y - lo.y), lo.y + 0.2f * (hi.y - lo.y)), unk544);
 }
 // Makes a player's part for o from its data
 Struct_802840BC* fn_80285450(Struct_80021F3C* o, Struct_80022270* data);

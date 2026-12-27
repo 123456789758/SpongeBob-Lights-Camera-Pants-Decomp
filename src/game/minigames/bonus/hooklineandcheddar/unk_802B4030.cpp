@@ -5,7 +5,6 @@
 #include "game/system/unk_800DA9D0.h"
 #include "game/minigames/bonus/hooklineandcheddar/unk_802840BC.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/rendering/unk_80062F18.h"
 
 // 0x802B4030

@@ -4,7 +4,7 @@
 // RenderWare frame, clump and material helpers (unk_800AD704.cpp). Placeholder names throughout.
 
 struct RwV3d;
-struct RwMatrix;
+struct RwMatrixTag;
 struct RwFrame;
 struct RwCamera;
 struct RpClump;
@@ -16,9 +16,9 @@ struct RpHAnimHierarchy;
 // Moves a frame to a place given in the world (a place in its parent's space if it has one)
 void fn_800AD704(RwFrame* frame, const RwV3d* pos);
 // Transforms a frame by a matrix given in the world; combine says how (0 replaces, 1 and 2 combine)
-RwFrame* fn_800AD7AC(RwFrame* frame, const RwMatrix* m, int combine);
+RwFrame* fn_800AD7AC(RwFrame* frame, const RwMatrixTag* m, int combine);
 // Points a matrix from a place at another (up is the way up, the world's if it's 0)
-extern "C" void fn_800AD910(RwMatrix* m, const RwV3d* pos, const RwV3d* target, const RwV3d* up);
+extern "C" void fn_800AD910(RwMatrixTag* m, const RwV3d* pos, const RwV3d* target, const RwV3d* up);
 // The same for a frame's matrix
 extern "C" void fn_800ADB1C(RwFrame* frame, const RwV3d* pos, const RwV3d* target, const RwV3d* up);
 // Finds the sphere a clump's atomics fit in

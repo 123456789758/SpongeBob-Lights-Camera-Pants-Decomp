@@ -2,10 +2,9 @@
 // and judges the buttons against the notes (from the pad, or a computer player that hits them as
 // well as its curves say). The end of the stage (RS_End, RS_SetWinner) and copies of its templates
 // are here too. The file name and the names in it are made up.
-// NON-MATCHING: 5 functions
 #include "game/minigames/sandstadium/rockbottom/unk_80198F7C.h"
 #include "game/minigames/sandstadium/rockbottom/unk_80195A7C.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/animation/unk_8001BE4C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
@@ -22,18 +21,30 @@
 #include <new>
 #include <stdlib.h>
 
-// The limits of the curves' times, and the longest the computer player waits to press again
-float lbl_804E5C84 = 0.5f;
-float lbl_804E5C80 = 0.0f;
-
-// The strength of curve at t (not looping)
-static float fn_8019AE3C(const Struct_8002A578* curve, float t);
-
 // Whether button i is held
 static bool fn_held(const Struct_80029550* pad, int i)
 {
-    // NON-MATCHING: first draft
     return (pad->unk18 & (1 << (pad->unkC != 0 ? pad->unkC[i] : i))) != 0;
+}
+
+// (inlined in fn_80199030, so it isn't in the game on its own)
+Struct_80198178::Struct_80198178()
+{
+    unk9CC = 0;
+    unk9D0 = 0;
+    unk9D4 = 0;
+    unk9DC = -1;
+    unk9F0 = 0;
+    unk9F4 = 0;
+    unk9EC = 0;
+    unkA01 = false;
+    unkA02 = false;
+    unkA10 = 0.2f;
+    unkA14 = 0.2f;
+    unkA28 = 0.0f;
+    unkA2C = 1.0f;
+    unkA30 = 0;
+    unkA34 = 0;
 }
 
 // 0x80198F7C
@@ -107,11 +118,9 @@ static void fn_8019AA34(Struct_800477D4* s, void* data, int x);
 // 0x801992CC
 void Struct_80198178::fn_801992CC(Struct_80195B74* stage)
 {
-    // NON-MATCHING: first draft
     unk9F0 = stage;
     unk9CC = 1;
-    unk9E0 = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24)
-                 ->fn_80047610("m_posID", 0);
+    unk9E0 = Struct_80023F8C::unk4->unk24->fn_80047610("m_posID", 0);
     unkA08 = 0;
     unkA00 = false;
     unkA04 = 0;
@@ -127,27 +136,19 @@ void Struct_80198178::fn_801992CC(Struct_80195B74* stage)
     unkA24 = 0;
     unkA28 = unkA30 != 0 ? fn_8019AE3C(unkA30, progress) : 0.0f;
     unkA2C = unkA34 != 0 ? fn_8019AE3C(unkA34, progress) : 1.0f;
-    if (unk9DC < 0 || unk9DC >= (int)unk9F0->unk90.unk4) {
-        return;
-    }
-    unk9F4 = &unk9F0->unk90.unk0[unk9DC];
-    int level;
-    if (progress < 0.2f) {
-        level = 0;
-    } else if (progress > 0.8f) {
-        level = 2;
-    } else {
-        level = 1;
-    }
-    unk9F8 = &unk9F4->unk8[level];
-    unk9FC = &unk9F4->unk38;
-    Struct_8009A2A8 name(unk9F4->unk0);
-    if (lbl_804E6758->fn_vt14(name.fn_80069074(), 0, 0, 0, 0, &unk9E8, 0)) {
-        unk9EC = lbl_804E67C8->unk64->fn_80048FD4(name, false, 0.0f);
-        if (unk9EC != 0) {
-            unkA02 = false;
-            unk9EC->fn_80047BA4();
-            unk9EC->fn_whenDone(fn_8019AA34, this);
+    int instrument = unk9DC;
+    if (instrument >= 0 && instrument < (int)unk9F0->unk90.unk4) {
+        unk9F4 = &unk9F0->unk90.unk0[instrument];
+        unk9F8 = &unk9F4->unk8[progress < 0.2f ? 0 : progress > 0.8f ? 2 : 1];
+        unk9FC = &unk9F4->unk38;
+        Struct_8009A2A8 name(unk9F4->unk0);
+        if (lbl_804E6758->fn_vt14(name.fn_80069074(), 0, 0, 0, 0, &unk9E8, 0)) {
+            unk9EC = lbl_804E67C8->unk64->fn_80048FD4(name, false, 0.0f);
+            if (unk9EC != 0) {
+                unkA02 = false;
+                unk9EC->fn_80047BA4();
+                unk9EC->fn_whenDone(fn_8019AA34, this);
+            }
         }
     }
 }
@@ -155,10 +156,9 @@ void Struct_80198178::fn_801992CC(Struct_80195B74* stage)
 // 0x801994D0
 void Struct_80198178::fn_801994D0()
 {
-    // NON-MATCHING: first draft
     unk9CC = 2;
     unk9EC->fn_80047BE8();
-    fn_801995D8();
+    fn_801995D8(0.0f);
 }
 
 // 0x80199514
@@ -194,8 +194,8 @@ void Struct_80198178::fn_801995CC()
     unk9D0 = 0;
 }
 
-// 0x801995D8
-void Struct_80198178::fn_801995D8()
+// 0x801995D8 (its parameter isn't used)
+void Struct_80198178::fn_801995D8(float x)
 {
     if (unk9EC != 0 && !unkA02) {
         unk9EC->fn_80047C7C(0.0f);
@@ -203,13 +203,22 @@ void Struct_80198178::fn_801995D8()
     unkA02 = true;
 }
 
+// The smaller of two numbers
+static inline float fn_min(const float& a, const float& b) {
+    return a < b ? a : b;
+}
+
+// When a note ends
+static inline float fn_noteEnd(const Struct_801956F0_Note& note) {
+    return note.unk0 + note.unk4;
+}
+
 // 0x80199628
 // The buttons the computer player holds: it picks when to press each note, and gets it right or
 // wrong by its accuracy
 unsigned int Struct_80198178::fn_80199628()
 {
-    // NON-MATCHING: first draft
-    unsigned short buttons = 0;
+    unsigned int buttons = 0;
     float time = unk9F0->unk28;
     if (unkA18 == 0) {
         while (unkA20 < unk9F8->unk4 && time > unk9F8->unk0[unkA20].unk0) {
@@ -231,12 +240,12 @@ unsigned int Struct_80198178::fn_80199628()
             const unsigned short want = note.unk8;
             float length = note.unk4;
             if (unkA24 == want || fn_randRange(0.0f, 1.0f) <= unkA2C
-                || (unkA20 != 0 && want == unk9F8->unk0[unkA20 - 1].unk8
+                || (unkA20 != 0 && want == (*unk9F8)[unkA20 - 1].unk8
                     && fn_randRange(0.0f, 1.0f) <= unkA2C)) {
                 buttons = want;
                 if (length > 0.0f) {
-                    unkA1C = unk9F8->unk0[unkA20].unk0 + unk9F8->unk0[unkA20].unk4
-                             + fn_randRange(-unkA28, unkA28) - 0.1f;
+                    unkA1C = fn_noteEnd(unk9F8->unk0[unkA20]) + fn_randRange(-unkA28, unkA28)
+                             - 0.1f;
                 } else {
                     unkA1C = time + fn_randRange(0.05f, 0.1f);
                 }
@@ -245,8 +254,7 @@ unsigned int Struct_80198178::fn_80199628()
                     buttons = 1 << (rand() % 4);
                 } while (buttons == want || buttons == unkA24);
                 if (length > 0.0f) {
-                    float half = 0.5f * length;
-                    float longest = half < lbl_804E5C84 ? half : lbl_804E5C84;
+                    float longest = fn_min(0.5f * length, 0.5f);
                     unkA1C = time + fn_randRange(0.05f, longest);
                 } else {
                     unkA1C = time + fn_randRange(0.05f, 0.1f);
@@ -266,13 +274,19 @@ unsigned int Struct_80198178::fn_80199628()
     return buttons;
 }
 
+// What OnButtonPress is told about a note that was missed: 2 if nothing was pressed, 1 if the
+// buttons were wrong
+static inline int fn_missKind(unsigned int pressed)
+{
+    return pressed == 0 ? 2 : 1;
+}
+
 // 0x80199A3C
 // Gets the buttons, plays the instrument's animations, and judges the notes
 void Struct_80198178::fn_80199A3C()
 {
-    // NON-MATCHING: first draft
-    unsigned int before = unkA04;
     unsigned int held;
+    unsigned int before = unkA04;
     if (unk148 >= 0) {
         held = 0;
         Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
@@ -290,12 +304,11 @@ void Struct_80198178::fn_80199A3C()
     float time = unk9F0->unk28 + 0.01f;
     unsigned int pressed = unkA04 & (before ^ unkA04);
     while (unk9D4 < unk9FC->unk4 && time >= unk9FC->unk0[unk9D4].unk4) {
-        fn_80199568(unk9FC->unk0[unk9D4++].unk0);
+        fn_80199568((*unk9FC)[unk9D4++].unk0);
     }
     if (unkA08 == unk9F8->unk4) {
         if (pressed != 0) {
-            Struct_8004729C* script =
-                static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+            Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
             if (script != 0) {
                 if (gmCallScript::BeginObject("OnButtonPress", &script->unk18, script->fn_8004724C(),
                                               false)) {
@@ -310,10 +323,11 @@ void Struct_80198178::fn_80199A3C()
         }
         return;
     }
-    Struct_801956F0_Note& note = unk9F8->unk0[unkA08];
+    Struct_801956F0_Note& note = (*unk9F8)[unkA08];
     unsigned int want = note.unk8;
     if (unkA00) {
-        bool over = time >= note.unk0 + note.unk4 + unkA14;
+        float end = note.unk0 + note.unk4;
+        bool over = time >= end + unkA14;
         if ((want & unkA04) != want || over) {
             bool early = time < note.unk0 + note.unk4 - unkA14;
             if (early) {
@@ -325,10 +339,9 @@ void Struct_80198178::fn_80199A3C()
             unkA00 = false;
             unkA08++;
             if (early || over) {
-                fn_801995D8();
+                fn_801995D8(0.0f);
             }
-            Struct_8004729C* script =
-                static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+            Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
             if (script != 0) {
                 if (gmCallScript::BeginObject("OnButtonRelease", &script->unk18,
                                               script->fn_8004724C(), false)) {
@@ -343,12 +356,12 @@ void Struct_80198178::fn_80199A3C()
         return;
     }
     float start = note.unk0;
+    float left = start - time;
     if (pressed != 0) {
-        if (start - time <= unkA10) {
+        if (left <= unkA10) {
             unkA0C |= pressed;
         } else {
-            Struct_8004729C* script =
-                static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+            Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
             if (script != 0) {
                 if (gmCallScript::BeginObject("OnButtonPress", &script->unk18, script->fn_8004724C(),
                                               false)) {
@@ -377,17 +390,16 @@ void Struct_80198178::fn_80199A3C()
             }
             unkA02 = false;
         } else {
-            fn_801995D8();
+            fn_801995D8(0.0f);
             note.unkA = 3;
             unkA08++;
         }
-        Struct_8004729C* script =
-            static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+        Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
         if (script != 0) {
             if (gmCallScript::BeginObject("OnButtonPress", &script->unk18, script->fn_8004724C(),
                                           false)) {
                 gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
-                gmCallScript::AddParamInt(unkA0C == want ? 0 : (unkA0C == 0) + 1);
+                gmCallScript::AddParamInt(unkA0C == want ? 0 : fn_missKind(unkA0C));
                 gmCallScript::AddParamInt(unkA0C);
                 gmCallScript::AddParamInt(unk9E0);
                 gmCallScript::AddParamFloat(length);
@@ -479,69 +491,4 @@ void Struct_80198178::fn_vt58()
     unk39C[31].unk28 = "Win";
     unk39C[32].unk14 = 2;
     unk39C[32].unk28 = "Lose";
-}
-
-// 0x8019AE3C
-static float fn_8019AE3C(const Struct_8002A578* curve, float t)
-{
-    // NON-MATCHING: first draft
-    t = fn_clamp(t, lbl_804E5C80, curve->unk0);
-    const Struct_80009A94<Struct_8002A578_Key>& k = curve->unk4;
-    int i = fn_findKey(k, t);
-    int j = i + 1;
-    float into;
-    float length;
-    if (j == (int)k.unk4) {
-        j = 0;
-        if (t <= k[0].unk0) {
-            into = t + (curve->unk0 - k[i].unk0);
-            length = (curve->unk0 - k[i].unk0) + k[i].unk0;
-        } else {
-            into = t - k[i].unk0;
-            length = (curve->unk0 - k[i].unk0) + k[i].unk0;
-        }
-    } else {
-        into = t - k[i].unk0;
-        length = k[j].unk0 - k[i].unk0;
-    }
-    float f = length == 0.0f ? 1.0f : into / length;
-    return f * (k[j].unk4 - k[i].unk4) + k[i].unk4;
-}
-
-// 0x8019AFA0
-float Struct_80195B74::fn_8019AFA0(float t) const
-{
-    if (unk368 != 0) {
-        return fn_8019AE3C(unk368, t);
-    }
-    return 0.2f;
-}
-
-// 0x8019AFD4
-float Struct_80195B74::fn_8019AFD4(float t) const
-{
-    if (unk364 != 0) {
-        return fn_8019AE3C(unk364, t);
-    }
-    return 0.2f;
-}
-
-// 0x8019B008
-float Struct_80198178::fn_vt4C()
-{
-    return unkA38;
-}
-
-// 0x8019B010
-float Struct_80198178::fn_vt50()
-{
-    return 0.2f;
-}
-
-// 0x8019B018
-// Its animations (and how many)
-Struct_8001C9D4* Struct_80198178::fn_vt54(int* count)
-{
-    *count = 0x21;
-    return unk39C;
 }

@@ -2,10 +2,8 @@
 // The game's collision world: the indexes are keyed by room, and a query searches the room it's
 // in plus the one through a portal it reaches. Also the collision materials (loaded from
 // CollisionMaterials.xml), and the hooks the collision code draws with (empty in this build).
-// The names are made up.
-// NON-MATCHING: 7 of 18 functions still differ (each has a note). The weak destructors of the
-// material array and the material, and the base's empty fn_8001B080, are extra copies (the
-// original's linker stripped them).
+// The names are made up. The weak destructors of the material array and the material, and the
+// base's empty fn_8001B080, are extra copies (the original's linker stripped them).
 #include "engine/physics/unk_8001EBCC.h"
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/objects/parts/unk_80030B20.h"
@@ -43,22 +41,26 @@ bool fn_8000638C(const Struct_800059D4* center, const Struct_800059D4* extent,
 // A name's hash
 unsigned int fn_80091984(const char* name);
 
+// 0x8001EBCC
 void fn_8001EBCC(const Struct_80007C74* a, const Struct_80007C74* b, const Struct_8000E068* color) {
     fn_800A14AC(color->word);
     fn_800A14B4(a, b);
 }
 
+// 0x8001EC14
 void fn_8001EC14(const Struct_80007C74* a, const Struct_80007C74* b, const Struct_80007C74* c,
                  const Struct_8000E068* color) {
     fn_800A14AC(color->word);
     fn_800A14B8(a, b, c);
 }
 
+// 0x8001EC6C
 void fn_8001EC6C(const Struct_80007C74* center, float radius, const Struct_8000E068* color) {
     fn_800A14AC(color->word);
     fn_800A14B0(center, 0, radius);
 }
 
+// 0x8001ECB8
 void fn_8001ECB8(const Struct_80007C74* verts, int count, const Struct_8000E068* color) {
     fn_800A14AC(color->word);
     if (count > 2) {
@@ -69,11 +71,13 @@ void fn_8001ECB8(const Struct_80007C74* verts, int count, const Struct_8000E068*
     }
 }
 
+// 0x8001ED50
 void fn_8001ED50(const Struct_80007C74* a, const Struct_80007C74* b, const Struct_8000E068* color) {
     fn_800A14AC(color->word);
     fn_800A14BC(a, b);
 }
 
+// 0x8001ED98
 Struct_8001ED98::Struct_8001ED98(Struct_8001EBCC_World* world) {
     lbl_804E6708 = fn_8001EBCC;
     lbl_804E670C = fn_8001EC14;
@@ -83,16 +87,23 @@ Struct_8001ED98::Struct_8001ED98(Struct_8001EBCC_World* world) {
     unk150 = world;
 }
 
+// 0x8001EE34
 Struct_8001ED98::~Struct_8001ED98() {}
 
+// The room's i'th portal
+static inline Struct_8001EBCC_Portal* fn_portal(const Struct_8006E550_Data* data, unsigned int i) {
+    return data->unk44[i];
+}
+
+// 0x8001EEA8
 Struct_8006E550* Struct_8001ED98::fn_8001EEA8(Struct_8006E550* room,
                                                    const Struct_80007C74& p0,
                                                    const Struct_80007C74& p1) {
-    // NON-MATCHING: register allocation (the loop's registers and the plane distances' floats)
+    Struct_8001EBCC_Portal* portal;
     for (unsigned int i = 0; i < room->unk2C->unk40; i++) {
-        Struct_8001EBCC_Portal* portal = room->unk2C->unk44[i];
-        float d1 = fn_dot(portal->unk10, p1) - portal->unk1C;
-        float d0 = fn_dot(portal->unk10, p0) - portal->unk1C;
+        portal = fn_portal(room->unk2C, i);
+        float d1 = portal->unk10.fn_distance(p1);
+        float d0 = portal->unk10.fn_distance(p0);
         if (d0 > 0.0f && d1 < 0.0f) {
             // It goes through the portal's plane: is it inside the portal there?
             float t = d0 / (d0 - d1);
@@ -100,7 +111,7 @@ Struct_8006E550* Struct_8001ED98::fn_8001EEA8(Struct_8006E550* room,
             p.x = t * (p1.x - p0.x) + p0.x;
             p.y = t * (p1.y - p0.y) + p0.y;
             p.z = t * (p1.z - p0.z) + p0.z;
-            Struct_800059D4 n = -portal->unk10;
+            Struct_800059D4 n = -portal->unk10.unk0;
             if (fn_80093480(&p, portal->unkC, portal->unk8, &n, 0)) {
                 return unk150->unk20[portal->unk20];
             }
@@ -118,16 +129,16 @@ inline int Struct_8001ED98::fn_segmentRooms(unsigned int room, const Struct_8000
     rooms[0] = room;
     int n = 1;
     for (unsigned int i = 0; i < r->unk2C->unk40; i++) {
-        portal = r->unk2C->unk44[i];
-        float d1 = fn_dot(portal->unk10, *p1) - portal->unk1C;
-        float d0 = fn_dot(portal->unk10, *p0) - portal->unk1C;
+        portal = fn_portal(r->unk2C, i);
+        float d1 = portal->unk10.fn_distance(*p1);
+        float d0 = portal->unk10.fn_distance(*p0);
         if (d0 > 0.0f && d1 < 0.0f) {
             float t = d0 / (d0 - d1);
             Struct_800059D4 p;
             p.x = t * (p1->x - p0->x) + p0->x;
             p.y = t * (p1->y - p0->y) + p0->y;
             p.z = t * (p1->z - p0->z) + p0->z;
-            Struct_800059D4 normal = -portal->unk10;
+            Struct_800059D4 normal = -portal->unk10.unk0;
             if (fn_80093480(&p, portal->unkC, portal->unk8, &normal, 0)) {
                 rooms[n++] = (unsigned int)unk150->unk20[portal->unk20];
                 return n;
@@ -147,10 +158,10 @@ inline int Struct_8001ED98::fn_boxRooms(unsigned int room, const Struct_80007C74
     int n = 1;
     float r2 = fn_dot(*extent, *extent);
     for (unsigned int i = 0; i < r->unk2C->unk40; i++) {
-        portal = r->unk2C->unk44[i];
-        float d = fn_dot(portal->unk10, *center) - portal->unk1C;
+        portal = fn_portal(r->unk2C, i);
+        float d = portal->unk10.fn_distance(*center);
         if (d * d <= r2 &&
-            fn_8000638C(VEC(center), VEC(extent), &portal->unk10, portal->unkC, portal->unk8)) {
+            fn_8000638C(VEC(center), VEC(extent), &portal->unk10.unk0, portal->unkC, portal->unk8)) {
             rooms[n++] = (unsigned int)unk150->unk20[portal->unk20];
             return n;
         }
@@ -158,9 +169,9 @@ inline int Struct_8001ED98::fn_boxRooms(unsigned int room, const Struct_80007C74
     return n;
 }
 
+// 0x8001F04C
 bool Struct_8001ED98::fn_8001F04C(unsigned int key, const Struct_80007C74* p0,
                                   const Struct_80007C74* p1) {
-    // NON-MATCHING: float register allocation in the inlined portal search
     fn_80014990();
     unsigned int rooms[2];
     int count = fn_segmentRooms(key, p0, p1, rooms);
@@ -170,9 +181,9 @@ bool Struct_8001ED98::fn_8001F04C(unsigned int key, const Struct_80007C74* p0,
     return count > 0;
 }
 
+// 0x8001F248
 bool Struct_8001ED98::fn_8001F248(unsigned int key, const Struct_80007C74* center,
                                   const Struct_80007C74* extent) {
-    // NON-MATCHING: the inlined portal search loads the portal's plane in a different order
     fn_80014990();
     unsigned int rooms[2];
     int count = fn_boxRooms(key, center, extent, rooms);
@@ -182,13 +193,14 @@ bool Struct_8001ED98::fn_8001F248(unsigned int key, const Struct_80007C74* cente
     return count > 0;
 }
 
+// 0x8001F3D0
 bool Struct_8001ED98::fn_8001F3D0(unsigned int key, const Struct_80007C74* old,
                                   const Struct_80007C74* center, const Struct_80007C74* extent,
                                   unsigned int* keys, int* count) {
-    // NON-MATCHING: register allocation and load order in the two inlined portal searches
     unsigned int rooms[2];
-    int n = fn_boxRooms((unsigned int)fn_8001EEA8((Struct_8006E550*)key, *old, *center), center,
-                        extent, rooms);
+    Struct_8006E550* from = (Struct_8006E550*)key;
+    Struct_8006E550* to = fn_8001EEA8(from, *old, *center);
+    int n = fn_boxRooms((unsigned int)to, center, extent, rooms);
     for (int i = 0; i < n; i++) {
         keys[i] = rooms[i];
     }
@@ -196,6 +208,7 @@ bool Struct_8001ED98::fn_8001F3D0(unsigned int key, const Struct_80007C74* old,
     return true;
 }
 
+// 0x8001F720
 bool Struct_8001ED98::fn_8001F720(Struct_80009DAC* o, bool added) {
     if (o->unkC == 0) {
         return true;
@@ -213,15 +226,14 @@ bool Struct_8001ED98::fn_8001F720(Struct_80009DAC* o, bool added) {
     return true;
 }
 
-Struct_8001EBCC_Material* Struct_8001ED98::fn_8001F7B8(unsigned int hash) {
-    // NON-MATCHING: the list and the count swap registers
+// 0x8001F7B8
+Struct_8001EBCC_Material* Struct_8001ED98::fn_8001F7B8(unsigned int hash) const {
     int mid;
-    Struct_8001EBCC_Material* list = unk140.unk0;
     int lo = 0;
     int hi = unk140.unk4 - 1;
     while (hi >= lo) {
         mid = (lo + hi) >> 1;
-        Struct_8001EBCC_Material* m = &list[mid];
+        Struct_8001EBCC_Material* m = &unk140.unk0[mid];
         if (hash == m->unk0) {
             return m;
         }
@@ -234,6 +246,7 @@ Struct_8001EBCC_Material* Struct_8001ED98::fn_8001F7B8(unsigned int hash) {
     return 0;
 }
 
+// 0x8001F808
 bool Struct_8001ED98::fn_8001F808(Struct_8001EBCC_Material* m) {
     m->unk0 = fn_80091984(m->unk4.unk0);
     for (unsigned int i = 0; i < unk140.unk4; i++) {
@@ -249,9 +262,8 @@ bool Struct_8001ED98::fn_8001F808(Struct_8001EBCC_Material* m) {
     return true;
 }
 
+// 0x8001F934
 void Struct_8001ED98::fn_8001F934() {
-    // NON-MATCHING: fn_8001F808 is inlined here; the original calls it (kept out of line, this
-    // matches but for a frame 0x10 bytes bigger)
     Struct_80099910 file;
     Struct_8009F1C0 doc;
     Struct_8001EBCC_Material m;

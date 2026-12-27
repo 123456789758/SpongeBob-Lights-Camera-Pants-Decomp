@@ -2,7 +2,6 @@
 // The sprite widget's last functions, and the HUD: a screen manager drawn over the game with a
 // parallel camera and three lights of its own, with the splits' layout, an overlay and a flashing
 // message in demos. The names are made up.
-// NON-MATCHING: 3 functions
 #include "game/ui/unk_801F65A4.h"
 #include "game/ui/widgets/unk_801F4F98.h"
 #include "game/menus/unk_801F8B5C.h"
@@ -14,30 +13,22 @@
 #include "game/unk_ids.h"
 #include "game/rendering/unk_801786C8.h"
 #include "engine/sound/unk_8004C728.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/files/unk_80063AFC.h"
 #include "engine/text/unk_800A14C0.h"
+#include "engine/rendering/unk_80310BE0.h"
+#include "engine/world/unk_8035550C.h"
 #include <math.h>
 #include <string.h>
 
 struct RpWorld;
-struct RwRaster {
-    /* 0x00 */ int unk0[3];
-    /* 0x0C */ int width;
-    /* 0x10 */ int height;
-};
-struct RpLight {
-    /* 0x00 */ int unk0;
-    /* 0x04 */ RwFrame* frame;
-};
-
 extern "C" {
 RpLight* RpLightCreate(int type);
 bool RpLightDestroy(RpLight* light);
 RpLight* RpLightSetColor(RpLight* light, const RwRGBAReal* color);
 void _rwObjectHasFrameSetFrame(void* object, RwFrame* frame);
-RwMatrix* RwMatrixRotate(RwMatrix* m, const RwV3d* axis, float angle, int combine);
-RwMatrix* RwMatrixOrthoNormalize(RwMatrix* out, const RwMatrix* in);
+RwMatrixTag* RwMatrixRotate(RwMatrixTag* m, const RwV3d* axis, float angle, int combine);
+RwMatrixTag* RwMatrixOrthoNormalize(RwMatrixTag* out, const RwMatrixTag* in);
 RwFrame* RwFrameUpdateObjects(RwFrame* frame);
 RwCamera* RwCameraCreate();
 bool RwCameraDestroy(RwCamera* camera);
@@ -63,7 +54,7 @@ struct Struct_801F_DrawState {
 bool fn_80007680(const Struct_800059D4* a, const Struct_800059D4* b, const Struct_800059D4* c,
                  const Struct_800059D4* d, float* t);
 
-// unk_80020014.cpp
+// unk_8002096C.cpp
 extern RwCamera* lbl_804E6754;
 // unk_8010BC20.cpp
 extern Struct_801F_DrawState* lbl_804E6A18;
@@ -76,9 +67,6 @@ extern float lbl_804E55E8;
 Struct_801F65A4* lbl_804E6A78;
 Struct_801F65A4* lbl_804E6A7C;
 
-// The colour the HUD's camera is cleared to
-extern const RwRGBA lbl_804EC170 = {0, 0, 0, 0};
-
 // The limits of a point pulled into the view
 #pragma push
 #pragma explicit_zero_data on
@@ -90,13 +78,11 @@ float lbl_804E5E4C = 1.0f;
 
 // The renderer's pass for the world's immediate-mode drawing
 static inline Struct_801788E0* fn_getPass3D() {
-    // NON-MATCHING: first draft
     return ((Struct_801788E0**)fn_80176014()->unk0.unk0)[6];
 }
 
 // Turns m about an axis, by angle degrees
-static inline void fn_rotate(RwMatrix* m, float x, float y, float z, float angle, int combine) {
-    // NON-MATCHING: first draft
+static inline void fn_rotate(RwMatrixTag* m, float x, float y, float z, float angle, int combine) {
     RwV3d axis;
     axis.x = x;
     axis.y = y;
@@ -106,16 +92,29 @@ static inline void fn_rotate(RwMatrix* m, float x, float y, float z, float angle
 
 // Makes the renderer use a set of lights, and takes the set away
 static inline void fn_pushLights(Struct_80175B84* renderer, const Struct_800AAD20& lights) {
-    // NON-MATCHING: first draft
     if (renderer->unkD14 == 0) {
         renderer->unkD04.fn_80009A94(lights);
     }
 }
 static inline void fn_popLights(Struct_80175B84* renderer) {
-    // NON-MATCHING: first draft
     if (renderer->unkD14 == 0 && renderer->unkD04.unk4 > 1) {
         renderer->unkD04.unk4--;
     }
+}
+
+// The renderer's lights
+static inline Struct_800AAF34* fn_lights()
+{
+    Struct_800AAF34* lights = &fn_80176014()->unk108;
+    return lights;
+}
+
+// Sets the lights' ambient light and gives the one in use before
+static inline unsigned char fn_swapAmbient(Struct_800AAF34* lights, unsigned char index)
+{
+    unsigned char old = lights->unkBF5;
+    lights->fn_800AB698(index);
+    return old;
 }
 
 // 0x801F65A4
@@ -155,7 +154,7 @@ Struct_801F65A4* fn_801F66E8() {
     if (lbl_804E6A7C != 0) {
         return lbl_804E6A7C;
     }
-    Struct_80061FC8* game = (Struct_80061FC8*)fn_800213F0(lbl_804E674C);
+    Struct_80061FC8* game = fn_800213F0(lbl_804E674C);
     if (game != 0) {
         return (Struct_801F65A4*)game->fn_8006202C("HUD");
     }
@@ -177,24 +176,28 @@ bool Struct_801F65A4::fn_vt10(float dt) {
     return unkE0->fn_vt1C(dt);
 }
 
+// Adds (x, y, z) to where m puts things
+static inline void fn_translate(Struct_80104D88_Matrix& m, float x, float y, float z)
+{
+    m.unk0.pos.x += x;
+    m.unk0.pos.y += y;
+    m.unk0.pos.z += z;
+}
+
 // 0x801F67DC
 // Draws its screens with its camera
 bool Struct_801F65A4::fn_vt14(float dt) {
-    // NON-MATCHING: first draft
     if (unkDC != 0 && lbl_804E6A18->unk20 < 0) {
         static Struct_80104D88_Matrix m;
-        float width = unkD0;
-        float height = unkD4;
+        Struct_801F_Size size(unkD0, unkD4);
         m.fn_identity();
-        m.unk0.unk0.x = width;
-        m.unk0.unk10.y = height;
-        m.unk0.unk20.z = height;
-        m.unk0.unk30.x += unkC8;
-        m.unk0.unk30.y += unkCC;
-        m.unk0.unk30.z += 500.0f;
+        m.unk0.right.x = size.unk0;
+        m.unk0.up.y = size.unk4;
+        m.unk0.at.z = size.unk4;
+        fn_translate(m, unkC8, unkCC, 500.0f);
         fn_800A14A4();
         fn_800A149C(unkDC);
-        RwRGBA colour = lbl_804EC170;
+        RwRGBA colour = {0, 0, 0, 0};
         RwCameraClear(unkDC, &colour, 2);
         fn_801F69D8(unkF0, &m.unk0);
         fn_801F69D8(unk54, &m.unk0);
@@ -220,14 +223,11 @@ bool Struct_801F65A4::fn_vt14(float dt) {
 
 // 0x801F69D8
 // Draws a screen (if it has anything to show) with the HUD's camera and lights
-void Struct_801F65A4::fn_801F69D8(Struct_801E1A2C* screen, RwMatrix* m) {
-    // NON-MATCHING: first draft
+void Struct_801F65A4::fn_801F69D8(Struct_801E1A2C* screen, RwMatrixTag* m) {
     if (screen != 0 && screen->unk68 && screen->fn_801E20B0() > 0) {
         fn_800A1608(unkDC);
-        Struct_80175B84* renderer = fn_80176014();
-        Struct_800AAF34* lights = &renderer->unk108;
-        unsigned char ambient = renderer->unk108.unkBF5;
-        lights->fn_800AB698(unk106);
+        Struct_800AAF34* lights = fn_lights();
+        unsigned char ambient = fn_swapAmbient(lights, unk106);
         fn_pushLights(fn_80176014(), unkF4);
         fn_80176014()->unkD14++;
         fn_80176014()->fn_80176448(unkDC, -1);
@@ -253,7 +253,6 @@ void Struct_801F65A4::fn_801F69D8(Struct_801E1A2C* screen, RwMatrix* m) {
 // 0x801F6BBC
 // Sets up its camera, its screens and its lights
 bool Struct_801F65A4::fn_vt0C() {
-    // NON-MATCHING: first draft
     if (!Struct_801E47AC::fn_vt0C()) {
         return false;
     }
@@ -275,13 +274,13 @@ bool Struct_801F65A4::fn_vt0C() {
     unkE0->unk1C = this;
     unkE0->fn_vt18();
     unkE0->fn_vt14(true);
-    Struct_800AAF34* lights = &fn_80176014()->unk108;
+    Struct_800AAF34* lights = fn_lights();
     if (lights != 0) {
         unk100 = RpLightCreate(2);
         unkFC = RpLightCreate(1);
         RwFrame* frame = RwFrameCreate();
         _rwObjectHasFrameSetFrame(unkFC, frame);
-        RwMatrix m;
+        RwMatrixTag m;
         fn_rotate(&m, 0.0f, 1.0f, 0.0f, 30.0f, 0);
         fn_rotate(&m, 1.0f, 0.0f, 0.0f, -40.0f, 2);
         RwFrameTransform(frame, &m, 0);
@@ -344,7 +343,7 @@ bool Struct_801F65A4::fn_vt18() {
         }
     }
     fn_801F7330();
-    Struct_800AAF34* lights = &fn_80176014()->unk108;
+    Struct_800AAF34* lights = fn_lights();
     if (lights != 0) {
         if (unk104 != 0xFF) {
             lights->fn_800AB044(unk104);
@@ -364,14 +363,14 @@ bool Struct_801F65A4::fn_vt18() {
         unk100 = 0;
     }
     if (unkF8 != 0) {
-        RwFrame* frame = unkF8->frame;
+        RwFrame* frame = static_cast<RwFrame*>(unkF8->object.object.parent);
         _rwObjectHasFrameSetFrame(unkF8, 0);
         RpLightDestroy(unkF8);
         unkF8 = 0;
         RwFrameDestroy(frame);
     }
     if (unkFC != 0) {
-        RwFrame* frame = unkFC->frame;
+        RwFrame* frame = static_cast<RwFrame*>(unkFC->object.object.parent);
         _rwObjectHasFrameSetFrame(unkFC, 0);
         RpLightDestroy(unkFC);
         unkFC = 0;
@@ -389,39 +388,39 @@ bool Struct_801F65A4::fn_801F7164() {
         return false;
     }
     _rwObjectHasFrameSetFrame(unkDC, RwFrameCreate());
-    unkDC->unk60 = lbl_804E676C->unk4;
-    unkDC->unk64 = lbl_804E676C->unk8;
-    if (unkDC->unk4 != 0 && unkDC->unk60 != 0) {
+    unkDC->frameBuffer = lbl_804E676C->unk4;
+    unkDC->zBuffer = lbl_804E676C->unk8;
+    if (unkDC->object.object.parent != 0 && unkDC->frameBuffer != 0) {
         RwCameraSetProjection(unkDC, 2);
         RwCameraSetNearClipPlane(unkDC, 1.0f);
         RwCameraSetFarClipPlane(unkDC, 1000.0f);
-        RwMatrix* m = &unkDC->unk4->unk10;
-        m->unk20.z = 1.0f;
-        m->unk10.y = 1.0f;
-        m->unk0.x = 1.0f;
-        m->unk10.x = 0.0f;
-        m->unk0.z = 0.0f;
-        m->unk0.y = 0.0f;
-        m->unk20.y = 0.0f;
-        m->unk20.x = 0.0f;
-        m->unk10.z = 0.0f;
-        m->unk30.z = 0.0f;
-        m->unk30.y = 0.0f;
-        m->unk30.x = 0.0f;
-        m->unkC |= 0x20003;
+        RwMatrixTag* m = &static_cast<RwFrame*>(unkDC->object.object.parent)->unk10;
+        m->at.z = 1.0f;
+        m->up.y = 1.0f;
+        m->right.x = 1.0f;
+        m->up.x = 0.0f;
+        m->right.z = 0.0f;
+        m->right.y = 0.0f;
+        m->at.y = 0.0f;
+        m->at.x = 0.0f;
+        m->up.z = 0.0f;
+        m->pos.z = 0.0f;
+        m->pos.y = 0.0f;
+        m->pos.x = 0.0f;
+        m->flags |= 0x20003;
         RwV2d window;
-        window.x = unkDC->unk60->width;
-        window.y = unkDC->unk60->height;
+        window.x = unkDC->frameBuffer->width;
+        window.y = unkDC->frameBuffer->height;
         window.x *= 0.5f;
         window.y *= 0.5f;
         RwCameraSetViewWindow(unkDC, &window);
-        m->unk30.x = window.x;
-        m->unk30.y = window.y;
-        m->unk30.z = 0.0f;
-        m->unk10.y = -1.0f;
-        m->unk0.x = -1.0f;
+        m->pos.x = window.x;
+        m->pos.y = window.y;
+        m->pos.z = 0.0f;
+        m->up.y = -1.0f;
+        m->right.x = -1.0f;
         RwMatrixOrthoNormalize(m, m);
-        RwFrameUpdateObjects(unkDC->unk4);
+        RwFrameUpdateObjects(static_cast<RwFrame*>(unkDC->object.object.parent));
         RpWorldAddCamera(fn_80176014()->unk4C, unkDC);
     } else {
         RwCameraDestroy(unkDC);
@@ -436,13 +435,13 @@ void Struct_801F65A4::fn_801F7330() {
     if (unkDC != 0) {
         RpWorld* world = fn_80176014()->unk4C;
         RpWorldRemoveCamera(world, unkDC);
-        RwFrame* frame = unkDC->unk4;
+        RwFrame* frame = static_cast<RwFrame*>(unkDC->object.object.parent);
         if (frame != 0) {
             _rwObjectHasFrameSetFrame(unkDC, 0);
             RwFrameDestroy(frame);
         }
-        unkDC->unk60 = 0;
-        unkDC->unk64 = 0;
+        unkDC->frameBuffer = 0;
+        unkDC->zBuffer = 0;
         RwCameraDestroy(unkDC);
         unkDC = 0;
     }
@@ -499,7 +498,7 @@ bool Struct_801F65A4::fn_vt98(const Struct_8009A2A8& name, bool direct) {
 
 // 0x801F7668
 bool Struct_801F65A4::fn_vt70(const Struct_8009A2A8& name) {
-    Struct_80061FC8* game = (Struct_80061FC8*)fn_800213F0(lbl_804E674C);
+    Struct_80061FC8* game = fn_800213F0(lbl_804E674C);
     if (game != 0) {
         Struct_801F8B5C* loading = (Struct_801F8B5C*)game->fn_8006202C("SBLoadingModule");
         if (loading != 0 && !loading->fn_801FB41C()) {
@@ -531,6 +530,11 @@ void Struct_801F65A4::fn_801F774C() {
         }
         unkE8 = 0.0f;
     }
+}
+
+// Dummy, not in the game: the linker stripped whatever used this string. What it did is unknown.
+static const char* dummy() {
+    return "999-602";
 }
 
 // 0x801F78F0

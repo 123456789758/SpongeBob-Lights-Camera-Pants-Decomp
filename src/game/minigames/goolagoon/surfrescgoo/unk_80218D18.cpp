@@ -1,6 +1,5 @@
 // Surf Resc-Goo: The whirlpool part: the items that float to it and swirl round in it, casting at
 // them, and the whirlpool's script functions. The file name and the names in it are made up.
-// NON-MATCHING: 4 functions
 
 #include "game/minigames/goolagoon/surfrescgoo/unk_80218D18.h"
 #include "engine/unk_types.h"
@@ -9,11 +8,10 @@
 #include "game/ui/unk_801E1008.h"
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/memory/unk_8009597C.h"
+#include "engine/world/unk_8005C3B0.h"
+#include "game/minigames/goolagoon/surfrescgoo/unk_8021AA00.h"
 #include "gmCallScript.h"
 #include "gmVector3Lib.h"
-
-// The whirlpool's script functions (defined at the end)
-extern gmFunctionEntry lbl_8039FAD8[];
 
 inline Struct_80007C74::Struct_80007C74() {}
 
@@ -26,15 +24,33 @@ float lbl_804E5F20 = 0.0f;
 float lbl_804E5F24 = 1.0f;
 #pragma explicit_zero_data reset
 
+// d = a - b
+static inline void fn_subtract(Struct_80007C74& d, const Struct_80007C74& a, const Struct_80007C74& b) {
+    float y = a.y - b.y;
+    float z = a.z - b.z;
+    float x = a.x - b.x;
+    d.x = x;
+    d.y = y;
+    d.z = z;
+}
+
+// a x b
+static inline Struct_80007C74 fn_crossProduct(const Struct_80007C74& a, const Struct_80007C74& b) {
+    Struct_80007C74 d;
+    d.x = a.y * b.z - a.z * b.y;
+    d.y = a.z * b.x - a.x * b.z;
+    d.z = a.x * b.y - a.y * b.x;
+    return d;
+}
+
 // Makes v a unit long (or leaves it zero), and gives the length it had
 static inline float fn_normalize(Struct_80007C74& v) {
-    // NON-MATCHING: first draft
     float len = sqrtf(v.fn_lengthSq());
     if (len == 0.0f) {
         v.x = v.y = v.z = 0.0f;
-    } else {
-        v = v * (1.0f / len);
+        return len;
     }
+    v *= 1.0f / len;
     return len;
 }
 
@@ -78,7 +94,7 @@ void Struct_80218D9C::fn_vt0C() {
 // 0x80218F6C
 // Notes where the water starts
 bool Struct_80218D9C::fn_vt14() {
-    unk9C = fn_object()->unk6C->unk10.unk30.z;
+    unk9C = fn_object()->unk6C->unk10.pos.z;
     return true;
 }
 
@@ -93,12 +109,11 @@ void Struct_80218D9C::fn_vt2C(float dt) {
 // Floats the items towards the whirlpool, swirls the ones in it and swallows the ones that reach
 // its middle
 void Struct_80218D9C::fn_80218FB0(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* pool = fn_getObject(unk28.unk0);
     Struct_80007C74 cur;
     Struct_80007C74 delta;
     if (pool != 0) {
-        cur = Struct_80007C74(pool->unk6C->unk10.unk30);
+        cur = Struct_80007C74(pool->unk6C->unk10.pos);
         delta = cur - unk28.unk14;
     }
     for (unsigned int i = 0; i < unk48.unk4; i++) {
@@ -106,13 +121,14 @@ void Struct_80218D9C::fn_80218FB0(float dt) {
         Struct_80021F3C* o = fn_getObject(item->unk0);
         if (o != 0) {
             Struct_80031DC8_Matrix m = o->unk6C->unk10;
-            Struct_80007C74 pos(m.unk30);
+            Struct_80007C74 pos(m.pos);
             if (pos.z - unk9C > unk68[item->unk4].unk8) {
                 item->unk4++;
             }
             if (item->unkC) {
                 if (pool != 0) {
-                    Struct_80007C74 in = unk28.unk14 - pos;
+                    Struct_80007C74 in;
+                    fn_subtract(in, unk28.unk14, pos);
                     float dist = fn_normalize(in);
                     if (dist < unk28.unk4) {
                         fn_8021AA00(fn_object(), "OnWhirlPoolSwallowItem", &pos.x);
@@ -122,18 +138,18 @@ void Struct_80218D9C::fn_80218FB0(float dt) {
                     } else {
                         float t = fn_clamp((unk28.unk8 - dist) / unk28.unk8, lbl_804E5F18,
                                            lbl_804E5F1C);
-                        Struct_80007C74 pull = in * unk28.unk10;
-                        Struct_80007C74 around = fn_cross(in, Struct_80007C74(0.0f, 1.0f, 0.0f));
-                        around.y = 0.0f;
+                        Struct_80007C74 pull(in.x * unk28.unk10, in.y * unk28.unk10, in.z * unk28.unk10);
+                        Struct_80007C74 side = fn_crossProduct(in, Struct_80007C74(0.0f, 1.0f, 0.0f));
+                        Struct_80007C74 around(side.x, 0.0f, side.z);
                         fn_normalize(around);
                         around *= fn_lerp(1.0f, unk28.unkC, t);
                         item->unk10 = around + pull;
                         pos += item->unk10 * dt;
                         pos += delta;
-                        m.unk30.x = pos.x;
-                        m.unk30.y = pos.y;
-                        m.unk30.z = pos.z;
-                        m.unkC &= ~0x20000;
+                        m.pos.x = pos.x;
+                        m.pos.y = pos.y;
+                        m.pos.z = pos.z;
+                        m.flags &= ~0x20000;
                         RwFrameTransform(o->unk6C, &m, 0);
                     }
                 } else {
@@ -145,10 +161,10 @@ void Struct_80218D9C::fn_80218FB0(float dt) {
             } else if (item->unk1D) {
                 pos.z += item->unk10.x * dt;
                 pos.y -= item->unk10.x * dt;
-                m.unk30.x = pos.x;
-                m.unk30.y = pos.y;
-                m.unk30.z = pos.z;
-                m.unkC &= ~0x20000;
+                m.pos.x = pos.x;
+                m.pos.y = pos.y;
+                m.pos.z = pos.z;
+                m.flags &= ~0x20000;
                 RwFrameTransform(o->unk6C, &m, 0);
                 if (pos.y < -2.0f) {
                     unk48.fn_removeAt(i);
@@ -158,16 +174,16 @@ void Struct_80218D9C::fn_80218FB0(float dt) {
             } else {
                 pos.z += item->unk10.x * dt;
                 pos.y = fn_8021A28C(pos.z);
-                m.unk30.x = pos.x;
-                m.unk30.y = pos.y;
-                m.unk30.z = pos.z;
-                m.unkC &= ~0x20000;
+                m.pos.x = pos.x;
+                m.pos.y = pos.y;
+                m.pos.z = pos.z;
+                m.flags &= ~0x20000;
                 RwFrameTransform(o->unk6C, &m, 0);
                 if (item->unk4 >= 4) {
                     fn_8021AA00(fn_object(), "OnItemReachedHorizon", &pos.x);
                     item->unk1D = true;
                 } else if (pool != 0) {
-                    Struct_80007C74 d = cur - pos;
+                    Struct_80007C74 d(cur.x - pos.x, cur.y - pos.y, cur.z - pos.z);
                     if (fn_normalize(d) < unk28.unk8) {
                         item->unkC = true;
                     }
@@ -199,7 +215,7 @@ bool Struct_80218D9C::fn_802198D0(Struct_80026CAC h) {
         Struct_80219850* item = unk48.unk0[i];
         if (item->unk0 == h && !item->unk1D) {
             Struct_80021F3C* o = fn_getObject(h);
-            if (o != 0 && o->unk6C->unk10.unk30.z - unk9C < unk98) {
+            if (o != 0 && o->unk6C->unk10.pos.z - unk9C < unk98) {
                 return true;
             }
         }
@@ -245,7 +261,7 @@ Struct_80026CAC Struct_80218D9C::fn_80219AE4(float range, Struct_80007C74& targe
             if (!item->unkC || near) {
                 Struct_80021F3C* o = fn_getObject(item->unk0);
                 if (o != 0) {
-                    Struct_80007C74 pos(o->unk6C->unk10.unk30);
+                    Struct_80007C74 pos(o->unk6C->unk10.pos);
                     if (sqrtf((pos - target).fn_lengthSq()) < range) {
                         target = pos;
                         return item->unk0;
@@ -267,7 +283,7 @@ Struct_80219850* Struct_80218D9C::fn_80219DE4(float range, const Struct_80007C74
         if (!item->unk1D) {
             Struct_80021F3C* o = fn_getObject(item->unk0);
             if (o != 0) {
-                Struct_80007C74 pos(o->unk6C->unk10.unk30);
+                Struct_80007C74 pos(o->unk6C->unk10.pos);
                 float d = sqrtf((pos - p).fn_lengthSq());
                 if (d < range && d < bestDist) {
                     bestDist = d;
@@ -292,15 +308,18 @@ Struct_80219850* Struct_80218D9C::fn_80219DE4(float range, const Struct_80007C74
 // 0x8021A028
 // A random item for the computer (the furthest band first), other than exclude
 Struct_80026CAC Struct_80218D9C::fn_8021A028(Struct_80026CAC exclude) {
-    // NON-MATCHING: first draft
     if (unk48.unk4 == 0) {
         return Struct_80026CAC();
     }
+    int r;
+    unsigned int count;
+    unsigned int i;
     int bestBand = -1;
     unsigned int best = -1;
-    int r = (int)fn_randRange(0.0f, (float)unk48.unk4);
-    for (unsigned int k = 0; k < unk48.unk4; k++) {
-        unsigned int i = r % unk48.unk4;
+    r = (int)fn_randRange(0.0f, (float)unk48.unk4);
+    count = unk48.unk4;
+    for (unsigned int k = 0; k < count; k++) {
+        i = r % count;
         Struct_80219850* item = unk48.unk0[i];
         if (!item->unk1D && !(exclude == item->unk0) && item->unk4 > bestBand) {
             bestBand = item->unk4;
@@ -322,7 +341,7 @@ float Struct_80218D9C::fn_8021A158(Struct_80026CAC h) {
     }
     Struct_80021F3C* o = fn_getObject(h);
     if (o != 0) {
-        return fn_clamp((o->unk6C->unk10.unk30.z - unk9C) / unk98, lbl_804E5F20, lbl_804E5F24);
+        return fn_clamp((o->unk6C->unk10.pos.z - unk9C) / unk98, lbl_804E5F20, lbl_804E5F24);
     }
     return 0.0f;
 }
@@ -330,11 +349,10 @@ float Struct_80218D9C::fn_8021A158(Struct_80026CAC h) {
 // 0x8021A28C
 // The water's height at z
 float Struct_80218D9C::fn_8021A28C(float z) {
-    // NON-MATCHING: first draft
     float along = (z - unk9C) / unk64;
     along *= unk60;
-    float s = sin(6.2831855f * unk58 / unk60 + along);
-    return 0.25f + (s * unk5C + unk5C);
+    float phase = 6.2831855f * unk58 / unk60;
+    return 0.25f + (unk5C * sinf(phase + along) + unk5C);
 }
 
 // 0x8021A2F8
@@ -354,7 +372,7 @@ int fn_8021A2F8(gmThread* a_thread) {
         item->unk0 = o->unk58;
         item->unk1C = good == 1;
         item->unk4 = 0;
-        float along = o->unk6C->unk10.unk30.z - pool->unk9C;
+        float along = o->unk6C->unk10.pos.z - pool->unk9C;
         for (int k = 0; k < 4; k++) {
             if (along > pool->unk68[k].unk8) {
                 item->unk4++;
@@ -386,7 +404,7 @@ int fn_8021A538(gmThread* a_thread) {
             pool->unk28.unk8 = outer;
             pool->unk28.unkC = swirl;
             pool->unk28.unk10 = pull;
-            const RwV3d& at = o->unk6C->unk10.unk30;
+            const RwV3d& at = o->unk6C->unk10.pos;
             pool->unk28.unk14.x = at.x;
             pool->unk28.unk14.y = at.y;
             pool->unk28.unk14.z = at.z;
@@ -419,6 +437,14 @@ int fn_8021A7F0(gmThread* a_thread) {
     return GM_OK;
 }
 
+// The whirlpool's script functions
+gmFunctionEntry lbl_8039FAD8[] = {
+    {"SR_RegisterItem", fn_8021A2F8},
+    {"SR_ActivateWhirlPool", fn_8021A538},
+    {"SR_DeactivateWhirlPool", fn_8021A7A0},
+    {"SR_DestroyAllItems", fn_8021A7F0},
+};
+
 // 0x8021A868
 // Registers the whirlpool's script functions
 void fn_8021A868(gmMachine* a_machine) {
@@ -432,29 +458,8 @@ Struct_80218D9C* fn_8021A898(gmThread* a_thread) {
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x77U) {
+    if (o->fn_vt44() != 0x77) {
         return 0;
     }
     return static_cast<Struct_80218D9C*>(o->unk34);
-}
-
-// Starts a call of a function of o's script, if it has one
-static inline bool fn_begin(Struct_80021F3C* o, const char* name) {
-    // NON-MATCHING: first draft
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
-    if (script != 0 && gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C())) {
-        gmCallScript::Thread()->m_user = (int)o;
-        return true;
-    }
-    return false;
-}
-
-// 0x8021AA00
-// Calls a function of o's script, if it has one, with the position
-void fn_8021AA00(Struct_80021F3C* o, const char* name, const float* pos) {
-    // NON-MATCHING: first draft
-    if (fn_begin(o, name)) {
-        gmCallScript::AddParamUser(gmVector3_Create(gmCallScript::Thread()->GetMachine(), pos));
-        gmCallScript::End();
-    }
 }

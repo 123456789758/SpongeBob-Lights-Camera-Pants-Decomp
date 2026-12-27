@@ -2,7 +2,6 @@
 // The memory card menu: each frame it asks the memory card manager for its message (an XML document),
 // sends back the player's button presses, and builds the message's text widgets and answers on a
 // screen of the HUD. The names are made up.
-// NON-MATCHING: 2 functions
 
 #include "game/menus/unk_802991A4.h"
 #include "game/system/unk_800C5BDC.h"
@@ -16,13 +15,20 @@
 #include <string.h>
 
 extern Struct_800D1BE8* lbl_804E69A0;
-// unk_80020014.cpp
+// unk_8002096C.cpp
 extern Struct_8006FB30* lbl_804E675C;
 
+// The colour of the message's text
+static const unsigned char lbl_804EAE20[3] = {0xFF, 0xF2, 0x00};
 static const char* lbl_804E6278 = "sbParagraph.fon";
 static const char* lbl_804E627C = "sbHeadings.fon";
-static const char* lbl_804E6280 = "FSM";  // (not used)
-static const char* lbl_804E6284 = "InteractableItems";
+// Dummy, not in the game: the linker stripped whatever used this string. What it did is unknown.
+static const char* dummy()
+{
+    return "FSM";
+}
+
+static const char* lbl_804E6280 = "InteractableItems";
 
 #pragma push
 #pragma explicit_zero_data on
@@ -36,7 +42,6 @@ Struct_801E47AC* lbl_804E6AA0;
 // The HUD the menu is on
 static inline Struct_801E47AC* fn_gui()
 {
-    // NON-MATCHING: first draft
     if (lbl_804E6AA0 != 0) {
         return lbl_804E6AA0;
     }
@@ -200,7 +205,7 @@ void Struct_802991A4::fn_802998EC(Struct_8009F1C0* doc)
     }
     unk28.fn_clear();
     unk38 = 0;
-    unk38 = static_cast<Struct_80262F40*>(screen->fn_801E155C(lbl_804E6284, 7, -1));
+    unk38 = static_cast<Struct_80262F40*>(screen->fn_801E155C(lbl_804E6280, 7, -1));
     if (unk38 != 0) {
         unk28.fn_clear();
         Struct_8009F0C0* root = doc->unk0;
@@ -214,10 +219,14 @@ void Struct_802991A4::fn_802998EC(Struct_8009F1C0* doc)
     }
 }
 
-// The i'th of a list of widgets
-static inline Struct_801E8300* fn_at(const Struct_80009A94<Struct_801E8300*>& list, unsigned int i)
-{
-    return list.unk0[i];
+// Sets the text's colour, clear at first
+static inline void fn_setColor(Struct_801E8300* w, const unsigned char* rgb) {
+    Struct_801F_Color color;
+    color.unk0 = rgb[0];
+    color.unk1 = rgb[1];
+    color.unk2 = rgb[2];
+    color.unk3 = 0;
+    w->fn_801E8E20(&color, 0.0f);
 }
 
 // 0x80299AA4
@@ -225,8 +234,6 @@ static inline Struct_801E8300* fn_at(const Struct_80009A94<Struct_801E8300*>& li
 // sets the heading's style from the Page element
 bool Struct_802991A4::fn_80299AA4(Struct_8009F0C0* output)
 {
-    // NON-MATCHING: first draft
-    static const unsigned char white[3] = {0xFF, 0xFF, 0xFF};
     Struct_801E1A2C* screen = fn_802997E8();
     int count = 0;
     Struct_8009A2A8 active;
@@ -247,12 +254,7 @@ bool Struct_802991A4::fn_80299AA4(Struct_8009F0C0* output)
                         return false;
                     }
                     w->fn_801F4774(lbl_804E6278);
-                    Struct_801F_Color color;
-                    color.unk0 = white[0];
-                    color.unk1 = white[1];
-                    color.unk2 = white[2];
-                    color.unk3 = 0;
-                    w->fn_801E8E20(&color, 0.0f);
+                    fn_setColor(w, lbl_804EAE20);
                     w->unk94 = 4;
                     w->unk68 = 4;
                     if (strcmp(stringType.fn_80069074(), "raw") == 0) {
@@ -265,10 +267,10 @@ bool Struct_802991A4::fn_80299AA4(Struct_8009F0C0* output)
                         w->fn_801F4774(lbl_804E627C);
                         w->fn_801F4E00(1);
                         unk38->fn_8026309C(w);
-                        unk38->fn_802634E8(w, Struct_8026350C(fn_8026377C__15Struct_801E8300Fv, w));
-                        unk38->fn_80263550(w, Struct_8026350C(fn_80263808__15Struct_801E8300Fv, w));
+                        unk38->fn_802634E8(w, Struct_8026350C(fn_8026377C, w));
+                        unk38->fn_80263550(w, Struct_8026350C(fn_80263808, w));
                         if (count > 0) {
-                            Struct_801E8300* prev = fn_at(unk28, count - 1);
+                            Struct_801E8300* prev = unk28[count - 1];
                             unk38->fn_80263134(prev, 3, w);
                             unk38->fn_80263134(w, 2, prev);
                         }
@@ -316,8 +318,8 @@ bool Struct_802991A4::fn_80299AA4(Struct_8009F0C0* output)
         screen->fn_vt18();
     }
     if (unk28.unk4 != 0) {
-        unk38->fn_80263134(fn_at(unk28, 0), 2, fn_at(unk28, unk28.unk4 - 1));
-        unk38->fn_80263134(fn_at(unk28, unk28.unk4 - 1), 3, fn_at(unk28, 0));
+        unk38->fn_80263134(unk28[0], 2, unk28[unk28.unk4 - 1]);
+        unk38->fn_80263134(unk28[unk28.unk4 - 1], 3, unk28[0]);
         unk38->fn_802632EC();
         if (active.fn_size() != 0) {
             unk38->fn_80263230(active);
@@ -338,7 +340,6 @@ static void fn_8029A0F4()
 // Shows the menu over the screen, or takes it away
 void Struct_802991A4::fn_vt1C(bool show)
 {
-    // NON-MATCHING: first draft
     if (show) {
         Struct_801E47AC* gui = fn_gui();
         Struct_801E1A2C* screen = fn_802997E8();
@@ -352,7 +353,8 @@ void Struct_802991A4::fn_vt1C(bool show)
                 unkBC = screen->unk4C;
                 screen->unk4C = 0.05f;
                 if (unkBA) {
-                    unkB4 = hud->unkEC != 0 ? hud->unkEC->unk18 : Struct_8009A2A8::fn_empty();
+                    Struct_801E1A2C* shown = hud->unkEC;
+                    unkB4 = shown != 0 ? shown->unk18 : Struct_8009A2A8::fn_empty();
                     hud->unkEC = screen;
                 } else {
                     unkB4 = gui->unk54->unk18;

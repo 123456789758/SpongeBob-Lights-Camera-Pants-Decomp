@@ -70,6 +70,12 @@ struct Struct_8013B844_Wait {
 
 // A player's behaviour part: it hangs from the anchors, swings, slings and falls (a state machine
 // runs it)
+// An anchor the player is heading for (none to begin with)
+struct Struct_8013B844_Goal {
+    Struct_8013B844_Goal() { unk0.unk0 = 0; }
+    /* 0x00 */ Struct_80026CAC unk0;
+};
+
 class Struct_8013B844 : public Struct_800BE874, public Struct_80125D00 {
 public:
     Struct_8013B844();
@@ -112,7 +118,7 @@ public:
         return 0;
     }
     // Whether a handle is for an object that's still there
-    static bool fn_isSet(const Struct_80026CAC& h) { return h.unk0 != 0 && fn_objectOf(h) != 0; }
+    static bool fn_isSet(const Struct_80026CAC& h) { return h.unk0 && fn_objectOf(h); }
     // The list of the anchors, and the connection's object
     Struct_80138D74* fn_line() const { return static_cast<Struct_80138D74*>(fn_objectOf(unk570)); }
     Struct_8013A2E0* fn_lineObject() const {
@@ -124,9 +130,6 @@ public:
     Struct_80007C74 fn_place() const;
     Struct_80007C74 fn_hand() const;
     Struct_80007C74 fn_handNow() const;
-    // Whether the anchor a handle is for is in reach of its hand, and the nearest one that is
-    bool fn_inReach(const Struct_80026CAC& h) const;
-    Struct_80026CAC fn_nearest() const;
     // Whether the pair should think about the next anchor, and whether the line points at the one
     // it's going to
     bool fn_thinks();
@@ -138,7 +141,7 @@ public:
     void fn_take();
     void fn_letGo();
     // Makes it go to the anchor
-    void fn_goTo(Struct_80026CAC anchor) { unk5B4 = anchor; }
+    void fn_goTo(Struct_80026CAC anchor) { unk5B4.unk0 = anchor; }
     // The connection part, and the other player's
     Struct_80143C28* fn_8013CD90();
     Struct_8013B844* fn_other();
@@ -219,8 +222,8 @@ public:
     /* 0x5A8 */ float unk5A8;
     /* 0x5AC */ int unk5AC;
     /* 0x5B0 */ bool unk5B0;
-    /* 0x5B4 */ Struct_80026CAC unk5B4;
-    /* 0x5B8 */ Struct_80026CAC unk5B8;
+    /* 0x5B4 */ Struct_8013B844_Goal unk5B4;
+    /* 0x5B8 */ Struct_8013B844_Goal unk5B8;
     /* 0x5BC */ Struct_80026CAC unk5BC;
     /* 0x5C0 */ bool unk5C0;
     /* 0x5C4 */ float unk5C4;

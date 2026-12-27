@@ -2,7 +2,6 @@
 // The loading screen module, which loads a minigame's resources behind a screen, with tips, a
 // rehearsal menu and a continue prompt, and the game's system that runs it next to the HUD. The
 // names are made up.
-// NON-MATCHING: 6 functions
 
 #include "game/menus/unk_801F8B5C.h"
 #include "engine/objects/unk_80021BB0.h"
@@ -16,7 +15,8 @@
 #include "game/system/unk_800CB2A0.h"
 #include "game/system/unk_800C5BDC.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/text/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/objects/parts/unk_80042014.h"
 #include "engine/sound/unk_80047788.h"
 #include "engine/world/unk_8005C3B0.h"
@@ -31,19 +31,20 @@ RwCamera* RwCameraClear(RwCamera* camera, RwRGBA* color, int clearMode);
 RwCamera* RwCameraShowRaster(RwCamera* camera, void* device, unsigned int flags);
 }
 
-extern RwCamera* lbl_804E6754;             // unk_80020014.cpp
+extern RwCamera* lbl_804E6754;             // unk_8002096C.cpp
 extern void (*lbl_804E6A70)();             // unk_801F377C.cpp
 extern const char* lbl_804E5E68;           // unk_801FD298.cpp
+extern const float lbl_804E9F00;           // unk_801FD298.cpp
+extern const float lbl_804E9F04;           // unk_801FD298.cpp
 
 bool fn_8005FA44();  // unk_8005D11C.cpp
-bool fn_80067D4C();  // unk_80063DE8.cpp
+bool fn_80067D4C();  // unk_80065254.cpp
 
 inline void fn_801FC66C();
 void fn_801FC570(void* data);
 void fn_801FC594(void* data);
 
 // Sets what a sound calls when it ends
-// NON-MATCHING: first draft
 static inline void fn_setCallback(Struct_800477D4* s, void (*func)(Struct_800477D4*, void*, int),
                                   void* data) {
     s->unk54 = func;
@@ -52,9 +53,8 @@ static inline void fn_setCallback(Struct_800477D4* s, void (*func)(Struct_800477
 
 bool lbl_804E6A88;
 void* lbl_804E6A8C;
-const RwRGBA lbl_804EC178 = {0, 0, 0, 0};
-int lbl_804E5E58 = -1;
 const char* lbl_804E5E50[2] = {"999-216", "999-217"};
+int lbl_804E5E58 = -1;
 
 // The names of the loading screen's list of panes and its layout
 static const char lbl_8038CCB0[] = "SBLoadingPane";
@@ -90,7 +90,6 @@ static const Struct_801FB80C_Type lbl_8038CE24[24] = {
 };
 
 // The kind of screen for a minigame (-1 if it has none of its own)
-// NON-MATCHING: first draft
 inline int fn_loadingScreenType(const char* name) {
     for (unsigned int i = 0; i < 24; i++) {
         if (stricmp(lbl_8038CE24[i].unk0, name) == 0) {
@@ -104,18 +103,15 @@ inline int fn_loadingScreenType(const char* name) {
 Struct_801F8B5C::Struct_801F8B5C()
     : unk84(0), unk98(0.0f, 0.0f, 0.0f, 0.0f), unkA8(0.0f, 0.0f, 0.0f, 1.0f), unkC3(false),
       unk100(false), unk101(false), unk104(0), unk108(0), unk10C(-1),
-      unk110(false), unk114(0), unk118(0), unk11C(0), unk124(0), unk130(false), unk131(false),
+      unk110(false), unk114(0), unk118(0), unk130(false), unk131(false),
       unk132(false), unk133(false), unk134(false), unk135(false), unk136(false), unk137(false),
       unk168(-1), unk16C(0) {
-    // NON-MATCHING: first draft
-    unk128[0] = 0;
-    unk128[1] = 0;
     unkC0[0] = false;
     unkC0[1] = false;
     unkC0[2] = false;
     unkE4 = -1;
     unkE8 = -1;
-    unk8E = 0;
+    unk8E = false;
     unk8D = false;
     unk8C = false;
     unkBC = 0;
@@ -182,7 +178,7 @@ bool Struct_801F8B5C::fn_vt10(float dt) {
         break;
     case 6:
         if (fn_8010CE40(fade) && fn_801FA0A8()) {
-            reinterpret_cast<Struct_80061FC8*>(unk10)->fn_80062118(this);
+            unk10->fn_80062118(this);
             fn_vt18();
             delete this;
             return false;
@@ -254,16 +250,15 @@ bool Struct_801F8B5C::fn_801F92E4(float minTime) {
 // 0x801F9A18
 // Phase 1: the rehearsal menu
 void Struct_801F8B5C::fn_801F9A18(float dt) {
-    // NON-MATCHING: first draft
     if (!unk133) {
         Struct_801F65A4* gui = fn_801FA1B0();
         gui->unkEC = unk114;
-        unk120->fn_801E8CDC(0.7f, 0.5f);
+        unk11C.unk4->fn_801E8CDC(0.7f, 0.5f);
         unk133 = true;
     } else {
         int old = lbl_804C30D8.unkC;
-        lbl_804C30D8.unk15 = true;
         lbl_804C30D8.unkC = 0x1000000;
+        lbl_804C30D8.unk15 = true;
         if (lbl_804C30D8.fn_down(1)) {
             unk118->fn_80263414(3);
         } else if (lbl_804C30D8.fn_down(0)) {
@@ -359,7 +354,10 @@ bool Struct_801F8B5C::fn_801FA0A8() {
             static_cast<Struct_800D3630*>(screen)->fn_800D46E0();
         }
     }
-    return unk8E;
+    if (unk8E) {
+        return true;
+    }
+    return false;
 }
 
 // 0x801FA140
@@ -372,7 +370,8 @@ Struct_801E1A2C* Struct_801F8B5C::fn_801FA140() {
 
 // 0x801FA1B0
 Struct_801F65A4* Struct_801F8B5C::fn_801FA1B0() {
-    return fn_801F66E8();
+    Struct_801F65A4* gui = fn_801F66E8();
+    return gui;
 }
 
 // 0x801FA1D0
@@ -415,16 +414,17 @@ bool Struct_801F8B5C::fn_801FA6AC() {
     return false;
 }
 
+// The players' profiles
+static inline Struct_80102F18* fn_getProfiles() { return lbl_804E69C0; }
+
 // 0x801FA6D4
 // Changes the mode, setting the screen up for it
 void Struct_801F8B5C::fn_801FA6D4(int mode) {
-    // NON-MATCHING: first draft
     if (unk84 == mode) {
         return;
     }
     unk84 = mode;
-    Struct_801F65A4* gui = fn_801FA1B0();
-    Struct_801E1A2C* screen = gui->fn_vt6C(lbl_8038CCC0);
+    Struct_801E1A2C* screen = fn_801FA140();
     if (screen == 0) {
         return;
     }
@@ -465,8 +465,7 @@ void Struct_801F8B5C::fn_801FA6D4(int mode) {
                 } else {
                     sprintf(buf, "mg_%d", unkE4);
                 }
-                Struct_80102F18* profiles = lbl_804E69C0;
-                Struct_80103BA8* save = profiles->fn_80103BA8(fn_800C5BF0(buf));
+                Struct_80103BA8* save = fn_getProfiles()->fn_80103BA8(fn_800C5BF0(buf));
                 if (save != 0) {
                     score = (int)save->unk4;
                 }
@@ -543,7 +542,6 @@ bool Struct_801F8B5C::fn_801FB41C() {
 
 // 0x801FB468
 void Struct_801F8B5C::fn_801FB468(bool flag) {
-    // NON-MATCHING: first draft
     fn_801FA6D4(3);
     unk101 = true;
     unk8E = flag;
@@ -595,7 +593,7 @@ void Struct_801F8B5C::fn_801FB540(bool show) {
     if (show != w->unk6D) {
         if (show) {
             w->fn_801E8CDC(0.0f, 0.0f);
-            w->fn_801E8CDC(0.7f, 0.5f);
+            w->fn_801E8CDC(lbl_804E9F00, lbl_804E9F04);
             if (gui->unkEC == 0) {
                 gui->unkEC = screen;
             }
@@ -752,28 +750,28 @@ void Struct_801F8B5C::fn_801FC150() {
     unk114->unk60 = 2;
     unk114->unk1C = gui;
     unk114->unk48 = 4;
-    unk120 = unk114->fn_801E155C("FullBackground", 1, -1);
-    static_cast<Struct_801F4F98*>(unk120)->fn_801F5CB0(lbl_8038CE10);
-    static_cast<Struct_801F4F98*>(unk120)->fn_801F5DC8(0.0f, 0.0f, 2.0f, 2.0f, 0.0f, 3);
-    unk120->unk68 = 4;
-    unk120->fn_801E8F3C(0.5f, 0.5f, 0.0f, 3);
+    unk11C.unk4 = static_cast<Struct_801F4F98*>(unk114->fn_801E155C("FullBackground", 1, -1));
+    unk11C.unk4->fn_801F5CB0(lbl_8038CE10);
+    unk11C.unk4->fn_801F5DC8(0.0f, 0.0f, 2.0f, 2.0f, 0.0f, 3);
+    unk11C.unk4->unk68 = 4;
+    unk11C.unk4->fn_801E8F3C(0.5f, 0.5f, 0.0f, 3);
     Struct_801F_Size size;
     size.unk0 = 1.4f;
     size.unk4 = 1.4f;
-    unk120->fn_vt24(&size);
-    unk120->fn_801E8CDC(0.0f, 0.0f);
-    unk120->unk6E = false;
-    unk120->fn_vt10();
-    unk120->fn_vt14(0.0f);
-    unk11C = unk114->fn_801E155C(lbl_804E9EB8, 1, -1);
-    static_cast<Struct_801F4F98*>(unk11C)->fn_801F5CB0(lbl_8038CDEC);
-    unk11C->unk68 = 4;
-    unk11C->fn_801E8F3C(0.5f, 0.5f, 0.0f, 3);
-    unk11C->unk6E = false;
+    unk11C.unk4->fn_vt24(&size);
+    unk11C.unk4->fn_801E8CDC(0.0f, 0.0f);
+    unk11C.unk4->unk6E = false;
+    unk11C.unk4->fn_vt10();
+    unk11C.unk4->fn_vt14(0.0f);
+    unk11C.unk0 = unk114->fn_801E155C(lbl_804E9EB8, 1, -1);
+    static_cast<Struct_801F4F98*>(unk11C.unk0)->fn_801F5CB0(lbl_8038CDEC);
+    unk11C.unk0->unk68 = 4;
+    unk11C.unk0->fn_801E8F3C(0.5f, 0.5f, 0.0f, 3);
+    unk11C.unk0->unk6E = false;
     Struct_801F_Size panelSize;
     panelSize.unk0 = 0.75f;
     panelSize.unk4 = 0.5f;
-    unk11C->fn_vt24(&panelSize);
+    unk11C.unk0->fn_vt24(&panelSize);
     unk118 = static_cast<Struct_80262F40*>(unk114->fn_801E155C(lbl_804E9EB8, 7, -1));
     for (int i = 0; i < 2; i++) {
         Struct_8009A2A8 name;
@@ -784,16 +782,16 @@ void Struct_801F8B5C::fn_801FC150() {
         item->fn_vt54(lbl_804E5E50[i]);
         item->unk68 = 4;
         unk118->fn_8026309C(item);
-        unk118->fn_802634E8(item, Struct_8026350C(fn_8026377C__15Struct_801E8300Fv, item));
-        unk118->fn_80263550(item, Struct_8026350C(fn_80263808__15Struct_801E8300Fv, item));
-        unk128[i] = item;
+        unk118->fn_802634E8(item, Struct_8026350C(fn_8026377C, item));
+        unk118->fn_80263550(item, Struct_8026350C(fn_80263808, item));
+        unk11C.unkC[i] = item;
     }
-    fn_801FD20C(unk118, unk128, 2);
+    fn_801FD20C(unk118, unk11C.unkC, 2);
     unk114->fn_vt18();
     unk118->fn_802632EC();
-    unk118->fn_8026320C(unk128[0]);
-    unk118->fn_802635B8(unk128[1], Struct_8026350C(fn_801FC570, this));
-    unk118->fn_802635B8(unk128[0], Struct_8026350C(fn_801FC594, this));
+    unk118->fn_8026320C(unk11C.unkC[0]);
+    unk118->fn_802635B8(unk11C.unkC[1], Struct_8026350C(fn_801FC570, this));
+    unk118->fn_802635B8(unk11C.unkC[0], Struct_8026350C(fn_801FC594, this));
 }
 
 // 0x801FC570
@@ -840,6 +838,9 @@ bool Struct_801F8B5C::fn_801FC5FC() {
     return false;
 }
 
+// The fade over the whole screen
+static inline Struct_8010BFDC* fn_getFade() { return lbl_804E6A20->unk4; }
+
 // 0x801FC66C
 // Draws a frame of the loading screen while files load
 inline void fn_801FC66C() {
@@ -851,7 +852,7 @@ inline void fn_801FC66C() {
             Struct_801F8B5C* m = static_cast<Struct_801F8B5C*>(
                 s->fn_8006202C("SBLoadingModule"));
             if (m != 0 && m->unk131 && m->fn_801F92E4(0.05f)) {
-                Struct_8010BFDC* fade = lbl_804E6A20->unk4;
+                Struct_8010BFDC* fade = fn_getFade();
                 Struct_801F65A4* gui = fn_801F66E8();
                 if (fade->fn_8010BFDC(lbl_804E6754)) {
                     gui->fn_vt14(0.01f);
@@ -881,7 +882,6 @@ bool fn_801FC768() {
 // 0x801FC7F0
 // Shows the boot loading screen for some frames
 bool fn_801FC7F0(unsigned int frames) {
-    // NON-MATCHING: first draft
     if (lbl_804E6754 == 0) {
         return false;
     }
@@ -894,12 +894,12 @@ bool fn_801FC7F0(unsigned int frames) {
         return false;
     }
     fn_800A1AB0(lbl_8038CDB8);
-    RwRGBA color = lbl_804EC178;
+    RwRGBA color = {0, 0, 0, 0};
     color.alpha = 0xFF;
-    float w = camera->unk60->unkC;
-    float h = camera->unk60->unk10;
-    float x = w - 0.078f * w;
-    float y = h - 0.096f * h - 5.0f;
+    float x = camera->frameBuffer->width;
+    x = x - (1.0f - 0.844f) / 2.0f * x;
+    float y = camera->frameBuffer->height;
+    y = y - (1.0f - 0.808f) / 2.0f * y - 5.0f;
     Struct_8009A2A8 text = fn_8006E210("997-100");
     fn_800A1B60(1.2f);
     fn_800A5398(1);
@@ -992,10 +992,18 @@ void Struct_800C8CCC::fn_8002A754() {
     fn_800620CC(unk10, "HUD");
 }
 
+// Dummy, not in the game: the linker stripped whatever used these strings. What it did is unknown.
+static void dummy(const char** out) {
+    char first[] = "BLS_Layout";
+    out[0] = first;
+    out[1] = "PreLoadingText";
+    out[2] = "999-100";
+    out[3] = "sbloadingheader.fon";
+}
+
 // 0x801FCD98
 // Steps it, showing the loading screen until the screen it goes to is ready
 bool Struct_800C8CCC::fn_vt10(float dt) {
-    // NON-MATCHING: first draft
     if (unk18 != 0 && unk18->unk88 >= 4) {
         int id = unk14;
         fn_801FC66C();

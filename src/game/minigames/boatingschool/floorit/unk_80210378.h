@@ -3,6 +3,7 @@
 
 #include "engine/unk_types.h"
 #include "engine/objects/unk_80021BB0.h"
+#include "engine/physics/unk_80007BC8.h"
 
 class gmMachine;
 struct Struct_80024768;
@@ -18,7 +19,21 @@ struct Struct_802103FC_Data : public Struct_80022270 {
 
 // A racer's place in the race
 struct Struct_80212CFC {
-    Struct_80212CFC();
+    // 0x80212CFC
+    // Makes a racer's record, with a random offset from the nodes
+    Struct_80212CFC() {
+        unk0 = 0;
+        unk4 = 0;
+        unk8 = 0;
+        unkC = 0;
+        unk10 = 0;
+        unk14 = 0;
+        unk1C = fn_pickLane();
+        unk18 = fn_randRange(0.0f, 100.0f);
+        unk20 = 0.0f;
+        unk24 = 0.0f;
+        unk28 = false;
+    }
     // Picks how far to the side of the nodes it keeps
     float fn_pickLane() { return unk1C = fn_randRange(-1.5f, 1.5f); }
 
@@ -68,7 +83,7 @@ public:
     /* 0x2C */ int unk2C;  // how many have finished
     /* 0x30 */ Struct_80212CFC unk30[5];
     /* 0x10C */ float unk10C;  // how long wrong way before it's said
-    /* 0x110 */ Struct_80009A94<Struct_80031DC8_Matrix> unk110;  // the track's nodes
+    /* 0x110 */ Struct_80009A94<Struct_80007BC8> unk110;  // the track's nodes
     /* 0x120 */ int unk120;  // how many laps
 };
 

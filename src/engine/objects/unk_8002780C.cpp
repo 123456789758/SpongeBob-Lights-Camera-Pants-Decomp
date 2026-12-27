@@ -4,11 +4,14 @@
 #include "engine/world/unk_8005C3B0.h"
 #include "engine/objects/unk_8002780C.h"
 
+// 0x8002780C
 Struct_8002780C::Struct_8002780C(const Struct_80026CAC& h, int type)
     : Struct_80021F3C(h, type | 2) {}
 
+// 0x80027854
 Struct_8002780C::~Struct_8002780C() {}
 
+// 0x800278BC
 bool Struct_8002780C::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
     Struct_800278BC* d = static_cast<Struct_800278BC*>(data);
     Struct_80021F3C::fn_vt24(world, data);

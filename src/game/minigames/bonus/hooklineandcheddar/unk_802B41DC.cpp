@@ -7,11 +7,10 @@
 #include "game/minigames/bonus/hooklineandcheddar/unk_80276FC0.h"
 #include "game/minigames/bonus/hooklineandcheddar/unk_802840BC.h"
 #include "engine/objects/parts/unk_8002A6E8.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/rendering/unk_80062F18.h"
 
 extern "C" {
-RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrix* m, int combine);
+RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrixTag* m, int combine);
 }
 
 // The character's object, only the parts used
@@ -66,18 +65,18 @@ static inline void fn_setStretch(Struct_802B426C* p, Struct_8001DA18* anim, int 
 }
 
 // Sets where a matrix puts things (the frame's matrix has to be worked out again)
-static inline void fn_setPos(RwMatrix* m, const Struct_80007C74& p)
+static inline void fn_setPos(RwMatrixTag* m, const Struct_80007C74& p)
 {
-    m->unk30.x = p.x;
-    m->unk30.y = p.y;
-    m->unk30.z = p.z;
-    m->unkC &= ~0x20000;
+    m->pos.x = p.x;
+    m->pos.y = p.y;
+    m->pos.z = p.z;
+    m->flags &= ~0x20000;
 }
 
 // 0x802B43C8
 void Struct_802B426C::fn_vt2C(float dt)
 {
-    Struct_80021F3C* owner = Struct_80023F8C::unk4;
+    Struct_802B4030* owner = static_cast<Struct_802B4030*>(Struct_80023F8C::unk4);
     if (fn_802B46F0() == 0) {
         return;
     }
@@ -89,14 +88,12 @@ void Struct_802B426C::fn_vt2C(float dt)
     RwFrameTransform(owner->unk6C, &m, 0);
     if (unk168) {
         Struct_80007C74 pos = body->fn_8027A0E0();
-        float t = fn_clamp((pos.y - unk164) / static_cast<Struct_802B4030*>(owner)->unk78,
-                           lbl_804E6300, lbl_804E6304);
+        float t = fn_clamp((pos.y - unk164) / owner->unk78, lbl_804E6300, lbl_804E6304);
         fn_setStretch(this, owner->unk30, 0, t);
     }
     if (unk169) {
         Struct_80007C74 pos = character->fn_80286D20();
-        float t = fn_clamp((pos.y - unk164) / static_cast<Struct_802B4030*>(owner)->unk78,
-                           lbl_804E6308, lbl_804E630C);
+        float t = fn_clamp((pos.y - unk164) / owner->unk78, lbl_804E6308, lbl_804E630C);
         fn_setStretch(this, owner->unk30, 1, t);
     }
 }

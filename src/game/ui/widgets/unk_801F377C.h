@@ -10,76 +10,80 @@ class Struct_801E47AC;
 // The text widget (unk_801F377C.cpp). The names are made up.
 
 // Moves m by (x, y, z) along its own axes
-static inline void fn_moveBy(RwMatrix& m, float x, float y, float z) {
-    // NON-MATCHING: first draft
-    m.unk30.x += x * m.unk0.x + y * m.unk10.x + z * m.unk20.x;
-    m.unk30.y += x * m.unk0.y + y * m.unk10.y + z * m.unk20.y;
-    m.unk30.z += x * m.unk0.z + y * m.unk10.z + z * m.unk20.z;
+static inline void fn_moveBy(RwMatrixTag& m, float x, float y, float z) {
+    m.pos.x += m.right.x * x + m.up.x * y + m.at.x * z;
+    m.pos.y += m.right.y * x + m.up.y * y + m.at.y * z;
+    m.pos.z += m.right.z * x + m.up.z * y + m.at.z * z;
 }
 
 // Scales m along its own axes
-static inline void fn_scaleBy(RwMatrix& m, float x, float y, float z) {
-    // NON-MATCHING: first draft
-    m.unk0.x *= x;
-    m.unk0.y *= x;
-    m.unk0.z *= x;
-    m.unk10.x *= y;
-    m.unk10.y *= y;
-    m.unk10.z *= y;
-    m.unk20.x *= z;
-    m.unk20.y *= z;
-    m.unk20.z *= z;
+static inline void fn_scaleBy(RwMatrixTag& m, float x, float y, float z) {
+    m.right.x *= x;
+    m.right.y *= x;
+    m.right.z *= x;
+    m.up.x *= y;
+    m.up.y *= y;
+    m.up.z *= y;
+    m.at.x *= z;
+    m.at.y *= z;
+    m.at.z *= z;
 }
 
 // Turns m about its third axis
-static inline void fn_turnBy(RwMatrix& m, float angle) {
-    // NON-MATCHING: first draft
-    float s = sin(angle);
-    float c = cos(angle);
-    float x = m.unk0.x;
-    float y = m.unk0.y;
-    float z = m.unk0.z;
-    m.unk0.x = x * c + m.unk10.x * s;
-    m.unk0.y = y * c + m.unk10.y * s;
-    m.unk0.z = z * c + m.unk10.z * s;
-    m.unk10.x = x * -s + m.unk10.x * c;
-    m.unk10.y = y * -s + m.unk10.y * c;
-    m.unk10.z = z * -s + m.unk10.z * c;
+static inline void fn_turnBy(RwMatrixTag& m, float angle) {
+    float s = sinf(angle);
+    float c = cosf(angle);
+    float x = m.right.x;
+    m.right.x = m.right.x * c + m.up.x * s;
+    m.up.x = x * -s + m.up.x * c;
+    float y = m.right.y;
+    m.right.y = m.right.y * c + m.up.y * s;
+    m.up.y = y * -s + m.up.y * c;
+    float z = m.right.z;
+    m.right.z = m.right.z * c + m.up.z * s;
+    m.up.z = z * -s + m.up.z * c;
 }
 
 // Puts v, given in m's axes, in the world
-static inline void fn_placeBy(const RwMatrix& m, RwV3d& v) {
-    // NON-MATCHING: first draft
-    float x = m.unk30.x + (v.x * m.unk0.x + v.y * m.unk10.x + v.z * m.unk20.x);
-    float y = m.unk30.y + (v.x * m.unk0.y + v.y * m.unk10.y + v.z * m.unk20.y);
-    float z = m.unk30.z + (v.x * m.unk0.z + v.y * m.unk10.z + v.z * m.unk20.z);
+static inline void fn_placeBy(const RwMatrixTag& m, RwV3d& v) {
+    float x = m.pos.x + (v.x * m.right.x + v.y * m.up.x + v.z * m.at.x);
+    float y = m.pos.y + (v.x * m.right.y + v.y * m.up.y + v.z * m.at.y);
+    float z = m.pos.z + (v.x * m.right.z + v.y * m.up.z + v.z * m.at.z);
     v.x = x;
     v.y = y;
     v.z = z;
 }
-static inline void fn_placeBy(const RwMatrix& m, Struct_80007C74& v) {
-    // NON-MATCHING: first draft
-    float x = m.unk30.x + (v.x * m.unk0.x + v.y * m.unk10.x + v.z * m.unk20.x);
-    float y = m.unk30.y + (v.x * m.unk0.y + v.y * m.unk10.y + v.z * m.unk20.y);
-    float z = m.unk30.z + (v.x * m.unk0.z + v.y * m.unk10.z + v.z * m.unk20.z);
+static inline void fn_placeBy(const RwMatrixTag& m, Struct_80007C74& v) {
+    float x = m.pos.x + (v.x * m.right.x + v.y * m.up.x + v.z * m.at.x);
+    float y = m.pos.y + (v.x * m.right.y + v.y * m.up.y + v.z * m.at.y);
+    float z = m.pos.z + (v.x * m.right.z + v.y * m.up.z + v.z * m.at.z);
     v.x = x;
     v.y = y;
     v.z = z;
 }
 
 static inline void fn_setVector(RwV3d& v, float x, float y, float z) {
-    // NON-MATCHING: first draft
     v.x = x;
     v.y = y;
     v.z = z;
 }
 
+// How far a widget is turned: with the one it's in, if it follows it
+static inline float fn_angleOf(Struct_801E8300* widget) {
+    if (widget->unk72) {
+        return widget->unk8->unk3C + widget->unk3C;
+    }
+    return widget->unk3C;
+}
+
+static inline float fn_getAlpha(Struct_801E8300* widget) {
+    return widget->unk54;
+}
+
 // The widget's colour, its alpha worked out from the widgets it's in
 static inline Struct_801F_Color fn_drawColor(Struct_801E8300* widget) {
-    // NON-MATCHING: first draft
     Struct_801F_Color color = widget->unk50;
-    float alpha = widget->unk54;
-    color.unk3 = (unsigned char)(255.0f * alpha * widget->fn_801EA3AC());
+    color.unk3 = (unsigned char)(255.0f * fn_getAlpha(widget) * widget->fn_801EA3AC());
     return color;
 }
 
@@ -97,7 +101,7 @@ public:
     virtual bool fn_vt0C(Struct_801E890C_Element* e);
     virtual bool fn_vt10();
     virtual bool fn_vt14(float dt);
-    virtual bool fn_vt18(RwMatrix* m, unsigned int depth);
+    virtual bool fn_vt18(RwMatrixTag* m, unsigned int depth);
     virtual bool fn_vt1C();
     virtual bool fn_vt20(Struct_801E8300* dst);
     virtual int fn_vt2C();

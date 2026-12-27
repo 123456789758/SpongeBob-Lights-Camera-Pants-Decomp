@@ -2,7 +2,6 @@
 // hand's part (unk_8015CD60.cpp). The file name and the names in it are made up.
 #include "game/minigames/krustykrab/orderup/unk_80161E70.h"
 #include "game/minigames/krustykrab/orderup/unk_8015CD60.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/world/unk_8005C3B0.h"
 #include "engine/world/unk_8006E550.h"
 

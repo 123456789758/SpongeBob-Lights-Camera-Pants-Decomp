@@ -1,18 +1,17 @@
 // The file name is made up (the original's isn't known).
 // Clipping a polygon by a frustum's planes, and testing whether a point is inside a polygon (and
 // finding the nearest point on it). The names are made up.
-// NON-MATCHING: 2 of 2 functions still differ (each has a note).
 #include "engine/math/unk_80093398.h"
 
+// 0x80093398
 int Struct_80093398::fn_80093398(const Struct_80007C74* verts, int count, Struct_80007C74* out,
                                  unsigned int mask) {
-    // NON-MATCHING: the original counts the loop down (subic./bne); ours counts i up to 6.
     // Clipped from one buffer into the other, a plane at a time
     Struct_80007C74 buf[2][12];
     memcpy(buf[0], verts, count * sizeof(Struct_80007C74));
     int cur = 0;
     unsigned int bit = 1;
-    for (int i = 0; i < 6; i++, bit <<= 1) {
+    for (int n = 6, i = 0; n != 0; n--, i++, bit <<= 1) {
         if (mask & bit) {
             count = unk4[i].fn_8009687C(buf[cur], count, buf[cur ^ 1]);
             if (count == 0) {
@@ -25,19 +24,28 @@ int Struct_80093398::fn_80093398(const Struct_80007C74* verts, int count, Struct
     return count;
 }
 
-// The point t of the way along the edge from a by d
-static inline void fn_onEdge(Struct_800059D4* out, const Struct_800059D4* a,
-                             const Struct_800059D4& d, float t) {
-    Struct_800059D4 step = d * t;
-    out->x = a->x + step.x;
-    out->y = a->y + step.y;
-    out->z = a->z + step.z;
+// out = a - b
+static inline void fn_setDifference(Struct_800059D4& out, const Struct_800059D4& a,
+                                    const Struct_800059D4& b) {
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
 }
 
+// Puts out t of the way along the edge from a by d (d becomes the step)
+static inline void fn_onEdge(Struct_800059D4* out, const Struct_800059D4* a, Struct_800059D4& d,
+                             float t) {
+    d.x *= t;
+    d.y *= t;
+    d.z *= t;
+    out->x = a->x + d.x;
+    out->y = a->y + d.y;
+    out->z = a->z + d.z;
+}
+
+// 0x80093480
 bool fn_80093480(const Struct_800059D4* p, const Struct_800059D4* verts, int count,
                  const Struct_800059D4* n, Struct_800059D4* out) {
-    // NON-MATCHING: a few float operations are scheduled in a different order (the y term's
-    // multiply, and the edge's x difference).
     // Tested in 2D, in the two axes besides the normal's largest (c)
     int a;
     int b;
@@ -65,10 +73,10 @@ bool fn_80093480(const Struct_800059D4* p, const Struct_800059D4* verts, int cou
         c = 2;
     }
     // Inside if it's on the inner side of every edge
+    float nc = (*n)[c];
     const Struct_800059D4* end = verts + count;
     const Struct_800059D4* prev = end - 1;
     const Struct_800059D4* v;
-    float nc = (*n)[c];
     bool inside = true;
     for (v = verts; v < end; prev = v, v++) {
         float side = ((*v)[a] - (*prev)[a]) * ((*p)[b] - (*prev)[b]) -
@@ -87,12 +95,11 @@ bool fn_80093480(const Struct_800059D4* p, const Struct_800059D4* verts, int cou
     if (out != 0) {
         // The nearest point on the edge it's outside of (prev to v), going on round the polygon
         // while the nearest is past the edge's end
-        float px = p->x;
-        float py = p->y;
-        float pz = p->z;
-        Struct_800059D4 d = *v - *prev;
-        float t = ((px - prev->x) * d.x + (py - prev->y) * d.y + (pz - prev->z) * d.z) /
-                  d.fn_lengthSq();
+        Struct_800059D4 q;
+        Struct_800059D4 d;
+        fn_setDifference(q, *p, *prev);
+        fn_setDifference(d, *v, *prev);
+        float t = fn_dot(q, d) / d.fn_lengthSq();
         if (t < 0.0f) {
             if (v > verts) {
                 *out = *prev;
@@ -100,9 +107,9 @@ bool fn_80093480(const Struct_800059D4* p, const Struct_800059D4* verts, int cou
                 while (prev > verts && t < 0.0f) {
                     v = prev;
                     prev--;
-                    d = *v - *prev;
-                    t = ((px - prev->x) * d.x + (py - prev->y) * d.y + (pz - prev->z) * d.z) /
-                        d.fn_lengthSq();
+                    fn_setDifference(q, *p, *prev);
+                    fn_setDifference(d, *v, *prev);
+                    t = fn_dot(q, d) / d.fn_lengthSq();
                 }
                 if (t < 0.0f) {
                     *out = *prev;
@@ -116,9 +123,9 @@ bool fn_80093480(const Struct_800059D4* p, const Struct_800059D4* verts, int cou
             while (v < end - 1 && t > 1.0f) {
                 prev = v;
                 v++;
-                d = *v - *prev;
-                t = ((px - prev->x) * d.x + (py - prev->y) * d.y + (pz - prev->z) * d.z) /
-                    d.fn_lengthSq();
+                fn_setDifference(q, *p, *prev);
+                fn_setDifference(d, *v, *prev);
+                t = fn_dot(q, d) / d.fn_lengthSq();
             }
             if (t < 0.0f) {
                 *out = *prev;

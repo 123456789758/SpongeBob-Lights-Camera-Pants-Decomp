@@ -20,12 +20,12 @@ public:
     // A chunk of blocks: the next and previous chunks, its memory, the next free block, and where
     // its blocks start and end (32-byte aligned)
     struct Chunk {
-        Chunk* unk0;
-        Chunk* unk4;
-        char* unk8;
-        char* unkC;
-        char* unk10;
-        char* unk14;
+        /* 0x00 */ Chunk* unk0;
+        /* 0x04 */ Chunk* unk4;
+        /* 0x08 */ char* unk8;
+        /* 0x0C */ char* unkC;
+        /* 0x10 */ char* unk10;
+        /* 0x14 */ char* unk14;
     };
 
     Struct_80095A70(int size, int count);
@@ -64,11 +64,11 @@ public:
     }
 
     // The bytes in a chunk, and in a block
-    int unk4;
-    int unk8;
+    /* 0x04 */ int unk4;
+    /* 0x08 */ int unk8;
     // The first chunk, and the one blocks come from
-    Chunk* unkC;
-    Chunk* unk10;
+    /* 0x0C */ Chunk* unkC;
+    /* 0x10 */ Chunk* unk10;
 };
 
 // Blocks of 28 sizes (32 bytes doubling up), each size from its own pool
@@ -89,8 +89,8 @@ public:
             }
         }
 
-        void* unk0;
-        Struct_80095A70 unk4;
+        /* 0x00 */ void* unk0;
+        /* 0x04 */ Struct_80095A70 unk4;
     };
 
     Struct_80095F54();
@@ -100,24 +100,24 @@ public:
     // Frees every size's pool
     void fn_800961B4();
 
-    Bucket* unk0[28];
+    /* 0x00 */ Bucket* unk0[28];
     // The bytes handed out
-    int unk70;
+    /* 0x70 */ int unk70;
 };
 
 // Where a file is in an archive: its offset and size
 struct Struct_800962F0 {
-    int unk0;
-    int unk4;
+    /* 0x00 */ int unk0;
+    /* 0x04 */ int unk4;
 };
 
 // A hash table from file names to where they are
 class Struct_800964E4 {
 public:
     struct Node {
-        Struct_8009A2A8 unk0;
-        Struct_800962F0 unk4;
-        Node* unkC;
+        /* 0x00 */ Struct_8009A2A8 unk0;
+        /* 0x04 */ Struct_800962F0 unk4;
+        /* 0x0C */ Node* unkC;
     };
 
     Struct_800964E4(int size);
@@ -126,12 +126,12 @@ public:
     bool fn_800965AC(const Struct_8009A2A8& name, const Struct_800962F0& v);
     // Empties it
     void fn_800966B8();
-    // Where name is (0 if it isn't there) (unk_80098734.cpp)
+    // Where name is (0 if it isn't there) (unk_800994B4.cpp)
     Struct_800962F0* fn_80099F0C(const Struct_8009A2A8& name);
 
-    Node** unk0;
-    int unk4;
-    int unk8;
+    /* 0x00 */ Node** unk0;
+    /* 0x04 */ int unk4;
+    /* 0x08 */ int unk8;
 };
 
 // An archive: its name, the files in it, and their total size
@@ -142,9 +142,9 @@ public:
     // Reads the archive's table of contents
     bool fn_800962F0(const char* name);
 
-    Struct_8009A2A8 unk0;
-    Struct_800964E4 unk4;
-    int unk10;
+    /* 0x00 */ Struct_8009A2A8 unk0;
+    /* 0x04 */ Struct_800964E4 unk4;
+    /* 0x10 */ int unk10;
 };
 
 #endif

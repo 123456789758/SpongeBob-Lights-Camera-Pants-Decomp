@@ -2,11 +2,10 @@
 // The generic player's behaviour part: the pad walks and runs it relative to the camera, its buttons
 // run script functions, and it picks its idle, walking, running, jumping, landing and hurt
 // animations. A script can take it over (GenericPlayer_SetScriptedState). The names are made up.
-// NON-MATCHING: 2 functions
 #include "game/util/unk_80104D88_Matrix.h"
 #include "game/players/unk_80193844.h"
 #include "engine/physics/unk_80007BC8.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/camera/unk_80023FF8.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/objects/parts/unk_80032EE0.h"
@@ -15,7 +14,9 @@
 #include "game/rendering/unk_8010BC20.h"
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/memory/unk_8009597C.h"
+#include "engine/math/unk_80007C74.h"
 #include "engine/math/unk_80093884.h"
+#include "engine/world/unk_8005C3B0.h"
 #include "gmCallScript.h"
 #include "gmThread.h"
 #include "gmMachine.h"
@@ -24,38 +25,31 @@
 #include <string.h>
 
 extern "C" {
-RwMatrix* RwFrameGetLTM(RwFrame* frame);
+RwMatrixTag* RwFrameGetLTM(RwFrame* frame);
+}
+
+// The bit a button has on the pad (through the pad's map, if it has one)
+static inline unsigned char fn_bitOf(const Struct_80029550* pad, int button)
+{
+    return pad->unkC != 0 ? pad->unkC[button] : button;
 }
 
 // Whether a button was pressed, or let go, this frame
 static inline bool fn_pressed(const Struct_80029550* pad, unsigned char button)
 {
-    // NON-MATCHING: first draft
-    unsigned char bit = pad->unkC != 0 ? pad->unkC[button] : button;
-    unsigned int mask = 1 << bit;
-    return (pad->unk18 & mask) != 0 && (pad->unk14 & mask) == 0;
+    int bit = 1 << fn_bitOf(pad, button);
+    return (pad->unk18 & bit) != 0 && (pad->unk14 & bit) == 0;
 }
 static inline bool fn_released(const Struct_80029550* pad, unsigned char button)
 {
-    // NON-MATCHING: first draft
-    unsigned char bit = pad->unkC != 0 ? pad->unkC[button] : button;
-    unsigned int mask = 1 << bit;
-    return (pad->unk18 & mask) == 0 && (pad->unk14 & mask) != 0;
+    int bit = 1 << fn_bitOf(pad, button);
+    return (pad->unk18 & bit) == 0 && (pad->unk14 & bit) != 0;
 }
 
-// Makes v one long (or leaves it zero)
-static void fn_normalize(Struct_80007C74* v)
+// Makes v s times as long
+static inline void fn_scale(Struct_80007C74& v, const float& s)
 {
-    // NON-MATCHING: first draft
-    float length = sqrtf(v->fn_lengthSq());
-    if (length == 0.0f) {
-        v->x = v->y = v->z = 0.0f;
-    } else {
-        float s = 1.0f / length;
-        v->x *= s;
-        v->y *= s;
-        v->z *= s;
-    }
+    v *= s;
 }
 
 // 0x80193844
@@ -90,7 +84,6 @@ void Struct_80193844::fn_vt2C(float dt)
 // Walks, runs and jumps from the pad, relative to the camera, and runs the buttons' scripts
 void Struct_80193844::fn_vt7C(float dt)
 {
-    // NON-MATCHING: first draft
     Struct_80193844_Object* o = static_cast<Struct_80193844_Object*>(Struct_80023F8C::unk4);
     if (o->unk28->fn_vt4C() != 3) {
         return;
@@ -109,18 +102,24 @@ void Struct_80193844::fn_vt7C(float dt)
     Struct_80007C74 move(*mover->fn_vtFC());
     if (o != 0) {
         Struct_80104D88_Matrix m = fn_matrix(o);
-        m.unk0.unk30.x = m.unk0.unk30.y = m.unk0.unk30.z = 0.0f;
+        m.unk0.pos.x = 0.0f;
+        m.unk0.pos.y = 0.0f;
+        m.unk0.pos.z = 0.0f;
         fn_80094840(&m.unk0);
-        Struct_80007C74 v = move;
-        fn_transform(&move, &v, reinterpret_cast<const Struct_80007BC8*>(&m));
+        fn_place(&move, reinterpret_cast<const Struct_80007BC8*>(&m));
     }
+    float rightX;
+    float rightZ;
+    float atX;
+    float atZ;
     float fallSpeed = move.y;
     move.y = 0.0f;
     Struct_80029550* pad = 0;
     if (unk148 >= 0) {
         pad = lbl_804E675C->fn_vt0C(unk148, 4);
     }
-    Struct_8010BFDC* view = lbl_804E6A20->fn_get(unk14C);
+    Struct_8010D524* views = lbl_804E6A20;
+    Struct_8010BFDC* view = views->fn_get(unk14C);
     Struct_80023FF8* camera = view != 0 ? view->fn_8010C1A0() : 0;
     bool jumping = false;
     unk68.fn_8001CE00(e);
@@ -145,9 +144,10 @@ void Struct_80193844::fn_vt7C(float dt)
             Struct_80007C74 v(0.0f, fallSpeed, 0.0f);
             if (o != 0) {
                 Struct_80104D88_Matrix m = fn_matrix(o);
-                m.unk0.unk30.x = m.unk0.unk30.y = m.unk0.unk30.z = 0.0f;
-                Struct_80007C74 up = v;
-                fn_transform(&v, &up, reinterpret_cast<const Struct_80007BC8*>(&m));
+                m.unk0.pos.x = 0.0f;
+                m.unk0.pos.y = 0.0f;
+                m.unk0.pos.z = 0.0f;
+                fn_place(&v, reinterpret_cast<const Struct_80007BC8*>(&m));
                 m.fn_identity();
                 mover->fn_vtC0(&m.unk0);
             }
@@ -171,16 +171,12 @@ void Struct_80193844::fn_vt7C(float dt)
     }
     if (fn_vt84()) {
         if (unk3AC < 0.01f && fn_vt48()) {
-            float rightX;
-            float rightZ;
-            float atX;
-            float atZ;
             if (camera != 0) {
-                RwMatrix* m = RwFrameGetLTM(camera->unk6C);
-                rightX = m->unk0.x;
-                rightZ = m->unk0.z;
-                atX = m->unk20.x;
-                atZ = m->unk20.z;
+                RwMatrixTag* m = RwFrameGetLTM(camera->unk6C);
+                rightX = m->right.x;
+                rightZ = m->right.z;
+                atX = m->at.x;
+                atZ = m->at.z;
             }
             if (pad != 0) {
                 float x = pad->fn_80029FFC(0) / 127.0f;
@@ -188,11 +184,13 @@ void Struct_80193844::fn_vt7C(float dt)
                 if (camera != 0) {
                     Struct_80007C74 dir(0.0f, 0.0f, 0.0f);
                     Struct_80007C74 forward(atX, 0.0f, atZ);
-                    fn_normalize(&forward);
-                    dir += forward * -y;
+                    fn_normalize(forward);
+                    fn_scale(forward, -y);
+                    dir += forward;
                     Struct_80007C74 side(rightX, 0.0f, rightZ);
-                    fn_normalize(&side);
-                    dir += side * -x;
+                    fn_normalize(side);
+                    fn_scale(side, -x);
+                    dir += side;
                     dir *= unk144;
                     float run = unk68.unkD4;
                     float speed = run * sqrtf(dir.fn_lengthSq());
@@ -203,7 +201,7 @@ void Struct_80193844::fn_vt7C(float dt)
                     if (speed < unk144 / 10.0f) {
                         speed = 0.0f;
                     }
-                    fn_normalize(&dir);
+                    fn_normalize(dir);
                     mover->fn_vt98(speed);
                     if (speed > 0.000001f) {
                         mover->fn_vt8C(&dir);
@@ -214,7 +212,7 @@ void Struct_80193844::fn_vt7C(float dt)
                 }
                 for (int i = 4; i <= 7; i++) {
                     if (fn_pressed(pad, i)) {
-                        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                        Struct_8004729C* script = o->unk24;
                         if (script != 0) {
                             if (gmCallScript::BeginObject("OnButtonPressed", &script->unk18,
                                                           script->fn_8004724C(), true)) {
@@ -225,7 +223,7 @@ void Struct_80193844::fn_vt7C(float dt)
                         }
                     }
                     if (fn_released(pad, i)) {
-                        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                        Struct_8004729C* script = o->unk24;
                         if (script != 0) {
                             if (gmCallScript::BeginObject("OnButtonReleased", &script->unk18,
                                                           script->fn_8004724C(), true)) {
@@ -246,13 +244,24 @@ void Struct_80193844::fn_vt7C(float dt)
     fn_vt80(&move, e, o, mover, jumpAllowed, jumping, landed, dt, fallSpeed);
 }
 
+// An animation's speed (0 if there isn't one)
+static inline float fn_speedOf(const Struct_8001C9D4& a) {
+    return a.unk0 != 0 ? a.unk0->unk14 : 0.0f;
+}
+
+// Halfway between walking speed and running speed
+static inline float fn_midSpeed(const Struct_8001C9D4* a) {
+    float walk = fn_speedOf(a[1]);
+    float run = fn_speedOf(a[2]);
+    return (walk + run) / 2.0f;
+}
+
 // 0x80194C1C
 // Picks the animations from how it's moving
 void Struct_80193844::fn_vt80(const Struct_80007C74* move, Struct_8001DA18* e,
                               Struct_80021F3C* o, Struct_800331EC* mover, bool jumpAllowed,
                               bool jumping, bool landed, float dt, float fallSpeed)
 {
-    // NON-MATCHING: first draft
     if (mover != 0 && mover->fn_vt4C() == 3) {
         bool taken = false;
         if (unk3AC < 0.01f && fn_vt48()) {
@@ -286,9 +295,7 @@ void Struct_80193844::fn_vt80(const Struct_80007C74* move, Struct_8001DA18* e,
                         unk3A1 = true;
                         unk68.fn_8001D09C(0.0f);
                         if (unk3B0[6].unk0 == 0
-                            || speed < ((unk3B0[2].unk0 != 0 ? unk3B0[2].unk0->unk14 : 0.0f)
-                                        + (unk3B0[1].unk0 != 0 ? unk3B0[1].unk0->unk14 : 0.0f))
-                                           * 0.5f) {
+                            || speed < fn_midSpeed(unk3B0)) {
                             unk3A2 = false;
                             if (unk3B0[5].unk0 == 0) {
                                 unk3A1 = false;
@@ -382,6 +389,7 @@ void Struct_80193844::fn_vt5C(Struct_8001C9D4* s, const char* event)
 {
     Struct_800BE874::fn_vt5C(s, event);
     if (strcmp(event, "footstep") == 0) {
+        // empty: only the compare is left in the original
     }
 }
 
@@ -392,7 +400,7 @@ static inline Struct_80193844* fn_player(gmThread* a_thread)
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x22u) {
+    if (o->fn_vt44() != 0x22) {
         return 0;
     }
     return static_cast<Struct_80193844*>(o->unk34);
@@ -447,33 +455,3 @@ void fn_801956BC(gmMachine* a_machine)
     a_machine->RegisterTypeLibrary(lbl_804E6800, lbl_804E5C38, 1);
 }
 
-// 0x801956F0
-// (The five functions here are probably inline ones of unk_801935E8.h's generic player part.)
-void Struct_80193844::fn_vt88(float dt)
-{
-}
-
-// 0x801956F4
-bool Struct_80193844::fn_vt48()
-{
-    return unk39C == 0 && unk148 >= 0 && !fn_vt44();
-}
-
-// 0x80195754
-bool Struct_80193844::fn_vt84()
-{
-    return true;
-}
-
-// 0x8019575C
-bool Struct_80193844::fn_vt8C(float dt)
-{
-    return false;
-}
-
-// 0x80195764
-Struct_8001C9D4* Struct_80193844::fn_vt54(int* count)
-{
-    *count = 9;
-    return unk3B0;
-}

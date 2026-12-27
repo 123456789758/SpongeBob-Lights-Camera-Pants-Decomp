@@ -17,12 +17,12 @@ public:
     // Moves the mesh to m (only while it has an owner, which is told)
     bool fn_8000B640(const Struct_80007BC8* m);
 
-    bool unk130;
-    int unk134;
-    int unk138;
-    int unk13C;
-    Struct_80007BC8 unk140;
-    Struct_80007BC8 unk180;
+    /* 0x130 */ bool unk130;
+    /* 0x134 */ int unk134;
+    /* 0x138 */ int unk138;
+    /* 0x13C */ int unk13C;
+    /* 0x140 */ Struct_80007BC8 unk140;
+    /* 0x180 */ Struct_80007BC8 unk180;
 };
 
 #endif

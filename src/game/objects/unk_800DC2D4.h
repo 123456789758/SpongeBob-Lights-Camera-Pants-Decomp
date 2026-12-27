@@ -14,7 +14,8 @@ class gmMachine;
 class Struct_800DC534 : public Struct_80031DC8 {
 public:
     Struct_800DC534();
-    virtual ~Struct_800DC534();
+    // 0x800DF1F8
+    virtual ~Struct_800DC534() {}
     virtual void fn_vt2C(float dt);
     virtual void fn_vt0C();
     // 0x800DF1B8
@@ -53,7 +54,6 @@ public:
 
     // Pushes it by v at once
     void fn_push(const Struct_80007C74& v) {
-        // NON-MATCHING: first draft
         unk114 = true;
         unk108.x += v.x;
         unk108.y += v.y;

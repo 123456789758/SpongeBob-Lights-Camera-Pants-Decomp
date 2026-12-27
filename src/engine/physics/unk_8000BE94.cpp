@@ -1,9 +1,6 @@
 // The file name is made up (the original's isn't known).
 // The trigger (kind 4): a sphere, box or oriented box that keeps a list of the objects touching it
 // (unk_80009DAC.h). The names are made up.
-// NON-MATCHING: all 10 functions match, apart from 2 literal pools' names. This file also emits an
-// unused weak copy of the vector's destructor (the constructor refers to it), which the original's
-// linker would have stripped.
 #include "engine/physics/unk_80009DAC.h"
 #include "engine/physics/unk_80007BC8.h"
 #include "engine/physics/unk_8000BE94.h"
@@ -17,6 +14,7 @@ extern void (*lbl_804E670C)(const Struct_80007C74* center, const Struct_80007C74
                             const Struct_800059D4* extent, void* arg);
 extern void (*lbl_804E6710)(const Struct_80007C74* center, void* arg, float radius);
 
+// 0x8000BE94
 Struct_8000BE94::Struct_8000BE94() {
     unk48 = 4;
     unkB4 = 0;
@@ -24,8 +22,10 @@ Struct_8000BE94::Struct_8000BE94() {
     unkA0 = 0;
 }
 
+// 0x8000BF1C
 Struct_8000BE94::~Struct_8000BE94() {}
 
+// 0x8000BF98
 bool Struct_8000BE94::fn_8000BF98(float r) {
     unkB4 = 0;
     unkF4 = r;
@@ -33,12 +33,14 @@ bool Struct_8000BE94::fn_8000BF98(float r) {
     return true;
 }
 
+// 0x8000BFB8
 bool Struct_8000BE94::fn_8000BFB8(const Struct_80007C74* e) {
     unkB4 = 1;
     unk3C = *e;
     return true;
 }
 
+// 0x8000BFE0
 bool Struct_8000BE94::fn_8000BFE0(const Struct_80007C74* axes, const Struct_800059D4* extent) {
     unkB4 = 2;
     Struct_80007BC8 m;
@@ -63,6 +65,7 @@ bool Struct_8000BE94::fn_8000BFE0(const Struct_80007C74* axes, const Struct_8000
     return true;
 }
 
+// 0x8000C158
 bool Struct_8000BE94::fn_8000C158(Struct_80009DAC* o) {
     switch (unkB4) {
     case 0:
@@ -75,6 +78,7 @@ bool Struct_8000BE94::fn_8000C158(Struct_80009DAC* o) {
     return false;
 }
 
+// 0x8000C20C
 bool Struct_8000BE94::fn_8000C20C(Struct_80009DAC* o) {
     unkA4.fn_80009A94(o);
     if (unkA0 != 0) {
@@ -83,6 +87,7 @@ bool Struct_8000BE94::fn_8000C20C(Struct_80009DAC* o) {
     return true;
 }
 
+// 0x8000C29C
 bool Struct_8000BE94::fn_8000C29C(Struct_80009DAC* o) {
     unsigned int i = unkA4.fn_find(o);
     if (i < unkA4.unk4) {
@@ -94,6 +99,7 @@ bool Struct_8000BE94::fn_8000C29C(Struct_80009DAC* o) {
     return true;
 }
 
+// 0x8000C350
 void Struct_8000BE94::fn_8000A2D8() {
     Struct_80009DAC::fn_8000A2D8();
     for (unsigned int i = 0; i < unkA4.unk4; i++) {
@@ -102,6 +108,7 @@ void Struct_8000BE94::fn_8000A2D8() {
     unkA4.fn_resize(0);
 }
 
+// 0x8000C3E0
 void Struct_8000BE94::fn_8000A5DC(void* arg) {
     switch (unkB4) {
     case 0:

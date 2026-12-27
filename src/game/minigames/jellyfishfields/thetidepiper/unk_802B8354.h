@@ -6,6 +6,8 @@
 #include "game/minigames/jellyfishfields/thetidepiper/unk_802B9E6C.h"
 #include "gmThread.h"
 #include "gmMachine.h"
+#include "game/system/unk_800DA790.h"
+#include "gmCallScript.h"
 
 // The Tide Piper: King Jellyfish's part (unk_802B8354.cpp), with its scripts' functions. The names
 // are made up.
@@ -23,6 +25,8 @@ public:
     Struct_802B9E6C* fn_owner() { return (Struct_802B9E6C*)Struct_80023F8C::unk4; }
     // Bobs up and down
     void fn_802B88D0(float dt, Struct_800331EC* mover);
+    // Picks a random place in the area it hovers over. Inlined everywhere, so the name is ours
+    void fn_randomPlace(float* x, float* z);
     // Wanders, or goes for the best target
     void fn_802B8994(float dt, Struct_800331EC* mover);
     // Zaps target
@@ -60,8 +64,16 @@ int fn_802B9860(gmThread* a_thread);
 
 extern gmFunctionEntry lbl_803A22B0[];
 
+// 0x802B9BEC
 // Calls the script function name of o's with other as its argument
-void fn_802B9BEC(const Struct_80021F3C* o, const char* name, Struct_80021F3C* other);
+inline void fn_802B9BEC(const Struct_80021F3C* o, const char* name, Struct_80021F3C* other)
+{
+    if (fn_beginScript(o, name)) {
+        gmCallScript::AddParamUser(other->unk24->fn_8004724C());
+        gmCallScript::End();
+    }
+}
+
 // Registers the scripts' functions for King Jellyfish
 void fn_802B9BA4(gmMachine* a_machine);
 

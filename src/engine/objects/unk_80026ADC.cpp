@@ -3,14 +3,9 @@
 // slot's generation, which goes up when the object is freed so old handles find nothing. Freed
 // slots are kept on a list to be used again. Also what makes the objects of each type. The names
 // are made up.
-// NON-MATCHING: 1 of 12 functions still differs (it has a note).
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/util/unk_8001FEB4.h"
 
-// An object (used by unk_80054EDC.cpp and the world)
-Struct_80021F3C* lbl_804E6798;
-// Never used
-int lbl_804E679C;
 // How many objects have handles
 static int lbl_804E67A0;
 // The first free slot (0 for none: slot 0 is never handed out)
@@ -20,6 +15,7 @@ Struct_80009A94<Struct_80026ADC> lbl_803ABC94;
 // What makes the objects of each type
 static Struct_8001FEB4<Struct_80021628*> lbl_803ABCB0;
 
+// 0x80026ADC
 void fn_80026ADC() {
     lbl_803ABC94.fn_resize(1);
     lbl_803ABC94.unk0[0].unk0 = 0;
@@ -30,6 +26,7 @@ void fn_80026ADC() {
     lbl_803ABCB0.unkC = 0x40;
 }
 
+// 0x80026B68
 void fn_80026B68() {
     for (unsigned int i = 0; i < lbl_803ABCB0.unk4; i++) {
         if (lbl_803ABCB0.unk0[i] != 0) {
@@ -41,6 +38,7 @@ void fn_80026B68() {
     lbl_803ABCB0.fn_8001FE08();
 }
 
+// 0x80026C30
 bool fn_80026C30(int type, Struct_80021628* maker) {
     if (type >= lbl_803ABCB0.unk4) {
         lbl_803ABCB0.fn_800218DC(type + 1);
@@ -52,6 +50,7 @@ bool fn_80026C30(int type, Struct_80021628* maker) {
     return true;
 }
 
+// 0x80026CAC
 Struct_80021F3C* fn_80026CAC(unsigned int type) {
     if (type >= lbl_803ABCB0.unk4 || lbl_803ABCB0.unk0[type] == 0) {
         return 0;
@@ -87,14 +86,15 @@ Struct_80021F3C* fn_80026CAC(unsigned int type) {
     return o;
 }
 
+// 0x80026E04
 void fn_80026E04(Struct_80021F3C* o) {
-    // NON-MATCHING: the original works the slot out again after the lookup instead of reusing it.
     if (fn_getObject(o->unk58) == 0) {
         return;
     }
-    Struct_80026ADC& slot = lbl_803ABC94.unk0[o->unk58.unk0s.unk2];
+    Struct_80026CAC& h = o->unk58;
+    Struct_80026ADC& slot = lbl_803ABC94[h.unk0s.unk2];
     slot.unk4++;
     slot.unk6 = lbl_804E67A4;
-    lbl_804E67A4 = o->unk58.unk0s.unk2;
+    lbl_804E67A4 = h.unk0s.unk2;
     lbl_804E67A0--;
 }

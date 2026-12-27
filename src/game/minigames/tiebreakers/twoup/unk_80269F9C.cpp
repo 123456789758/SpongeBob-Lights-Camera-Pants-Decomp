@@ -4,7 +4,6 @@
 #include "game/minigames/tiebreakers/twoup/unk_80269F9C.h"
 #include "game/minigames/tiebreakers/twoup/unk_8026C7D4.h"
 #include "game/system/unk_800FD4DC.h"
-#include "engine/system/unk_80020014.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/world/unk_8005C3B0.h"
 

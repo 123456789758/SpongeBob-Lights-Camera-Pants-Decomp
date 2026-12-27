@@ -14,6 +14,9 @@ class Struct_80260A60;
 // The HUD
 class Struct_801F65A4 : public Struct_801E47AC {
 public:
+    // Its overlay
+    Struct_80260A60* fn_overlay() const { return unkE0; }
+
     Struct_801F65A4();
     virtual ~Struct_801F65A4();
     virtual bool fn_vt0C();
@@ -29,7 +32,7 @@ public:
     virtual bool fn_vt98(const Struct_8009A2A8& name, bool direct);
 
     // Draws a screen with the HUD's camera
-    void fn_801F69D8(Struct_801E1A2C* screen, RwMatrix* m);
+    void fn_801F69D8(Struct_801E1A2C* screen, RwMatrixTag* m);
     // Makes and frees the camera
     bool fn_801F7164();
     void fn_801F7330();

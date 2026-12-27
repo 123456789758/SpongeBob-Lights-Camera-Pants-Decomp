@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // An XML reader: it takes the text a piece at a time, follows it with a state machine and calls
 // back for each start tag, end tag and run of text. The names are made up.
-// NON-MATCHING: fn_8009D594 (the character load, a register order in the end-tag check) and fn_8009D478 (register numbers) differ in registers only.
 #include "engine/files/unk_8009D3C0.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,9 +8,9 @@
 
 // A growable run of bytes
 struct Struct_8009D594_Bytes {
-    char* unk0;
-    unsigned int unk4;
-    unsigned int unk8;
+    /* 0x00 */ char* unk0;
+    /* 0x04 */ unsigned int unk4;
+    /* 0x08 */ unsigned int unk8;
 
     void fn_push(int c) {
         if (unk4 >= unk8) {
@@ -36,45 +35,49 @@ struct Struct_8009D594_Bytes {
 
 // An attribute: its name and its value
 struct Struct_8009D594_Attribute {
-    Struct_8009D594_Bytes unk0;
-    Struct_8009D594_Bytes unkC;
+    /* 0x00 */ Struct_8009D594_Bytes unk0;
+    /* 0x0C */ Struct_8009D594_Bytes unkC;
 
     // Empties the name and the value
     void fn_clear() {
         unk0.unk4 = 0;
         unkC.unk4 = 0;
     }
+    void fn_free() {
+        unk0.fn_free();
+        unkC.fn_free();
+    }
 };
 
 // The reader's state
 struct Struct_8009D594 {
     // The reader it belongs to
-    Struct_8009D3C0* unk0;
+    /* 0x00 */ Struct_8009D3C0* unk0;
     // The open tags (a hash of each one's name), last in is at the end
-    unsigned int* unk4;
-    unsigned int unk8;
-    unsigned int unkC;
+    /* 0x04 */ unsigned int* unk4;
+    /* 0x08 */ unsigned int unk8;
+    /* 0x0C */ unsigned int unkC;
     // The text it is reading, and where it is in it
-    const char* unk10;
-    unsigned int unk14;
-    unsigned int unk18;
+    /* 0x10 */ const char* unk10;
+    /* 0x14 */ unsigned int unk14;
+    /* 0x18 */ unsigned int unk18;
     // Where it is in the document (line, column) and which state it is in
-    unsigned int unk1C;
-    unsigned int unk20;
-    int unk24;
+    /* 0x1C */ unsigned int unk1C;
+    /* 0x20 */ unsigned int unk20;
+    /* 0x24 */ int unk24;
     // The text between tags, and the tag name
-    Struct_8009D594_Bytes unk28;
-    Struct_8009D594_Bytes unk34;
+    /* 0x28 */ Struct_8009D594_Bytes unk28;
+    /* 0x34 */ Struct_8009D594_Bytes unk34;
     // Set once the first tag has been closed
-    int unk40;
+    /* 0x40 */ int unk40;
     // The attributes (and their names and values, as an array for the callback), how many and how
     // many there is room for
-    Struct_8009D594_Attribute* unk44;
-    const char** unk48;
-    unsigned int unk4C;
-    unsigned int unk50;
+    /* 0x44 */ Struct_8009D594_Attribute* unk44;
+    /* 0x48 */ const char** unk48;
+    /* 0x4C */ unsigned int unk4C;
+    /* 0x50 */ unsigned int unk50;
     // The message for an error
-    char unk54[0x80];
+    /* 0x54 */ char unk54[0x80];
 
     // Opens a tag
     // Reads the next character into c (1 if there is none)
@@ -82,7 +85,7 @@ struct Struct_8009D594 {
         if (unk14 >= unk18) {
             return 1;
         }
-        c = (unsigned char)unk10[unk14++];
+        c = unk10[unk14++];
         if (c == 10) {
             unk1C++;
             unk20 = 0;
@@ -105,7 +108,10 @@ struct Struct_8009D594 {
         unk8++;
     }
     unsigned int* fn_topTag() {
-        return unk8 != 0 ? &unk4[unk8 - 1] : 0;
+        if (unk8 != 0) {
+            return &unk4[unk8 - 1];
+        }
+        return 0;
     }
     // Takes the last open tag off
     unsigned int* fn_popTag() {
@@ -117,6 +123,24 @@ struct Struct_8009D594 {
             return &unk4[--unk8];
         }
         return 0;
+    }
+    // Frees everything it holds, and itself
+    void fn_destroy() {
+        if (unk4 != 0) {
+            free(unk4);
+        }
+        unk28.fn_free();
+        unk34.fn_free();
+        for (unsigned int i = 0; i < unk50; i++) {
+            unk44[i].fn_free();
+        }
+        if (unk44 != 0) {
+            free(unk44);
+        }
+        if (unk48 != 0) {
+            free(unk48);
+        }
+        free(this);
     }
     Struct_8009D594_Attribute* fn_topAttribute() {
         return unk4C != 0 ? &unk44[unk4C - 1] : 0;
@@ -162,6 +186,7 @@ static inline unsigned int fn_hash(const char* s) {
     return h;
 }
 
+// 0x8009D3C0
 Struct_8009D3C0* fn_8009D3C0() {
     Struct_8009D3C0* reader = (Struct_8009D3C0*)malloc(sizeof(Struct_8009D3C0));
     Struct_8009D594* s = (Struct_8009D594*)malloc(sizeof(Struct_8009D594));
@@ -179,29 +204,25 @@ Struct_8009D3C0* fn_8009D3C0() {
     return reader;
 }
 
+// 0x8009D478
 void fn_8009D478(Struct_8009D3C0* reader) {
-    // NON-MATCHING: register moves; register allocation
     Struct_8009D594* s = reader->unk10;
     if (s != 0) {
-        if (s->unk4 != 0) {
-            free(s->unk4);
-        }
-        s->unk28.fn_free();
-        s->unk34.fn_free();
-        for (unsigned int i = 0; i < s->unk50; i++) {
-            Struct_8009D594_Attribute* a = &s->unk44[i];
-            a->unk0.fn_free();
-            a->unkC.fn_free();
-        }
-        if (s->unk44 != 0) {
-            free(s->unk44);
-        }
-        if (s->unk48 != 0) {
-            free(s->unk48);
-        }
-        free(s);
+        s->fn_destroy();
     }
     free(reader);
+}
+
+// Whether there is nothing but white space
+static inline int fn_isBlank(const char* p) {
+    int blank = 1;
+    for (; *p != 0; p++) {
+        if (!IS_SPACE(*p)) {
+            blank = 0;
+            break;
+        }
+    }
+    return blank;
 }
 
 // A start tag's name is read: its hash is kept with the open tag
@@ -235,8 +256,8 @@ static inline void fn_afterTag(Struct_8009D594* s, unsigned int* top) {
     }
 }
 
+// 0x8009D594
 int fn_8009D594(Struct_8009D3C0* reader, const char* text, unsigned int size, int last) {
-    // NON-MATCHING: register moves; register allocation (1 more instruction than the original)
     Struct_8009D594* s = reader->unk10;
     Struct_8009D594_Attribute* attr = s->fn_topAttribute();
     unsigned int c;
@@ -348,14 +369,7 @@ int fn_8009D594(Struct_8009D3C0* reader, const char* text, unsigned int size, in
             if (c == '<') {
                 s->unk28.fn_push(0);
                 if (s->unk0->unk8 != 0) {
-                    int blank = 1;
-                    for (const char* p = s->unk28.unk0; *p != 0; p++) {
-                        if (!IS_SPACE(*p)) {
-                            blank = 0;
-                            break;
-                        }
-                    }
-                    if (!blank) {
+                    if (!fn_isBlank(s->unk28.unk0)) {
                         s->unk0->unk8(s->unk0->unkC, s->unk28.unk0, s->unk28.unk4 - 1);
                     }
                 }

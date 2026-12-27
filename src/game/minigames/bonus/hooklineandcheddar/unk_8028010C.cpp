@@ -2,7 +2,6 @@
 // screen positions into world ones, gets players onto lines and off them, keeps lines coming to
 // safe places, sinks the sea mines and picks what the computer's players do, with the scripts'
 // functions for the manager. The file name and the names in it are made up.
-// NON-MATCHING: 16 functions
 #include "game/minigames/bonus/hooklineandcheddar/unk_802840BC.h"
 #include "game/minigames/bonus/hooklineandcheddar/unk_802B41DC.h"
 #include "engine/memory/unk_8009597C.h"
@@ -27,31 +26,26 @@ int lbl_804E6160 = 0;
 
 // The larger of a and b
 static inline int fn_max(int a, int b) {
-    // NON-MATCHING: first draft
     return a > b ? a : b;
 }
 
 // The state a machine is in ("None" before it's in one)
 static inline Struct_80125D00_State* fn_currentState(Struct_80125D00& m) {
-    // NON-MATCHING: first draft
-    Struct_80125D00_State* s = m.unk10;
-    if (s == 0) {
-        s = m.unk8->fn_801258F4("None");
+    if (m.unk10 == 0) {
+        return m.unk8->fn_801258F4("None");
     }
-    return s;
+    return m.unk10;
 }
 
-// Switches a player to the state with the given name, if it isn't in it
-static inline void fn_switchState(Struct_802840BC* part, const char* name) {
-    // NON-MATCHING: first draft
-    if (fn_80125898(fn_currentState(part->fn_machine()), name)) {
-        part->fn_machine().fn_vt0C(name, true, 0.0f);
+// Switches a player to the state with the given name, if it isn't in it. A macro, so the names
+// are made in the function that uses it
+#define fn_switchState(part, name)                                  \
+    if (fn_80125898(fn_currentState((part)->fn_machine()), name)) { \
+        (part)->fn_machine().fn_vt0C(name, true, 0.0f);             \
     }
-}
 
 // Frees o at the end of the step
 static inline void fn_destroyObject(Struct_8005DF84* world, Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     Struct_80026CAC h(o);
     if (world->unk100.fn_find(h) == -1) {
         world->unk100.fn_80009A94(h);
@@ -59,27 +53,25 @@ static inline void fn_destroyObject(Struct_8005DF84* world, Struct_80021F3C* o) 
 }
 
 // A matrix that is aligned wherever it's made
-struct Struct_8027FFDC_Matrix : public RwMatrix {
-    Struct_8027FFDC_Matrix(const RwMatrix& m) : RwMatrix(m) {}
+struct Struct_8027FFDC_Matrix : public RwMatrixTag {
+    Struct_8027FFDC_Matrix(const RwMatrixTag& m) : RwMatrixTag(m) {}
 } __attribute__((aligned(16)));
 
 // Moves o's frame to p
 static inline void fn_moveTo(Struct_80021F3C* o, const Struct_80007C74& p) {
-    // NON-MATCHING: first draft
     Struct_8027FFDC_Matrix m = o->fn_matrix();
-    m.unk30.x = p.x;
-    m.unk30.y = p.y;
-    m.unk30.z = p.z;
-    m.unkC &= ~0x20000;
+    m.pos.x = p.x;
+    m.pos.y = p.y;
+    m.pos.z = p.z;
+    m.flags &= ~0x20000;
     RwFrameTransform(o->unk6C, &m, 0);
 }
 
 inline void Struct_8027FFDC::fn_addMine(Struct_80021F3C* mine, int mode, int lane) {
-    // NON-MATCHING: first draft
-    Struct_802769A0* manager = fn_manager();
+    Struct_802769A0* const manager = fn_manager();
     unk48.fn_add() = mine;
-    float y = unk5C.y + manager->unkDC;
     float z = unk5C.z;
+    float y = unk5C.y + manager->unkDC;
     float x;
     if (mode == 1) {
         x = fn_8028171C(lane);
@@ -93,9 +85,6 @@ inline void Struct_8027FFDC::fn_addMine(Struct_80021F3C* mine, int mode, int lan
     }
     fn_moveTo(mine, Struct_80007C74(x, y, z));
 }
-
-// defined in unk_8028010C.cpp: the manager's script functions
-extern gmFunctionEntry lbl_803A1360[];
 
 // 0x8028010C
 Struct_8027FFDC::~Struct_8027FFDC() {
@@ -159,10 +148,10 @@ void Struct_8027FFDC::fn_80280488(Struct_8004729C* script, const Struct_8009A2A8
                                   Struct_80021F3C* b) {
     if (gmCallScript::BeginObject(name.fn_80069074(), &script->unk18, script->fn_8004724C(), false)) {
         if (a != 0) {
-            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(a->unk24)->fn_8004724C());
+            gmCallScript::AddParamUser(a->unk24->fn_8004724C());
         }
         if (b != 0) {
-            gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(b->unk24)->fn_8004724C());
+            gmCallScript::AddParamUser(b->unk24->fn_8004724C());
         }
         gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
         gmCallScript::End();
@@ -216,29 +205,42 @@ void Struct_8027FFDC::fn_80280990(Struct_80021F3C* line) {
 // 0x80280A4C
 // The point at a depth that's seen at p on the screen ((0.5, 0.5) is its middle)
 Struct_80007C74 Struct_8027FFDC::fn_80280A4C(float depth, const Struct_80007C74& p) {
-    // NON-MATCHING: first draft
-    float x = -(p.x - 0.5f) * depth;
-    float y = depth * (-(p.y - 0.5f) * ((float)lbl_804E562C / (float)lbl_804E5628));
-    RwMatrix* m = RwFrameGetLTM(fn_getObject(unk58)->unk6C);
-    return Struct_80007C74(m->unk30.x + (m->unk20.x * depth + (m->unk0.x * x + m->unk10.x * y)),
-                           m->unk30.y + (m->unk20.y * depth + (m->unk0.y * x + m->unk10.y * y)),
-                           m->unk30.z + (m->unk20.z * depth + (m->unk0.z * x + m->unk10.z * y)));
+    Struct_80007C74 local;
+    local.x = -(p.x - 0.5f) * depth;
+    local.y = depth * (-(p.y - 0.5f) * ((float)lbl_804E562C / (float)lbl_804E5628));
+    local.z = depth;
+    RwMatrixTag* m = RwFrameGetLTM(fn_getObject(unk58)->unk6C);
+    Struct_80007C74 out;
+    fn_transform(&out, &local, reinterpret_cast<const Struct_80007BC8*>(m));
+    return out;
+}
+
+// p seen through the view matrix m, in place
+static inline void fn_toView(Struct_80007C74* p, const Struct_80007BC8* m) {
+    float x;
+    float z;
+    float y;
+    x = p->x * m->unk0.x + p->y * m->unk10.x + p->z * m->unk20.x + m->unk30.x;
+    y = p->x * m->unk0.y + p->y * m->unk10.y + p->z * m->unk20.y + m->unk30.y;
+    z = p->x * m->unk0.z + p->y * m->unk10.z + p->z * m->unk20.z + m->unk30.z;
+    p->x = x;
+    p->y = y;
+    p->z = z;
 }
 
 // 0x80280BA8
 // Where p is seen on the screen, and its depth
 Struct_80007C74 Struct_8027FFDC::fn_80280BA8(const Struct_80007C74& p) {
-    // NON-MATCHING: first draft
     float width = lbl_804E5628;
     float height = lbl_804E562C;
-    Struct_80007C74 v = p;
+    Struct_80007C74 s = p;
     Struct_8027FFDC_Matrix m = *RwFrameGetLTM(fn_getObject(unk58)->unk6C);
-    Struct_80007BC8* view = reinterpret_cast<Struct_80007BC8*>(&m);
-    fn_80094788(view);
+    fn_80094788(reinterpret_cast<Struct_80007BC8*>(&m));
     float aspect = height / width;
-    Struct_80007C74 s;
-    fn_transform(&s, &v, view);
-    return Struct_80007C74(0.5f + -s.x / s.z, 0.5f + (-s.y / s.z) / aspect, s.z);
+    fn_toView(&s, reinterpret_cast<Struct_80007BC8*>(&m));
+    s.x = 0.5f + -s.x / s.z;
+    s.y = 0.5f + (-s.y / s.z) / aspect;
+    return s;
 }
 
 // 0x80280DBC
@@ -258,18 +260,21 @@ Struct_80007C74 Struct_8027FFDC::fn_80280DBC(float t, const Struct_80007C74& p,
 Struct_80007C74 Struct_8027FFDC::fn_80280E8C(const Struct_80007C74& pos, const Struct_80007C74& offset,
                                              bool useSize, Struct_80007C74* velocity, bool noBottom,
                                              bool noTop) {
-    // NON-MATCHING: first draft
-    Struct_80007C74 size = useSize ? fn_manager()->unkBC : lbl_804C0F60;
-    float half = size.x * 0.5f;
+    Struct_802769A0* manager = fn_manager();
+    const Struct_80007C74& size = useSize ? manager->unkBC : lbl_804C0F60;
+    // Half the mover's width, and its height
+    Struct_8009D394 box(size.x / 2.0f, size.y);
     Struct_80007C74 d = lbl_804C0F60;
-    float left = pos.x + offset.x - half;
+    float left = pos.x + offset.x;
+    left -= box.unk0;
     if (left < unk5C.x) {
         if (velocity != 0) {
             velocity->x = 0.0f;
         }
         d.x = unk5C.x - left;
     }
-    float right = pos.x + offset.x + half;
+    float right = pos.x + offset.x;
+    right += box.unk0;
     if (right > unk68.x) {
         if (velocity != 0) {
             velocity->x = 0.0f;
@@ -277,7 +282,8 @@ Struct_80007C74 Struct_8027FFDC::fn_80280E8C(const Struct_80007C74& pos, const S
         d.x = unk68.x - right;
     }
     if (!noTop) {
-        float top = pos.y + offset.y + size.y;
+        float top = pos.y + offset.y;
+        top += box.unk4;
         if (top > unk5C.y) {
             if (velocity != 0) {
                 velocity->y = 0.0f;
@@ -299,16 +305,19 @@ Struct_80007C74 Struct_8027FFDC::fn_80280E8C(const Struct_80007C74& pos, const S
 
 // 0x80280FCC
 bool Struct_8027FFDC::fn_80280FCC(const Struct_80007C74& p, const Struct_8009D394& margin) {
-    // NON-MATCHING: first draft
-    float half = 0.5f * margin.unk0;
-    float height = margin.unk4;
-    if (p.x - half < unk5C.x) {
+    // Half the margin's width, and its height
+    Struct_8009D394 size = margin;
+    size.unk0 /= 2.0f;
+    Struct_80007C74 edge;
+    edge.x = p.x - size.unk0;
+    if (edge.x < unk5C.x) {
         return true;
     }
-    if (p.x + half > unk68.x) {
+    edge.x = p.x + size.unk0;
+    if (edge.x > unk68.x) {
         return true;
     }
-    if (p.y + height > unk5C.y) {
+    if (p.y + size.unk4 > unk5C.y) {
         return true;
     }
     if (p.y < unk68.y) {
@@ -319,7 +328,6 @@ bool Struct_8027FFDC::fn_80280FCC(const Struct_80007C74& p, const Struct_8009D39
 
 // 0x80281040
 void Struct_8027FFDC::fn_80281040() {
-    // NON-MATCHING: first draft
     Struct_802769A0* manager = fn_manager();
     unk5C = fn_80280A4C(11.5f, Struct_80007C74(manager->unkA4, manager->unkAC, 0.0f));
     unk68 = fn_80280A4C(11.5f, Struct_80007C74(manager->unkA8, manager->unkB0, 0.0f));
@@ -338,16 +346,16 @@ Struct_80007C74 Struct_8027FFDC::fn_802812C0() {
 // 0x802812DC
 // The players near the mine are knocked off their lines and blown away
 void Struct_8027FFDC::fn_802812DC(Struct_80021F3C* mine) {
-    // NON-MATCHING: first draft
     Struct_802769A0* manager = fn_manager();
-    Struct_80007C74 p(RwFrameGetLTM(mine->unk6C)->unk30);
+    Struct_80007C74 p(RwFrameGetLTM(mine->unk6C)->pos);
     for (int i = 0; i < (int)unk28.unk4; i++) {
         Struct_80021F3C* player = fn_getObject(unk28[i]);
         Struct_802840BC* part = fn_partOf<Struct_802840BC>(unk28[i]);
         Struct_80007C74 at(p.x, p.y, part->fn_80286D20().z);
-        if (sqrtf((part->fn_80286D20() - at).fn_lengthSq()) <= manager->unkE8 && !part->fn_invincible() &&
+        const Struct_80007C74& pos = part->fn_80286D20();
+        if (sqrtf((pos - at).fn_lengthSq()) <= manager->unkE8 && !part->fn_invincible() &&
             (!part->fn_80285EDC() ||
-             (part->fn_80285EDC() && static_cast<Struct_802765C8*>(part->fn_80285CEC())->unk78 != 2))) {
+             (part->fn_80285EDC() && part->fn_80285CEC()->unk78 != 2))) {
             if (part->fn_80285EDC()) {
                 part->fn_80285D24()->fn_80279648(true);
                 part->fn_8028628C();
@@ -368,7 +376,7 @@ int Struct_8027FFDC::fn_80281688() {
 
 // 0x80281690
 Struct_80007C74 Struct_8027FFDC::fn_80281690(int i) {
-    Struct_80007C74 p(RwFrameGetLTM(fn_getObject(unk48[i])->unk6C)->unk30);
+    Struct_80007C74 p(RwFrameGetLTM(fn_getObject(unk48[i])->unk6C)->pos);
     return p;
 }
 
@@ -379,16 +387,35 @@ int Struct_8027FFDC::fn_80281714() {
 
 // 0x8028171C
 float Struct_8027FFDC::fn_8028171C(int i) {
-    float margin = 0.1f * (unk68.x - unk5C.x);
-    float left = unk5C.x + margin;
-    return 0.25f * i * ((unk68.x - margin) - left) + left;
+    float right = unk68.x;
+    float left = unk5C.x;
+    float margin = 0.1f * (right - left);
+    return 0.25f * i * ((right - margin) - (left + margin)) + (left + margin);
+}
+
+// The line that h is a handle to
+static inline Struct_802765C8* fn_lineOf(const Struct_80026CAC& h) {
+    return static_cast<Struct_802765C8*>(fn_getObject(h));
+}
+
+static inline float fn_sq(float x) {
+    return x * x;
+}
+
+// d = a - b, z worked out first
+static inline void fn_sub(Struct_80007C74& d, const Struct_80007C74& a, const Struct_80007C74& b) {
+    float z = a.z - b.z;
+    float y = a.y - b.y;
+    float x = a.x - b.x;
+    d.x = x;
+    d.y = y;
+    d.z = z;
 }
 
 // 0x80281770
 // Frees the released lines that have gone, and has each player load, release, get on a line, be
 // warned of one or be caught by one
 void Struct_8027FFDC::fn_80281770() {
-    // NON-MATCHING: first draft
     for (int i = 0; i < (int)unk38.unk4; i++) {
         Struct_80021F3C* line = fn_getObject(unk38[i]);
         Struct_80276FC0* linePart = fn_partOf<Struct_80276FC0>(unk38[i]);
@@ -414,12 +441,13 @@ void Struct_8027FFDC::fn_80281770() {
         Struct_80276FC0* nearest = fn_802837A4(
             static_cast<Struct_802765C8*>(fn_getObject(unk38[0]))->unk15C, part->fn_80286D20());
         for (int k = 0; k < (int)unk38.unk4; k++) {
-            Struct_802765C8* line = static_cast<Struct_802765C8*>(fn_getObject(unk38[k]));
+            Struct_802765C8* line = fn_lineOf(unk38[k]);
             Struct_80276FC0* linePart = fn_partOf<Struct_80276FC0>(unk38[k]);
             if (fn_80280FCC(linePart->fn_8027A12C(), lbl_804E68F0)) {
                 continue;
             }
-            Struct_80007C74 d = linePart->fn_8027A12C() - part->fn_80286D20();
+            Struct_80007C74 d;
+            fn_sub(d, linePart->fn_8027A12C(), part->fn_80286D20());
             if (!linePart->fn_8027929C() && !part->fn_80285EDC() && !part->fn_8028630C() &&
                 (nearest == 0 || nearest == linePart) && d.fn_lengthSq() < line->unk15C * line->unk15C &&
                 linePart->fn_802792B0() && part->fn_80285EF0() &&
@@ -436,13 +464,12 @@ void Struct_8027FFDC::fn_80281770() {
                 }
             }
             if (linePart->fn_802798CC() && !part->fn_8028630C()) {
-                float catchSq = line->unk160 * line->unk160;
+                float catchSq = fn_sq(line->unk160);
                 float distSq = d.fn_lengthSq();
                 if (distSq < catchSq) {
                     if (linePart->fn_80279184(false) != player && !part->fn_invincible() &&
                         (!part->fn_80285EDC() ||
-                         (part->fn_80285EDC() &&
-                          static_cast<Struct_802765C8*>(part->fn_80285CEC())->unk78 != 2))) {
+                         (part->fn_80285EDC() && part->fn_80285CEC()->unk78 != 2))) {
                         if (part->fn_80285EDC()) {
                             part->fn_80285D24()->fn_80279648(true);
                             part->fn_8028628C();
@@ -454,8 +481,7 @@ void Struct_8027FFDC::fn_80281770() {
                     if (!linePart->fn_8027A468(Struct_80026CAC(player)) &&
                         linePart->fn_80279184(false) != player && !part->fn_invincible() &&
                         (!part->fn_80285EDC() ||
-                         (part->fn_80285EDC() &&
-                          static_cast<Struct_802765C8*>(part->fn_80285CEC())->unk78 != 2))) {
+                         (part->fn_80285EDC() && part->fn_80285CEC()->unk78 != 2))) {
                         part->fn_802859BC("OnCloseHookingNotification", line, 0);
                         linePart->fn_8027A4C8(Struct_80026CAC(player));
                     }
@@ -465,17 +491,21 @@ void Struct_8027FFDC::fn_80281770() {
     }
 }
 
+// The world the manager's things are in
+static inline Struct_8005DF84* fn_world(Struct_802769A0* manager) {
+    return manager->unk50;
+}
+
 // 0x80281F50
 // A player that's fallen off the screen comes back on a new line
 void Struct_8027FFDC::fn_80281F50() {
-    // NON-MATCHING: first draft
     for (int i = 0; i < (int)unk28.unk4; i++) {
         Struct_80021F3C* player = fn_getObject(unk28[i]);
         Struct_802840BC* part = fn_partOf<Struct_802840BC>(unk28[i]);
         if (!part->fn_80285EDC() && part->fn_80285E40()) {
             if (part->fn_8028630C()) {
                 part->fn_80285D70()->fn_80279808(player);
-                fn_destroyObject(fn_manager()->unk50, part->fn_80285DBC());
+                fn_destroyObject(fn_world(fn_manager()), part->fn_80285DBC());
             }
             if (!part->fn_8028630C() && !part->fn_80286938()) {
                 part->fn_802859BC("OnFallDownOffScreen", 0, 0);
@@ -485,7 +515,8 @@ void Struct_8027FFDC::fn_80281F50() {
             fn_802836E0(&line, &linePart);
             float depth = linePart->fn_8027A19C(true);
             float x = part->fn_80286DF0();
-            linePart->fn_80279FFC(fn_80280A4C(depth, Struct_80007C74(x, 1.0f, 0.0f)));
+            Struct_80007C74 p = fn_80280A4C(depth, Struct_80007C74(x, 1.0f, 0.0f));
+            linePart->fn_80279FFC(p);
             linePart->fn_80279480(player, true, true);
             part->fn_80285FF0(line, true, true);
         }
@@ -495,13 +526,12 @@ void Struct_8027FFDC::fn_80281F50() {
 // 0x802822E8
 // Keeps two plain lines coming to safe places
 void Struct_8027FFDC::fn_802822E8() {
-    // NON-MATCHING: first draft
     Struct_802769A0* manager = fn_manager();
     int count = 0;
     for (int i = 0; i < (int)unk38.unk4; i++) {
-        Struct_802765C8* line = static_cast<Struct_802765C8*>(fn_getObject(unk38[i]));
+        Struct_80021F3C* line = fn_findObject(unk38[i]);
         Struct_80276FC0* linePart = fn_partOf<Struct_80276FC0>(unk38[i]);
-        if (line->unk78 == 1 && linePart->fn_8027A1DC()) {
+        if (static_cast<Struct_802765C8*>(line)->unk78 == 1 && linePart->fn_8027A1DC()) {
             count++;
         }
     }
@@ -509,9 +539,10 @@ void Struct_8027FFDC::fn_802822E8() {
         Struct_80276FC0* linePart;
         fn_802836E0(0, &linePart);
         float x;
+        float gap = 0.18f;
         do {
             x = fn_randRange(0.25f, 0.75f);
-        } while (x < unk74 + 0.18f && x > unk74 - 0.18f);
+        } while (!(x >= unk74 + gap || x <= unk74 - gap));
         float y = fn_randRange(manager->unkD0.unk0[0], manager->unkD0.unk0[1]);
         Struct_80007C74 p = fn_80280A4C(linePart->fn_8027A19C(true), Struct_80007C74(x, y, 0.0f));
         unk74 = x;
@@ -522,22 +553,21 @@ void Struct_8027FFDC::fn_802822E8() {
 // 0x8028265C
 // Sinks the sea mines; one that touches a player is told to its script
 void Struct_8027FFDC::fn_8028265C(float dt) {
-    // NON-MATCHING: first draft
-    Struct_802769A0* manager = fn_manager();
+    Struct_802769A0* const manager = fn_manager();
     for (int i = 0; i < (int)unk48.unk4; i++) {
-        Struct_80021F3C* mine = fn_getObject(unk48[i]);
+        Struct_80021F3C* mine = fn_findObject(unk48[i]);
         if (mine == 0) {
             unk48.fn_removeAt(i);
             i = fn_max(i - 1, lbl_804E6158);
             continue;
         }
-        Struct_80007C74 p(RwFrameGetLTM(mine->unk6C)->unk30);
+        Struct_80007C74 p(RwFrameGetLTM(mine->unk6C)->pos);
         Struct_8027FFDC_Matrix m = mine->fn_matrix();
         Struct_80007C74 moved = p + Struct_80007C74(0.0f, -manager->unkD8, 0.0f) * dt;
-        m.unk30.x = moved.x;
-        m.unk30.y = moved.y;
-        m.unk30.z = moved.z;
-        m.unkC &= ~0x20000;
+        m.pos.x = moved.x;
+        m.pos.y = moved.y;
+        m.pos.z = moved.z;
+        m.flags &= ~0x20000;
         RwFrameTransform(mine->unk6C, &m, 0);
         if (p.y < unk68.y - manager->unkE0) {
             unk48.fn_removeAt(i);
@@ -548,11 +578,12 @@ void Struct_8027FFDC::fn_8028265C(float dt) {
             Struct_80021F3C* player = fn_getObject(unk28[j]);
             Struct_802840BC* part = fn_partOf<Struct_802840BC>(unk28[j]);
             Struct_80007C74 at(p.x, p.y, part->fn_80286D20().z);
-            if (sqrtf((part->fn_80286D6C(static_cast<Struct_80276CE4*>(player)->unkBC.unk4) - at).fn_lengthSq()) <=
+            const Struct_80007C74& pos = part->fn_80286D6C(static_cast<Struct_80276CE4*>(player)->unkBC.unk4);
+            if (sqrtf((pos - at).fn_lengthSq()) <=
                     manager->unkE4 && !part->fn_invincible() &&
                 (!part->fn_80285EDC() ||
-                 (part->fn_80285EDC() && static_cast<Struct_802765C8*>(part->fn_80285CEC())->unk78 != 2))) {
-                fn_80280488(static_cast<Struct_8004729C*>(mine->unk24), "OnPlayerCollide", player, 0);
+                 (part->fn_80285EDC() && part->fn_80285CEC()->unk78 != 2))) {
+                fn_80280488(mine->unk24, "OnPlayerCollide", player, 0);
                 unk48.fn_removeAt(i);
                 i = fn_max(i - 1, lbl_804E6160);
             }
@@ -562,7 +593,6 @@ void Struct_8027FFDC::fn_8028265C(float dt) {
 
 // How many cheese lines there are that haven't been used
 static inline int fn_cheeseCount(Struct_8027FFDC* m) {
-    // NON-MATCHING: first draft
     int count = 0;
     for (int i = 0; i < (int)m->unk38.unk4; i++) {
         Struct_802765C8* line = static_cast<Struct_802765C8*>(fn_getObject(m->unk38[i]));
@@ -576,7 +606,6 @@ static inline int fn_cheeseCount(Struct_8027FFDC* m) {
 
 // The n'th cheese line that hasn't been used (none if there are fewer)
 static inline Struct_80026CAC fn_cheeseLine(Struct_8027FFDC* m, int n) {
-    // NON-MATCHING: first draft
     int count = 0;
     for (int i = 0; i < (int)m->unk38.unk4; i++) {
         Struct_802765C8* line = static_cast<Struct_802765C8*>(fn_getObject(m->unk38[i]));
@@ -595,19 +624,19 @@ static inline Struct_80026CAC fn_cheeseLine(Struct_8027FFDC* m, int n) {
 // Picks what each computer player does: knocking another off, wandering, going for the cheese, or
 // dodging mines and hooks
 void Struct_8027FFDC::fn_80282B98() {
-    // NON-MATCHING: first draft
     for (int i = 0; i < (int)unk28.unk4; i++) {
+        Struct_80021F3C* player = fn_getObject(unk28[i]);  // not used
         Struct_802840BC* part = fn_partOf<Struct_802840BC>(unk28[i]);
         if (part->fn_vt48()) {
             continue;
         }
         if (part->fn_80285EDC()) {
-            if (unk48.unk4 != 0 && static_cast<Struct_802765C8*>(part->fn_80285CEC())->unk78 != 2) {
+            if (unk48.unk4 != 0 && part->fn_80285CEC()->unk78 != 2) {
                 part->fn_80286E10(true);
             } else {
                 part->fn_80286E10(false);
             }
-            if (static_cast<Struct_802765C8*>(part->fn_80285CEC())->unk78 != 2) {
+            if (part->fn_80285CEC()->unk78 != 2) {
                 for (int j = 0; j < (int)unk28.unk4; j++) {
                     if (j != i) {
                         Struct_802840BC* other = fn_partOf<Struct_802840BC>(unk28[j]);
@@ -661,7 +690,6 @@ void Struct_8027FFDC::fn_80282B98() {
 
 // 0x802833E0
 Struct_80026CAC Struct_8027FFDC::fn_802833E0(Struct_802840BC* part) {
-    // NON-MATCHING: first draft
     Struct_80009A94<Struct_80026CAC> players;
     for (int i = 0; i < (int)unk28.unk4; i++) {
         Struct_80021F3C* player = fn_getObject(unk28[i]);
@@ -679,10 +707,11 @@ Struct_80026CAC Struct_8027FFDC::fn_802833E0(Struct_802840BC* part) {
 
 // 0x80283588
 Struct_80026CAC Struct_8027FFDC::fn_80283588(Struct_802840BC* part) {
-    // NON-MATCHING: first draft
     Struct_80009A94<Struct_80026CAC> lines;
     for (int i = 0; i < (int)unk38.unk4; i++) {
-        if (part->fn_80287B0C(fn_partOf<Struct_80276FC0>(unk38[i]))) {
+        Struct_80021F3C* line = fn_getObject(unk38[i]);  // not used
+        Struct_80276FC0* linePart = fn_partOf<Struct_80276FC0>(unk38[i]);
+        if (part->fn_80287B0C(linePart)) {
             lines.fn_80009A94(unk38[i]);
         }
     }
@@ -693,11 +722,16 @@ Struct_80026CAC Struct_8027FFDC::fn_80283588(Struct_802840BC* part) {
     return Struct_80026CAC();
 }
 
+// The name of the layer that the manager's things are made in
+static inline const char* fn_layerName(Struct_802769A0* manager) {
+    const char* name = manager->unk60[0]->unk2C->unk8;
+    return name;
+}
+
 // 0x802836E0
 bool Struct_8027FFDC::fn_802836E0(Struct_80021F3C** object, Struct_80276FC0** part) {
-    // NON-MATCHING: first draft
     Struct_802769A0* manager = fn_manager();
-    const char* layer = manager->unk60[0]->unk2C->unk8;
+    const char* layer = fn_layerName(manager);
     Struct_80021F3C* line =
         manager->unk50->fn_vt48(manager->fn_80276C68().fn_80069074(), 0, layer, true);
     if (line == 0) {
@@ -714,11 +748,12 @@ bool Struct_8027FFDC::fn_802836E0(Struct_80021F3C** object, Struct_80276FC0** pa
 
 // 0x802837A4
 Struct_80276FC0* Struct_8027FFDC::fn_802837A4(float radius, const Struct_80007C74& p) {
-    // NON-MATCHING: first draft
     float radiusSq = radius * radius;
     for (int i = 0; i < (int)unk38.unk4; i++) {
+        Struct_80021F3C* line = fn_getObject(unk38[i]);  // not used
         Struct_80276FC0* linePart = fn_partOf<Struct_80276FC0>(unk38[i]);
-        Struct_80007C74 d = linePart->fn_8027A12C() - p;
+        const Struct_80007C74& at = linePart->fn_8027A12C();
+        Struct_80007C74 d(at.x - p.x, at.y - p.y, at.z - p.z);
         if (linePart->fn_8027A1B4() && !fn_80280FCC(linePart->fn_8027A12C(), lbl_804E68F0) &&
             !linePart->fn_8027929C() && d.fn_lengthSq() < radiusSq && linePart->fn_802792B0()) {
             return linePart;
@@ -729,7 +764,6 @@ Struct_80276FC0* Struct_8027FFDC::fn_802837A4(float radius, const Struct_80007C7
 
 // Gets a player onto a line, if both can
 static inline bool fn_attach(Struct_80021F3C* player, Struct_80021F3C* line) {
-    // NON-MATCHING: first draft
     Struct_802840BC* part = static_cast<Struct_802840BC*>(player->unk34);
     Struct_80276FC0* linePart = static_cast<Struct_80276FC0*>(line->unk34);
     if (!part->fn_80285EF0() || !linePart->fn_802792B0()) {
@@ -765,7 +799,6 @@ int fn_802839C0(gmThread* a_thread) {
 // 0x80283B44
 // HLC_Manager_RegisterSeaMine(mine, mode, lane): drops a sea mine
 int fn_80283B44(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(3);
     GM_CHECK_USER_PARAM(Struct_80021F3C*, lbl_804E6800, mine, 0);
     GM_CHECK_INT_PARAM(mode, 1);
@@ -803,6 +836,13 @@ int fn_80283FCC(gmThread* a_thread)
     manager->fn_802812DC(line);
     return GM_OK;
 }
+
+// The manager's script functions
+gmFunctionEntry lbl_803A1360[] = {
+    {"HLC_Manager_AttachPlayerToLine", fn_802839C0},
+    {"HLC_Manager_RegisterSeaMine", fn_80283B44},
+    {"HLC_Manager_SeaMineExplosion", fn_80283FCC},
+};
 
 // 0x8028406C
 // Registers the manager's script functions

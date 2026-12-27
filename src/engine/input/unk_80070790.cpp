@@ -1,7 +1,6 @@
 // The file name is made up (the original's isn't known).
 // The pads read through the hardware: reading them, their rumble motors, and scaling their sticks
 // and triggers. The names are made up.
-// NON-MATCHING: fn_800708B0, fn_vt10 and fn_80070EA8 (91-95%, register choices).
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/scripts/unk_8006D004.h"
 #include <dolphin/pad.h>
@@ -10,15 +9,16 @@
 // The frame count
 extern unsigned int lbl_804E6784;
 
-// The pads' hardware state, and what's kept for each: whether it's connected, whether it was
-// read this frame, whether its motor is on, and when the motor was started and is to stop
-PADStatus lbl_804AFD38[8];
+// The pads' hardware state (as read, and the last good one), and what's kept for each pad: whether
+// it's in use, whether it was connected, whether its motor is on, and when the motor was started
+// and is to stop
+PADStatus lbl_804AFD38[2][4];
 struct Struct_804AFD98 {
-    bool unk0;
-    bool unk1;
-    bool unk2;
-    unsigned int unk4;
-    unsigned int unk8;
+    /* 0x00 */ bool unk0;
+    /* 0x01 */ bool unk1;
+    /* 0x02 */ bool unk2;
+    /* 0x04 */ unsigned int unk4;
+    /* 0x08 */ unsigned int unk8;
 };
 Struct_804AFD98 lbl_804AFD98[4];
 
@@ -28,10 +28,12 @@ float lbl_804E5620 = 0.0f;
 #pragma explicit_zero_data off
 float lbl_804E5624 = 1.0f;
 
+// 0x80070790
 Struct_80070790::~Struct_80070790() {}
 
+// 0x800707EC
 void fn_800707EC() {
-    unsigned int connected = PADRead(lbl_804AFD38);
+    unsigned int connected = PADRead(lbl_804AFD38[0]);
     for (int chan = 0; chan < 4; chan++) {
         if (connected & (PAD_CHAN0_BIT >> chan)) {
             lbl_804AFD98[chan].unk1 = true;
@@ -39,50 +41,69 @@ void fn_800707EC() {
             lbl_804AFD98[chan].unk1 = false;
         }
     }
-    PADClampCircle(lbl_804AFD38);
+    PADClampCircle(lbl_804AFD38[0]);
 }
 
+// 0x800708B0
 void fn_800708B0() {
-    // NON-MATCHING: register moves (1 more instruction than the original)
-    Struct_804AFD98* s = lbl_804AFD98;
-    for (int chan = 0; chan < 4; chan++, s++) {
-        if (s->unk0 && s->unk1 && s->unk2) {
+    for (int chan = 0; chan < 4; chan++) {
+        if (lbl_804AFD98[chan].unk0 && lbl_804AFD98[chan].unk1 && lbl_804AFD98[chan].unk2) {
             PADControlMotor(chan, PAD_MOTOR_STOP);
         }
     }
 }
 
+// The stronger of the two motors' strengths
+static inline float fn_max(const float v[2]) {
+    float a = v[0];
+    float b = v[1];
+    return a > b ? a : b;
+}
+
+// 0x80070928
 void Struct_80070790::fn_vt10(int chan, Struct_80029550* pad) {
-    // NON-MATCHING: integer arithmetic, branch layout; register allocation (2 more instructions than the original)
-    switch (lbl_804AFD38[chan].err) {
-    case PAD_ERR_NO_CONTROLLER:
+    switch (lbl_804AFD38[0][chan].err) {
+    case PAD_ERR_NO_CONTROLLER: {
         pad->fn_80029938(1, false);
         pad->fn_80029938(8, false);
         pad->fn_80029938(0x10, false);
         pad->fn_80029938(0x20, false);
-        PADReset(PAD_CHAN0_BIT >> chan);
+        u32 mask = PAD_CHAN0_BIT;
+        mask >>= chan;
+        PADReset(mask);
         lbl_804AFD98[chan].unk0 = false;
         lbl_804AFD98[chan].unk2 = false;
         return;
+    }
     // On an error, the last good state is used
     case PAD_ERR_NOT_READY:
     case PAD_ERR_TRANSFER:
-        memcpy(&lbl_804AFD38[chan], &lbl_804AFD38[chan + 4], sizeof(PADStatus));
+        memcpy(&lbl_804AFD38[0][chan], &lbl_804AFD38[1][chan], sizeof(PADStatus));
         break;
+    case PAD_ERR_NONE:
     default:
-        memcpy(&lbl_804AFD38[chan + 4], &lbl_804AFD38[chan], sizeof(PADStatus));
+        memcpy(&lbl_804AFD38[1][chan], &lbl_804AFD38[0][chan], sizeof(PADStatus));
         break;
     }
-    PADStatus* status = &lbl_804AFD38[chan];
     lbl_804AFD98[chan].unk0 = true;
     pad->fn_80029938(1, true);
+    PADStatus* status = &lbl_804AFD38[0][chan];
     pad->fn_80029938(8, lbl_804AFD98[chan].unk1);
     pad->fn_80029938(0x10, true);
     pad->fn_80029938(0x20, true);
-    pad->fn_8002992C(0, (signed char)(status->stickX * 127 / 56));
-    pad->fn_8002992C(1, (signed char)(status->stickY * 127 / -56));
-    pad->fn_8002992C(2, (signed char)(status->substickX * 127 / 44));
-    pad->fn_8002992C(3, (signed char)(status->substickY * 127 / -44));
+    int value;
+    value = status->stickX * 127;
+    value /= 56;
+    pad->fn_8002992C(0, value);
+    value = status->stickY * 127;
+    value /= -56;
+    pad->fn_8002992C(1, value);
+    value = status->substickX * 127;
+    value /= 44;
+    pad->fn_8002992C(2, value);
+    value = status->substickY * 127;
+    value /= -44;
+    pad->fn_8002992C(3, value);
     if (status->button & PAD_BUTTON_LEFT) {
         pad->fn_80029968(11, true, 0xFF);
     }
@@ -132,10 +153,7 @@ void Struct_80070790::fn_vt10(int chan, Struct_80029550* pad) {
     fn_80070EA8(chan, pad);
     // The rumble: the stronger motor, kept on for a while
     if ((pad->unk3C & 8) == 8 && (pad->unk3C & 4) == 4) {
-        float s = pad->unk40[0];
-        if (s < pad->unk40[1]) {
-            s = pad->unk40[1];
-        }
+        float s = fn_max(pad->unk40);
         s = fn_clamp(s, lbl_804E5620, lbl_804E5624);
         if (s >= 0.01f && lbl_804E6784 - lbl_804AFD98[chan].unk4 > 100) {
             PADControlMotor(chan, PAD_MOTOR_RUMBLE);
@@ -143,7 +161,7 @@ void Struct_80070790::fn_vt10(int chan, Struct_80029550* pad) {
             lbl_804AFD98[chan].unk2 = true;
             lbl_804AFD98[chan].unk4 = now;
             lbl_804AFD98[chan].unk8 = now + (unsigned int)(100.0f * s);
-        } else if (lbl_804AFD98[chan].unk2 && lbl_804AFD98[chan].unk8 <= lbl_804E6784) {
+        } else if (lbl_804AFD98[chan].unk2 && lbl_804E6784 >= lbl_804AFD98[chan].unk8) {
             PADControlMotor(chan, PAD_MOTOR_STOP_HARD);
             lbl_804AFD98[chan].unk2 = false;
         }
@@ -151,51 +169,61 @@ void Struct_80070790::fn_vt10(int chan, Struct_80029550* pad) {
 }
 
 // How far a stick is pushed, measured round an octagon (a cheap circle), less a dead edge
-static inline float fn_octLength(float x, float y) {
+static inline void fn_octLength(float x, float y, float& len) {
     if (x > y) {
-        return (0.5f * y + x) * 0.9f;
-    }
-    return (0.5f * x + y) * 0.9f;
-}
-
-// 1 or -1
-static inline int fn_sign(int v) {
-    return v / labs(v);
-}
-
-// A stick (unk33[i] and the next) scaled so it reaches its full range on the diagonals too
-static inline void fn_scaleStick(Struct_80029550* pad, int axis, int i) {
-    if (pad->unk33[i] != 0 && pad->unk33[i + 1] != 0) {
-        float x = labs(pad->unk33[i]) / 127.0f;
-        float y = labs(pad->unk33[i + 1]) / 127.0f;
-        float slope = y / x;
-        float len = fn_octLength(x, y);
-        float ex = 1.0f;
-        float ey = ex;
-        if (slope < 1.0) {
-            ey = slope;
-        }
-        if (!(slope < 1.0)) {
-            ex = 1.0f / slope;
-        }
-        float scale = fn_octLength(ex, ey) / len;
-        x *= scale;
-        y *= scale;
-        pad->fn_8002992C(axis, (signed char)(fn_sign(pad->unk33[i]) * (int)(127.0f * x)));
-        pad->fn_8002992C(axis + 1, (signed char)(fn_sign(pad->unk33[i + 1]) * (int)(127.0f * y)));
+        len = 0.5f * y + x;
+        len *= 0.9f;
     } else {
-        pad->fn_8002992C(axis, pad->unk33[i]);
-        pad->fn_8002992C(axis + 1, pad->unk33[i + 1]);
+        len = 0.5f * x + y;
+        len *= 0.9f;
     }
 }
 
+// A stick (unk33[i] and the next) scaled so it reaches its full range on the diagonals too, and
+// stored as the axes from axis on
+#define SCALE_STICK(axis, i)                            \
+    {                                                   \
+        if (pad->unk33[i] != 0 && pad->unk33[i + 1] != 0) {\
+            float x = labs(pad->unk33[i]) / 127.0f;     \
+            float y = labs(pad->unk33[i + 1]) / 127.0f; \
+            float slope = y / x;                        \
+            float len;                                  \
+            fn_octLength(x, y, len);                    \
+            float ex = 1.0f;                            \
+            float ey = ex;                              \
+            if (slope < 1.0) {                          \
+                ey = slope;                             \
+            }                                           \
+            if (!(slope < 1.0)) {                       \
+                ex = 1.0f / slope;                      \
+            }                                           \
+            float scale;                                \
+            fn_octLength(ex, ey, scale);                \
+            scale /= len;                               \
+            x *= scale;                                 \
+            y *= scale;                                 \
+            int sx = pad->unk33[i];                     \
+            sx /= labs(sx);                             \
+            sx *= (int)(127.0f * x);                    \
+            pad->fn_8002992C(axis, (signed char)sx);    \
+            int sy = pad->unk33[i + 1];                 \
+            sy /= labs(sy);                             \
+            sy *= (int)(127.0f * y);                    \
+            pad->fn_8002992C(axis + 1, (signed char)sy);\
+        } else {                                        \
+            pad->fn_8002992C(axis, pad->unk33[i]);      \
+            pad->fn_8002992C(axis + 1, pad->unk33[i + 1]);\
+        }                                               \
+    }
+
+// 0x80070EA8
 void fn_80070EA8(int chan, Struct_80029550* pad) {
-    // NON-MATCHING: register moves; register allocation (integer and float), stack layout (2 more instructions than the original)
-    fn_scaleStick(pad, 4, 0);
-    fn_scaleStick(pad, 6, 2);
+    SCALE_STICK(4, 0);
+    SCALE_STICK(6, 2);
 }
 
-int Struct_80070790::fn_vt14() {
+// 0x80071248
+int Struct_80070790::fn_vt14(int) {
     return 0;
 }
 
@@ -211,10 +239,12 @@ inline Struct_80070790::Struct_80070790() {
     PADInit();
 }
 
+// 0x80071250
 Struct_8006FBB8* fn_80071250() {
     return new Struct_80070790;
 }
 
+// 0x80071308
 int Struct_80070790::fn_vt0C() {
     return unk4;
 }

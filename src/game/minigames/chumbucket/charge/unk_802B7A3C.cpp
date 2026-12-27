@@ -1,7 +1,6 @@
 // Charge!: The part of the object of type 0x91: it watches three flattening charge objects, and
 // calls OnActivate and OnDeactivate as they come to share a checkpoint and stop. The file name and
 // the names in it are made up.
-// NON-MATCHING: 1 function
 #include "game/minigames/chumbucket/charge/unk_802B7A3C.h"
 #include "game/minigames/chumbucket/charge/unk_802B6AFC.h"
 #include "game/system/unk_800CACC4.h"
@@ -20,14 +19,13 @@ Struct_802B7AA4::~Struct_802B7AA4()
 // 0x802B7AA4
 Struct_802B7AA4* fn_802B7AA4(Struct_80021F3C* o, Struct_80022270* data)
 {
-    // NON-MATCHING: first draft
     Struct_802B7AA4* part = (Struct_802B7AA4*)fn_800959F4(sizeof(Struct_802B7AA4), 0);
     new (part) Struct_802B7AA4;
     part->fn_vt10(o);
-    const char* const* names = (const char* const*)data;
-    part->unk28[0] = names[0x78 / 4];
-    part->unk28[1] = names[0x7C / 4];
-    part->unk28[2] = names[0x80 / 4];
+    Struct_802B7AA4_Data* d = static_cast<Struct_802B7AA4_Data*>(data);
+    part->unk28[0] = d->unk78[0];
+    part->unk28[1] = d->unk78[1];
+    part->unk28[2] = d->unk78[2];
     fn_802B8338(lbl_804E6770);
     return part;
 }
@@ -44,7 +42,7 @@ bool Struct_802B7AA4::fn_vt14()
 {
     for (int i = 0; i < 3; i++) {
         Struct_80021F3C* o = Struct_80023F8C::unk4->unk50->fn_8005E4E0(unk28[i]);
-        if (o->fn_vt44() == 0x90u) {
+        if (o->fn_vt44() == 0x90) {
             unk34[i] = o;
             fn_802B7108(o->unk34, Struct_80023F8C::unk4);
         }
@@ -68,7 +66,7 @@ void Struct_802B7AA4::fn_vt2C(float dt)
                     if (c != 0 && strcmp(name, fn_802B7220(c->unk34)) == 0) {
                         strcpy(unk40, name);
                         Struct_80021F3C* o = Struct_80023F8C::unk4;
-                        Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+                        Struct_8004729C* script = o->unk24;
                         if (script != 0) {
                             if (gmCallScript::BeginObject("OnActivate", &script->unk18,
                                                           script->fn_8004724C())) {
@@ -101,7 +99,7 @@ void Struct_802B7AA4::fn_vt2C(float dt)
         if (!same) {
             unk40[0] = 0;
             Struct_80021F3C* o = Struct_80023F8C::unk4;
-            Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+            Struct_8004729C* script = o->unk24;
             if (script != 0) {
                 if (gmCallScript::BeginObject("OnDeactivate", &script->unk18,
                                               script->fn_8004724C())) {

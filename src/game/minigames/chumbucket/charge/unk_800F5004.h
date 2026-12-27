@@ -46,9 +46,8 @@ public:
     virtual void fn_vt2C(float dt);
     virtual bool fn_vt14();
     virtual void fn_vt0C();
-    // 0x800F554C
     // Forgets the effect
-    virtual void fn_vt18() { unk188 = 0; }
+    virtual void fn_vt18();
 
     /* 0x28 */ Struct_8001C9D4 unk28[2];
     /* 0x88 */ Struct_8001CAB8 unk88;

@@ -1,14 +1,15 @@
 // The file name is made up (the original's isn't known).
 // The controller pads: the four pads, read each frame from a source (the hardware's), with a
 // stack of masks saying which can be read. The names are made up.
-// NON-MATCHING: only fn_vt14 (99%).
 #include "engine/objects/unk_80021BB0.h"
 #include "engine/scripts/unk_8006D004.h"
 
+// 0x8006F8C0
 Struct_8006F8C0::~Struct_8006F8C0() {
     delete unk2E8;
 }
 
+// 0x8006F964
 Struct_80029550* Struct_8006F8C0::fn_vt0C(int chan, unsigned int mask) {
     if ((mask & unk8[unk4 - 1]) == 0) {
         return 0;
@@ -22,27 +23,30 @@ Struct_80029550* Struct_8006F8C0::fn_vt0C(int chan, unsigned int mask) {
     return 0;
 }
 
+// 0x8006F9DC
 void Struct_8006F8C0::fn_vt10(int chan, bool on) {
     unk48[chan].fn_8002967C(on);
 }
 
+// 0x8006FA10
 int Struct_8006F8C0::fn_vt14(int chan) {
-    // NON-MATCHING: register allocation
     if ((unk48[chan].unk3C & 2) != 2) {
         return 1;
     }
     if ((unk48[chan].unk3C & 1) == 1) {
-        return unk2E8->fn_vt14();
+        return unk2E8->fn_vt14(chan);
     }
     return 2;
 }
 
-bool Struct_8006F8C0::fn_vt18(int chan, int a, int b) {
-    unk48[chan].unkC = (unsigned char*)a;
+// 0x8006FA74
+bool Struct_8006F8C0::fn_vt18(int chan, const unsigned char* a, int b) {
+    unk48[chan].unkC = a;
     unk48[chan].unk10 = b;
     return true;
 }
 
+// 0x8006FA8C
 void Struct_8006F8C0::fn_vt24(float dt) {
     fn_800707EC();
     for (int i = 0; i < 4; i++) {
@@ -58,14 +62,7 @@ inline Struct_8006F8C0::Struct_8006F8C0() {
     unk2E8 = fn_80071250();
 }
 
+// 0x8006FB30
 Struct_8006FB30* fn_8006FB30() {
     return new Struct_8006F8C0;
-}
-
-int Struct_8006F8C0::fn_vt1C() {
-    return 0;
-}
-
-int Struct_8006F8C0::fn_vt20() {
-    return 0;
 }

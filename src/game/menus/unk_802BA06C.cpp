@@ -2,18 +2,20 @@
 // The title movie screen: it plays the title movie over the music, goes on to a random level's demo
 // when it ends, and to the front end if a button is pressed. The names are made up.
 #include "game/menus/unk_802BA06C.h"
-#include "game/system/unk_800B04CC.h"
+#include "game/movies/unk_800B18E0.h"
 #include "game/system/unk_800C5BDC.h"
 #include "game/system/unk_800DA9D0.h"
 #include "game/system/unk_800DAB78.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/sound/unk_8007490C.h"
 #include "game/system/unk_800D5EF0.h"
 
+#pragma explicit_zero_data on
 int lbl_804E6320 = 0;
 int lbl_804E6324 = 10;
+#pragma explicit_zero_data off
 
 // The levels whose demos follow the title movie
 const char* lbl_803A2370[] = {
@@ -31,7 +33,7 @@ static inline bool fn_pressed(const Struct_80029550* pad, int action)
 // Lists the movies (it's inlined into fn_vt0C, so the linker dropped it)
 void Struct_802BA06C::fn_addMovies()
 {
-    unk18.fn_8004C8C4(0);
+    unk18.fn_resize(0);
     unk18.fn_add("title.fmv");
 }
 
@@ -50,7 +52,7 @@ Struct_802BA06C::~Struct_802BA06C()
 void Struct_802BA06C::fn_8002A754()
 {
     unk10 = new Struct_800B18E0;
-    fn_800620CC((Struct_8002A6E8*)(void*)unk10, "FastTitle");
+    fn_800620CC((Struct_8002A6E8*)unk10, "FastTitle");
 }
 
 // 0x802BA1D4

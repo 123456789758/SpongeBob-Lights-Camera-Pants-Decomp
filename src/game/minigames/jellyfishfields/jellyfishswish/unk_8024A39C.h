@@ -49,24 +49,25 @@ struct Struct_8024A420_Data : public Struct_800BEBE8_Data {
     /* 0x12C */ float unk12C;
 };
 
-inline void fn_zero(Struct_80007C74& v) {
-    v.x = 0.0f;
-    v.y = 0.0f;
-    v.z = 0.0f;
+// Sets v to (x, y, z)
+inline void fn_setVector(Struct_80007C74& v, float x, float y, float z) {
+    v.x = x;
+    v.y = y;
+    v.z = z;
 }
 
 // Where the player is in its jump and sling
 struct Struct_8024E0BC_Jump {
     Struct_8024E0BC_Jump() {
         unk0 = 0;
-        fn_zero(unk4);
-        fn_zero(unk10);
-        fn_zero(unk1C);
+        fn_setVector(unk4, 0.0f, 0.0f, 0.0f);
+        fn_setVector(unk10, 0.0f, 0.0f, 0.0f);
+        fn_setVector(unk1C, 0.0f, 0.0f, 0.0f);
         unk28 = 0.0f;
         unk30 = 0.0f;
         unk38 = 0.0f;
         unk40 = -1;
-        unk44 = static_cast<Struct_80021F3C*>(0);
+        unk44 = 0;
         unk48 = false;
         unk49 = false;
         unk4A = false;
@@ -94,9 +95,9 @@ struct Struct_8024E0BC_Jump {
 // The places it walks and jumps between, how it moves, and what it holds
 struct Struct_8024E0BC_Course {
     Struct_8024E0BC_Course() {
-        fn_zero(unk10);
-        fn_zero(unk34);
-        unk84 = static_cast<Struct_80021F3C*>(0);
+        fn_setVector(unk10, 0.0f, 0.0f, 0.0f);
+        fn_setVector(unk34, 0.0f, 0.0f, 0.0f);
+        unk84 = 0;
         unk98 = -1.0f;
         unkD4 = -1;
         unkD0 = 0;
@@ -135,7 +136,7 @@ struct Struct_8024E0BC_Course {
     // The net's beam, and the hand's bone
     /* 0xD0 */ Struct_800A76D8* unkD0;
     /* 0xD4 */ int unkD4;
-    /* 0xD8 */ Struct_80007C74 unkD8;
+    /* 0xD8 */ RwV3d unkD8;
     /* 0xE4 */ float unkE4;
     /* 0xE8 */ float unkE8;
     /* 0xEC */ float unkEC;
@@ -147,8 +148,8 @@ struct Struct_8024E0BC_Course {
 // The jellyfish the AI is after
 struct Struct_8024E0BC_Target {
     Struct_8024E0BC_Target() {
-        unk0 = static_cast<Struct_80021F3C*>(0);
-        fn_zero(unk4);
+        unk0 = 0;
+        fn_setVector(unk4, 0.0f, 0.0f, 0.0f);
     }
 
     /* 0x00 */ Struct_80026CAC unk0;
@@ -158,20 +159,22 @@ struct Struct_8024E0BC_Target {
 // The player's part
 class Struct_8024E0BC : public Struct_800BE874 {
 public:
-    Struct_8024E0BC() {
-        // NON-MATCHING: first draft
-    }
+    Struct_8024E0BC();
     virtual ~Struct_8024E0BC();
     virtual void fn_vt2C(float dt);
     virtual bool fn_vt14();
     virtual void fn_vt0C();
     virtual void fn_vt18();
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x8024E2D4
+    // The Yoink player's animations
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 13;
+        return unk3EC;
+    }
     virtual void fn_vt58();
 
     // Switches between playing (0) and being moved by the scripts (1)
     void fn_setScripted(int state) {
-        // NON-MATCHING: first draft
         if (state != unk39C) {
             switch (unk39C) {
                 case 0:
@@ -202,13 +205,11 @@ public:
     }
     // Plays one animation, fading to it as usual (fn_start: almost at once)
     void fn_play(Struct_8001C9D4& s, Struct_8001DA18* e) {
-        // NON-MATCHING: first draft
         unk68.fn_8001CE00(e);
         s.unkC = 1.0f;
         unk68.fn_8001CE54();
     }
     void fn_start(Struct_8001C9D4& s, Struct_8001DA18* e) {
-        // NON-MATCHING: first draft
         unk68.fn_8001CE00(e);
         unk68.fn_8001D09C(0.01f);
         s.unkC = 1.0f;
@@ -232,19 +233,20 @@ public:
     void fn_8024DC2C(const char* name);
     // Turns a matrix about its x axis
     // 0x8024E204
-    static void fn_8024E204(RwMatrix* m, float angle) {
-        // NON-MATCHING: first draft
+    static void fn_8024E204(RwMatrixTag* m, float angle) {
+        float x, y, z;
         float s = sinf(angle);
         float c = cosf(angle);
-        float x = m->unk10.x;
-        m->unk10.x = x * c + m->unk20.x * s;
-        m->unk20.x = x * -s + m->unk20.x * c;
-        float y = m->unk10.y;
-        m->unk10.y = y * c + m->unk20.y * s;
-        m->unk20.y = y * -s + m->unk20.y * c;
-        float z = m->unk10.z;
-        m->unk10.z = z * c + m->unk20.z * s;
-        m->unk20.z = z * -s + m->unk20.z * c;
+        float negS = -s;
+        x = m->up.x;
+        m->up.x = x * c + m->at.x * s;
+        m->at.x = x * negS + m->at.x * c;
+        y = m->up.y;
+        m->up.y = y * c + m->at.y * s;
+        m->at.y = y * negS + m->at.y * c;
+        z = m->up.z;
+        m->up.z = z * c + m->at.z * s;
+        m->at.z = z * negS + m->at.z * c;
     }
 
     /* 0x39C */ int unk39C;
@@ -260,8 +262,6 @@ public:
 
 // Makes the player's part from its data
 Struct_8024E0BC* fn_8024A420(Struct_80021F3C* o, Struct_8024A420_Data* data);
-// Constructs a part in the given memory
-Struct_8024E0BC* fn_8024E0BC(void* p);
 // Draws the net's beam
 void fn_8024A828(Struct_80042090* model);
 // The script function, and its registration

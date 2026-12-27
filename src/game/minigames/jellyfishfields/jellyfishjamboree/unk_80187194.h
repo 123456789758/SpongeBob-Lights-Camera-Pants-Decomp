@@ -12,6 +12,7 @@
 
 // Jellyfish Jamboree: The net catcher's part (unk_80187194.cpp). Placeholder names throughout.
 
+class Struct_8017BBC0;
 class gmMachine;
 class gmThread;
 class Struct_801AB790;
@@ -32,11 +33,15 @@ public:
     virtual ~Struct_80187194();
     virtual void fn_vt2C(float dt);
     virtual bool fn_vt14();
-    virtual bool fn_vt38(const char* name, const char* value);
+    virtual int fn_vt38(const char* name, const char* value);
     virtual void fn_vt0C();
     virtual void fn_vt18();
+    // 0x8018C390
     // Its animations (and how many)
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 12;
+        return unk39C;
+    }
     // Names the animations
     virtual void fn_vt58();
 
@@ -56,6 +61,8 @@ public:
     // Lets every jellyfish out of the net
     void fn_80188B08();
     Struct_80021F3C* fn_80188BC8(const Struct_80007C74* dir);
+    // Unused (stripped from the game)
+    void fn_extractorReturn();
     // Lets the last jellyfish in the list out
     Struct_80021F3C* fn_80188C04(Struct_80009A94<Struct_80026CAC>* list, const Struct_80007C74* dir);
     // A whirlpool catches it
@@ -68,7 +75,7 @@ public:
     void fn_80188F5C();
     // How long the pole is
     float fn_8018958C(bool b);
-    Struct_80021F3C* fn_801895F0();
+    Struct_8017BBC0* fn_801895F0();
     // The manager's object
     Struct_80021F3C* fn_801895F8();
     // The net's radius squared
@@ -86,7 +93,7 @@ public:
     // Lets the computer work the net
     void fn_80189E18(float dt);
     // Whether it can't do anything
-    bool fn_80189F98();
+    unsigned char fn_80189F98();
     // Picks the animations
     void fn_8018A18C(float dt, Struct_800331EC* mover, Struct_8001DA18* anim);
     // Plays the whirlpool animation
@@ -97,10 +104,8 @@ public:
     bool fn_8018A79C(float dt);
     float fn_8018AAF0();
     // A random number from min to max
-    float fn_random(const float& min, const float& max) {
-        // NON-MATCHING: first draft
-        float r = fn_8018AAF0();
-        return r * (max - min) + min;
+    float fn_random(float min, float max) {
+        return fn_lerp(min, max, fn_8018AAF0());
     }
     // How many more jellyfish the net has room for
     unsigned int fn_room() const { return 5 - unk5E0.unk4; }
@@ -116,7 +121,7 @@ public:
     Struct_80021F3C* fn_8018AFB8();
 
     Struct_8017BBC0* fn_player() {
-        return static_cast<Struct_8017BBC0*>(fn_801895F0());
+        return fn_801895F0();
     }
 
     /* 0x39C */ Struct_8001C9D4 unk39C[12];

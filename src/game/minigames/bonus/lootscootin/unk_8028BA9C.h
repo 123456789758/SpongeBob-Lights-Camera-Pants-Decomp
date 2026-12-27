@@ -47,7 +47,6 @@ public:
     virtual void fn_vt2C(float dt);
 
     // The object it's a part of
-    // NON-MATCHING: first draft
     Struct_80021F3C* fn_owner() const { return Struct_80023F8C::unk4; }
 
     Struct_80021F3C* fn_8028C38C();
@@ -130,31 +129,5 @@ void fn_8028F8C0(gmMachine* a_machine);
 bool fn_8028F5B8(const Struct_80026CAC* h, Struct_8028BA9C* claw);
 // How far the player is from the claw, counting what's ahead as nearer
 float fn_8028F630(const Struct_80026CAC* h, Struct_8028BA9C* claw);
-
-// 0x8028F8E4
-// The best of list: of those filter allows, the one whose score is better than the others'
-// (a second copy, for a position, is at 0x8028F9EC)
-template <class T, class A, class B>
-T fn_8028F8E4(const Struct_80009A94<T>& list, A a, float (*score)(const T*, A),
-              bool (*better)(const float*, const float*), bool (*filter)(const T*, B), B b,
-              float* bestScore)
-{
-    T best;
-    float bestValue;
-    for (unsigned int i = 0; i < list.unk4; i++) {
-        T v = list[i];
-        if (filter == 0 || filter(&v, b)) {
-            float value = score(&v, a);
-            if (best.unk0 == 0 || better(&value, &bestValue)) {
-                best = v;
-                bestValue = value;
-            }
-        }
-    }
-    if (best.unk0 != 0 && bestScore != 0) {
-        *bestScore = bestValue;
-    }
-    return best;
-}
 
 #endif

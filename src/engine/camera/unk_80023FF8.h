@@ -6,18 +6,18 @@
 // What a camera is made from
 struct Struct_8002421C : public Struct_80022270 {
     // Its mode
-    Struct_80024768* unk60;
+    /* 0x60 */ Struct_80024768* unk60;
     // Its field of view (in degrees)
-    float unk64;
+    /* 0x64 */ float unk64;
     // Its view offset, and its near and far planes
-    float unk68;
-    float unk6C;
-    float unk70;
-    float unk74;
+    /* 0x68 */ float unk68;
+    /* 0x6C */ float unk6C;
+    /* 0x70 */ float unk70;
+    /* 0x74 */ float unk74;
     // The objects it tracks
-    const char* unk78;
+    /* 0x78 */ const char* unk78;
     // Whether they're weighted
-    unsigned char unk7C;
+    /* 0x7C */ unsigned char unk7C;
 };
 
 // A shake of the camera
@@ -26,31 +26,31 @@ struct Struct_80024CAC {
     void fn_80024CAC(float dt);
 
     // The time, the times it takes to start and to stop, and when it ends
-    float unk0;
-    float unk4;
-    float unk8;
-    float unkC;
+    /* 0x00 */ float unk0;
+    /* 0x04 */ float unk4;
+    /* 0x08 */ float unk8;
+    /* 0x0C */ float unkC;
     // The time since the last offset and the time between them (below 0 once it's over)
-    float unk10;
-    float unk14;
+    /* 0x10 */ float unk10;
+    /* 0x14 */ float unk14;
     // How smoothly it moves between them
-    float unk18;
+    /* 0x18 */ float unk18;
     // How far it shakes, its offset and the last one
-    Struct_80007C74 unk1C;
-    Struct_80007C74 unk28;
-    Struct_80007C74 unk34;
+    /* 0x1C */ Struct_80007C74 unk1C;
+    /* 0x28 */ Struct_80007C74 unk28;
+    /* 0x34 */ Struct_80007C74 unk34;
 };
 
 // An object the camera tracks, and how much it counts
 struct Struct_8002563C {
-    Struct_80026CAC unk0;
-    float unk4;
+    /* 0x00 */ Struct_80026CAC unk0;
+    /* 0x04 */ float unk4;
 };
 
 // A plane: its normal, and how far along it the origin is
 struct Struct_80025034 {
-    Struct_80007C74 unk0;
-    float unkC;
+    /* 0x00 */ Struct_80007C74 unk0;
+    /* 0x0C */ float unkC;
 };
 
 struct RwCamera;
@@ -64,6 +64,7 @@ public:
     virtual ~Struct_80023FF8();
     virtual void fn_vt20();
     virtual bool fn_vt24(Struct_8005DF84* world, Struct_80022270* data);
+    // 0x80026920
     virtual unsigned int fn_vt44() { return 3; }
     // Puts it in RenderWare's camera
     virtual bool fn_vt4C(RwCamera* camera);
@@ -73,7 +74,7 @@ public:
     // Sets its field of view
     void fn_80024A28(float fov);
     // Sets a matrix to move it by after the rest
-    void fn_80024A4C(const RwMatrix* m, bool pre);
+    void fn_80024A4C(const RwMatrixTag* m, bool pre);
     // Shakes it
     void fn_80024B30(float in, float hold, float out, float period, float smooth,
                      const Struct_80007C74* amount);
@@ -92,6 +93,8 @@ public:
     void fn_80025868();
     // Looks up the objects it was given to track (false if one isn't there)
     bool fn_800258BC();
+    // Stops tracking o
+    void fn_removeTrack(Struct_80021F3C* o);
     // Where the objects it tracks are, on average (and how many there are; -1 if not all are
     // there)
     int fn_80025AB4(Struct_80007C74* out, float dy);
@@ -107,30 +110,30 @@ public:
     }
 
     // Its field of view, across and up
-    float unk70;
-    float unk74;
+    /* 0x70 */ float unk70;
+    /* 0x74 */ float unk74;
     // Its view offset
-    float unk78;
-    float unk7C;
+    /* 0x78 */ float unk78;
+    /* 0x7C */ float unk7C;
     // Its near and far planes
-    float unk80;
-    float unk84;
+    /* 0x80 */ float unk80;
+    /* 0x84 */ float unk84;
     // Its mode
-    signed char unk88;
+    /* 0x88 */ signed char unk88;
     // Whether the objects it tracks are weighted
-    bool unk89;
+    /* 0x89 */ bool unk89;
     // The objects it tracks, as given, and those still to look up
-    Struct_8009A2A8 unk8C;
-    Struct_8009A2A8 unk90;
-    Struct_80024CAC* unk94;
-    RwMatrix* unk98;
-    bool unk9C;
+    /* 0x8C */ Struct_8009A2A8 unk8C;
+    /* 0x90 */ Struct_8009A2A8 unk90;
+    /* 0x94 */ Struct_80024CAC* unk94;
+    /* 0x98 */ RwMatrixTag* unk98;
+    /* 0x9C */ bool unk9C;
     // What draws it
-    Struct_8010BFDC* unkA0;
+    /* 0xA0 */ Struct_8010BFDC* unkA0;
     // Where it started, and the room it started in
-    Struct_80007C74* unkA4;
-    Struct_8006E550* unkA8;
-    Struct_80009A94<Struct_8002563C> unkAC;
+    /* 0xA4 */ Struct_80007C74* unkA4;
+    /* 0xA8 */ Struct_8006E550* unkA8;
+    /* 0xAC */ Struct_80009A94<Struct_8002563C> unkAC;
 };
 
 // Adds the camera's script functions to a_type

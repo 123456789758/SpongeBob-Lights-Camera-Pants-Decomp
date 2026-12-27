@@ -84,8 +84,12 @@ public:
     virtual bool fn_vt14();
     // Releases it
     virtual void fn_vt0C();
+    // 0x800F4EA0
     // Its animations (and how many)
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 10;
+        return unk3E8;
+    }
     // Names the animations it plays
     virtual void fn_vt58();
 
@@ -110,15 +114,8 @@ public:
     void fn_slowDown(Struct_800331EC* mover, float dt);
     // Moves the object by d
     void fn_moveBy(const Struct_80007C74& d);
-    // The bot walks on from pos away from the character at otherX, or stops and turns away from it
-    void fn_walkAway(Struct_800331EC* mover, const Struct_80007C74& pos, float otherX, float dt);
     void fn_faceAway(Struct_80021F3C* o, Struct_800331EC* mover, const Struct_80007C74& pos,
                      float otherX, float dt, Struct_80007C74* dir);
-    // The bot pulls its plate to level the apparatus
-    void fn_pullLevel(float tilt, const Struct_80007C74& dir);
-    // The bot goes to the barnacle it's after
-    void fn_goToBarnacle(Struct_80021F3C* o, Struct_800331EC* mover, Struct_80021F3C* barnacle,
-                         float dt);
     // The bot leans to where there are more barnacles
     void fn_lean(int above, int below);
 

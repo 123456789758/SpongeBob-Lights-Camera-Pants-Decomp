@@ -25,7 +25,7 @@ bool Struct_802B0A50::fn_vt24(Struct_8005DF84* world, Struct_80022270* data)
     Struct_80021F3C::fn_vt24(world, data);
     Struct_802B0C74_Data* d = static_cast<Struct_802B0C74_Data*>(data);
     if (d->unk60 != 0) {
-        unk24 = fn_80046EA8(this, (Struct_80024768*)d->unk60, data->fn_findChunk(0xA0006));
+        unk24 = fn_80046EA8(this, d->unk60, data->fn_findChunk(0xA0006));
     }
     unk34 = fn_802B0C74(this, d);
     return true;

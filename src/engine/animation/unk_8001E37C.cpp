@@ -2,7 +2,6 @@
 // An animation playing in a blender (unk_8001BE4C.cpp): its own interpolator, its time (stepped on
 // by its speed, looping or not, forwards or backwards), its weight (faded in and out at the ends),
 // the events it passes, and its handle in the scripts. The names are made up.
-// NON-MATCHING: only the literal pool's names differ.
 #include "engine/animation/unk_8001BE4C.h"
 #include "gmMachine.h"
 #include "gmUserObject.h"
@@ -18,6 +17,7 @@ extern int lbl_804E6818;
 float lbl_804E5448 = 0.0f;
 #pragma explicit_zero_data off
 
+// 0x8001E37C
 bool Struct_8001E37C::fn_8001E37C(Struct_8001BDBC* anim, int x) {
     unk14 = 0;
     unk18 = 0.0f;
@@ -31,16 +31,17 @@ bool Struct_8001E37C::fn_8001E37C(Struct_8001BDBC* anim, int x) {
     unk8 = 0;
     unk38 = 0;
     int nodes = fn_8037CE58(anim->unk3C);
-    unkC = RtAnimInterpolatorCreate(nodes, anim->unk3C->unk0->unk4);
+    unkC = RtAnimInterpolatorCreate(nodes, anim->unk3C->interpInfo->interpKeyFrameSize);
     lbl_804E6818 = 1;
     fn_8037CF68(unkC, anim->unk3C);
     lbl_804E6818 = 0;
-    fn_8037D860(unkC, 0.0f);
+    RtAnimInterpolatorSetCurrentTime(unkC, 0.0f);
     unk8 = anim;
     unk8->unk40++;
     return true;
 }
 
+// 0x8001E444
 void Struct_8001E37C::fn_8001E444() {
     fn_8001E9A0();
     if (unk38 != 0) {
@@ -57,6 +58,7 @@ void Struct_8001E37C::fn_8001E444() {
     }
 }
 
+// 0x8001E4B8
 bool Struct_8001E37C::fn_8001E4B8(float dt) {
     unk1C = unk18;
     if (unk14 & 1) {
@@ -145,24 +147,25 @@ bool Struct_8001E37C::fn_8001E4B8(float dt) {
     return true;
 }
 
+// 0x8001E830
 bool Struct_8001E37C::fn_8001E830() {
-    float d = fn_clamp(unk18, lbl_804E5448, unk8->unk8) - unkC->unk4;
+    float d = fn_clamp(unk18, lbl_804E5448, unk8->unk8) - unkC->currentTime;
     if (d != 0.0f) {
         if (d > 0.0f) {
-            fn_8037D44C(unkC, d);
+            RtAnimInterpolatorAddAnimTime(unkC, d);
         } else {
-            fn_8037D1A4(unkC, -d);
+            RtAnimInterpolatorSubAnimTime(unkC, -d);
         }
     }
     // Keep the root where it is, and the next frame along the axes it doesn't move on
-    RpHAnimInterpFrame* root = unkC->fn_frame(0);
+    RpHAnimInterpFrame* root = (RpHAnimInterpFrame*)unkC->fn_frame(0);
     root->unk18 = 0.0f;
     root->unk1C = 0.0f;
     root->unk20 = 0.0f;
     if (unk8->unk4 < 1) {
         return true;
     }
-    RpHAnimInterpFrame* f = unkC->fn_frame(1);
+    RpHAnimInterpFrame* f = (RpHAnimInterpFrame*)unkC->fn_frame(1);
     if (unk14 & 0x20) {
         f->unk18 = 0.0f;
     }
@@ -175,6 +178,7 @@ bool Struct_8001E37C::fn_8001E830() {
     return true;
 }
 
+// 0x8001E928
 void Struct_8001E37C::fn_8001E928(float time) {
     if (unk8->unk14 > 0.0f) {
         unk2C = time / unk8->unk14;
@@ -183,6 +187,7 @@ void Struct_8001E37C::fn_8001E928(float time) {
     }
 }
 
+// 0x8001E950
 gmUserObject* Struct_8001E37C::fn_8001E950() {
     if (unk38 != 0) {
         return unk38;
@@ -191,6 +196,7 @@ gmUserObject* Struct_8001E37C::fn_8001E950() {
     return unk38;
 }
 
+// 0x8001E9A0
 void Struct_8001E37C::fn_8001E9A0() {
     if (unk38 != 0) {
         gmVariable v(lbl_804E67A8, (gmptr)unk38);
@@ -198,6 +204,7 @@ void Struct_8001E37C::fn_8001E9A0() {
     }
 }
 
+// 0x8001E9E8
 bool Struct_8001E37C::fn_8001E9E8(void (*cb)(const char* event, void* data), void* data) {
     if (unk14 & 0x10) {
         return true;
@@ -229,6 +236,7 @@ bool Struct_8001E37C::fn_8001E9E8(void (*cb)(const char* event, void* data), voi
     return true;
 }
 
+// 0x8001EB08
 bool Struct_8001E37C::fn_8001EB08(float from, float to, void (*cb)(const char* event, void* data),
                                   void* data) {
     bool any = false;

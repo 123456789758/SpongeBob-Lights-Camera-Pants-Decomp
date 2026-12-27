@@ -22,19 +22,35 @@ struct Struct_8000DBA0;
 // A hit: the surface normal, the point, how far along (0-1), and what was hit (filled by the
 // segment and sweep tests)
 struct Struct_8000A870 {
-    Struct_80007C74 unk0;
-    Struct_80007C74 unkC;
-    float unk18;
-    int unk1C;
-    int unk20;
-    struct Struct_80009DAC* unk24;
+    /* 0x00 */ Struct_80007C74 unk0;
+    /* 0x0C */ Struct_80007C74 unkC;
+    /* 0x18 */ float unk18;
+    /* 0x1C */ int unk1C;
+    /* 0x20 */ int unk20;
+    /* 0x24 */ struct Struct_80009DAC* unk24;
 };
 
 // A contact an object collects each frame: the hit, the other object, and the next contact
 struct Struct_8000A0B4 {
-    Struct_8000A870 unk0;
-    struct Struct_80009DAC* unk28;
-    Struct_8000A0B4* unk2C;
+    /* 0x00 */ Struct_8000A870 unk0;
+    /* 0x28 */ struct Struct_80009DAC* unk28;
+    /* 0x2C */ Struct_8000A0B4* unk2C;
+};
+
+// The groups of collidable objects, one flag each: an object is in one of them, and has masks of the
+// ones it stops and the ones it's touched by
+enum Struct_80009DAC_Group {
+    kGroupNone = 0,
+    kGroup0 = 1 << 0,
+    kGroup1 = 1 << 1,
+    kGroup2 = 1 << 2,
+    kGroup3 = 1 << 3,
+    kGroup4 = 1 << 4,
+    kGroup5 = 1 << 5,
+    kGroup6 = 1 << 6,
+    kGroup7 = 1 << 7,
+    kGroup8 = 1 << 8,
+    kGroup9 = 1 << 9
 };
 
 // A collidable object. Kept in its owner's lists through the link it starts with; unk48 is its kind
@@ -90,9 +106,11 @@ public:
     // The object's center and half extents
     const Struct_80007C74* fn_center() const { return &unk30; }
     const Struct_80007C74* fn_extent() const { return &unk3C; }
-    // Whether the object collides with o, and whether it's stopped by o (by their masks)
-    bool fn_touches(const Struct_80009DAC* o) const { return (o->unk60 & unk58) > 0; }
-    bool fn_blockedBy(const Struct_80009DAC* o) const { return (o->unk5C & unk58) > 0; }
+    // Whether the object stops the ones in a group, and whether it's touched by them
+    bool fn_blocks(Struct_80009DAC_Group group) const { return (unk5C & group) > 0; }
+    bool fn_touchedBy(Struct_80009DAC_Group group) const { return (unk60 & group) > 0; }
+    // The group it's in
+    Struct_80009DAC_Group fn_group() const { return (Struct_80009DAC_Group)unk58; }
     // Whether o is the object itself or in its six-slot list
     bool fn_isPart(const Struct_80009DAC* o) const {
         if (o == this) {
@@ -137,36 +155,37 @@ public:
     }
 
     // The game object it belongs to
-    class Struct_80030D80* unkC;
-    int unk10;
+    /* 0x0C */ class Struct_80030D80* unkC;
+    /* 0x10 */ int unk10;
     // Called when the object touches (or is crushed by) another: the object, the other, whether
     // it was a touch, and the hit (0 when crushed)
-    void (*unk14)(Struct_80009DAC* self, Struct_80009DAC* other, int touch, const Struct_8000A870* hit);
-    Struct_80007C74 unk18;
-    Struct_80007C74 unk24;
-    Struct_80007C74 unk30;
-    Struct_80007C74 unk3C;
-    int unk48;
-    Struct_800146B8* unk4C;
-    int unk50;
-    unsigned int unk54;
-    int unk58;
-    int unk5C;
-    int unk60;
-    class Struct_8000BE94** unk64;
+    /* 0x14 */ void (*unk14)(Struct_80009DAC* self, Struct_80009DAC* other, int touch, Struct_8000A870* hit);
+    /* 0x18 */ Struct_80007C74 unk18;
+    /* 0x24 */ Struct_80007C74 unk24;
+    /* 0x30 */ Struct_80007C74 unk30;
+    /* 0x3C */ Struct_80007C74 unk3C;
+    /* 0x48 */ int unk48;
+    /* 0x4C */ Struct_800146B8* unk4C;
+    /* 0x50 */ int unk50;
+    /* 0x54 */ unsigned int unk54;
+    // The group it's in, and masks of the ones it stops and is touched by
+    /* 0x58 */ int unk58;
+    /* 0x5C */ int unk5C;
+    /* 0x60 */ int unk60;
+    /* 0x64 */ class Struct_8000BE94** unk64;
     // The indexes the object is in (unk90 of them)
-    Struct_80008514* unk68[2];
-    Struct_80008A8C unk70;
-    Struct_80009DAC* unk78;
-    Struct_80007C74 unk7C;
-    Struct_80009DAC** unk88;
-    short unk8C;
-    short unk8E;
-    short unk90;
-    short unk92;
-    Struct_8000A0B4* unk94;
-    unsigned int unk98;
-    int unk9C;
+    /* 0x68 */ Struct_80008514* unk68[2];
+    /* 0x70 */ Struct_80008A8C unk70;
+    /* 0x78 */ Struct_80009DAC* unk78;
+    /* 0x7C */ Struct_80007C74 unk7C;
+    /* 0x88 */ Struct_80009DAC** unk88;
+    /* 0x8C */ short unk8C;
+    /* 0x8E */ short unk8E;
+    /* 0x90 */ short unk90;
+    /* 0x92 */ short unk92;
+    /* 0x94 */ Struct_8000A0B4* unk94;
+    /* 0x98 */ unsigned int unk98;
+    /* 0x9C */ int unk9C;
 };
 
 #endif

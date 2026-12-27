@@ -13,7 +13,12 @@ public:
     virtual ~Struct_800DF480();
     // Releases it
     virtual void fn_vt0C();
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x800DF5EC
+    // Its animations
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 1;
+        return unk39C;
+    }
     // Names its animation: idle
     virtual void fn_vt58();
     virtual void fn_vt5C(Struct_8001C9D4* s, const char* event);

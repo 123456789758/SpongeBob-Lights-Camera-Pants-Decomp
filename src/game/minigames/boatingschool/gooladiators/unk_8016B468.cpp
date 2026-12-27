@@ -1,7 +1,6 @@
 // Goo-ladiators: The goo launcher: a part that stretches out of its object like a spring (towards a
 // spot, at a speed), checks what it touches along the way and tells the object it hit, then pulls
 // back. The file name and the names in it are made up.
-// NON-MATCHING: 5 functions
 #include "game/minigames/boatingschool/gooladiators/unk_8016B468.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8014AAD8.h"
 #include "game/minigames/boatingschool/gooladiators/unk_8014DBDC.h"
@@ -16,6 +15,7 @@
 #include "engine/objects/parts/unk_80042014.h"
 #include "engine/memory/unk_8009597C.h"
 #include "engine/files/unk_80097604.h"
+#include "engine/world/unk_8005C3B0.h"
 #include <math.h>
 #include <new>
 
@@ -24,26 +24,22 @@ static void fn_8016CD64(void* data, Struct_8001C9D4* s, const char* event);
 
 inline Struct_80007C74::Struct_80007C74() {}
 
-static inline float fn_min(float a, float b) {
-    // NON-MATCHING: first draft
+static inline float fn_min(const float& a, const float& b) {
     return a < b ? a : b;
 }
 
 // Where o's frame is in the world (a copy)
 static inline Struct_80007BC8 fn_ltm(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     return *reinterpret_cast<Struct_80007BC8*>(RwFrameGetLTM(o->unk6C));
 }
 
 // Whether s has both its parts ready
 static inline bool fn_isReady(const Struct_8001CAB8& s) {
-    // NON-MATCHING: first draft
     return s.unkCC && s.unkCD;
 }
 
 // Puts a at t of its length (if it has an animation)
 static inline void fn_setPhase(Struct_8001C9D4& a, float t) {
-    // NON-MATCHING: first draft
     if (a.unk4 != 0) {
         a.unk4->fn_setPhase(t);
     }
@@ -179,12 +175,22 @@ void Struct_8016B468::fn_8016B7B4(float x, float y, float z, int a, bool b) {
     unk208 = 0.0f;
 }
 
+// Starts its animations anew, a moment in
+void Struct_8016B468::fn_restartAnims() {
+    unk34.fn_8001CE00(fn_object()->unk30);
+    unk34.fn_8001D09C(0.01f);
+}
+
+// What the object o collides with
+static inline Struct_8001ED98* fn_worldOf(Struct_80021F3C* o) {
+    return o->unk50->unk58;
+}
+
 // 0x8016B87C
 // Looks for what it hits between where its bone was and where it is now: first among the
 // pinballs it can hit, then in the collision world. If it hits one of the objects the rider part
 // knows, that's told, and it either catches it (and starts pulling back) or only touches it.
 void Struct_8016B468::fn_8016B87C(Struct_80026CAC* hit) {
-    // NON-MATCHING: first draft
     if (!fn_8016B780()) {
         return;
     }
@@ -204,7 +210,7 @@ void Struct_8016B468::fn_8016B87C(Struct_80026CAC* hit) {
     bool contact = false;
     float t = 0.0f;
     Struct_80021F3C* other = 0;
-    Struct_8001ED98* world = fn_object()->unk50->unk58;
+    Struct_8001ED98* world = fn_worldOf(fn_object());
     for (unsigned int i = 0; i < list.unk4; i++) {
         Struct_80009DAC* c = list.unk0[i];
         if (c != 0 && c->fn_8000A5A4(&from.x, 0, unk218)) {
@@ -230,13 +236,14 @@ void Struct_8016B468::fn_8016B87C(Struct_80026CAC* hit) {
             same = true;
         }
         *hit = other->unk58;
-        if (other->fn_vt44() == 0x48U) {
+        if (other->fn_vt44() == 0x48) {
+            Struct_8014DBDC* hitRider = static_cast<Struct_8014DBDC*>(other);
             Struct_800059D4 step = pos - from;
             if (fn_8016BCB0(&step, t) && !same) {
-                fn_8014DE5C(other)->fn_80156D20(this);
+                fn_8014DE5C(hitRider)->fn_80156D20(this);
                 fn_8016BCFC(t);
             } else {
-                fn_8014DE5C(other)->fn_80156920(this);
+                fn_8014DE5C(hitRider)->fn_80156920(this);
             }
         }
     }
@@ -260,8 +267,7 @@ void Struct_8016B468::fn_8016BCFC(float t) {
         fn_setPhase(unk10C[0], phase);
     }
     unk1C0 = 3;
-    unk34.fn_8001CE00(fn_object()->unk30);
-    unk34.fn_8001D09C(0.01f);
+    fn_restartAnims();
     unk10C[1].unkC = 1.0f;
     unk34.fn_8001CE54();
     fn_setPhase(unk10C[1], 1.0f - phase);
@@ -287,7 +293,7 @@ void Struct_8016B468::fn_8016BE50(Struct_8016BE50_Pair* pos, Struct_8016BE50_Pai
 // Gives where it is (its object's place, in the world) and which way its bone is going
 void Struct_8016B468::fn_8016BEB0(Struct_800059D4* pos, Struct_800059D4* step) {
     Struct_80007BC8 m = *reinterpret_cast<Struct_80007BC8*>(RwFrameGetLTM(fn_object()->unk6C));
-    const RwV3d& at = fn_object()->unk6C->unk10.unk30;
+    const RwV3d& at = fn_object()->unk6C->unk10.pos;
     pos->x = at.x;
     pos->y = at.y;
     pos->z = at.z;
@@ -309,21 +315,26 @@ bool Struct_8016B468::fn_8016BFE8(Struct_800059D4* pos) {
         pos->z = p.z;
         return true;
     }
-    const RwV3d& at = o->unk6C->unk10.unk30;
+    const RwV3d& at = o->unk6C->unk10.pos;
     pos->x = at.x;
     pos->y = at.y;
     pos->z = at.z;
     return false;
 }
 
+// v placed by m
+static inline Struct_80007C74 fn_placed(Struct_80007C74 v, const Struct_80007BC8* m) {
+    fn_place(&v, m);
+    return v;
+}
+
 // 0x8016C078
 // Works out how fast its object is moving (how far it went, over dt)
 void Struct_8016B468::fn_8016C078(float dt) {
-    // NON-MATCHING: first draft
-    RwMatrix* ltm = RwFrameGetLTM(fn_object()->unk6C);
-    RwMatrix& local = fn_object()->unk6C->unk10;
-    Struct_80007C74 p(local.unk30.x, local.unk30.y, local.unk30.z);
-    fn_place(&p, (const Struct_80007BC8*)ltm);
+    RwMatrixTag* ltm = RwFrameGetLTM(fn_object()->unk6C);
+    RwMatrixTag& local = fn_object()->unk6C->unk10;
+    Struct_80007C74 p = fn_placed(Struct_80007C74(local.pos.x, local.pos.y, local.pos.z),
+                                  (const Struct_80007BC8*)ltm);
     if (dt > 0.0f) {
         unk1A4 = sqrtf(Struct_800059D4(unk1B4.x - p.x, unk1B4.y - p.y, unk1B4.z - p.z)
                            .fn_lengthSq()) /
@@ -341,10 +352,17 @@ void Struct_8016B468::fn_8016C078(float dt) {
 void Struct_8016B468::fn_vt2C(float dt) {
 }
 
+// Tells the rider h is for that its goo has finished
+static inline void fn_gooFinished(const Struct_80026CAC& h) {
+    Struct_80021F3C* rider = fn_deref<Struct_80021F3C>(h);
+    if (rider != 0) {
+        fn_8014DE5C(rider)->fn_80152844();
+    }
+}
+
 // 0x8016C26C
 // Steps it on by dt: extends, holds, or pulls back
 void Struct_8016B468::fn_8016C26C(float dt) {
-    // NON-MATCHING: first draft
     if (unk1E0 <= 0.0f) {
         if (fn_isReady(unk34)) {
             fn_8016C9B0();
@@ -384,15 +402,11 @@ void Struct_8016B468::fn_8016C26C(float dt) {
     case 3: {
         unk1C0 = 0;
         if (fn_object()->unk38 != 0) {
-            unk34.fn_8001CE00(fn_object()->unk30);
-            unk34.fn_8001D09C(0.01f);
+            fn_restartAnims();
             unk34.fn_8001CE54();
             fn_object()->unk38->unk2C_80 = false;
         }
-        Struct_80021F3C* rider = fn_deref<Struct_80021F3C>(unk20C);
-        if (rider != 0) {
-            fn_8014DE5C(rider)->fn_80152844();
-        }
+        fn_gooFinished(unk20C);
         break;
     }
     }
@@ -427,24 +441,24 @@ float Struct_8016B468::fn_8016C650(float t) {
 // 0x8016C65C
 // How hard it pushes (along the floor, the way its object faces) when t of its stretch has gone
 Struct_8016BE50_Pair Struct_8016B468::fn_8016C65C(float t) {
-    // NON-MATCHING: first draft
     if (!fn_8016B780()) {
         return Struct_8016BE50_Pair(0.0f, 0.0f);
     }
     t = fn_clamp(t, lbl_804E5A28, lbl_804E5A2C);
     float phase = unk10C[0].unk4 != 0 ? unk10C[0].unk4->fn_phase() : 0.0f;
-    float s = fn_min(lbl_804E5A30, phase) * t;
+    float s = fn_min(lbl_804E5A30, phase);
+    s *= t;
     const Struct_800059D4& at = fn_ltm(fn_object()).unk20;
     Struct_80007C74 d(at.x, 0.0f, at.z);
     float len = sqrtf(d.fn_lengthSq());
     if (len == 0.0f) {
-        d.x = 0.0f;
-        d.z = 0.0f;
+        d.x = d.z = 0.0f;
     } else {
         d *= 1.0f / len;
     }
     s = fn_min(lbl_804E5A34, s);
-    return Struct_8016BE50_Pair(d.x, d.z) * (unk21C * fn_8016CD68(0, false, s)) * unk1CC;
+    Struct_8016BE50_Pair push = Struct_8016BE50_Pair(d.x, d.z) * (unk21C * fn_8016CD68(0, false, s));
+    return push * unk1CC;
 }
 
 // 0x8016C94C
@@ -469,8 +483,7 @@ void Struct_8016B468::fn_8016C9B0() {
     fn_object()->unk30->fn_vt2C(1.0f);
     Struct_800059D4 base;
     fn_8016BFE8(&base);
-    unk34.fn_8001CE00(fn_object()->unk30);
-    unk34.fn_8001D09C(0.01f);
+    fn_restartAnims();
     unk10C[0].unkC = 1.0f;
     unk34.fn_8001CE54();
     fn_setPhase(unk10C[0], 0.0f);
@@ -482,12 +495,11 @@ void Struct_8016B468::fn_8016C9B0() {
 // 0x8016CC44
 // Gives where its object is, in the world
 Struct_800059D4 Struct_8016B468::fn_8016CC44() {
-    // NON-MATCHING: first draft
-    RwMatrix* ltm = RwFrameGetLTM(fn_object()->unk6C);
-    RwMatrix& local = fn_object()->unk6C->unk10;
-    Struct_80007C74 p(local.unk30.x, local.unk30.y, local.unk30.z);
+    RwMatrixTag* ltm = RwFrameGetLTM(fn_object()->unk6C);
+    RwMatrixTag& local = fn_object()->unk6C->unk10;
+    Struct_800059D4 p(local.pos.x, local.pos.y, local.pos.z);
     fn_place(&p, (const Struct_80007BC8*)ltm);
-    return Struct_800059D4(p.x, p.y, p.z);
+    return p;
 }
 
 // 0x8016CD04

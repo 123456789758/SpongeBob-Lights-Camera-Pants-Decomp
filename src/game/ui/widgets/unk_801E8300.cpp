@@ -2,7 +2,6 @@
 // The screens' base widget: it sets itself up from its element of a screen's file, steps its
 // effects, deletes itself with its children, and starts the effects that fade, colour, move,
 // turn, scale and blink it over time. The names are made up.
-// NON-MATCHING: 3 functions
 #include "game/ui/widgets/unk_801EB138.h"
 #include "game/ui/unk_801E1008.h"
 #include "game/ui/widgets/unk_8026E87C.h"
@@ -11,7 +10,7 @@
 #include "game/ui/widgets/unk_8026EC58.h"
 #include "game/ui/widgets/unk_8026F2A0.h"
 #include "game/movies/unk_802B5EFC.h"
-#include "game/minigames/jail/rubblerabble/unk_80117940.h"
+#include "game/util/unk_80117940.h"
 #include "engine/sound/unk_8004C728.h"
 #include <math.h>
 #include <stdlib.h>
@@ -20,14 +19,15 @@
 #include "gmUserObject.h"
 #include <new>
 
+#pragma explicit_zero_data on
 // The alpha's limits
 float lbl_804E5E10 = 0.0f;
 float lbl_804E5E14 = 1.0f;
+#pragma explicit_zero_data off
 
 // Puts an effect on the end of a widget's list
 static inline void fn_addEffect(Struct_80008A8C* head, Struct_80008A8C* effect)
 {
-    // NON-MATCHING: first draft
     effect->unk4 = head->unk4;
     effect->unk0 = head;
     head->unk4->unk0 = effect;
@@ -39,7 +39,6 @@ static inline void fn_addEffect(Struct_80008A8C* head, Struct_80008A8C* effect)
 template <class T>
 static inline T* fn_getEffect(Struct_801E8300* w, int kind, int subKind)
 {
-    // NON-MATCHING: first draft
     Struct_801EB0E0* e = w->fn_801EAB98(kind);
     if (e != 0) {
         if (e->fn_vt0C() == subKind && e->fn_vt10()) {
@@ -50,57 +49,6 @@ static inline T* fn_getEffect(Struct_801E8300* w, int kind, int subKind)
     T* effect = new T(w);
     fn_addEffect(&w->unk5C, effect);
     return effect;
-}
-
-// 0x801EB130
-// Its alpha
-inline float Struct_801E1A2C::fn_801EB130() const {
-    return unk50;
-}
-
-// 0x801EAE78
-// Sets the count
-inline void Struct_801EAE78::fn_801EAE78(unsigned int n) {
-    if (n > unk8) {
-        fn_801E2CA8(n, false);
-    }
-    unk4 = n;
-}
-
-// 0x801EAEC4
-// Empties it
-inline void Struct_801EAE78::fn_801EAEC4() {
-    fn_801EAE78(0);
-}
-
-// 0x801EAF0C
-// The count
-inline unsigned int Struct_801EAE78::fn_801EAF0C() const {
-    return unk4;
-}
-
-// 0x801EAF14
-// The i'th entry
-inline Struct_801E8300** Struct_801EAE78::fn_801EAF14(int i) {
-    return &unk0[i];
-}
-
-// 0x801EAF24
-// Its screen
-inline Struct_801E1A2C* Struct_801E8300::fn_801EAF24() const {
-    return unk4;
-}
-
-// 0x801EAF2C
-// Sets its size
-inline void Struct_801E8300::fn_vt24(const Struct_801F_Size* size) {
-    unk40 = *size;
-}
-
-// 0x801EB128
-// Not held, unless an effect says otherwise
-inline bool Struct_801EB0E0::fn_vt10() {
-    return false;
 }
 
 // 0x801E8300
@@ -172,9 +120,8 @@ bool Struct_801E8300::fn_vt1C()
 // Deletes it (through its screen, if it's on one), after its children if asked
 void Struct_801E8300::fn_801E8538(bool children)
 {
-    // NON-MATCHING: first draft
     if (children) {
-        for (unsigned int i = 0; i < unkC.fn_801EAF0C(); i++) {
+        for (int i = 0; i < unkC.fn_801EAF0C(); i++) {
             (*unkC.fn_801EAF14(i))->fn_vt4C();
             (*unkC.fn_801EAF14(i))->fn_801E8538(true);
         }
@@ -205,7 +152,7 @@ bool Struct_801E8300::fn_vt14(float dt)
 }
 
 // 0x801E8904
-bool Struct_801E8300::fn_vt18(RwMatrix* m, unsigned int depth)
+bool Struct_801E8300::fn_vt18(RwMatrixTag* m, unsigned int depth)
 {
     return true;
 }
@@ -215,7 +162,7 @@ bool Struct_801E8300::fn_vt18(RwMatrix* m, unsigned int depth)
 bool Struct_801E8300::fn_vt0C(Struct_801E890C_Element* e)
 {
     Struct_8009EB0C* attributes = &e->unk8;
-    Struct_801EAF40 position;
+    Struct_801EAF40<float> position;
     if (!fn_801E8BAC(attributes, "position", &position)) {
         return false;
     }
@@ -225,7 +172,7 @@ bool Struct_801E8300::fn_vt0C(Struct_801E890C_Element* e)
         return false;
     }
 
-    Struct_801EAF40 justify;
+    Struct_801EAF40<float> justify;
     if (!fn_801E8BAC(attributes, "justify", &justify)) {
         return false;
     }
@@ -260,10 +207,10 @@ bool Struct_801E8300::fn_vt0C(Struct_801E890C_Element* e)
 // 0x801E8BAC
 // Reads an attribute that's a list of numbers
 bool Struct_801E8300::fn_801E8BAC(Struct_8009EB0C* attributes, const Struct_8009A2A8& name,
-                                  Struct_801EAF40* out)
+                                  Struct_801EAF40<float>* out)
 {
     Struct_8004C728 parts;
-    parts.fn_8004C728();
+    parts.fn_clear();
     fn_80117940(attributes->fn_8009EB0C(name.fn_80069074()), &parts, ",");
     out->fn_801EAF40();
     for (unsigned int i = 0; i < parts.unk4; i++) {
@@ -455,30 +402,24 @@ void Struct_801E8300::fn_801EA134(bool on)
 // Changes its justification, keeping it where it is
 void Struct_801E8300::fn_801EA248(int justify)
 {
-    // NON-MATCHING: first draft
     fn_801EACD8(4);
     if (justify != unk68) {
-        float x = unk24;
-        float y = unk28;
+        Struct_801F_Size pos(unk24, unk28);
         if (unk68 / 3 != justify / 3) {
-            x -= unk48 * (unk40.unk0 * (0.5f * (unk68 / 3)));
-            x += unk48 * (unk40.unk0 * (0.5f * (justify / 3)));
+            pos.unk0 -= unk48 * (unk40.unk0 * (0.5f * (unk68 / 3)));
+            pos.unk0 += unk48 * (unk40.unk0 * (0.5f * (justify / 3)));
         }
         if (unk68 % 3 != justify % 3) {
-            y -= unk4C * (unk40.unk4 * (0.5f * (unk68 % 3)));
-            y += unk4C * (unk40.unk4 * (0.5f * (justify % 3)));
+            pos.unk4 -= unk4C * (unk40.unk4 * (0.5f * (unk68 % 3)));
+            pos.unk4 += unk4C * (unk40.unk4 * (0.5f * (justify % 3)));
         }
-        unk24 = x;
-        unk28 = y;
+        unk24 = pos.unk0;
+        unk28 = pos.unk4;
         unk68 = justify;
     }
 }
 
-// The smallest capacity of a float array
-unsigned int lbl_804E5E18 = 2;
-
 inline void Struct_801E8300::fn_setAlpha(float alpha) {
-    // NON-MATCHING: first draft
     fn_801EACD8(0);
     unk54 = fn_clamp(alpha, lbl_804E5E10, lbl_804E5E14);
 }
@@ -495,14 +436,13 @@ float Struct_801E8300::fn_801EA3AC() {
 // 0x801EA540
 // Copies it onto dst
 bool Struct_801E8300::fn_vt20(Struct_801E8300* dst) {
-    // NON-MATCHING: first draft
     if (dst == 0) {
         return false;
     }
     dst->unk64 = unk64;
     dst->fn_setPosition(unk24, unk28);
     dst->fn_vt24(&unk40);
-    dst->fn_setColor(unk50);
+    dst->fn_setColor(fn_color());
     dst->fn_setAlpha(unk54);
     dst->unk58 = unk58;
     dst->fn_setScale(unk48, unk4C);
@@ -693,50 +633,5 @@ void Struct_801E8300::fn_801EAE5C() {
     if (unk1C != 0) {
         unk1C->m_user = 0;
         unk1C = 0;
-    }
-}
-
-// 0x801EAF40
-// Frees the entries
-void Struct_801EAF40::fn_801EAF40() {
-    if (unk0 != 0) {
-        for (unsigned int i = 0; i < unk4; i++) {
-        }
-        operator delete[](unk0);
-        unk0 = 0;
-    }
-    unk8 = 0;
-    unk4 = 0;
-}
-
-// 0x801EAFD8
-// Grows the capacity to at least n
-void Struct_801EAF40::fn_801EAFD8(unsigned int n, bool) {
-    if (unk8 < n) {
-        unsigned int capacity;
-        if (unkC != 0) {
-            capacity = unkC * (n / unkC + 1);
-        } else {
-            unsigned int v = n + 1;
-            if (lbl_804E5E18 > v) {
-                v = lbl_804E5E18;
-            }
-            v--;
-            v |= v >> 16;
-            v |= v >> 8;
-            v |= v >> 4;
-            v |= v >> 2;
-            v |= v >> 1;
-            capacity = v + 1;
-        }
-        float* p = (float*)operator new[](capacity * sizeof(float));
-        if (unk0 != 0) {
-            for (unsigned int i = 0; i < unk4; i++) {
-                new (&p[i]) float(unk0[i]);
-            }
-            operator delete[](unk0);
-        }
-        unk0 = p;
-        unk8 = capacity;
     }
 }

@@ -19,6 +19,13 @@ void* __alloca(unsigned int size);
 
 #ifdef __cplusplus
 }
+// MSL's <va_list> leaves _var_arg_typeof empty for other compilers, so va_arg doesn't parse
+#ifdef __cplusplus
+#include <va_list>
+#undef _var_arg_typeof
+#define _var_arg_typeof(...) 0
+#endif
+
 #endif
 
 #endif

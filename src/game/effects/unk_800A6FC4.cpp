@@ -3,81 +3,72 @@
 // first and last points fixed and the rest jittered each frame along the effect's axes, drawn as
 // ribbons that face the camera (or hang across it) with the colours faded along them and the
 // texture scrolled. The names are made up.
-// NON-MATCHING: 10 functions
 #include "game/effects/unk_800A6FC4.h"
 #include "engine/rendering/unk_80062F18.h"
 #include "game/rendering/unk_80175B84.h"
 #include "game/rendering/unk_801786C8.h"
 #include "game/rendering/unk_800AD704.h"
+#include "engine/rendering/unk_803128D8.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
-// RenderWare (only the parts used)
-struct RwTexture {
-    /* 0x00 */ struct RwRaster* unk0;
-    /* 0x04 */ int unk4[20];
-    /* 0x54 */ int unk54;
-};
-
 extern "C" {
-RwMatrix* RwFrameGetLTM(RwFrame* frame);
+RwMatrixTag* RwFrameGetLTM(RwFrame* frame);
 bool RwTextureDestroy(RwTexture* texture);
 RwV3d* RwV3dNormalize(RwV3d* out, const RwV3d* in);
 RwStream* RwStreamReadInt32(RwStream* stream, int* ints, unsigned int size);
 RwStream* RwStreamReadReal(RwStream* stream, float* reals, unsigned int size);
-RwStream* fn_80307F24(RwStream* stream, void* bytes, unsigned int size);
+RwStream* RwStreamRead(RwStream* stream, void* bytes, unsigned int size);
 }
 
-// Vector maths on RenderWare's vectors
-inline Struct_80007C74 operator+(const RwV3d& a, const Struct_80007C74& b) {
-    return Struct_80007C74(a.x + b.x, a.y + b.y, a.z + b.z);
+// Vector maths on RenderWare's vectors (only what's used)
+// (RwV3dAssign takes the destination's address once)
+#define RwV3dAssign(o, a) { \
+    RwV3d* to = (o);        \
+    to->x = (a)->x;         \
+    to->y = (a)->y;         \
+    to->z = (a)->z;         \
 }
-inline Struct_80007C74 operator-(const RwV3d& a, const Struct_80007C74& b) {
-    return Struct_80007C74(a.x - b.x, a.y - b.y, a.z - b.z);
+#define RwV3dAdd(o, a, b) {   \
+    (o)->x = (a)->x + (b)->x; \
+    (o)->y = (a)->y + (b)->y; \
+    (o)->z = (a)->z + (b)->z; \
 }
+#define RwV3dSub(o, a, b) {   \
+    (o)->x = (a)->x - (b)->x; \
+    (o)->y = (a)->y - (b)->y; \
+    (o)->z = (a)->z - (b)->z; \
+}
+#define RwV3dScale(o, a, s) { \
+    (o)->x = (a)->x * (s);    \
+    (o)->y = (a)->y * (s);    \
+    (o)->z = (a)->z * (s);    \
+}
+#define RwV3dCrossProduct(o, a, b) {            \
+    (o)->x = (a)->y * (b)->z - (a)->z * (b)->y; \
+    (o)->y = (a)->z * (b)->x - (a)->x * (b)->z; \
+    (o)->z = (a)->x * (b)->y - (a)->y * (b)->x; \
+}
+#define RwV3dDotProduct(a, b) ((a)->x * (b)->x + (a)->y * (b)->y + (a)->z * (b)->z)
+
+// The difference of two of RenderWare's vectors, as one of the engine's
 inline Struct_80007C74 operator-(const RwV3d& a, const RwV3d& b) {
     return Struct_80007C74(a.x - b.x, a.y - b.y, a.z - b.z);
 }
-inline Struct_80007C74 operator*(const RwV3d& a, float s) {
-    return Struct_80007C74(a.x * s, a.y * s, a.z * s);
+
+// Puts a vector in a vertex
+inline void fn_set(RwV3d& to, const RwV3d& v) {
+    to.x = v.x;
+    to.y = v.y;
+    to.z = v.z;
 }
 
 // Whether the render state for the effect is set up (0 never, -1 wants setting again)
 signed char lbl_804E6938;
 
-// 0x800A8A54
-// Copies an array: the entries it had are destroyed, and the new ones constructed from from's
-template <class T>
-Struct_8005CC4C<T>& fn_copyArray(Struct_8005CC4C<T>& to, const Struct_8005CC4C<T>& from) {
-    // NON-MATCHING: first draft
-    for (unsigned int i = 0; i < to.unk4; i++) {
-        to.unk0[i].~T();
-    }
-    if (to.unk8 >= from.unk4) {
-        to.unk4 = from.unk4;
-        for (unsigned int i = 0; i < to.unk4; i++) {
-            new (&to.unk0[i]) T(from.unk0[i]);
-        }
-        return to;
-    }
-    if (to.unk0 != 0) {
-        operator delete[](to.unk0);
-        to.unk0 = 0;
-    }
-    to.unk8 = to.unk4 = from.unk4;
-    if (to.unk8 != 0) {
-        to.unk0 = (T*)operator new[](to.unk8 * sizeof(T));
-        for (unsigned int i = 0; i < to.unk4; i++) {
-            new (&to.unk0[i]) T(from.unk0[i]);
-        }
-    }
-    return to;
-}
-
 // 0x800A6FC4
 Struct_800A76D8::Struct_800A76D8() {
-    // NON-MATCHING: first draft
     unk64 = 1;
     unk68 = 1;
     unk6C = 0.3f;
@@ -90,11 +81,22 @@ Struct_800A76D8::Struct_800A76D8() {
     unkD4 = 1;
     unk18.x = unk18.y = unk18.z = 0.0f;
     unk24.x = unk24.y = unk24.z = 0.001f;
-    unk80.red = unk80.green = unk80.blue = unk80.alpha = 0xFF;
-    unk84.red = unk84.green = unk84.blue = unk84.alpha = 0xFF;
-    unk88.red = unk88.green = unk88.blue = unk88.alpha = 0;
+    unk80.red = 0xFF;
+    unk80.green = 0xFF;
+    unk80.blue = 0xFF;
+    unk80.alpha = 0xFF;
+    unk84.red = 0xFF;
+    unk84.green = 0xFF;
+    unk84.blue = 0xFF;
+    unk84.alpha = 0xFF;
+    unk88.red = 0;
+    unk88.green = 0;
+    unk88.blue = 0;
+    unk88.alpha = 0;
+    unk58.x = 0.0f;
+    unk58.y = 0.0f;
+    unk58.z = 0.0f;
     unk50.unk0 = unk50.unk4 = 0.0f;
-    unk58.x = unk58.y = unk58.z = 0.0f;
     unkD8_C0 = 0;
     unkD8_20 = 1;
     unkD8_10 = 0;
@@ -105,7 +107,7 @@ Struct_800A76D8::Struct_800A76D8() {
 // 0x800A710C
 Struct_800A62A4* Struct_800A76D8::fn_vt0C() {
     Struct_800A76D8* o = (Struct_800A76D8*)Struct_800A62A4::fn_vt0C();
-    fn_copyArray(o->unk8, unk8);
+    o->unk8 = unk8;
     o->unk18 = unk18;
     o->unk24 = unk24;
     o->unk30.fn_resize(unk30.unk4);
@@ -128,7 +130,7 @@ Struct_800A62A4* Struct_800A76D8::fn_vt0C() {
     o->unk8C = unk8C;
     o->unkCC = unkCC;
     if (o->unkCC != 0) {
-        o->unkCC->unk54++;
+        o->unkCC->refCount++;
     }
     o->unkD0 = unkD0;
     o->unkD4 = unkD4;
@@ -146,18 +148,16 @@ Struct_800A76D8::~Struct_800A76D8() {
 
 // 0x800A7460
 void Struct_800A76D8::fn_800A7460() {
-    // NON-MATCHING: first draft
     unk8.fn_resize(unk64);
     unk30.fn_resize(unk64);
     unk40.fn_resize(unk64);
     for (int i = 0; i < unk64; i++) {
-        unk8.unk0[i].fn_resize(unk68 + 1);
+        unk8[i].fn_resize(unk68 + 1);
     }
 }
 
 // 0x800A752C
 void Struct_800A76D8::fn_800A752C(unsigned int lines) {
-    // NON-MATCHING: first draft
     unk64 = lines;
     unk8.fn_resize(unk64);
     fn_800A7460();
@@ -165,7 +165,6 @@ void Struct_800A76D8::fn_800A752C(unsigned int lines) {
 
 // 0x800A7608
 void Struct_800A76D8::fn_800A7608(int points) {
-    // NON-MATCHING: first draft
     unk68 = points;
     fn_800A7460();
 }
@@ -192,7 +191,7 @@ void Struct_800A76D8::fn_800A7730(const RwRGBA* start, const RwRGBA* end, const 
 // 0x800A7794
 void Struct_800A76D8::fn_800A7794(RwTexture* texture) {
     if (texture != 0) {
-        texture->unk54++;
+        texture->refCount++;
     }
     if (unkCC != 0) {
         RwTextureDestroy(unkCC);
@@ -207,7 +206,7 @@ static inline void fn_axes(Struct_800A76D8* o) {
         if (fn_dot(d, d) > 0.000001f) {
             fn_800AD910(&o->unk8C, &o->unk18, &o->unk24, 0);
         } else {
-            memset(&o->unk8C, 0, sizeof(RwMatrix));
+            memset(&o->unk8C, 0, sizeof(RwMatrixTag));
         }
         o->unkD8_20 = 0;
     }
@@ -215,26 +214,28 @@ static inline void fn_axes(Struct_800A76D8* o) {
 
 // 0x800A77EC
 void Struct_800A76D8::fn_800A77EC(const Struct_800A76D8_Spread* spread) {
-    // NON-MATCHING: first draft
     fn_axes(this);
     unk50 = *spread;
     for (unsigned int i = 0; i < unk8.unk4; i++) {
         float x = fn_randRange(-unk50.unk0, unk50.unk0);
         float y = fn_randRange(-unk50.unk4, unk50.unk4);
-        Struct_80007C74 across = unk8C.unk0 * x;
-        Struct_80007C74 up = unk8C.unk10 * y;
-        Struct_80007C74 start = unk18 + across;
-        unk30.unk0[i] = start + up;
-        Struct_80007C74 end = unk24 + across;
-        unk40.unk0[i] = end + up;
+        RwV3d across, up;
+        RwV3dScale(&across, &unk8C.right, x);
+        RwV3dScale(&up, &unk8C.up, y);
+        RwV3d start, end;
+        RwV3dAdd(&start, &unk18, &across);
+        RwV3dAdd(&start, &start, &up);
+        RwV3dAssign(&unk30[i], &start);
+        RwV3dAdd(&end, &unk24, &across);
+        RwV3dAdd(&end, &end, &up);
+        RwV3dAssign(&unk40[i], &end);
     }
 }
 
 // 0x800A7A34
 void Struct_800A76D8::fn_vt14(float dt) {
-    // NON-MATCHING: first draft
     fn_axes(this);
-    if (dt == 0.0f) {
+    if (!dt) {
         return;
     }
     unk0 += dt;
@@ -243,25 +244,26 @@ void Struct_800A76D8::fn_vt14(float dt) {
     }
     fn_800A77EC(&unk50);
     for (unsigned int i = 0; i < unk8.unk4; i++) {
-        Struct_80009A94<Struct_800A7DC4>& line = unk8.unk0[i];
-        unsigned int count = line.unk4;
+        Struct_80009A94<Struct_800A7DC4>& line = unk8[i];
+        unsigned int count = line.fn_count();
         for (unsigned int j = 0; j < count; j++) {
             float t = (float)j / (float)(count - 1);
             Struct_800A7DC4& p = line[j];
-            Struct_80007C74 end = unk40[i];
-            end *= t;
-            Struct_80007C74 start = unk30[i] * (1.0f - t);
-            p = end + start;
+            RwV3d end, start;
+            RwV3dScale(&end, &unk40[i], t);
+            RwV3dScale(&start, &unk30[i], 1.0f - t);
+            RwV3dAdd(&p, &end, &start);
             if (j != 0 && j != count - 1) {
                 float x = fn_randRange(-unk58.x, unk58.x);
                 float y = fn_randRange(-unk58.y, unk58.y);
                 float z = fn_randRange(-unk58.z, unk58.z);
-                Struct_80007C74 across = unk8C.unk0 * x;
-                Struct_80007C74 up = unk8C.unk10 * y;
-                Struct_80007C74 along = unk8C.unk20 * z;
-                p += across;
-                p += up;
-                p += along;
+                RwV3d across, up, along;
+                RwV3dScale(&across, &unk8C.right, x);
+                RwV3dScale(&up, &unk8C.up, y);
+                RwV3dScale(&along, &unk8C.at, z);
+                RwV3dAdd(&p, &p, &across);
+                RwV3dAdd(&p, &p, &up);
+                RwV3dAdd(&p, &p, &along);
             }
         }
     }
@@ -281,18 +283,6 @@ static inline void fn_jitter(unsigned char& value, unsigned char range) {
     }
 }
 
-// Puts a vector in a vertex
-static inline void fn_set(RwV3d& to, const Struct_80007C74& v) {
-    to.x = v.x;
-    to.y = v.y;
-    to.z = v.z;
-}
-
-// The square of a vector's length
-static inline float fn_lengthSq(const RwV3d& v) {
-    return v.x * v.x + v.y * v.y + v.z * v.z;
-}
-
 // Whether any of a colour's channels isn't 0
 static inline bool fn_isSet(const RwRGBA& c) {
     return c.red != 0 || c.green != 0 || c.blue != 0 || c.alpha != 0;
@@ -300,7 +290,6 @@ static inline bool fn_isSet(const RwRGBA& c) {
 
 // 0x800A7DD4
 void Struct_800A76D8::fn_vt18() {
-    // NON-MATCHING: first draft
     bool blend = true;
     if (unkD0 == 2 && unkD4 == 1) {
         blend = false;
@@ -314,17 +303,17 @@ void Struct_800A76D8::fn_vt18() {
         if (lbl_804E6938 != 0) {
             lbl_804E6938 = 1;
         }
-        r->fn_80178CFC(1, unkCC != 0 ? (int)unkCC->unk0 : 0);
+        r->fn_80178CFC(1, unkCC != 0 ? (int)unkCC->raster : 0);
         r->fn_80178CFC(2, 1);
         r->fn_80178CFC(0xA, unkD0);
         r->fn_80178CFC(0xB, unkD4);
         r->fn_80178CFC(0xC, blend ? 1 : 0);
         r->fn_80178CFC(8, blend ? 0 : 1);
     }
-    const RwMatrix* cam = RwFrameGetLTM(fn_80176014()->unk50->unk4);
+    const RwMatrixTag* cam = RwFrameGetLTM(static_cast<RwFrame*>(fn_80176014()->unk50->object.object.parent));
     for (unsigned int i = 0; i < unk8.unk4; i++) {
-        Struct_80009A94<Struct_800A7DC4>& line = unk8.unk0[i];
-        unsigned int count = line.unk4;
+        Struct_80009A94<Struct_800A7DC4>& line = unk8[i];
+        unsigned int count = line.fn_count();
         Struct_800A14C0_Vertex3D* verts = r->fn_80178D84(4, count * 2, flags);
         RwRGBA colour[2];
         colour[0] = unk80;
@@ -340,7 +329,7 @@ void Struct_800A76D8::fn_vt18() {
         bool fade = memcmp(&colour[0], &colour[1], sizeof(RwRGBA)) != 0;
         float uStep = unk74 / (float)(count - 1);
         float u = unkDC;
-        if (unk78 != 0.0f) {
+        if (unk78) {
             float speed = -unk78;
             float span = unk7C * (1.0f + fabsf(unk74));
             u = 1.0f + ((float)fmod(speed * unk0, span) - span);
@@ -350,38 +339,33 @@ void Struct_800A76D8::fn_vt18() {
         }
         float tStep = 1.0f / (float)(count - 1);
         for (unsigned int j = 0; j < count; j++) {
-            // Half the ribbon's width across it, at its start and its end
-            RwV3d start, end;
+            // Half the ribbon's width across it, at its start and its end (end holds the direction to
+            // the camera first, and along the start's share later)
+            RwV3d start, end, along;
             if (unkD8_C0 == 2) {
                 // Facing the camera, segment by segment
-                unsigned int k = j;
-                if (j == count - 1) {
-                    k = j - 1;
+                unsigned int k = j == count - 1 ? j - 1 : j;
+                const RwV3d* next = &line[k + 1];
+                RwV3dSub(&along, next, &line[k]);
+                RwV3dSub(&end, next, &cam->pos);
+                RwV3d* across = &start;
+                RwV3dCrossProduct(across, &end, &along);
+                if (RwV3dDotProduct(across, across) > 0.000001f) {
+                    RwV3dNormalize(across, across);
                 }
-                const RwV3d& next = line.unk0[k + 1];
-                Struct_80007C74 toCam = next - cam->unk30;
-                Struct_80007C74 along = next - line.unk0[k];
-                fn_set(start, fn_cross(toCam, along));
-                if (fn_lengthSq(start) > 0.000001f) {
-                    RwV3dNormalize(&start, &start);
-                }
-                float endWidth = 0.5f * unk70;
-                float startWidth = 0.5f * unk6C;
-                fn_set(end, start * endWidth);
-                fn_set(start, start * startWidth);
+                RwV3dScale(&end, &start, 0.5f * unk70);
+                RwV3dScale(&start, &start, 0.5f * unk6C);
             } else if (unkD8_C0 == 1) {
                 // Facing the camera, the whole line alike
-                const RwV3d& last = unk40.unk0[i];
-                Struct_80007C74 toCam = last - cam->unk30;
-                Struct_80007C74 along = last - unk30.unk0[i];
-                fn_set(start, fn_cross(toCam, along));
-                if (fn_lengthSq(start) > 0.000001f) {
-                    RwV3dNormalize(&start, &start);
+                RwV3dSub(&along, &unk40[i], &unk30[i]);
+                RwV3dSub(&end, &unk40[i], &cam->pos);
+                RwV3d* across = &start;
+                RwV3dCrossProduct(across, &end, &along);
+                if (RwV3dDotProduct(across, across) > 0.000001f) {
+                    RwV3dNormalize(across, across);
                 }
-                float startWidth = 0.5f * unk6C;
-                float endWidth = 0.5f * unk70;
-                fn_set(end, start * endWidth);
-                fn_set(start, start * startWidth);
+                RwV3dScale(&end, &start, 0.5f * unk70);
+                RwV3dScale(&start, &start, 0.5f * unk6C);
             } else {
                 // Upright
                 start.x = 0.0f;
@@ -395,8 +379,8 @@ void Struct_800A76D8::fn_vt18() {
             unsigned int red, green, blue, alpha;
             if (fade) {
                 unsigned int rest = count - j - 1;
-                green = (j * colour[1].green) / count + (rest * colour[0].green) / count;
                 red = (j * colour[1].red) / count + (rest * colour[0].red) / count;
+                green = (j * colour[1].green) / count + (rest * colour[0].green) / count;
                 blue = (j * colour[1].blue) / count + (rest * colour[0].blue) / count;
                 alpha = (j * colour[1].alpha) / count + (rest * colour[0].alpha) / count;
             } else {
@@ -405,24 +389,28 @@ void Struct_800A76D8::fn_vt18() {
                 blue = colour[0].blue;
                 alpha = colour[0].alpha;
             }
-            Struct_80007C74 fromEnd = end * t;
-            Struct_80007C74 fromStart = start * (1.0f - t);
-            Struct_80007C74 off = fromStart + fromEnd;
-            const RwV3d& point = line.unk0[j];
-            fn_set(verts[j * 2].unk0, point - off);
-            verts[j * 2].unk18.red = red;
-            verts[j * 2].unk18.green = green;
-            verts[j * 2].unk18.blue = blue;
-            verts[j * 2].unk18.alpha = alpha;
-            verts[j * 2].unk1C = u;
-            verts[j * 2].unk20 = 0.0f;
-            fn_set(verts[j * 2 + 1].unk0, point + off);
-            verts[j * 2 + 1].unk18.red = red;
-            verts[j * 2 + 1].unk18.green = green;
-            verts[j * 2 + 1].unk18.blue = blue;
-            verts[j * 2 + 1].unk18.alpha = alpha;
-            verts[j * 2 + 1].unk1C = u;
-            verts[j * 2 + 1].unk20 = 1.0f;
+            RwV3d off, side;
+            RwV3dScale(&off, &end, t);
+            RwV3dScale(&along, &start, 1.0f - t);
+            RwV3dAdd(&off, &off, &along);
+            unsigned int n = j * 2;
+            const RwV3d& point = line[j];
+            RwV3dSub(&side, &point, &off);
+            fn_set(verts[n].unk0, side);
+            verts[n].unk18.red = red;
+            verts[n].unk18.green = green;
+            verts[n].unk18.blue = blue;
+            verts[n].unk18.alpha = alpha;
+            verts[n].unk1C = u;
+            verts[n].unk20 = 0.0f;
+            RwV3dAdd(&side, &point, &off);
+            fn_set(verts[n + 1].unk0, side);
+            verts[n + 1].unk18.red = red;
+            verts[n + 1].unk18.green = green;
+            verts[n + 1].unk18.blue = blue;
+            verts[n + 1].unk18.alpha = alpha;
+            verts[n + 1].unk1C = u;
+            verts[n + 1].unk20 = 1.0f;
             u += uStep;
         }
     }
@@ -430,7 +418,6 @@ void Struct_800A76D8::fn_vt18() {
 
 // 0x800A8608
 bool Struct_800A76D8::fn_vt1C(RwStream* stream, bool b) {
-    // NON-MATCHING: first draft
     bool ok = Struct_800A62A4::fn_vt1C(stream, b);
     if (ok) {
         int version;
@@ -444,14 +431,14 @@ bool Struct_800A76D8::fn_vt1C(RwStream* stream, bool b) {
         RwStreamReadReal(stream, &unk7C, sizeof(float));
         RwStreamReadReal(stream, &unk58.x, sizeof(RwV3d));
         RwStreamReadReal(stream, &unk50.unk0, sizeof(Struct_800A76D8_Spread));
-        fn_80307F24(stream, &unk80, sizeof(RwRGBA));
-        fn_80307F24(stream, &unk84, sizeof(RwRGBA));
-        fn_80307F24(stream, &unk88, sizeof(RwRGBA));
+        RwStreamRead(stream, &unk80, sizeof(RwRGBA));
+        RwStreamRead(stream, &unk84, sizeof(RwRGBA));
+        RwStreamRead(stream, &unk88, sizeof(RwRGBA));
         int length;
         RwStreamReadInt32(stream, &length, sizeof(int));
         if (length != 0) {
             char* name = new char[length + 1];
-            fn_80307F24(stream, name, length);
+            RwStreamRead(stream, name, length);
             name[length] = 0;
             if (unkCC != 0) {
                 RwTextureDestroy(unkCC);
@@ -460,22 +447,22 @@ bool Struct_800A76D8::fn_vt1C(RwStream* stream, bool b) {
             if (r != 0) {
                 unkCC = static_cast<RwTexture*>(r->fn_80067BF0());
                 if (unkCC != 0) {
-                    unkCC->unk54++;
+                    unkCC->refCount++;
                 }
             } else {
                 ok = false;
             }
             delete[] name;
         }
+        unsigned char additive;
         unsigned char mode;
-        fn_80307F24(stream, &mode, 1);
+        RwStreamRead(stream, &mode, 1);
         unkD8_C0 = mode;
         if (version >= 3) {
             RwStreamReadInt32(stream, &unkD0, sizeof(int));
             RwStreamReadInt32(stream, &unkD4, sizeof(int));
         } else {
-            unsigned char additive;
-            fn_80307F24(stream, &additive, 1);
+            RwStreamRead(stream, &additive, 1);
             if (additive != 0) {
                 unkD0 = 5;
                 unkD4 = 2;
@@ -487,9 +474,4 @@ bool Struct_800A76D8::fn_vt1C(RwStream* stream, bool b) {
         fn_800A7460();
     }
     return ok;
-}
-
-// 0x800A9004
-int Struct_800A76D8::fn_vt10() {
-    return 1;
 }

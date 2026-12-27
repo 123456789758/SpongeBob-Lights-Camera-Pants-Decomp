@@ -5,19 +5,14 @@
 #include "engine/objects/parts/unk_80042014.h"
 #include "game/minigames/boatingschool/pedalofhonor/unk_801D2C88.h"
 #include "game/minigames/goolagoon/inflatablepants/unk_801D7720.h"
+#include "engine/objects/unk_803508D0.h"
 
 struct RpGeometry;
 
-// The parts of RenderWare used here (names not known)
-struct RpAtomic {
-    /* 0x00 */ char unk0[0x18];
-    /* 0x18 */ RpGeometry* unk18;
-};
-
 extern "C" {
-void* fn_803286D0(RpGeometry* geometry);
-float* fn_80328F60(RpAtomic* atomic);
-void fn_8032901C(RpAtomic* atomic, void* h);
+void* RpDMorphGeometryGetNumDMorphTargets(RpGeometry* geometry);
+float* RpDMorphAtomicGetDMorphValues(RpAtomic* atomic);
+void RpDMorphAtomicSetAnimation(RpAtomic* atomic, void* h);
 }
 
 // 0x801D7720
@@ -31,8 +26,8 @@ Struct_801D7720::Struct_801D7720() {
 // 0x801D7744
 static RpAtomic* fn_801D7744(RpAtomic* atomic, void* data) {
     Struct_801D7720* self = static_cast<Struct_801D7720*>(data);
-    if (self != 0 && fn_803286D0(atomic->unk18) != 0) {
-        fn_8032901C(atomic, self->unk4);
+    if (self != 0 && RpDMorphGeometryGetNumDMorphTargets(atomic->geometry) != 0) {
+        RpDMorphAtomicSetAnimation(atomic, self->unk4);
         self->unk8++;
     }
     return atomic;
@@ -42,8 +37,8 @@ static RpAtomic* fn_801D7744(RpAtomic* atomic, void* data) {
 // 0x801D77A8
 static RpAtomic* fn_801D77A8(RpAtomic* atomic, void* data) {
     Struct_801D7720* self = static_cast<Struct_801D7720*>(data);
-    if (self != 0 && fn_803286D0(atomic->unk18) != 0) {
-        float* p = fn_80328F60(atomic);
+    if (self != 0 && RpDMorphGeometryGetNumDMorphTargets(atomic->geometry) != 0) {
+        float* p = RpDMorphAtomicGetDMorphValues(atomic);
         if (p != 0) {
             *p = self->unkC;
         }
@@ -54,7 +49,7 @@ static RpAtomic* fn_801D77A8(RpAtomic* atomic, void* data) {
 // 0x801D780C
 void Struct_801D7720::fn_801D780C(float t, Struct_80021F3C* o, Struct_801D780C_Anim* anim) {
     if (o->unk38 != 0) {
-        RpClump* clump = static_cast<RpClump*>(o->unk38->fn_vt58());
+        RpClump* clump = o->unk38->fn_vt58();
         if (clump != 0) {
             if (anim != 0) {
                 void* h = anim->unk0 != 0 ? anim->unk0->unk28 : 0;

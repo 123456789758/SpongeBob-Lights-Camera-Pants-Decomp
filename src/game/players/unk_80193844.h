@@ -22,7 +22,6 @@ class Struct_80193844 : public Struct_800BE874 {
 public:
     // In fn_801938C8
     Struct_80193844() {
-        // NON-MATCHING: first draft
         unk3A0 = unk3A1 = unk3A2 = unk3A3 = false;
         unk3A8 = 0.0f;
         unk3AC = 0.0f;
@@ -31,9 +30,16 @@ public:
     virtual ~Struct_80193844();
     virtual void fn_vt2C(float dt);
     // Whether the pad steers it
-    virtual bool fn_vt48();
+    // 0x801956F4
+    virtual bool fn_vt48() {
+        return unk39C == 0 && unk148 >= 0 && !fn_vt44();
+    }
     // Its animations (and how many)
-    virtual Struct_8001C9D4* fn_vt54(int* count);
+    // 0x80195764
+    virtual Struct_8001C9D4* fn_vt54(int* count) {
+        *count = 9;
+        return unk3B0;
+    }
     // Names the animations
     virtual void fn_vt58();
     virtual void fn_vt5C(Struct_8001C9D4* s, const char* event);
@@ -43,11 +49,18 @@ public:
     virtual void fn_vt80(const Struct_80007C74* move, Struct_8001DA18* e, Struct_80021F3C* o,
                          Struct_800331EC* mover, bool jumpAllowed, bool jumping, bool landed,
                          float dt, float fallSpeed);
-    virtual bool fn_vt84();
+    // 0x80195754
+    virtual bool fn_vt84() {
+        return true;
+    }
     // Steps it when it isn't moving itself
-    virtual void fn_vt88(float dt);
+    // 0x801956F0
+    virtual void fn_vt88(float dt) {}
     // Whether something else has taken over the animations
-    virtual bool fn_vt8C(float dt);
+    // 0x8019575C
+    virtual bool fn_vt8C(float dt) {
+        return false;
+    }
 
     /* 0x39C */ int unk39C;  // 0 normal, 1 in a scripted state
     /* 0x3A0 */ bool unk3A0;  // in the air

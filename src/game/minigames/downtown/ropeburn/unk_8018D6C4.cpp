@@ -2,7 +2,6 @@
 // ropes, jumps between two of them, stands on ledges it's told about, and plays the climbing
 // animations and sounds, with the scripts' functions for it. The file name and the names in it are
 // made up.
-// NON-MATCHING: 4 functions
 #include "game/minigames/downtown/ropeburn/unk_8018D6C4.h"
 #include "game/minigames/downtown/ropeburn/unk_8019023C.h"
 #include "engine/objects/unk_80021BB0.h"
@@ -13,7 +12,7 @@
 #include "engine/sound/unk_80047788.h"
 #include "game/rendering/unk_8010BC20.h"
 #include "engine/world/unk_8005C3B0.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/math/unk_80093884.h"
 #include "engine/memory/unk_8009597C.h"
 #include "gmCallScript.h"
@@ -24,7 +23,7 @@
 #include <new>
 
 extern "C" {
-RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrix* m, int op);
+RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrixTag* m, int op);
 }
 
 #pragma explicit_zero_data on
@@ -40,7 +39,7 @@ inline Struct_80007C74::Struct_80007C74()
 static inline Struct_8018D6C4* fn_climber(gmThread* a_thread)
 {
     Struct_80021F3C* o = static_cast<Struct_80021F3C*>(a_thread->ThisUser_NoChecks());
-    if (o != 0 && o->fn_vt44() == 0x57u) {
+    if (o != 0 && o->fn_vt44() == 0x57) {
         return static_cast<Struct_8018D6C4*>(o->unk34);
     }
     return 0;
@@ -71,13 +70,13 @@ Struct_8018D6C4::~Struct_8018D6C4()
 inline Struct_8018D6C4_State::Struct_8018D6C4_State()
 {
     unk0 = 0;
-    unk4 = static_cast<Struct_80021F3C*>(0);
+    unk4 = 0;
     unk8 = 1.0f;
     unk18 = 1.0f;
     unk1C = 0.0f;
     unk2C[1] = 0;
     unk2C[0] = 0;
-    unk34[0] = unk34[1] = static_cast<Struct_80021F3C*>(0);
+    unk34[0] = unk34[1] = 0;
     unk3C = 10.0f;
     unk14 = -22.0f;
     unk40 = 1.0f;
@@ -117,13 +116,17 @@ inline bool Struct_8018D6C4_Ledges::fn_ledgeAt(const Struct_80007C74& p, float d
     for (unsigned int i = 0; i < unk4.unk4; i++) {
         Struct_80007C74 ledge = unk4.unk0[i];
         Struct_80007C74 size = unk14.unk0[i];
-        if (fabsf(ledge.x - p.x) < size.x && fabsf(ledge.z - p.z) < size.z) {
-            if (d > 0.0f) {
-                if (p.y + d > ledge.y && p.y < ledge.y + size.y) {
+        ledge.x -= p.x;
+        if (fabsf(ledge.x) < size.x) {
+            ledge.z -= p.z;
+            if (fabsf(ledge.z) < size.z) {
+                if (d > 0.0f) {
+                    if (p.y + d > ledge.y && p.y < ledge.y + size.y) {
+                        return true;
+                    }
+                } else if (p.y + d < ledge.y + size.y && p.y > ledge.y) {
                     return true;
                 }
-            } else if (p.y + d < ledge.y + size.y && p.y > ledge.y) {
-                return true;
             }
         }
     }
@@ -272,10 +275,11 @@ void Struct_8018D6C4::fn_vt2C(float dt)
 // Climbs: moves up and down the rope as the pad says
 void Struct_8018D6C4::fn_8018DD14(float dt)
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = Struct_80023F8C::unk4;
-    Struct_8001DA18* e = o->unk30;
-    Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
+    Struct_8001DA18* e;
+    Struct_800331EC* mover;
+    mover = static_cast<Struct_800331EC*>(o->unk28);
+    e = o->unk30;
     mover->fn_vt54(0);
     if (unk39C.unk54) {
         fn_8018DB3C(2);
@@ -310,13 +314,14 @@ void Struct_8018D6C4::fn_8018DD14(float dt)
         Struct_80007C74 d(0.0f, unk39C.unk5C * dt, 0.0f);
         mover->fn_vt118(&d, true);
         unk68.fn_8001CE00(e);
-        fn_8018EAE8(o, e);
+        fn_8018EAE8(mover, e);
         unk68.fn_8001CE54();
         fn_8018EB90(true, dt);
         return;
     }
     if (unk148 >= 0) {
-        Struct_8010BFDC* drawer = lbl_804E6A20->fn_get(unk14C);
+        Struct_8010D524* views = lbl_804E6A20;
+        Struct_8010BFDC* drawer = views->fn_get(unk14C);
         Struct_80023FF8* camera = drawer != 0 ? drawer->fn_8010C1A0() : 0;
         Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
         if (pad != 0) {
@@ -346,7 +351,7 @@ void Struct_8018D6C4::fn_8018DD14(float dt)
     unk39C.unk6F = false;
     unk39C.unk70 = false;
     Struct_80007C74 d(0.0f, unk39C.unk5C * dt, 0.0f);
-    float y = o->unk6C->unk10.unk30.y;
+    const float& y = o->unk6C->unk10.pos.y;
     if (y + d.y > unk39C.unk20.y + unk39C.unk3C) {
         d.y = unk39C.unk20.y + unk39C.unk3C - y;
         unk39C.unk6D = true;
@@ -358,7 +363,7 @@ void Struct_8018D6C4::fn_8018DD14(float dt)
     }
     mover->fn_vt118(&d, true);
     unk68.fn_8001CE00(e);
-    fn_8018EAE8(o, e);
+    fn_8018EAE8(mover, e);
     unk68.fn_8001CE54();
     fn_8018EB90(true, dt);
     fn_8018F644();
@@ -368,15 +373,16 @@ void Struct_8018D6C4::fn_8018DD14(float dt)
 // Jumps from one rope to the other
 void Struct_8018D6C4::fn_8018E17C(float dt)
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = Struct_80023F8C::unk4;
-    Struct_8001DA18* e = o->unk30;
-    Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
+    Struct_8001DA18* e;
+    Struct_800331EC* mover;
+    mover = static_cast<Struct_800331EC*>(o->unk28);
+    e = o->unk30;
     Struct_8019023C* winches[2];
     for (int i = 0; i < 2; i++) {
         winches[i] = 0;
         Struct_80021F3C* w = fn_getObject(unk39C.unk34[i]);
-        if (w != 0 && w->fn_vt44() == 0x59u) {
+        if (w != 0 && w->fn_vt44() == 0x59) {
             winches[i] = static_cast<Struct_8019023C*>(w->unk34);
         }
     }
@@ -399,10 +405,10 @@ void Struct_8018D6C4::fn_8018E17C(float dt)
             unk39C.unk78 = 2;
         }
         float t = unk39C.unk7C / unk39C.unk40;
-        Struct_80007C74 next(o->unk6C->unk10.unk30);
+        Struct_80007C74 next(o->unk6C->unk10.pos);
         next.y += unk39C.unk74 * dt;
-        Struct_80007C74 from(o->unk6C->unk10.unk30);
-        Struct_80007C74 to(o->unk6C->unk10.unk30);
+        Struct_80007C74 from(o->unk6C->unk10.pos);
+        Struct_80007C74 to(o->unk6C->unk10.pos);
         if (winches[unk39C.unk80] != 0) {
             winches[unk39C.unk80]->fn_801909F8(&from);
             from.y = next.y;
@@ -447,9 +453,9 @@ void Struct_8018D6C4::fn_8018E17C(float dt)
             fn_8018DB3C(0);
         } else {
             fn_8018F8B4("OnJumpedOntoLedge");
-            Struct_80007C74 next(o->unk6C->unk10.unk30);
+            Struct_80007C74 next(o->unk6C->unk10.pos);
             next.y += unk39C.unk74 * dt;
-            Struct_80007C74 p(o->unk6C->unk10.unk30);
+            Struct_80007C74 p(o->unk6C->unk10.pos);
             if (winches[unk39C.unk84] != 0) {
                 winches[unk39C.unk84]->fn_801909F8(&p);
                 p.y = next.y;
@@ -500,10 +506,11 @@ void Struct_8018D6C4::fn_8018E17C(float dt)
 // Falls off the rope
 void Struct_8018D6C4::fn_8018E814(float dt)
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = Struct_80023F8C::unk4;
-    Struct_8001DA18* e = o->unk30;
-    Struct_800331EC* mover = static_cast<Struct_800331EC*>(o->unk28);
+    Struct_8001DA18* e;
+    Struct_800331EC* mover;
+    mover = static_cast<Struct_800331EC*>(o->unk28);
+    e = o->unk30;
     unk39C.unk88 -= dt;
     if (unk39C.unk54) {
         unk39C.unk88 = unk39C.unk44;
@@ -524,13 +531,13 @@ void Struct_8018D6C4::fn_8018E814(float dt)
     }
     unk428[4].unkC = 1.0f;
     unk68.fn_8001CE54();
-    Struct_80007C74 next(o->unk6C->unk10.unk30);
+    Struct_80007C74 next(o->unk6C->unk10.pos);
     next.y += unk39C.unk74 * dt;
     unk39C.unk74 = unk39C.unk14 * dt + unk39C.unk74;
     if (unk39C.unk74 < unk39C.unk4C) {
         unk39C.unk74 = unk39C.unk4C;
     }
-    next -= Struct_80007C74(o->unk6C->unk10.unk30);
+    next -= Struct_80007C74(o->unk6C->unk10.pos);
     mover->fn_vt118(&next, true);
     fn_8018EB90(false, dt);
 }
@@ -556,7 +563,7 @@ void Struct_8018D6C4::fn_vt58()
 
 // 0x8018EAE8
 // Picks the climbing animation from the speed
-void Struct_8018D6C4::fn_8018EAE8(Struct_80021F3C* o, Struct_8001DA18* e)
+void Struct_8018D6C4::fn_8018EAE8(Struct_800331EC* mover, Struct_8001DA18* e)
 {
     if (unk39C.unk6D) {
         unk428[0].unkC = 1.0f;
@@ -590,7 +597,7 @@ void Struct_8018D6C4::fn_8018EB90(bool move, float dt)
     next.x = pos.x;
     next.y = pos.y;
     Struct_80021F3C* a = fn_getObject(unk39C.unk34[unk39C.unk60]);
-    if (a != 0 && a->fn_vt44() == 0x59u) {
+    if (a != 0 && a->fn_vt44() == 0x59) {
         Struct_8019023C* w = static_cast<Struct_8019023C*>(a->unk34);
         w->fn_801909F8(&next);
         next.y = pos.y;
@@ -609,7 +616,7 @@ void Struct_8018D6C4::fn_8018EB90(bool move, float dt)
         w->unk50 = pos;
     }
     Struct_80021F3C* b = fn_getObject(unk39C.unk34[unk39C.unk60 ^ 1]);
-    if (b != 0 && b->fn_vt44() == 0x59u) {
+    if (b != 0 && b->fn_vt44() == 0x59) {
         static_cast<Struct_8019023C*>(b->unk34)->unk50 = pos;
     }
     next.z = unk39C.unk20.z;
@@ -631,8 +638,8 @@ void Struct_8018D6C4::fn_8018EE2C()
     Struct_80021F3C* t = fn_getObject(unk39C.unk4);
     if (t != 0) {
         Struct_80031DC8_Matrix m = t->unk6C->unk10;
-        Struct_80007C74 p(m.unk30);
-        float y = Struct_80023F8C::unk4->unk6C->unk10.unk30.y;
+        Struct_80007C74 p(m.pos);
+        float y = Struct_80023F8C::unk4->unk6C->unk10.pos.y;
         y += unk39C.unk1C;
         bool moved = false;
         if (y < p.y) {
@@ -646,10 +653,10 @@ void Struct_8018D6C4::fn_8018EE2C()
             }
         }
         if (moved) {
-            m.unk30.x = p.x;
-            m.unk30.y = p.y;
-            m.unk30.z = p.z;
-            m.unkC &= ~0x20000;
+            m.pos.x = p.x;
+            m.pos.y = p.y;
+            m.pos.z = p.z;
+            m.flags &= ~0x20000;
             RwFrameTransform(t->unk6C, &m, 0);
         }
     }
@@ -659,7 +666,6 @@ void Struct_8018D6C4::fn_8018EE2C()
 // Works out what to do when no pad steers it
 void Struct_8018D6C4::fn_8018EF98(float dt)
 {
-    // NON-MATCHING: first draft
     Struct_80007C74 pos = fn_posOf(Struct_80023F8C::unk4);
     unk548.unk0 -= dt;
     if (unk548.unk0 <= 0.0f) {
@@ -670,7 +676,7 @@ void Struct_8018D6C4::fn_8018EF98(float dt)
     }
     Struct_80021F3C* a = fn_getObject(unk39C.unk34[unk39C.unk60]);
     Struct_80021F3C* b = fn_getObject(unk39C.unk34[unk39C.unk60 ^ 1]);
-    if (a != 0 && b != 0 && a->fn_vt44() == 0x59u && b->fn_vt44() == 0x59u) {
+    if (a != 0 && b != 0 && a->fn_vt44() == 0x59 && b->fn_vt44() == 0x59) {
         Struct_8019023C* w = static_cast<Struct_8019023C*>(a->unk34);
         Struct_8019023C* other = static_cast<Struct_8019023C*>(b->unk34);
         if (w->unk5C > -0.000001f) {
@@ -795,7 +801,7 @@ void Struct_8018D6C4::fn_8018F644()
 // Runs the script function name of the object
 void Struct_8018D6C4::fn_8018F8B4(const char* name)
 {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+    Struct_8004729C* script = Struct_80023F8C::unk4->unk24;
     if (script != 0) {
         if (gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;

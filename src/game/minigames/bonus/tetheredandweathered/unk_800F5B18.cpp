@@ -2,7 +2,6 @@
 // object, of the bones it's tied to and a number it pairs with the walker's by), makes its part,
 // and when it starts finds the rope and the walker, ties the rope's handle to the walker and itself
 // to the rope, and puts the camera on itself. The file name and the names in it are made up.
-// NON-MATCHING: 1 function
 #include "game/minigames/bonus/tetheredandweathered/unk_800F5B18.h"
 #include "game/objects/unk_800B768C.h"
 #include "game/system/unk_800CB2A0.h"
@@ -25,7 +24,7 @@ Struct_800F5B18::~Struct_800F5B18() {
 // Sets it up from its data: gives it its part, and takes its names and number
 bool Struct_800F5B18::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
     Struct_800F5B18_Data* d = static_cast<Struct_800F5B18_Data*>(data);
-    Struct_800B73C8::fn_vt24(world, data);
+    Struct_800B608C::fn_vt24(world, data);
     unk34 = fn_800F8DBC(this, data);
     unk80 = d->unkC4;
     unk84 = d->unkC8;
@@ -49,12 +48,11 @@ bool Struct_800F5B18::fn_vt34() {
 // Finds the walker it's paired with, puts the rope's handle on the walker's tree, ties itself to
 // the rope's handle (when it's meant to be carried), and points the camera at itself
 void Struct_800F5B18::fn_vt0C() {
-    // NON-MATCHING: first draft
     Struct_800CB2A0* w = static_cast<Struct_800CB2A0*>(unk50);
     unk98 = w->fn_8005E4E0(unk80.fn_80069074());
-    for (unsigned int i = 0; i < w->unk18C.unk4; i++) {
-        Struct_80021F3C* o = fn_getObjectCopy(w->unk18C.unk0[i]);
-        if (o != 0 && o->fn_vt44() == 0x3Au && unk84 == static_cast<Struct_800FCFFC*>(o)->unk84) {
+    for (int i = 0; i < w->unk18C.unk4; i++) {
+        Struct_80021F3C* o = fn_getObjectCopy(w->unk18C[i]);
+        if (o != 0 && o->fn_vt44() == 0x3A && unk84 == static_cast<Struct_800FCFFC*>(o)->unk84) {
             unk9C = o;
             break;
         }
@@ -71,7 +69,7 @@ void Struct_800F5B18::fn_vt0C() {
             if (handle != 0) {
                 Struct_80104D88_Matrix m;
                 m.fn_identity();
-                m.unk0.unkC &= ~0x20000;
+                m.unk0.flags &= ~0x20000;
                 RwFrameTransform(handle->unk6C, &m.unk0, 0);
                 Struct_8002CF54* handleTree = handle->fn_80022E30();
                 if (handleTree != 0) {
@@ -84,10 +82,10 @@ void Struct_800F5B18::fn_vt0C() {
             if (sandy != 0) {
                 Struct_80104D88_Matrix m;
                 m = fn_gameMatrix(sandy->fn_matrix());
-                m.unk0.unk30.x = 0.0f;
-                m.unk0.unk30.y = 0.0f;
-                m.unk0.unk30.z = 0.0f;
-                m.unk0.unkC &= ~0x20000;
+                m.unk0.pos.x = 0.0f;
+                m.unk0.pos.y = 0.0f;
+                m.unk0.pos.z = 0.0f;
+                m.unk0.flags &= ~0x20000;
                 RwFrameTransform(sandy->unk6C, &m.unk0, 0);
                 Struct_8002CF54* sandyTree = sandy->fn_80022E30();
                 if (sandyTree != 0) {

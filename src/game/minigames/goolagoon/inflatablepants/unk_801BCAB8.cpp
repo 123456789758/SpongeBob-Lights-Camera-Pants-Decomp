@@ -2,7 +2,7 @@
 // the ground, lays out the nets and shows the ones near it, keeps the things in the way (bouncing,
 // shaking, pausing with the game), and has its script functions. The file name and the names in it
 // are made up.
-// NON-MATCHING: 13 functions
+#include "engine/util/unk_8005CC4C.h"
 #include "game/system/unk_800CB2A0.h"
 #include "game/minigames/goolagoon/inflatablepants/unk_801BCAB8.h"
 #include "game/minigames/goolagoon/inflatablepants/unk_801B8A2C.h"
@@ -36,7 +36,7 @@
 #include "gmVector3Lib.h"
 
 extern "C" {
-RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 }
 
 extern gmType GM_VECTOR3;
@@ -48,17 +48,6 @@ const char* lbl_804E5D04 = "m_netObjectName";
 int lbl_804E5D08 = -1;
 
 inline Struct_80007C74::Struct_80007C74() {}
-
-// 0x801C080C
-// Calls o's script function name with a number (inline, but too big to be expanded, so it comes out
-// after everything else)
-inline void fn_801C080C(Struct_80021F3C* o, const char* name, const int& value) {
-    // NON-MATCHING: first draft
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamInt(value);
-        gmCallScript::End();
-    }
-}
 
 // Whether the line from p along dir crosses the plane, and how far along
 static inline bool fn_crosses(const Struct_80025034& plane, const Struct_80007C74& p,
@@ -145,7 +134,7 @@ Struct_80023FF8* Struct_801BCA70::fn_801BCF10() {
     if (unkB4.unk0 == 0) {
         if (Struct_80023F8C::unk4 != 0 && Struct_80023F8C::unk4->unk50 != 0) {
             Struct_80021F3C* o = Struct_80023F8C::unk4->unk50->fn_8005E4E0(unk98);
-            if (o->fn_vt44() == 3u) {
+            if (o->fn_vt44() == 3) {
                 unkB4 = o;
                 return static_cast<Struct_80023FF8*>(o);
             }
@@ -165,16 +154,43 @@ void Struct_801BCA70::fn_vt2C(float dt) {
     }
 }
 
+// The part that moves o
+static inline Struct_80031DC8* fn_moverFor(const Struct_80021F3C* o) {
+    return o->unk28;
+}
+
+// Gives a stopped object back the way it was moving and animating
+static inline void fn_restart(Struct_801BCA70_Saved& s) {
+    Struct_80021F3C* o = fn_getObject(s.unk28);
+    if (o != 0) {
+        Struct_80031DC8* mover = fn_moverFor(o);
+        Struct_8001CAB8* anim = o->unk30 != 0 ? o->unk30->unkB0 : 0;
+        if (mover != 0) {
+            mover->fn_vt54(s.unk2C);
+            if (mover->fn_vt4C() == 1) {
+                Struct_8003D0B4* body = static_cast<Struct_8003D0B4*>(mover);
+                body->fn_vt98(&s.unk0);
+                body->fn_vt90(0.0f, &s.unkC);
+                Struct_80007C74 spin = s.unk18;
+                spin *= 57.295776f;
+                body->fn_vt84(0.0f, &spin);
+            }
+        }
+        if (anim != 0) {
+            anim->fn_8001D71C(s.unk24);
+        }
+    }
+}
+
 // 0x801BD050
 // Stops or restarts the game
 void Struct_801BCA70::fn_801BD050(bool pause) {
-    // NON-MATCHING: first draft
     if (unk58 == pause) {
         return;
     }
     unk58 = pause;
     if (pause) {
-        unsigned int i;
+        int i;
         for (i = 0; i < unk3C.unk4; i++) {
             fn_801BD2CC(unk3C.unk0[i]);
         }
@@ -184,33 +200,14 @@ void Struct_801BCA70::fn_801BD050(bool pause) {
         Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
         if (world != 0) {
             for (i = 0; i < world->unk18C.unk4; i++) {
-                if (world->unk18C.unk0[i].unk0 != 0) {
-                    fn_801BD2CC(world->unk18C.unk0[i]);
+                if (world->fn_players()[i].unk0 != 0) {
+                    fn_801BD2CC(world->fn_players()[i]);
                 }
             }
         }
     } else {
         for (unsigned int i = 0; i < unk5C.unk4; i++) {
-            Struct_801BCA70_Saved& s = unk5C.unk0[i];
-            Struct_80021F3C* o = fn_getObject(s.unk28);
-            if (o != 0) {
-                Struct_80031DC8* mover = o->unk28;
-                Struct_8001CAB8* anim = o->unk30 != 0 ? o->unk30->unkB0 : 0;
-                if (mover != 0) {
-                    mover->fn_vt54(s.unk2C);
-                    if (mover->fn_vt4C() == 1) {
-                        Struct_8003D0B4* body = static_cast<Struct_8003D0B4*>(mover);
-                        body->fn_vt98(&s.unk0);
-                        body->fn_vt90(0.0f, &s.unkC);
-                        Struct_80007C74 spin = s.unk18;
-                        spin *= 57.29578f;
-                        body->fn_vt84(0.0f, &spin);
-                    }
-                }
-                if (anim != 0) {
-                    anim->fn_8001D71C(s.unk24);
-                }
-            }
+            fn_restart(unk5C.unk0[i]);
         }
         unk5C.fn_resize(0);
     }
@@ -219,13 +216,18 @@ void Struct_801BCA70::fn_801BD050(bool pause) {
 // 0x801BD2CC
 // Stops h, keeping how it was moving
 void Struct_801BCA70::fn_801BD2CC(Struct_80026CAC h) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_getObject(h);
     if (o == 0) {
         return;
     }
-    Struct_80031DC8* mover = o->unk28;
-    Struct_8001CAB8* const anim = o->unk30 != 0 ? o->unk30->unkB0 : 0;
+    Struct_80031DC8* mover;
+    Struct_8001CAB8* anim;
+    mover = o->unk28;
+    if (o->unk30 != 0) {
+        anim = o->unk30->unkB0;
+    } else {
+        anim = 0;
+    }
     Struct_801BCA70_Saved s;
     s.unk28 = h;
     if (mover != 0) {
@@ -256,9 +258,9 @@ void Struct_801BCA70::fn_801BD574(float dt) {
         return;
     }
     Struct_80031DC8_Matrix m = camera->unk6C->unk10;
-    float x = m.unk30.x;
-    float y = m.unk30.y;
-    float z = m.unk30.z;
+    float x = m.pos.x;
+    float y = m.pos.y;
+    float z = m.pos.z;
     if (unkB8 < 0.0f) {
         unkB8 = y - fn_801BF47C(x, z);
     } else {
@@ -266,10 +268,10 @@ void Struct_801BCA70::fn_801BD574(float dt) {
         if (x < unkA0) {
             x += dt * (unk9C * unk54);
         }
-        m.unk30.x = x;
-        m.unk30.y = y;
-        m.unk30.z = z;
-        m.unkC &= ~0x20000;
+        m.pos.x = x;
+        m.pos.y = y;
+        m.pos.z = z;
+        m.flags &= ~0x20000;
         RwFrameTransform(camera->unk6C, &m, 0);
     }
     fn_801BF520();
@@ -278,7 +280,6 @@ void Struct_801BCA70::fn_801BD574(float dt) {
 // 0x801BD7DC
 // Moves what follows the camera, tells the nets' pieces their region, and shows the nets near it
 void Struct_801BCA70::fn_801BD7DC(bool force) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* follower = fn_getObject(unkBC);
     if (follower == 0) {
         return;
@@ -289,33 +290,33 @@ void Struct_801BCA70::fn_801BD7DC(bool force) {
         return;
     }
     Struct_80031DC8_Matrix m = follower->unk6C->unk10;
-    float x = camera->unk6C->unk10.unk30.x;
-    Struct_80007C74 pos(m.unk30);
+    float x = camera->unk6C->unk10.pos.x;
+    Struct_80007C74 pos(m.pos);
     if (pos.x == x && !force) {
         return;
     }
     pos.x = x;
-    m.unk30.x = pos.x;
-    m.unk30.y = pos.y;
-    m.unk30.z = pos.z;
+    m.pos.x = pos.x;
+    m.pos.y = pos.y;
+    m.pos.z = pos.z;
     RwMatrixOptimize(&m, 0);
-    m.unkC &= ~0x20000;
+    m.flags &= ~0x20000;
     RwFrameTransform(follower->unk6C, &m, 0);
 
     bool found = false;
     for (unsigned int i = unkE0; i < unk7C.unk4; i++) {
-        Struct_801BC324_Gate& net = unk7C.unk0[i];
+        Struct_801BC324_Gate& net = unk7C[i];
         int region = fn_801BDB98(net.unk0.x - x);
         for (unsigned int j = 0; j < net.unk14.unk4; j++) {
             const Struct_801BC760_Point& hole = net.unk14.unk0[j];
             Struct_80021F3C* piece = fn_getObject(hole.unk14);
             if (piece != 0 && piece->unk38 != 0) {
                 if (region >= 1) {
-                    static_cast<Struct_8004729C*>(piece->fn_80022D64())->fn_80047530(lbl_804E5CF8, 3);
+                    piece->fn_80022D64()->fn_80047530(lbl_804E5CF8, 3);
                 } else if (region == 0) {
-                    static_cast<Struct_8004729C*>(piece->fn_80022D64())->fn_80047530(lbl_804E5CF8, 2);
+                    piece->fn_80022D64()->fn_80047530(lbl_804E5CF8, 2);
                 } else if (region <= -1) {
-                    static_cast<Struct_8004729C*>(piece->fn_80022D64())->fn_80047530(lbl_804E5CF8, 1);
+                    piece->fn_80022D64()->fn_80047530(lbl_804E5CF8, 1);
                 }
             }
         }
@@ -323,13 +324,12 @@ void Struct_801BCA70::fn_801BD7DC(bool force) {
         if (counter != 0) {
             gmMachine* machine = lbl_804E6770;
             bool changed = true;
-            gmVariable v = static_cast<Struct_8004729C*>(counter->fn_80022D64())
-                               ->unk18.Get(machine, lbl_804E5CFC);
+            gmVariable v = counter->fn_80022D64()->unk18.Get(machine, lbl_804E5CFC);
             if (v.m_type == GM_INT) {
                 changed = v.m_value.m_int != region;
             }
             if (changed) {
-                static_cast<Struct_8004729C*>(counter->fn_80022D64())->fn_80047530(lbl_804E5CFC, region);
+                counter->fn_80022D64()->fn_80047530(lbl_804E5CFC, region);
                 if (labs(region) <= 4) {
                     fn_801C080C(counter, "OnPointRegionChanged", region);
                 }
@@ -355,12 +355,11 @@ void Struct_801BCA70::fn_801BD7DC(bool force) {
 // 0x801BDB98
 // Which region dx across from the camera is in (0 the middle one)
 int Struct_801BCA70::fn_801BDB98(float dx) {
-    // NON-MATCHING: first draft
     float f = dx / (unkC0 / 6.0f);
     if (f > 0.0f) {
-        return static_cast<int>(static_cast<float>(floor((1.0f + f) * 0.5f)));
+        return floorf((1.0f + f) / 2.0f);
     }
-    return static_cast<int>(static_cast<float>(ceil((f - 1.0f) * 0.5f)));
+    return ceilf((f - 1.0f) / 2.0f);
 }
 
 // 0x801BDC1C
@@ -391,16 +390,26 @@ bool Struct_801BCA70::fn_vt14() {
 void Struct_801BCA70::fn_vt18() {
 }
 
+// The world o is in
+static inline Struct_8005DF84* fn_levelOf(Struct_80021F3C* o) {
+    return o->unk50;
+}
+
+// The name of the room o is in
+static inline const char* fn_roomNameOf(Struct_80021F3C* o) {
+    return o->unk60[0]->unk2C->unk8;
+}
+
 // 0x801BDCBC
 // Makes a net of count pieces at pos, height above the ground and gap apart; returns its counter
 Struct_80021F3C* Struct_801BCA70::fn_801BDCBC(float height, float gap, const Struct_80007C74* pos,
                                               int count, const char* name) {
-    // NON-MATCHING: first draft
-    float x = pos->x;
-    float z = pos->z;
-    float y = height + fn_801BF47C(x, z);
-    Struct_8005DF84* level = Struct_80023F8C::unk4->unk50;
-    const char* room = Struct_80023F8C::unk4->unk60[0]->unk2C->unk8;
+    float y, z, x;
+    x = pos->x;
+    z = pos->z;
+    y = height + fn_801BF47C(x, z);
+    const char* room = fn_roomNameOf(Struct_80023F8C::unk4);
+    Struct_8005DF84* level = fn_levelOf(Struct_80023F8C::unk4);
     if (name == 0) {
         name = unk8C;
     }
@@ -412,24 +421,24 @@ Struct_80021F3C* Struct_801BCA70::fn_801BDCBC(float height, float gap, const Str
         Struct_80021F3C* counter = 0;
         if (top != 0) {
             Struct_8002CF54* c = top->fn_80022E30()->fn_80023FC0();
-            while (c != 0 && c->fn_80023F9C() != 0 && c->fn_80023F9C()->fn_vt44() != 4u) {
+            while (c != 0 && c->fn_80023F9C() != 0 && c->fn_80023F9C()->fn_vt44() != 4) {
                 c = c->fn_80023FAC();
             }
             counter = c != 0 ? c->fn_80023F9C() : 0;
 
             Struct_80007C74 offset(0.0f, 0.0f, 0.0f);
             if (counter != 0) {
-                offset = counter->unk6C->unk10.unk30;
+                offset = counter->unk6C->unk10.pos;
             }
             Struct_80031DC8_Matrix m = top->unk6C->unk10;
-            m.unk30.x = x;
-            m.unk30.y = y;
-            m.unk30.z = z;
+            m.pos.x = x;
+            m.pos.y = y;
+            m.pos.z = z;
             level->fn_8005F8B8(top, Struct_80023F8C::unk4->unk60[0], &m);
             if (counter != 0) {
-                m.unk30.x = x + offset.x;
-                m.unk30.y = y + offset.y;
-                m.unk30.z = z + offset.z;
+                m.pos.x = x + offset.x;
+                m.pos.y = y + offset.y;
+                m.pos.z = z + offset.z;
                 level->fn_8005F8B8(counter, Struct_80023F8C::unk4->unk60[0], &m);
             }
 
@@ -446,14 +455,14 @@ Struct_80021F3C* Struct_801BCA70::fn_801BDCBC(float height, float gap, const Str
             net.unk10 = height;
             if (counter != 0) {
                 net.unk28 = counter->unk58;
-                static_cast<Struct_8004729C*>(counter->fn_80022D64())->fn_80047530(lbl_804E5D00, count);
+                counter->fn_80022D64()->fn_80047530(lbl_804E5D00, count);
             }
             for (int i = 0; i < count; i++) {
                 Struct_80021F3C* piece = level->fn_vt48(name, 0, room, true);
                 if (piece != 0) {
                     if (counter != 0) {
                         Struct_8009A2A8 key(fn_801BE394(i));
-                        static_cast<Struct_8004729C*>(counter->fn_80022D64())
+                        counter->fn_80022D64()
                             ->fn_800475AC(key.fn_80069074(), piece->unk48.fn_80069074());
                     }
                     float h = fn_801BE368(piece);
@@ -461,9 +470,9 @@ Struct_80021F3C* Struct_801BCA70::fn_801BDCBC(float height, float gap, const Str
                     unk6C.fn_80009A94(piece->unk58);
                     if (level != 0) {
                         m = piece->unk6C->unk10;
-                        m.unk30.x = x;
-                        m.unk30.y = y;
-                        m.unk30.z = z;
+                        m.pos.x = x;
+                        m.pos.y = y;
+                        m.pos.z = z;
                         level->fn_8005F8B8(piece, Struct_80023F8C::unk4->unk60[0], &m);
                     }
                     Struct_801BC760_Point hole;
@@ -505,7 +514,6 @@ Struct_8009A2A8 fn_801BE394(int i) {
 
 // Which side of the plane p is on: 1 in front, 2 behind, 0 on it
 static inline int fn_side(const Struct_80025034& plane, const Struct_80007C74& p) {
-    // NON-MATCHING: first draft
     float d = fn_dot(plane.unk0, p) - plane.unkC;
     if (d > 1.0e-6f) {
         return 1;
@@ -518,7 +526,6 @@ static inline int fn_side(const Struct_80025034& plane, const Struct_80007C74& p
 
 // Has world remove o at the end of the frame
 static inline void fn_discard(Struct_8005DF84* world, Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     Struct_80026CAC h = o;
     if (world->unk100.fn_find(h) == -1) {
         world->unk100.fn_80009A94(h);
@@ -539,7 +546,7 @@ void Struct_801BCA70::fn_801BE408() {
     for (i = 0; i < unk3C.unk4;) {
         Struct_80021F3C* o = fn_getObject(unk3C.unk0[i]);
         if (o != 0 && o->unk38 != 0) {
-            Struct_80007C74 pos(o->unk6C->unk10.unk30);
+            Struct_80007C74 pos(o->unk6C->unk10.pos);
             if (o->unk38->unk30 != world->unk8 &&
                 fn_side(plane, pos + Struct_80007C74(1.0f, 0.0f, 0.0f)) == 1) {
                 unk3C.fn_removeAt(i);
@@ -588,9 +595,9 @@ void Struct_801BCA70::fn_801BE8B4(float height, Struct_80021F3C* o) {
     Struct_80023FF8* camera = fn_801BCF10();
     if (world != 0 && camera != 0) {
         Struct_80031DC8_Matrix m = o->unk6C->unk10;
-        float x = m.unk30.x;
-        float y = m.unk30.y;
-        float z = m.unk30.z;
+        float x = m.pos.x;
+        float y = m.pos.y;
+        float z = m.pos.z;
         Struct_80025034 plane;
         camera->fn_80025034(3, &plane);
         float t;
@@ -601,9 +608,9 @@ void Struct_801BCA70::fn_801BE8B4(float height, Struct_80021F3C* o) {
             if (height >= 0.0f) {
                 y = radius + (height + fn_801BF47C(x, z));
             }
-            m.unk30.x = x;
-            m.unk30.y = y;
-            m.unk30.z = 0.0f;
+            m.pos.x = x;
+            m.pos.y = y;
+            m.pos.z = 0.0f;
             world->fn_8005F8B8(o, o->unk60[0], &m);
         }
     }
@@ -612,24 +619,30 @@ void Struct_801BCA70::fn_801BE8B4(float height, Struct_80021F3C* o) {
 // 0x801BEB7C
 // Steps the shaking things on by dt, forgetting those that have stopped
 void Struct_801BCA70::fn_801BEB7C(float dt) {
-    // NON-MATCHING: first draft
     Struct_801BCA70_Shake_Node* n = unk4C.unk0;
     while (n != 0) {
         if (fn_801BEDF0(dt, n)) {
             fn_nextShake(n);
-        } else if (n != 0) {
+        } else {
             Struct_801BCA70_Shake_Node* dead = n;
-            fn_nextShake(n);
-            unk4C.fn_remove(dead);
+            if (dead != 0) {
+                fn_nextShake(n);
+                unk4C.fn_remove(dead);
+            }
         }
+    }
+}
+
+static inline void fn_setPhase(Struct_8001C9D4& s, float p) {
+    if (s.unk4 != 0) {
+        s.unk4->fn_setPhase(p);
     }
 }
 
 // 0x801BEC58
 // Shakes other (a three-way animated object), hit at speed
 void Struct_801BCA70::fn_801BEC58(float speed, Struct_80021F3C* other) {
-    // NON-MATCHING: first draft
-    if (other->fn_vt44() != 0x40u) {
+    if (other->fn_vt44() != 0x40) {
         return;
     }
     Struct_80126BF0* blend = static_cast<Struct_80126BF0*>(other->unk34);
@@ -648,27 +661,15 @@ void Struct_801BCA70::fn_801BEC58(float speed, Struct_80021F3C* other) {
         n->unk0 = speed;
         n->unk4 = time;
         if (blend->unk10C[1].unk4 != 0) {
-            blend->unk10C[1].unk4->fn_setPhase(0.0f);
+            fn_setPhase(blend->unk10C[1], 0.0f);
         }
         fn_801BEDF0(0.0f, n);
     } else {
         Struct_801BCA70_Shake shake;
-        shake.unk8.unk0 = 0;
         shake.unk8 = other->unk58;
         shake.unk0 = speed;
         shake.unk4 = time;
-        Struct_801BCA70_Shake_Node* added =
-            new (fn_800959F4(sizeof(Struct_801BCA70_Shake_Node), 0)) Struct_801BCA70_Shake_Node;
-        *static_cast<Struct_801BCA70_Shake*>(added) = shake;
-        if (unk4C.unk4 == 0) {
-            unk4C.unk0 = unk4C.unk4 = added;
-            added->unkC = added->unk10 = 0;
-        } else {
-            unk4C.unk4->unk10 = added;
-            added->unkC = unk4C.unk4;
-            added->unk10 = 0;
-            unk4C.unk4 = added;
-        }
+        unk4C.fn_add(shake);
         fn_801BEDF0(0.0f, &shake);
     }
 }
@@ -677,7 +678,7 @@ void Struct_801BCA70::fn_801BEC58(float speed, Struct_80021F3C* other) {
 // Steps one shake on by dt (false once it's over)
 bool Struct_801BCA70::fn_801BEDF0(float dt, Struct_801BCA70_Shake* s) {
     Struct_80021F3C* o = fn_getObject(s->unk8);
-    if (o == 0 || o->fn_vt44() != 0x40u || o->unk34 == 0) {
+    if (o == 0 || o->fn_vt44() != 0x40 || o->unk34 == 0) {
         return false;
     }
     Struct_80126BF0* blend = static_cast<Struct_80126BF0*>(o->unk34);
@@ -692,12 +693,16 @@ bool Struct_801BCA70::fn_801BEDF0(float dt, Struct_801BCA70_Shake* s) {
 
 // Turns a part off (or back on)
 static inline void fn_setOff(Struct_8002CE84* part, bool off) {
-    // NON-MATCHING: first draft
     if (off) {
         part->unk24 |= 8;
     } else {
         part->unk24 &= ~8;
     }
+}
+
+// The object of a hole's piece
+static inline Struct_80021F3C* fn_pieceOf(const Struct_801BC760_Point& hole) {
+    return fn_getObject(hole.unk14);
 }
 
 // 0x801BEEE4
@@ -708,7 +713,7 @@ void Struct_801BCA70::fn_801BEEE4(Struct_801BC324_Gate& net, bool show) {
     }
     for (unsigned int i = 0; i < net.unk14.unk4; i++) {
         const Struct_801BC760_Point& hole = net.unk14.unk0[i];
-        Struct_80021F3C* piece = fn_getObject(hole.unk14);
+        Struct_80021F3C* piece = fn_pieceOf(hole);
         if (piece->unk34 != 0) {
             fn_setOff(piece->unk34, !show);
         }
@@ -727,7 +732,6 @@ void Struct_801BCA70::fn_801BEEE4(Struct_801BC324_Gate& net, bool show) {
 
 // The player a handle is for (0 if it's gone)
 static inline Struct_801B8A2C* fn_playerOf(const Struct_80026CAC& handle) {
-    // NON-MATCHING: first draft
     Struct_80026CAC h(handle);
     Struct_80021F3C* o = fn_getObject(h);
     if (o != 0) {
@@ -738,10 +742,9 @@ static inline Struct_801B8A2C* fn_playerOf(const Struct_80026CAC& handle) {
 
 // Whether the scripts move every player
 static inline bool fn_allScripted(Struct_800CB2A0* world) {
-    // NON-MATCHING: first draft
-    for (unsigned int i = 0; i < world->unk18C.unk4; i++) {
-        if (world->unk18C.unk0[i].unk0 != 0) {
-            if (!fn_playerOf(world->unk18C.unk0[i])->fn_801B9054()->unk689) {
+    for (int i = 0; i < world->unk18C.unk4; i++) {
+        if (world->fn_players()[i].unk0 != 0) {
+            if (!fn_playerOf(world->fn_players()[i])->fn_801B9054()->unk689) {
                 return false;
             }
         }
@@ -749,19 +752,22 @@ static inline bool fn_allScripted(Struct_800CB2A0* world) {
     return true;
 }
 
+// Shows or hides every net, if that's a change
+static inline void fn_setNets(Struct_801BCA70* g, bool show) {
+    if (show != g->unk28) {
+        g->unk28 = show;
+        g->unkE0 = 0;
+        for (unsigned int i = 0; i < g->unk7C.unk4; i++) {
+            g->fn_801BEEE4(g->unk7C.unk0[i], show);
+        }
+        g->fn_801BD7DC(true);
+    }
+}
+
 // 0x801BF0A8
 // Shows every net once every player is moved by the scripts
 void Struct_801BCA70::fn_801BF0A8() {
-    // NON-MATCHING: first draft
-    bool all = fn_allScripted(static_cast<Struct_800CB2A0*>(lbl_804E67C8));
-    if (all != unk28) {
-        unk28 = all;
-        unkE0 = 0;
-        for (unsigned int i = 0; i < unk7C.unk4; i++) {
-            fn_801BEEE4(unk7C.unk0[i], all);
-        }
-        fn_801BD7DC(true);
-    }
+    fn_setNets(this, fn_allScripted(static_cast<Struct_800CB2A0*>(lbl_804E67C8)));
 }
 
 // 0x801BF344
@@ -803,7 +809,7 @@ static inline Struct_801BCA70* fn_gameOf(gmThread* a_thread) {
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x60u) {
+    if (o->fn_vt44() != 0x60) {
         return 0;
     }
     return static_cast<Struct_801BCA70*>(o->unk34);
@@ -811,12 +817,11 @@ static inline Struct_801BCA70* fn_gameOf(gmThread* a_thread) {
 
 // Param i as a float (false if it isn't a number)
 static inline bool fn_numberParam(gmThread* a_thread, int i, float& out) {
-    int type = a_thread->ParamType(i);
-    if (type == GM_INT) {
-        out = static_cast<float>(static_cast<int>(a_thread->ParamRef(i)));
+    if (a_thread->ParamType(i) == GM_INT) {
+        out = static_cast<float>(a_thread->Param(i).m_value.m_int);
         return true;
     }
-    if (type == GM_FLOAT) {
+    if (a_thread->ParamType(i) == GM_FLOAT) {
         out = a_thread->Param(i).m_value.m_float;
         return true;
     }
@@ -825,13 +830,12 @@ static inline bool fn_numberParam(gmThread* a_thread, int i, float& out) {
 
 // Pushes o's script object
 static inline void fn_pushObject(gmThread* a_thread, Struct_80021F3C* o) {
-    a_thread->PushUser(static_cast<Struct_8004729C*>(o->fn_80022D64())->fn_8004724C());
+    a_thread->PushUser(o->fn_80022D64()->fn_8004724C());
 }
 
 // 0x801BF588
 // Scripts: makes a net (position, height, pieces, gap, and the pieces' name); returns its counter
 int fn_801BF588(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_801BCA70* game = fn_gameOf(a_thread);
     if (game == 0) {
         return GM_EXCEPTION;
@@ -870,7 +874,7 @@ int fn_801BF7D8(gmThread* a_thread) {
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_USER_PARAM(Struct_80021F3C*, lbl_804E6800, trigger, 0);
     if (trigger != 0) {
-        int count = static_cast<Struct_8004729C*>(trigger->unk24)->fn_80047610(lbl_804E5D00, lbl_804E5D08);
+        int count = trigger->unk24->fn_80047610(lbl_804E5D00, lbl_804E5D08);
         if (count >= 0) {
             a_thread->PushInt(count);
             return GM_OK;
@@ -891,7 +895,7 @@ int fn_801BF90C(gmThread* a_thread) {
     GM_CHECK_INT_PARAM(index, 1);
     if (trigger != 0) {
         Struct_8009A2A8 key(fn_801BE394(index));
-        const char* name = static_cast<Struct_8004729C*>(trigger->unk24)->fn_800476D4(key.fn_80069074(), 0);
+        const char* name = trigger->unk24->fn_800476D4(key.fn_80069074(), 0);
         Struct_8005DF84* level = game->Struct_80023F8C::unk4->unk50;
         if (name != 0) {
             if (level != 0) {
@@ -925,7 +929,6 @@ int fn_801BFACC(gmThread* a_thread) {
 // 0x801BFC0C
 // Scripts: puts a tumbleweed in just past the screen's edge
 int fn_801BFC0C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_801BCA70* game = fn_gameOf(a_thread);
     if (game == 0) {
         return GM_EXCEPTION;
@@ -939,10 +942,11 @@ int fn_801BFC0C(gmThread* a_thread) {
     }
     if (o != 0) {
         Struct_80030D80* c = o->unk2C;
-        if (c != 0 && c->unk14 != 0 && c->unk14->unk48 == 0) {
-            game->fn_801BE8B4(height, o);
-            return GM_OK;
+        if (c == 0 || c->unk14 == 0 || c->unk14->unk48 != 0) {
+            return GM_EXCEPTION;
         }
+        game->fn_801BE8B4(height, o);
+        return GM_OK;
     }
     return GM_EXCEPTION;
 }
@@ -997,18 +1001,19 @@ int fn_801BFFB8(gmThread* a_thread) {
 // 0x801C009C
 // Scripts: how far along from the start to the finish a point is (0 to 1)
 int fn_801C009C(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_801BCA70* game = fn_gameOf(a_thread);
     if (game == 0) {
         return GM_EXCEPTION;
     }
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_USER_PARAM(Struct_80007C74*, GM_VECTOR3, v, 0);
-    Struct_80021F3C* a = fn_getObject(game->unkD8);
+    Struct_80021F3C* a = fn_findObject(game->unkD8);
     Struct_80021F3C* b = fn_getObject(game->unkDC);
     if (a != 0 && b != 0) {
-        float x0 = a->unk6C->unk10.unk30.x;
-        float x1 = b->unk6C->unk10.unk30.x;
+        Struct_80007C74 start(a->unk6C->unk10.pos);
+        Struct_80007C74 end(b->unk6C->unk10.pos);
+        float x0 = start.x;
+        float x1 = end.x;
         if (x1 > x0) {
             a_thread->PushFloat(fn_clamp((v->x - x0) / (x1 - x0), 0.0f, 1.0f));
             return GM_OK;
@@ -1034,7 +1039,3 @@ gmFunctionEntry lbl_8039E158[] = {
 void fn_801C0260(gmMachine* a_machine) {
     a_machine->RegisterTypeLibrary(lbl_804E6800, lbl_8039E158, 9);
 }
-
-// The array of a net's holes, made before the array of the nets (whose growing copies it)
-bool operator==(const Struct_801BC760_Point& a, const Struct_801BC760_Point& b);
-template class Struct_80009A94<Struct_801BC760_Point>;

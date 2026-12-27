@@ -1,11 +1,10 @@
 // The file name is made up (the original's isn't known).
 // The screen manager: it makes screens (also from layout files), shows one at a time, steps and draws
 // it, and is the view it's drawn in. The names are made up.
-// NON-MATCHING: 4 functions
 #include "game/ui/unk_801E47AC.h"
 #include "game/rendering/unk_80175B84.h"
 #include "game/rendering/unk_801786C8.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "gmThread.h"
 #include <string.h>
 
@@ -24,26 +23,29 @@ struct Struct_801E5920_Module {
 // unk_801E5EB4.cpp
 extern gmType lbl_804E6A60;
 
+// Whether messages are on
+bool lbl_804E6A58;
+
 // 0x801E47AC
 Struct_801E47AC::Struct_801E47AC()
     : unk34(0x20), unk50(0), unk54(0), unk58(0), unk5C("__ExitDisplay__")
 {
-    unk70.unk0.x = 0.0f;
-    unk70.unk10.x = 0.0f;
-    unk70.unk20.x = 0.0f;
-    unk70.unk30.x = 0.0f;
-    unk70.unk0.y = 0.0f;
-    unk70.unk10.y = 0.0f;
-    unk70.unk20.y = 0.0f;
-    unk70.unk30.y = 0.0f;
-    unk70.unk0.z = 0.0f;
-    unk70.unk10.z = 0.0f;
-    unk70.unk20.z = 0.0f;
-    unk70.unk30.z = 0.0f;
-    unk70.unkC = 0;
-    unk70.unk1C = 0;
-    unk70.unk2C = 0;
-    unk70.unk3C = 0;
+    unk70.right.x = 0.0f;
+    unk70.up.x = 0.0f;
+    unk70.at.x = 0.0f;
+    unk70.pos.x = 0.0f;
+    unk70.right.y = 0.0f;
+    unk70.up.y = 0.0f;
+    unk70.at.y = 0.0f;
+    unk70.pos.y = 0.0f;
+    unk70.right.z = 0.0f;
+    unk70.up.z = 0.0f;
+    unk70.at.z = 0.0f;
+    unk70.pos.z = 0.0f;
+    unk70.flags = 0;
+    unk70.pad1 = 0;
+    unk70.pad2 = 0;
+    unk70.pad3 = 0;
     unk60 = false;
     unkB0.unk0 = 640.0f;
     unkB0.unk4 = 480.0f;
@@ -110,7 +112,6 @@ bool Struct_801E47AC::fn_vt0C()
 // Releases and deletes the screens
 bool Struct_801E47AC::fn_vt18()
 {
-    // NON-MATCHING: first draft
     bool ok = true;
     for (Struct_80126020_Iter<Struct_801E1A2C*> it(unk34); it.unk8 != 0; it.fn_next()) {
         ok = ok && it.unk8->unk4->fn_vt24();
@@ -124,7 +125,6 @@ bool Struct_801E47AC::fn_vt18()
 // 0x801E4D40
 bool Struct_801E47AC::fn_vt54()
 {
-    // NON-MATCHING: first draft
     bool ok = true;
     for (Struct_80126020_Iter<Struct_801E1A2C*> it(unk34); it.unk8 != 0; it.fn_next()) {
         ok = ok && it.unk8->unk4->fn_vt18();
@@ -134,25 +134,25 @@ bool Struct_801E47AC::fn_vt54()
 
 // 0x801E4E30
 // Sets the matrix the screens are drawn with: up is turned over and the origin moved to the corner
-void Struct_801E47AC::fn_801E4E30(const RwMatrix* m)
+void Struct_801E47AC::fn_801E4E30(const RwMatrixTag* m)
 {
     unk70 = *m;
-    Struct_80007C74 up(unk70.unk10.x, unk70.unk10.y, unk70.unk10.z);
-    unk70.unk10.x = -up.x;
-    unk70.unk10.y = -up.y;
-    unk70.unk10.z = -up.z;
-    Struct_80007C74 pos(unk70.unk30.x, unk70.unk30.y, unk70.unk30.z);
+    Struct_80007C74 up(unk70.up.x, unk70.up.y, unk70.up.z);
+    unk70.up.x = -up.x;
+    unk70.up.y = -up.y;
+    unk70.up.z = -up.z;
+    Struct_80007C74 pos(unk70.pos.x, unk70.pos.y, unk70.pos.z);
     float left = -0.5f;
     float half = 0.5f;
-    pos.x += unk70.unk0.x * left;
-    pos.y += unk70.unk0.y * left;
-    pos.z += unk70.unk0.z * left;
+    pos.x += unk70.right.x * left;
+    pos.y += unk70.right.y * left;
+    pos.z += unk70.right.z * left;
     pos.x += up.x * half;
     pos.y += up.y * half;
     pos.z += up.z * half;
-    unk70.unk30.x = pos.x;
-    unk70.unk30.y = pos.y;
-    unk70.unk30.z = pos.z;
+    unk70.pos.x = pos.x;
+    unk70.pos.y = pos.y;
+    unk70.pos.z = pos.z;
 }
 
 // 0x801E4F1C
@@ -202,7 +202,6 @@ bool Struct_801E47AC::fn_vt60(const Struct_8009A2A8& name)
 // Deletes every screen
 bool Struct_801E47AC::fn_vt64()
 {
-    // NON-MATCHING: first draft
     bool ok = true;
     for (Struct_80126020_Iter<Struct_801E1A2C*> it(unk34); it.unk8 != 0; it.fn_next()) {
         ok = ok && fn_release(it.unk8->unk4);
@@ -319,7 +318,6 @@ void Struct_801E47AC::fn_vt74(const Struct_8009A2A8& name)
 // Whether every screen has loaded
 bool Struct_801E47AC::fn_vt94()
 {
-    // NON-MATCHING: first draft
     for (Struct_80126020_Iter<Struct_801E1A2C*> it(unk34); it.unk8 != 0; it.fn_next()) {
         if (!it.unk8->unk4->unk6A && !it.unk8->unk4->fn_vt28()) {
             return false;
@@ -342,7 +340,7 @@ bool Struct_801E47AC::fn_vt94()
 // The mini-game select the game does use is another module, "LevelSelectModule" (unk_8026FD28.cpp).
 bool Struct_801E47AC::fn_801E5920(bool on)
 {
-    Struct_80061FC8* game = reinterpret_cast<Struct_80061FC8*>(fn_800213F0(lbl_804E674C));
+    Struct_80061FC8* game = fn_800213F0(lbl_804E674C);
     if (game != 0) {
         Struct_801E5920_Module* m =
             reinterpret_cast<Struct_801E5920_Module*>(game->fn_8006202C("DebugLevelSelectModule"));

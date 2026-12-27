@@ -6,9 +6,9 @@
 #include "game/movies/unk_800B314C.h"
 #include "hvqm4.h"
 
-// The movie player (HVQM4 movies decoded into a ring of frames), the text drawn straight into a
-// frame buffer and the memory manager (pools of fixed-size slots and the heap that holds them), all
-// in unk_800B3784.cpp. The names are made up.
+// The movie player (HVQM4 movies decoded into a ring of frames; unk_800B3784.cpp), and the text
+// drawn straight into a frame buffer and the memory manager (pools of fixed-size slots and the heap
+// that holds them; unk_800B4B0C.cpp). The names are made up.
 
 // A buffer the player decodes a frame into, kept in rings and queues
 struct Struct_800B3784_Node {
@@ -55,18 +55,22 @@ struct Struct_800B3784 {
     }
     // Puts a node back on the free ring
     void fn_giveFree(Struct_800B3784_Node* n) {
-        Struct_800B3784_Node* head = unk0;
-        if (head == 0) {
+        if (unk0 == 0) {
             n->unk0 = n;
             n->unk4 = n;
             unk0 = n;
         } else {
-            Struct_800B3784_Node* last = head->unk4;
-            head->unk4 = n;
-            n->unk0 = head;
-            n->unk4 = last;
-            last->unk0 = n;
+            Struct_800B3784_Node* last = unk0->unk4;
+            fn_link(unk0, n, last);
         }
+    }
+    // Links n into a ring between last and next
+    static void fn_link(Struct_800B3784_Node* next, Struct_800B3784_Node* n,
+                        Struct_800B3784_Node* last) {
+        next->unk4 = n;
+        n->unk0 = next;
+        n->unk4 = last;
+        last->unk0 = n;
     }
     // Puts a node at the end of the queue
     void fn_queue(Struct_800B3784_Node* n) {
@@ -157,7 +161,7 @@ public:
     // The next frame to show (0 if there isn't one yet)
     Struct_800B3784_Node* fn_800B4940();
     // Whether it's stopped, stops it, starts it and ends it
-    bool fn_800B4A40();
+    int fn_800B4A40();
     bool fn_800B4A50();
     bool fn_800B4AC8();
     bool fn_800B4AF8();
@@ -253,6 +257,22 @@ struct Struct_800B5A34 {
         /* 0x08 */ Struct_800B5E88* unk8_small;
     };
     /* 0x0C */ int unkC;
+
+    // Fills it in: the chunk of size bytes at mem, of a pool of the given kind
+    const Struct_800B5A34& fn_set(char* mem, int size, Struct_800B5B34* chunk, int kind) {
+        unk0 = (unsigned int)mem;
+        unk4 = (unsigned int)mem + size;
+        unkC = kind;
+        unk8 = chunk;
+        return *this;
+    }
+    const Struct_800B5A34& fn_set(char* mem, int size, Struct_800B5E88* chunk, int kind) {
+        unk0 = (unsigned int)mem;
+        unk4 = (unsigned int)mem + size;
+        unkC = kind;
+        unk8_small = chunk;
+        return *this;
+    }
 };
 
 // A pool of slots of one size that hands them out of chunks: where its chunks are, the ring of its
@@ -335,7 +355,7 @@ public:
     ~Struct_800B4DA0();
     // Allocates size bytes, resizes a block and frees one
     void* fn_800B50C0(unsigned long size, int flags);
-    void* fn_800B576C(void* p, unsigned int size, int flags);
+    void* fn_800B576C(void* p, int size, int flags);
     void fn_800B5974(void* p);
     // Checks the heap
     void fn_800B5A20();
@@ -352,7 +372,7 @@ public:
     void fn_800B5CD0(Struct_800B5B34* chunk, void* p);
     void fn_800B5E74(Struct_800B5E88* chunk, void* p);
     // Adds a region to the table (keeping it in order)
-    void fn_addRegion(Struct_800B5A34 r);
+    void fn_addRegion(const Struct_800B5A34& r);
     // Takes a slot out of a pool, getting it a chunk first if it has no free ones
     void* fn_takeLarge(Struct_800B6070* pool) {
         if (pool->unkC.unk0 == &pool->unkC) {

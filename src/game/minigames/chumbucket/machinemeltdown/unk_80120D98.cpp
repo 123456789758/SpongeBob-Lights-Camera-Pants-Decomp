@@ -4,7 +4,6 @@
 // delay, for the computer's player) plays a repair animation and the scripts hear when it starts,
 // goes on and ends. The scripts' functions for setting its state and its repair target are here
 // too. The file name and the names in it are made up.
-// NON-MATCHING: 6 functions
 #include "game/minigames/chumbucket/machinemeltdown/unk_80120D98.h"
 #include "game/rendering/unk_8010BC20.h"
 #include "game/minigames/chumbucket/machinemeltdown/unk_8016A718.h"
@@ -12,7 +11,7 @@
 #include "game/util/unk_80104D88_Matrix.h"
 #include "game/minigames/chumbucket/machinemeltdown/unk_8015B4D4.h"
 #include "engine/math/unk_80007C74.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/math/unk_80093884.h"
 #include "engine/memory/unk_8009597C.h"
@@ -21,6 +20,7 @@
 #include "engine/camera/unk_80023FF8.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/physics/unk_80007BC8.h"
+#include "engine/world/unk_8005C3B0.h"
 #include "gmCallScript.h"
 #include "gmMachine.h"
 #include "gmThread.h"
@@ -30,8 +30,8 @@
 #include <math.h>
 
 extern "C" {
-RwMatrix* RwFrameGetLTM(RwFrame* frame);
-RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrix* m, int combine);
+RwMatrixTag* RwFrameGetLTM(RwFrame* frame);
+RwFrame* RwFrameTransform(RwFrame* frame, const RwMatrixTag* m, int combine);
 int stricmp(const char* a, const char* b);
 }
 
@@ -41,24 +41,12 @@ extern gmFunctionEntry lbl_8039BF30[];
 // The vector's default constructor, inline here (the target never calls it)
 inline Struct_80007C74::Struct_80007C74() {}
 
-// Whether the button on the pad was pressed this frame
-static inline bool fn_pressed(Struct_80029550* pad, int button) {
-    // NON-MATCHING: first draft
-    bool pressed = false;
-    unsigned char bit = pad->unkC != 0 ? pad->unkC[button] : button;
-    if ((pad->unk18 & (1 << bit)) != 0 && (pad->unk14 & (1 << bit)) == 0) {
-        pressed = true;
-    }
-    return pressed;
-}
-
 // The player's part of an object
 static inline Struct_80120D98* fn_playerPart(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     if (o == 0) {
         return 0;
     }
-    if ((unsigned int)o->fn_vt44() != 0x3F) {
+    if (o->fn_vt44() != 0x3F) {
         return 0;
     }
     return static_cast<Struct_80120D98*>(o->unk34);
@@ -66,15 +54,13 @@ static inline Struct_80120D98* fn_playerPart(Struct_80021F3C* o) {
 
 // Gets where o is, and which way it faces
 static inline void fn_getPosition(Struct_80021F3C* o, Struct_80007C74& out) {
-    // NON-MATCHING: first draft
-    const RwV3d& pos = o->unk6C->unk10.unk30;
+    const RwV3d& pos = o->unk6C->unk10.pos;
     out.x = pos.x;
     out.y = pos.y;
     out.z = pos.z;
 }
 static inline void fn_getFacing(Struct_80021F3C* o, Struct_80007C74& out) {
-    // NON-MATCHING: first draft
-    const RwV3d& facing = o->unk6C->unk10.unk20;
+    const RwV3d& facing = o->unk6C->unk10.at;
     out.x = facing.x;
     out.y = facing.y;
     out.z = facing.z;
@@ -88,10 +74,9 @@ Struct_80120D98::~Struct_80120D98() {
 // 0x80120E1C
 // Makes the player's part for o from its data
 Struct_80120D98* fn_80120E1C(Struct_80021F3C* o, Struct_80022270* objectData) {
-    // NON-MATCHING: first draft
-    Struct_80120E1C_Data* data = reinterpret_cast<Struct_80120E1C_Data*>(objectData);
     Struct_80120D98* p = (Struct_80120D98*)fn_800959F4(sizeof(Struct_80120D98), 0);
     new (p) Struct_80120D98;
+    Struct_80120E1C_Data* data = reinterpret_cast<Struct_80120E1C_Data*>(objectData);
     p->fn_vt10(o);
     p->fn_800BEBE8(data, true);
     Struct_80031DC8* mover = o->unk28;
@@ -101,9 +86,9 @@ Struct_80120D98* fn_80120E1C(Struct_80021F3C* o, Struct_80022270* objectData) {
     p->unk66C.unk0 = data->unkC4;
     p->unk66C.unk8 = data->unkC8;
     RwFrame* frame = o->unk6C;
-    p->unk678.x = frame->unk10.unk30.x;
-    p->unk678.y = frame->unk10.unk30.y;
-    p->unk678.z = frame->unk10.unk30.z;
+    p->unk678.x = frame->unk10.pos.x;
+    p->unk678.y = frame->unk10.pos.y;
+    p->unk678.z = frame->unk10.pos.z;
     p->unk694.x = p->unk678.x;
     p->unk694.y = p->unk678.y;
     p->unk694.z = p->unk678.z;
@@ -124,7 +109,7 @@ bool Struct_80120D98::fn_vt14() {
     bool on = Struct_800BE874::fn_vt14();
     Struct_8005DF84* world = fn_object()->unk50;
     Struct_80021F3C* manager = world->fn_8005E4E0(unk66C.unk0);
-    if (manager != 0 && manager->fn_vt44() == 0x4Fu) {
+    if (manager != 0 && manager->fn_vt44() == 0x4F) {
         unk66C.unk4 = manager;
         static_cast<Struct_8016A718*>(manager->unk34)->fn_8016AAD8(fn_object());
     }
@@ -181,18 +166,42 @@ void Struct_80120D98::fn_vt2C(float dt) {
     fn_vt70(dt);
 }
 
+// Makes r v as a unit vector (a zero one stays zero); returns the length v had
+static inline float fn_makeUnit(Struct_80007C74& r, const Struct_80007C74& v) {
+    r = v;
+    float len = sqrtf(v.fn_lengthSq());
+    if (len == 0.0f) {
+        r.x = r.y = r.z = 0.0f;
+    } else {
+        r *= 1.0f / len;
+    }
+    return len;
+}
+
+// The same, for a v that's worked out for the call
+static inline float fn_unitOf(Struct_80007C74& r, Struct_80007C74 v) {
+    return fn_makeUnit(r, v);
+}
+
+// Makes v the way from from to to, a unit vector; returns how far it is
+static inline float fn_toward(Struct_80007C74& v, const Struct_80007C74& from, const Struct_80007C74& to) {
+    v = to;
+    v -= from;
+    return fn_normalize(v);
+}
+
 // 0x80121334
 // Walks about: steered by the pad along the camera's right, or by its own decisions, kept apart
 // from the other player, then plays the walking animations and checks for the repair gesture
 void Struct_80120D98::fn_80121334(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* self = fn_object();
+    Struct_8001DA18* anim;
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(self->unk28);
-    Struct_8001DA18* anim = self->unk30;
+    anim = self->unk30;
     fn_800BF8D8(&unk39C[2]);
 
     if (unk148 >= 0) {
-        Struct_8010BFDC* drawer = lbl_804E6A20->fn_get(unk14C);
+        Struct_8010BFDC* drawer = fn_view(unk14C);
         Struct_80023FF8* camera = drawer != 0 ? drawer->fn_8010C1A0() : 0;
         Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
         if (pad != 0) {
@@ -200,10 +209,12 @@ void Struct_80120D98::fn_80121334(float dt) {
             pad->fn_80029FFC(1);
             if (camera != 0) {
                 // Walks along the camera's right, up to its top speed
-                RwMatrix* ltm = RwFrameGetLTM(camera->unk6C);
-                Struct_80007C74 right(ltm->unk0.x, 0.0f, ltm->unk0.z);
+                RwMatrixTag* ltm = RwFrameGetLTM(camera->unk6C);
+                Struct_80007C74 side(ltm->right);
                 Struct_80007C74 dir(0.0f, 0.0f, 0.0f);
-                fn_normalize(right);
+                side.y = 0.0f;
+                Struct_80007C74 right;
+                fn_makeUnit(right, side);
                 right *= -stick;
                 dir += right;
                 dir *= unk144;
@@ -225,13 +236,14 @@ void Struct_80120D98::fn_80121334(float dt) {
                     Struct_80007C74 start = unk678;
                     Struct_80007C74 pos = fn_posOf(self);
                     Struct_80021F3C* manager = fn_getObject(unk66C.unk4);
-                    if (manager->fn_vt44() == 0x4Fu) {
+                    if (manager->fn_vt44() == 0x4F) {
                         Struct_80021F3C* other = static_cast<Struct_8016A718*>(manager->unk34)->fn_8016AB28(self);
                         if (other != 0) {
                             Struct_80007C74 otherPos = fn_posOf(other);
                             if (fabsf(otherPos.x - pos.x) < 1.0f) {
                                 Struct_80007C74 facing = fn_facing(self);
-                                Struct_80007C74 toOther = fn_normalized(otherPos - pos);
+                                Struct_80007C74 toOther;
+                                fn_unitOf(toOther, otherPos - pos);
                                 if (fn_dot(toOther, facing) > 0.0f) {
                                     if (other->unk28->fn_vt50() != 0) {
                                         if (facing.x > 0.0f) {
@@ -263,13 +275,12 @@ void Struct_80120D98::fn_80121334(float dt) {
         // Stops when it's walking away from the other player's side
         if (mover->fn_vt50() != 0) {
             Struct_80021F3C* manager = fn_getObject(unk66C.unk4);
-            if (manager != 0 && manager->fn_vt44() == 0x4Fu) {
+            if (manager != 0 && manager->fn_vt44() == 0x4F) {
                 Struct_80021F3C* other = static_cast<Struct_8016A718*>(manager->unk34)->fn_8016AB28(self);
                 if (other != 0) {
-                    Struct_80007C74 toOther = fn_posOf(other);
                     Struct_80007C74 pos = fn_posOf(self);
-                    toOther -= pos;
-                    float dist = fn_normalize(toOther);
+                    Struct_80007C74 toOther;
+                    float dist = fn_toward(toOther, pos, fn_posOf(other));
                     float limit = unk66C.unk8;
                     if (static_cast<Struct_80120D98*>(other->unk34)->unk148 < 0) {
                         limit += 1.0f;
@@ -296,13 +307,14 @@ void Struct_80120D98::fn_80121334(float dt) {
             Struct_80007C74 start = unk678;
             Struct_80007C74 pos = fn_posOf(self);
             Struct_80021F3C* manager = fn_getObject(unk66C.unk4);
-            if (manager->fn_vt44() == 0x4Fu) {
+            if (manager->fn_vt44() == 0x4F) {
                 Struct_80021F3C* other = static_cast<Struct_8016A718*>(manager->unk34)->fn_8016AB28(self);
                 if (other != 0) {
                     Struct_80007C74 otherPos = fn_posOf(other);
                     if (fabsf(otherPos.x - pos.x) < 1.0f) {
                         Struct_80007C74 facing = fn_facing(self);
-                        Struct_80007C74 toOther = fn_normalized(otherPos - pos);
+                        Struct_80007C74 toOther;
+                        fn_unitOf(toOther, otherPos - pos);
                         if (fn_dot(toOther, facing) > 0.0f) {
                             if (other->unk28->fn_vt50() != 0) {
                                 if (facing.x > 0.0f) {
@@ -346,14 +358,13 @@ void Struct_80120D98::fn_801221E0() {
 // Whether the pad's gesture (a button, a circle of the stick, or a flick of it) or the computer's
 // delay says it should repair
 bool Struct_80120D98::fn_80122248(float dt) {
-    // NON-MATCHING: first draft
     if (unk148 >= 0) {
         Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
         if (pad != 0) {
             switch (unk6A0.unk18) {
             case 1:
-                if (fn_pressed(pad, 0x3C) || fn_pressed(pad, 0x3D) || fn_pressed(pad, 0x3E) ||
-                    fn_pressed(pad, 0x3F)) {
+                if (fn_justPressed(pad, 0x3C) || fn_justPressed(pad, 0x3D) || fn_justPressed(pad, 0x3E) ||
+                    fn_justPressed(pad, 0x3F)) {
                     return true;
                 }
                 break;
@@ -434,8 +445,8 @@ bool Struct_80120D98::fn_80122248(float dt) {
 // Tells the target's script it's being repaired: OnRepair(this player, how well it does it, a name)
 void Struct_80120D98::fn_80122758(Struct_80021F3C* self, Struct_80021F3C* target, float strength) {
     if (target != 0) {
-        Struct_8004729C* targetScript = static_cast<Struct_8004729C*>(target->unk24);
-        Struct_8004729C* selfScript = static_cast<Struct_8004729C*>(self->unk24);
+        Struct_8004729C* targetScript = target->unk24;
+        Struct_8004729C* selfScript = self->unk24;
         if (targetScript != 0 && selfScript != 0) {
             if (gmCallScript::BeginObject("OnRepair", &targetScript->unk18, targetScript->fn_8004724C(),
                                           true)) {
@@ -452,7 +463,7 @@ void Struct_80120D98::fn_80122758(Struct_80021F3C* self, Struct_80021F3C* target
 // 0x80122A70
 // Calls a function of the player's script with the number of the animation
 void Struct_80120D98::fn_80122A70(Struct_80021F3C* self, const char* name) {
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(self->unk24);
+    Struct_8004729C* script = self->unk24;
     if (script != 0) {
         if (gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C(), true)) {
             gmCallScript::Thread()->m_user = (int)self;
@@ -466,11 +477,10 @@ void Struct_80120D98::fn_80122A70(Struct_80021F3C* self, const char* name) {
 // Repairing: stands still, turns to the thing's facing and gets drawn in to it, plays the repair
 // animation and says so to the scripts, until it's done or something takes the work away
 void Struct_80120D98::fn_80122CC4(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* self = fn_object();
     Struct_8001DA18* anim = self->unk30;
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(self->unk28);
-    Struct_80021F3C* spot = fn_getObject(unk6A0.unk0);
+    Struct_80021F3C* spot = fn_findObject(unk6A0.unk0);
     if (spot == 0) {
         if (unk6A0.unkC != 0) {
             fn_80122A70(self, "OnRepairEnd");
@@ -487,23 +497,23 @@ void Struct_80120D98::fn_80122CC4(float dt) {
     Struct_80104D88_Matrix faced = fn_matrix(spot);
     fn_80094B58(reinterpret_cast<Struct_80007BC8*>(&faced), 0);
     Struct_80104D88_Matrix mine = fn_matrix(self);
-    Struct_80007C74 pos = mine.unk0.unk30;
-    Struct_80007C74 pull = faced.unk0.unk30;
+    Struct_80007C74 pos = mine.unk0.pos;
+    Struct_80007C74 pull = faced.unk0.pos;
     Struct_80007C74 scale;
     fn_80094F10(&mine.unk0, &scale);
-    faced.unk0.unk30.x = pos.x;
-    faced.unk0.unk30.y = pos.y;
-    faced.unk0.unk30.z = pos.z;
-    faced.unk0.unk0.x *= scale.x;
-    faced.unk0.unk0.y *= scale.x;
-    faced.unk0.unk0.z *= scale.x;
-    faced.unk0.unk10.x *= scale.y;
-    faced.unk0.unk10.y *= scale.y;
-    faced.unk0.unk10.z *= scale.y;
-    faced.unk0.unk20.x *= scale.z;
-    faced.unk0.unk20.y *= scale.z;
-    faced.unk0.unk20.z *= scale.z;
-    faced.unk0.unkC &= ~0x20000;
+    faced.unk0.pos.x = pos.x;
+    faced.unk0.pos.y = pos.y;
+    faced.unk0.pos.z = pos.z;
+    faced.unk0.right.x *= scale.x;
+    faced.unk0.right.y *= scale.x;
+    faced.unk0.right.z *= scale.x;
+    faced.unk0.up.x *= scale.y;
+    faced.unk0.up.y *= scale.y;
+    faced.unk0.up.z *= scale.y;
+    faced.unk0.at.x *= scale.z;
+    faced.unk0.at.y *= scale.z;
+    faced.unk0.at.z *= scale.z;
+    faced.unk0.flags &= ~0x20000;
     RwFrameTransform(self->unk6C, &faced.unk0, 0);
     // And is drawn a quarter of the way to where the spot is
     pull -= pos;
@@ -517,7 +527,7 @@ void Struct_80120D98::fn_80122CC4(float dt) {
         }
     }
     Struct_80021F3C* thing = fn_getObject(unk6A0.unk4);
-    if (thing != 0 && thing->fn_vt44() == 0x47u &&
+    if (thing != 0 && thing->fn_vt44() == 0x47 &&
         static_cast<Struct_8015B4D4*>(thing->unk34)->unk1D8 >= 0.0f) {
         if (unk6A0.unkC == 1) {
             fn_setState(0);
@@ -584,24 +594,24 @@ void Struct_80120D98::fn_80122CC4(float dt) {
 // Chooses where the player without a pad goes: to the thing the manager has for it, to the
 // spot the repair is done from, or out of the other player's way
 void Struct_80120D98::fn_80123548(float dt) {
-    // NON-MATCHING: first draft
+    Struct_80021F3C* other;
     Struct_80021F3C* self = fn_object();
     Struct_800331EC* mover = static_cast<Struct_800331EC*>(self->unk28);
     mover->fn_vtB8(720.0f);
-    Struct_80021F3C* const manager = fn_getObject(unk66C.unk4);
+    Struct_80021F3C* manager = fn_getObject(unk66C.unk4);
     mover->fn_vt64(0x400);
     Struct_80021F3C* thing = fn_getObject(unk6A0.unk4);
     mover->fn_vt98(unk144);
     Struct_80021F3C* next = fn_getObject(unk710.unk4);
-    if (next != 0 && next->fn_vt44() == 0x47u) {
+    if (next != 0 && next->fn_vt44() == 0x47) {
         Struct_8015B4D4* nextPart = static_cast<Struct_8015B4D4*>(next->unk34);
-        Struct_80021F3C* goal = fn_getObject(unk710.unk0);
+        Struct_80021F3C* goal = fn_findObject(unk710.unk0);
         if (goal == fn_getObject(nextPart->unk1B8)) {
             if (nextPart->unk1CC < fn_800BF968(2, 0, unk150)) {
                 // Still waiting its turn: stays where it is, unless the other player is too close
                 mover->fn_vt54(0);
                 bool wait = true;
-                if (manager != 0 && manager->fn_vt44() == 0x4Fu) {
+                if (manager != 0 && manager->fn_vt44() == 0x4F) {
                     Struct_8016A718* m = static_cast<Struct_8016A718*>(manager->unk34);
                     Struct_80021F3C* other = m->fn_8016AB28(self);
                     if (other != 0) {
@@ -645,18 +655,18 @@ void Struct_80120D98::fn_80123548(float dt) {
         }
     }
 
-    unk710.unk4 = (Struct_80021F3C*)0;
-    unk710.unk8 = (Struct_80021F3C*)0;
+    unk710.unk4 = 0;
+    unk710.unk8 = 0;
     if (manager == 0) {
         return;
     }
-    if (manager->fn_vt44() != 0x4Fu) {
+    if (manager->fn_vt44() != 0x4F) {
         return;
     }
     Struct_8016A718* m = static_cast<Struct_8016A718*>(manager->unk34);
     float radius = fn_800BF968(1, 0, unk150);
     bool toOther = false;
-    Struct_80021F3C* other = m->fn_8016AB28(self);
+    other = m->fn_8016AB28(self);
     if (other != 0) {
         Struct_80120D98* otherPart = static_cast<Struct_80120D98*>(other->unk34);
         m->fn_8016AB94(self);
@@ -674,7 +684,7 @@ void Struct_80120D98::fn_80123548(float dt) {
         Struct_80120D98* otherPart = static_cast<Struct_80120D98*>(other->unk34);
         bool free = !m->fn_8016AB94(self);
         if (otherPart->unk148 < 0 && free) {
-            Struct_80021F3C* otherFound = fn_getObject(otherPart->unk710.unk8);
+            Struct_80021F3C* otherFound = fn_findObject(otherPart->unk710.unk8);
             if (otherFound == found && fn_getObject(otherPart->unk710.unk4) != otherFound &&
                 fn_getObject(static_cast<Struct_8015B4D4*>(found->unk34)->unk1A4) == 0) {
                 // Goes to stand behind the other player, who is heading there
@@ -682,7 +692,7 @@ void Struct_80120D98::fn_80123548(float dt) {
                 Struct_80007C74 facing = fn_facing(other);
                 facing *= -2.0f;
                 behind += facing;
-                if (fabsf(self->unk6C->unk10.unk30.x - behind.x) > 0.25f) {
+                if (fabsf(self->unk6C->unk10.pos.x - behind.x) > 0.25f) {
                     mover->fn_vt8C(&behind);
                     mover->fn_vt54(1);
                     return;
@@ -694,7 +704,7 @@ void Struct_80120D98::fn_80123548(float dt) {
     }
     if (found != 0) {
         if (thing != found) {
-            if (found->fn_vt44() == 0x47u) {
+            if (found->fn_vt44() == 0x47) {
                 Struct_8015B4D4* foundPart = static_cast<Struct_8015B4D4*>(found->unk34);
                 Struct_80021F3C* spot = fn_getObject(foundPart->unk1B8);
                 if (other != 0) {
@@ -709,7 +719,7 @@ void Struct_80120D98::fn_80123548(float dt) {
                         spot = fn_getObject(foundPart->unk1BC);
                         if (spot == 0) {
                             found = m->fn_8016ABD8(foundPart->unk1CC, -1.0f);
-                            if (found != 0 && found->fn_vt44() == 0x47u) {
+                            if (found != 0 && found->fn_vt44() == 0x47) {
                                 spot = fn_getObject(static_cast<Struct_8015B4D4*>(found->unk34)->unk1B8);
                             }
                         }
@@ -720,7 +730,7 @@ void Struct_80120D98::fn_80123548(float dt) {
                     mover->fn_vt54(0);
                 } else {
                     unk710.unk8 = found;
-                    Struct_80007C74 goal = spot->unk6C->unk10.unk30;
+                    Struct_80007C74 goal = spot->unk6C->unk10.pos;
                     mover->fn_vt8C(&goal);
                     mover->fn_vt54(1);
                 }
@@ -728,7 +738,7 @@ void Struct_80120D98::fn_80123548(float dt) {
         } else {
             // Already on its way to repair it: goes to the spot it's done from
             unk710.unk8 = found;
-            Struct_80007C74 goal = self->unk6C->unk10.unk30;
+            Struct_80007C74 goal = self->unk6C->unk10.pos;
             bool go = false;
             Struct_80021F3C* spot = fn_getObject(unk710.unk0);
             if (spot != 0) {
@@ -742,7 +752,7 @@ void Struct_80120D98::fn_80123548(float dt) {
                         if (o2 != 0) {
                             Struct_80120D98* o2Part = static_cast<Struct_80120D98*>(o2->unk34);
                             if (o2Part->unk148 >= 0 && fn_getObject(o2Part->unk6A0.unk4) == found &&
-                                o2->unk50->fn_8005E4E0(o2Part->unk6A0.unk24) == spot && found->fn_vt44() == 0x47u) {
+                                o2->unk50->fn_8005E4E0(o2Part->unk6A0.unk24) == spot && found->fn_vt44() == 0x47) {
                                 Struct_8015B4D4* foundPart = static_cast<Struct_8015B4D4*>(found->unk34);
                                 if (fn_getObject(foundPart->unk1B8) == spot) {
                                     if (foundPart->unk1CC <= 0.000001f) {
@@ -766,24 +776,24 @@ void Struct_80120D98::fn_80123548(float dt) {
                 unk710.unk4 = thing;
                 mover->fn_vt54(0);
                 if (fn_getObject(unk710.unk0) == 0) {
-                    unk710.unk4 = (Struct_80021F3C*)0;
+                    unk710.unk4 = 0;
                 }
             }
             Struct_80021F3C* o3 = m->fn_8016AB28(self);
             if (o3 != 0) {
                 Struct_80120D98* o3Part = static_cast<Struct_80120D98*>(o3->unk34);
-                if (thing->fn_vt44() == 0x47u) {
+                if (thing->fn_vt44() == 0x47) {
                     Struct_8015B4D4* thingPart = static_cast<Struct_8015B4D4*>(thing->unk34);
                     if ((m->fn_8016AB94(self) || o3Part->unk148 >= 0) &&
                         spot == fn_getObject(thingPart->unk1BC) && fn_getObject(o3Part->unk6A0.unk4) != thing) {
                         unk710.unk0 = thingPart->unk1B8;
-                        unk710.unk4 = (Struct_80021F3C*)0;
+                        unk710.unk4 = 0;
                     }
                 }
             }
         }
     } else {
-        unk710.unk0 = (Struct_80021F3C*)0;
+        unk710.unk0 = 0;
         mover->fn_vt54(0);
     }
 
@@ -791,7 +801,7 @@ void Struct_80120D98::fn_80123548(float dt) {
     Struct_80021F3C* o4 = m->fn_8016AB28(self);
     if (o4 != 0) {
         Struct_80120D98* o4Part = static_cast<Struct_80120D98*>(o4->unk34);
-        unsigned int moving = mover->fn_vt50() != 0;
+        bool moving = mover->fn_vt50() != 0;
         Struct_80007C74 otherPos = fn_posOf(o4);
         Struct_80007C74 pos = fn_posOf(self);
         pos -= otherPos;
@@ -964,10 +974,10 @@ int fn_80125330(gmThread* a_thread) {
 // 0x80125408
 // Sets the name of the repair spot the player's script heads for (arg 0)
 int fn_80125408(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_STRING_PARAM(name, 0);
-    Struct_80120D98* p = fn_playerPart((Struct_80021F3C*)a_thread->ThisUser_NoChecks());
+    Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
+    Struct_80120D98* p = fn_playerPart(o);
     if (p == 0) {
         return GM_EXCEPTION;
     }
@@ -984,7 +994,7 @@ int fn_801254E0(gmThread* a_thread) {
     }
     Struct_80021F3C* manager = fn_getObject(p->unk66C.unk4);
     if (manager != 0) {
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(manager->unk24);
+        Struct_8004729C* script = manager->unk24;
         if (script != 0) {
             a_thread->PushUser(script->fn_8004724C());
         }
@@ -1006,10 +1016,3 @@ gmFunctionEntry lbl_8039BF30[] = {
     {"MM_Player_SetRepairLocation", fn_80125408},
     {"MM_Player_GetManagerObject", fn_801254E0},
 };
-
-// 0x80125654
-// The array of animations the player blends (and how many)
-Struct_8001C9D4* Struct_80120D98::fn_vt54(int* count) {
-    *count = 15;
-    return unk39C;
-}

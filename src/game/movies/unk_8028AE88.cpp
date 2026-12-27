@@ -1,13 +1,13 @@
 // The file name is made up (the original's isn't known).
 // The screen that plays the movies the game starts with: it lists them, plays each in turn (some
 // can be skipped), and loads the fonts. The names are made up.
-// NON-MATCHING: 2 functions
 #include "game/movies/unk_8028AE88.h"
 #include "engine/sound/unk_8007490C.h"
 #include "game/system/unk_800DA9D0.h"
 #include "game/system/unk_800DAB78.h"
 #include "game/unk_ids.h"
-#include "engine/system/unk_80020014.h"
+#include "engine/text/unk_80020014.h"
+#include "engine/system/unk_8002096C.h"
 #include "engine/input/unk_80029550.h"
 #include "engine/input/unk_8006FB30.h"
 #include <new>
@@ -22,7 +22,7 @@ bool lbl_804E6183 = true;
 // Lists the movies (it's inlined into fn_vt0C, so the linker dropped it)
 void Struct_8028AE88::fn_addMovies()
 {
-    unk18.fn_8004C8C4(0);
+    unk18.fn_resize(0);
     unk28.fn_resize(0);
     unk18.fn_add("license.fmv");
     unk28.fn_80009A94(lbl_804E6180);
@@ -35,9 +35,9 @@ void Struct_8028AE88::fn_addMovies()
 }
 
 // 0x8028AE88
-Struct_8028AE88::Struct_8028AE88() : unk10(0), unk14(0)
+Struct_8028AE88::Struct_8028AE88() : unk10(0)
 {
-    // NON-MATCHING: first draft
+    unk14 = 0;
 }
 
 // 0x8028AF04
@@ -114,15 +114,13 @@ bool Struct_8028AE88::fn_vt18()
 // Starts the next movie once one's done, and lets the players skip or leave them
 bool Struct_8028AE88::fn_vt10(float dt)
 {
-    // NON-MATCHING: first draft
     if (unk14 == 2) {
         if (unk3C >= unk18.unk4) {
             fn_80020288();
             fn_800DAB98(5);
             return true;
         }
-        unk38 = unk3C;
-        unk10->fn_800B1A84(Struct_8009A2A8(unk18.unk0[unk3C]).unk0, false, 0);
+        fn_play(unk3C);
         unk3C++;
         fn_vt24(4);
     } else if (unk14 == 4) {

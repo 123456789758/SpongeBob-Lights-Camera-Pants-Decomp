@@ -1,9 +1,9 @@
 // The file name is made up (the original's isn't known).
 // An allocator keeping a pool for each of 28 block sizes (32 bytes doubling up), with a list of
 // each size's freed blocks; each block is preceded by the size it came from. The names are made up.
-// NON-MATCHING: all 5 functions match.
 #include "engine/memory/unk_8009597C.h"
 
+// 0x80095F54
 Struct_80095F54::Struct_80095F54() {
     for (int i = 0; i < 28; i++) {
         unk0[i] = 0;
@@ -11,10 +11,12 @@ Struct_80095F54::Struct_80095F54() {
     unk70 = 0;
 }
 
+// 0x80095FD0
 Struct_80095F54::~Struct_80095F54() {
     fn_800961B4();
 }
 
+// 0x80096020
 void* Struct_80095F54::fn_80096020(int size) {
     Bucket** slot;
     unsigned int n = size + 4;
@@ -46,6 +48,7 @@ void* Struct_80095F54::fn_80096020(int size) {
     return p;
 }
 
+// 0x80096170
 void Struct_80095F54::fn_80096170(void* p) {
     if (p != 0) {
         Bucket** slot = ((Bucket***)p)[-1];
@@ -54,6 +57,7 @@ void Struct_80095F54::fn_80096170(void* p) {
     }
 }
 
+// 0x800961B4
 void Struct_80095F54::fn_800961B4() {
     Bucket* b;
     int i;

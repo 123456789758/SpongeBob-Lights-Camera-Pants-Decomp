@@ -1,9 +1,9 @@
 // Inflatable Pants: The player's part: the pumping and the air let out that floats and steers the
 // character, its movement and bumping into things, dying off screen and its script functions. The
 // file name and the names in it are made up.
-// NON-MATCHING: 30 functions
 #include "game/system/unk_800CB2A0.h"
 #include "game/minigames/goolagoon/inflatablepants/unk_801C0A78.h"
+#include "engine/objects/parts/unk_80039F30.h"
 #include "game/util/unk_80104D88_Matrix.h"
 #include "game/minigames/goolagoon/inflatablepants/unk_801B88D0.h"
 #include "game/minigames/goolagoon/inflatablepants/unk_801B8A2C.h"
@@ -35,11 +35,10 @@
 #include "gmCallScript.h"
 #include "gmVector3Lib.h"
 
-// NON-MATCHING: first draft
 inline Struct_80007C74::Struct_80007C74() {}
 
 extern "C" {
-RwMatrix* RwMatrixOptimize(RwMatrix* m, const void* tolerance);
+RwMatrixTag* RwMatrixOptimize(RwMatrixTag* m, const void* tolerance);
 int stricmp(const char* a, const char* b);
 }
 
@@ -59,60 +58,44 @@ int fn_801CD398(gmThread* a_thread);
 // Registers the script functions
 void fn_801CD4B8(gmMachine* a_machine);
 
-#pragma explicit_zero_data on
-int lbl_804E5D58 = 0;
-#pragma explicit_zero_data off
-
-// The script calls below are inline, but too big to be expanded: they come out after everything
-// else, once each (fn_800DA790's copy is kept in unk_800D5EF0.cpp)
-
-// 0x801CD510
-// Calls o's script function name with a flag
-inline void fn_801CD510(const Struct_80021F3C* o, const char* name, const bool& b) {
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamInt(b ? 1 : 0);
-        gmCallScript::End();
-    }
-}
-
-// 0x801CD788
-// Calls o's script function name with another object, a vector and a number
-inline void fn_801CD788(const Struct_80021F3C* o, const char* name, Struct_80021F3C* other,
-                        const Struct_80007C74& v, const float& f) {
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(other->unk24)->fn_8004724C());
-        gmCallScript::AddParamUser(
-            gmVector3_Create(gmCallScript::Thread()->GetMachine(), &v.x));
-        gmCallScript::AddParamFloat(f);
-        gmCallScript::End();
-    }
-}
-
-// 0x801CDAB4
-// Calls o's script function name with another object
-inline void fn_801CDAB4(const Struct_80021F3C* o, const char* name, Struct_80021F3C* other) {
-    if (fn_beginScript(o, name)) {
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(other->unk24)->fn_8004724C());
-        gmCallScript::End();
-    }
+// A number from o's script (def if it doesn't have it)
+static inline int fn_variable(const Struct_80021F3C* o, const char* name, const int& def) {
+    return o->unk24->fn_80047610(name, def);
 }
 
 // The player's part of the script thread's object (0 if it isn't a player)
 static inline Struct_801C0A78* fn_playerOf(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = static_cast<Struct_80021F3C*>(a_thread->ThisUser_NoChecks());
     if (o == 0) {
         return 0;
     }
-    if (o->fn_vt44() != 0x61u) {
+    if (o->fn_vt44() != 0x61) {
         return 0;
     }
     return static_cast<Struct_801C0A78*>(o->unk34);
 }
 
+// The same, scaling a copy of it
+static inline void fn_normalize(Struct_80007C74* v) {
+    float len = sqrtf(v->fn_lengthSq());
+    if (len == 0.0f) {
+        v->x = v->y = v->z = 0.0f;
+    } else {
+        float s = 1.0f / len;
+        float x = v->x;
+        float y = v->y;
+        float z = v->z;
+        x *= s;
+        y *= s;
+        z *= s;
+        v->x = x;
+        v->y = y;
+        v->z = z;
+    }
+}
+
 // Makes v zero
 static inline void fn_clear(Struct_80007C74& v) {
-    // NON-MATCHING: first draft
     v.x = 0.0f;
     v.y = 0.0f;
     v.z = 0.0f;
@@ -120,7 +103,6 @@ static inline void fn_clear(Struct_80007C74& v) {
 
 // Makes v a unit vector (or zero)
 static inline void fn_normalize(Struct_80007C74& v) {
-    // NON-MATCHING: first draft
     float len = fn_length(v);
     if (len == 0.0f) {
         v.x = v.y = v.z = 0.0f;
@@ -137,13 +119,11 @@ static inline Struct_80007C74 fn_normalized(Struct_80007C74 v) {
 
 // o's collision object (0 if none)
 static inline Struct_80009DAC* fn_collidableOf(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     return o->unk2C != 0 ? o->unk2C->unk14 : 0;
 }
 
 // The object collision object c belongs to (0 if none)
 static inline Struct_80021F3C* fn_ownerOf(const Struct_80009DAC* c) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = 0;
     if (c->unkC != 0) {
         o = c->unkC->unk4;
@@ -153,50 +133,42 @@ static inline Struct_80021F3C* fn_ownerOf(const Struct_80009DAC* c) {
 
 // o's movement part
 static inline Struct_800331EC* fn_moverOf(Struct_80021F3C* o) {
-    // NON-MATCHING: first draft
     return static_cast<Struct_800331EC*>(o->unk28);
 }
 
 // Puts o's frame at m
-static inline void fn_setFrame(Struct_80021F3C* o, Struct_80031DC8_Matrix* m) {
-    // NON-MATCHING: first draft
-    m->unkC &= ~0x20000;
+static inline void fn_setFrame(Struct_80021F3C* o, RwMatrixTag* m) {
+    m->flags &= ~0x20000;
     RwFrameTransform(o->unk6C, m, 0);
 }
 
 // A matrix's row as one of the game's vectors
 static inline Struct_80007C74& fn_vec(RwV3d& v) {
-    // NON-MATCHING: first draft
     return reinterpret_cast<Struct_80007C74&>(v);
 }
 
 // The pad's button that stands for button i (the pad may remap them)
 static inline unsigned char fn_button(const Struct_80029550* pad, int i) {
-    // NON-MATCHING: first draft
     return pad->unkC != 0 ? pad->unkC[i] : i;
 }
 
 // Whether button i is held, and whether it has just been pressed
 static inline bool fn_held(const Struct_80029550* pad, int i) {
-    // NON-MATCHING: first draft
     int button = pad->unkC != 0 ? pad->unkC[i] : i;
     return (pad->unk18 & (1 << button)) != 0;
 }
 static inline bool fn_pressed(const Struct_80029550* pad, int i) {
-    // NON-MATCHING: first draft
     int mask = 1 << fn_button(pad, i);
     return (pad->unk18 & mask) != 0 && (pad->unk14 & mask) == 0;
 }
 
 // Whether v is zero
 static inline bool fn_isZero(float v) {
-    // NON-MATCHING: first draft
     return 0.0f == v;
 }
 
 // How long animation a lasts (0 if there's none)
 static inline float fn_lengthOf(const Struct_8001BDBC* a) {
-    // NON-MATCHING: first draft
     return a != 0 ? a->unk8 : 0.0f;
 }
 
@@ -205,7 +177,6 @@ Struct_801C0A78::Struct_801C0A78()
     : unk7E8(Struct_80007C74(1.0f, 0.0f, 0.0f), 0.2f, 6.2831855f),
       unk800(Struct_80007C74(0.0f, 1.0f, 0.0f), 0.1f, 6.2831855f),
       unk818(Struct_80007C74(0.0f, 0.0f, 1.0f), 0.2f, 6.2831855f) {
-    // NON-MATCHING: first draft
     unk684 = 15.0f;
     unk898 = false;
     unk60C = 0;
@@ -241,7 +212,7 @@ Struct_801C0A78::Struct_801C0A78()
     unk860 = true;
     fn_clear(unk784);
     unk864 = 0.0f;
-    fn_clear(unk868);
+    unk868.x = unk868.y = unk868.z = 0.0f;
     unk830 = 0;
     fn_clear(unk6B4);
     fn_clear(unk83C);
@@ -393,7 +364,6 @@ void Struct_801C0A78::fn_801C13B0() {
 
 // The level's minigame part
 static inline Struct_801BCA70* fn_gameIn(Struct_80021F3C* level) {
-    // NON-MATCHING: first draft
     return static_cast<Struct_801B88D0*>(level)->fn_801B8A0C();
 }
 
@@ -406,7 +376,7 @@ void Struct_801C0A78::fn_801C13E8() {
     }
     Struct_80026CAC line = fn_gameIn(level)->unkDC;
     Struct_80021F3C* finish = fn_getObject(line);
-    if (finish != 0 && fn_object()->unk6C->unk10.unk30.x > finish->unk6C->unk10.unk30.x) {
+    if (finish != 0 && fn_object()->unk6C->unk10.pos.x > finish->unk6C->unk10.pos.x) {
         unk888 = true;
         fn_800DA790(fn_object(), "OnFinishLineCrossed");
     }
@@ -414,7 +384,6 @@ void Struct_801C0A78::fn_801C13E8() {
 
 // The player h stands for
 static inline Struct_801B8A2C* fn_playerOf(const Struct_80026CAC& h) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = fn_getObject(h);
     if (o != 0) {
         return static_cast<Struct_801B8A2C*>(o);
@@ -424,34 +393,39 @@ static inline Struct_801B8A2C* fn_playerOf(const Struct_80026CAC& h) {
 
 // From a to b by t
 static inline float fn_blend(float a, float b, float t) {
-    // NON-MATCHING: first draft
     return a + t * (b - a);
+}
+
+// The length of (x, z)
+static inline float fn_lengthOf2(float x, float z) {
+    return sqrtf(x * x + z * z);
 }
 
 // How far apart a and b are across the ground
 static inline float fn_distanceAcross(const Struct_80007C74& a, const Struct_80007C74& b) {
-    // NON-MATCHING: first draft
     float x = a.x - b.x;
     float z = a.z - b.z;
-    return sqrtf(x * x + z * z);
+    return fn_lengthOf2(x, z);
 }
 
 // The smaller of the two
 static inline float fn_min(const float& a, const float& b) {
-    // NON-MATCHING: first draft
     return b < a ? b : a;
+}
+
+// The smaller of the two, written the other way round from fn_min
+static inline float fn_lower(const float& a, const float& b) {
+    return a < b ? a : b;
 }
 
 // The larger of the two
 static inline float fn_max(const float& a, const float& b) {
-    // NON-MATCHING: first draft
     return b > a ? b : a;
 }
 
 // Keeps v no longer than max
 static inline void fn_limitLength(Struct_80007C74& v, float max) {
-    // NON-MATCHING: first draft
-    if (fn_length(v) > max) {
+    if (sqrtf(v.fn_lengthSq()) > max) {
         fn_normalize(v);
         v *= max;
     }
@@ -459,21 +433,26 @@ static inline void fn_limitLength(Struct_80007C74& v, float max) {
 
 // Gives the mover its gravity and velocity, and pushes it
 static inline void fn_setGravity(Struct_800331EC* mover, const Struct_80007C74& g) {
-    // NON-MATCHING: first draft
     mover->fn_vtEC(reinterpret_cast<const RwV3d*>(&g));
 }
 static inline void fn_setVelocity(Struct_800331EC* mover, const Struct_80007C74& v) {
-    // NON-MATCHING: first draft
     mover->fn_vtF4(reinterpret_cast<const RwV3d*>(&v));
 }
 static inline void fn_push(Struct_800331EC* mover, const Struct_80007C74& d) {
-    // NON-MATCHING: first draft
     mover->fn_vt118(&d, false);
 }
 
+// Hands the mover gravity g and stops it
+static inline void fn_release(Struct_800331EC* mover, const Struct_80007C74& g) {
+    fn_setGravity(mover, Struct_80007C74(g));
+    fn_setVelocity(mover, Struct_80007C74(0.0f, 0.0f, 0.0f));
+}
+// o's skin animation
+static inline Struct_8001DA18* fn_animOf(Struct_80021F3C* o) {
+    return o->unk30;
+}
 // Switches the pull of gravity on p on or off
 static inline void fn_pull(Struct_801C0A78* p, bool on) {
-    // NON-MATCHING: first draft
     if (p->unk650 != on) {
         p->unk650 = on;
         p->unk654 = 0.0f;
@@ -493,7 +472,6 @@ static inline void fn_pull(Struct_801C0A78* p, bool on) {
 // 0x801C14C4
 // Steps it on by dt
 void Struct_801C0A78::fn_vt2C(float dt) {
-    // NON-MATCHING: first draft
     Struct_801B8A2C* part = fn_801CBB44();
     part->unk84 = false;
     if (fn_gameIn(fn_801CBB4C())->unk58) {
@@ -515,8 +493,7 @@ void Struct_801C0A78::fn_vt2C(float dt) {
             if (!unk860) {
                 Struct_800331EC* mover = fn_moverOf(fn_object());
                 if (mover != 0) {
-                    fn_setGravity(mover, Struct_80007C74(fn_801CBB44()->unkA8));
-                    fn_setVelocity(mover, Struct_80007C74(0.0f, 0.0f, 0.0f));
+                    fn_release(mover, fn_801CBB44()->unkA8);
                     mover->fn_vt114(true);
                     unk860 = true;
                 }
@@ -550,8 +527,8 @@ void Struct_801C0A78::fn_vt2C(float dt) {
     }
     Struct_80021F3C* o = fn_object();
     if (o != 0) {
+        Struct_8001DA18* anim = fn_animOf(o);
         Struct_800331EC* mover = fn_moverOf(o);
-        Struct_8001DA18* anim = o->unk30;
         unk68.fn_8001CE00(anim);
         fn_801CC1C4(dt, mover, anim);
         unk68.fn_8001CE54();
@@ -601,7 +578,6 @@ void Struct_801C0A78::fn_vt2C(float dt) {
 // 0x801C1A2C
 // Plays the hiss while air is being let out, fading it in and out
 void Struct_801C0A78::fn_801C1A2C(float dt) {
-    // NON-MATCHING: first draft
     bool on = unk790.fn_801B9DC4() > 0.0f;
     if (unk659 || unk689) {
         on = false;
@@ -626,8 +602,7 @@ void Struct_801C0A78::fn_801C1A2C(float dt) {
     }
     if (on) {
         if (unk89C == 0 && unk6D0.unkA8 != 0 && unk6D0.unkA8[0] != 0) {
-            unk89C = static_cast<Struct_80047DF8*>(fn_object()->fn_80022EF4())
-                         ->fn_80047F68(unk6D0.unkA8, false, 0.0f);
+            unk89C = fn_object()->fn_80022EF4()->fn_80047F68(unk6D0.unkA8, false, 0.0f);
             if (unk89C != 0) {
                 unk89C->fn_whenDone(fn_80047788, &unk89C);
             }
@@ -637,7 +612,7 @@ void Struct_801C0A78::fn_801C1A2C(float dt) {
             unk8A0 = 0.25f;
         }
         if (unk89C != 0) {
-            unk89C->fn_80047C7C(fn_min(unk8A0 / 0.05f, 1.0f));
+            unk89C->fn_80047C7C(fn_lower(unk8A0 / 0.05f, 1.0f));
         }
     } else {
         unk8A0 -= dt;
@@ -650,16 +625,28 @@ void Struct_801C0A78::fn_801C1A2C(float dt) {
             }
         } else {
             if (unk89C != 0) {
-                unk89C->fn_80047C7C(fn_min(unk8A0 / 0.25f, 1.0f));
+                unk89C->fn_80047C7C(fn_lower(unk8A0 / 0.25f, 1.0f));
             }
         }
     }
 }
 
+// The player the handle's bits stand for
+static inline Struct_801B8A2C* fn_playerOfBits(unsigned int bits) {
+    Struct_80026CAC handle;
+    handle.unk0 = bits;
+    return fn_playerOf(handle);
+}
+
+// The player in place i
+static inline Struct_801B8A2C* fn_playerAt(const Struct_800CB2A0* world, int i) {
+    Struct_80026CAC h = world->fn_players()[i];
+    return fn_playerOf(h);
+}
+
 // Whether two boxes (center and half extents) overlap
 static inline bool fn_boxesOverlap(const Struct_80007C74& c0, const Struct_80007C74& e0,
                                    const Struct_80007C74& c1, const Struct_80007C74& e1) {
-    // NON-MATCHING: first draft
     if (fabsf(c1.x - c0.x) > e0.x + e1.x) {
         return false;
     }
@@ -672,10 +659,14 @@ static inline bool fn_boxesOverlap(const Struct_80007C74& c0, const Struct_80007
     return true;
 }
 
+// The gravity the pants are under
+static inline Struct_80007C74 fn_gravityOf(const Struct_801B8A2C* p) {
+    return p->unkA8;
+}
+
 // 0x801C1C7C
 // Keeps it from going through walls while it's solid again, and standing on other players
 void Struct_801C0A78::fn_801C1C7C(float dt) {
-    // NON-MATCHING: first draft
     fn_801CBB44()->fn_801B8CE0();
     Struct_800331EC* mover = fn_moverOf(fn_object());
     if (unk85A && !fn_801C2460()) {
@@ -687,9 +678,7 @@ void Struct_801C0A78::fn_801C1C7C(float dt) {
                 unsigned int other = 0;
                 if (fn_8019CA58(fn_object()->unk58, &away, &other)) {
                     unk899 = true;
-                    Struct_80026CAC handle;
-                    handle.unk0 = other;
-                    Struct_801B8A2C* p = fn_playerOf(handle);
+                    Struct_801B8A2C* p = fn_playerOfBits(other);
                     if (p != 0) {
                         reinterpret_cast<Struct_801C0A78*>(p->fn_801B9054())->unk899 = true;
                     }
@@ -719,12 +708,11 @@ void Struct_801C0A78::fn_801C1C7C(float dt) {
         Struct_80007C74 extent = *mine->fn_extent();
         if (world != 0) {
             Struct_801B8A2C* me = fn_801CBB44();
-            for (unsigned int i = 0; i < world->unk18C.unk4; i++) {
-                if (world->unk18C.unk0[i].unk0 == 0) {
+            for (int i = 0; i < world->unk18C.unk4; i++) {
+                if (world->fn_players()[i].unk0 == 0) {
                     continue;
                 }
-                Struct_80026CAC h = world->unk18C.unk0[i];
-                Struct_801B8A2C* p = fn_playerOf(h);
+                Struct_801B8A2C* p = fn_playerAt(world, i);
                 if (p == 0 || static_cast<Struct_80021F3C*>(p) == fn_object()) {
                     continue;
                 }
@@ -735,10 +723,10 @@ void Struct_801C0A78::fn_801C1C7C(float dt) {
                 if (theirs == 0 || theirs->unk5C == 0) {
                     continue;
                 }
-                if (fn_boxesOverlap(center, extent,
-                                    Struct_80007C74(theirs->unk30.x, center.y, theirs->unk30.z),
-                                    theirs->unk3C)) {
-                    float dy = center.y - theirs->unk30.y;
+                Struct_80007C74 at = *theirs->fn_center();
+                Struct_80007C74 size = *theirs->fn_extent();
+                if (fn_boxesOverlap(center, extent, Struct_80007C74(at.x, center.y, at.z), size)) {
+                    float dy = center.y - at.y;
                     float height = 0.5f * (me->unkE8 + p->unkE8);
                     if (dy > 0.0f && dy < 0.1f + height) {
                         pull = 0.0f;
@@ -752,8 +740,7 @@ void Struct_801C0A78::fn_801C1C7C(float dt) {
         if (pull < 1.0f) {
             fn_setVelocity(mover, Struct_80007C74(0.0f, 0.0f, 0.0f));
         }
-        Struct_80007C74 g = fn_801CBB44()->unkA8;
-        fn_setGravity(mover, g * pull);
+        fn_setGravity(mover, fn_gravityOf(fn_801CBB44()) * pull);
         if (pull >= 1.0f && unk894 < 1.0f) {
             fn_object()->unk2C->unk14->fn_8000A0E0(0, -1, 0);
         }
@@ -764,21 +751,18 @@ void Struct_801C0A78::fn_801C1C7C(float dt) {
 
 // 0x801C236C
 // Cuts a push short at the level's edges
-Struct_80007C74 Struct_801C0A78::fn_801C236C(const Struct_80007C74& v) {
-    // NON-MATCHING: first draft
-    float x = v.x;
-    float y = v.y;
-    float z = v.z;
-    Struct_80007C74 pos = fn_object()->unk6C->unk10.unk30;
+Struct_80007C74 Struct_801C0A78::fn_801C236C(Struct_80007C74 v) {
+    Struct_80007C74 push = v;
+    Struct_80007C74 pos = fn_object()->unk6C->unk10.pos;
     if (pos.z + v.z >= 0.05f) {
-        z = 0.0f;
+        push.z = 0.0f;
     } else if (pos.z - v.z < -0.05f) {
-        z = 0.0f;
+        push.z = 0.0f;
     }
     if (fn_801C4DAC(pos) - v.x < 0.0f) {
-        x = 0.0f;
+        push.x = 0.0f;
     }
-    return Struct_80007C74(x, y, z);
+    return push;
 }
 
 // 0x801C2460
@@ -805,7 +789,6 @@ void Struct_801C0A78::fn_tellOverInflated() {
 // 0x801C24BC
 // Makes o's collision object pass through things, or solid again if there's room
 bool Struct_801C0A78::fn_801C24BC(Struct_80021F3C* o, bool set, int mask58, unsigned int mask5C) {
-    // NON-MATCHING: first draft
     Struct_80009DAC* c;
     if (o->unk2C != 0) {
         c = o->unk2C->unk14;
@@ -838,11 +821,9 @@ bool Struct_801C0A78::fn_801C24BC(Struct_80021F3C* o, bool set, int mask58, unsi
         }
         return false;
     } else {
-        int solid = 0x100;
-        if (solid == c->unk58) {
-            if (c->unk5C == 0) {
-                return true;
-            }
+        Struct_80009DAC_Group solid = kGroup8;
+        if (solid == c->unk58 && c->unk5C == 0) {
+            return true;
         }
         c->unk58 = solid;
         c->unk5C = 0;
@@ -853,21 +834,20 @@ bool Struct_801C0A78::fn_801C24BC(Struct_80021F3C* o, bool set, int mask58, unsi
 // 0x801C25EC
 // Floats it where the stick points
 void Struct_801C0A78::fn_801C25EC(float dt, float x, float z) {
-    // NON-MATCHING: first draft
     float speed = sqrtf(unk610.fn_lengthSq());
     speed = unk6D0.unk3C[19] > speed ? unk6D0.unk3C[19] : speed;
     float rumble = fn_801CCA9C();
-    unk868 = Struct_80007C74(x, z, 0.0f);
     float scale = fn_blend(1.2f, 0.8f, rumble);
+    unk868 = Struct_80007C74(x, z, 0.0f);
     unk610.y += unk6D0.unk3C[18] * (dt * unk868.y) * scale;
     unk864 = x;
     if (unk868.x < 0.0f && unk610.x > 0.0f) {
-        unk610.x *= -unk868.x * -0.5f + 1.0f;
+        unk610.x *= fn_blend(1.0f, 0.5f, -unk868.x);
     }
     unk610.x += unk6D0.unk3C[17] * (dt * unk868.x) * scale;
     fn_limitLength(unk610, speed);
     if (fn_isZero(unk6B4)) {
-        float angle = 0.017453292f * (0.0f + x * (unk6D0.unk3C[15] - 0.0f));
+        float angle = 0.017453292f * fn_blend(0.0f, unk6D0.unk3C[15], x);
         unk6B4.x = cos(angle);
         unk6B4.y = sin(angle);
         unk6B4.z = 0.0f;
@@ -878,25 +858,30 @@ void Struct_801C0A78::fn_801C25EC(float dt, float x, float z) {
 // Runs it where the stick points, as the camera sees it, while it's on the ground or jumping
 void Struct_801C0A78::fn_801C2AD8(float dt, Struct_80021F3C* camera, Struct_80029550* pad,
                                   Struct_800331EC* mover) {
-    // NON-MATCHING: first draft
+    float max;
     float x = pad->fn_80029FFC(0) / 127.0f;
     float y = pad->fn_80029FFC(1) / 127.0f;
     if (fn_801C31D8() && !fn_801CA85C()) {
         fn_801C25EC(dt, x, y);
     } else {
         mover->fn_vt68(0x400);
-        RwMatrix* m = RwFrameGetLTM(camera->unk6C);
-        Struct_80007C74 right(m->unk0.x, 0.0f, m->unk0.z);
-        Struct_80007C74 forward(m->unk20.x, 0.0f, m->unk20.z);
+        RwMatrixTag* m = RwFrameGetLTM(camera->unk6C);
+        Struct_80007C74 forward(m->at);
+        Struct_80007C74 right(m->right);
         Struct_80007C74 dir(0.0f, 0.0f, 0.0f);
-        fn_normalize(forward);
-        forward *= -y;
-        dir += forward;
-        fn_normalize(right);
-        right *= -x;
-        dir += right;
+        Struct_80007C74 flat;
+        flat = forward;
+        flat.y = 0.0f;
+        fn_normalize(flat);
+        flat *= -y;
+        dir += flat;
+        flat = right;
+        flat.y = 0.0f;
+        fn_normalize(flat);
+        flat *= -x;
+        dir += flat;
         dir *= fn_801C6260();
-        float max = unk68.unkD4;
+        max = unk68.unkD4;
         float speed = max * sqrtf(dir.fn_lengthSq());
         if (speed > max * fn_801C6260()) {
             speed = max * fn_801C6260();
@@ -940,7 +925,6 @@ bool Struct_801C0A78::fn_801C31D8() {
 // 0x801C3274
 // Lets air out, pushing it along; while it's dying, moves it the way it died
 void Struct_801C0A78::fn_801C3274(float dt) {
-    // NON-MATCHING: first draft
     if (unk880 != 0) {
         float v = unk6D0.unk3C[6];
         float step = unk6D0.unk3C[7] * dt;
@@ -954,7 +938,7 @@ void Struct_801C0A78::fn_801C3274(float dt) {
             unk610 = Struct_80007C74(0.0f, 0.0f, 0.5f * -v);
             break;
         case 3: {
-            Struct_80007C74 at = fn_object()->unk6C->unk10.unk20;
+            Struct_80007C74 at = fn_object()->unk6C->unk10.at;
             fn_normalize(at);
             at.z = 0.0f;
             unk610 = at * v;
@@ -970,20 +954,23 @@ void Struct_801C0A78::fn_801C3274(float dt) {
             break;
         }
         fn_801CBB44()->fn_801B93A8(&Struct_80007C74(0.0f, -unk6D0.unk3C[6], 0.0f),
-                                   &Struct_80007C74(0.0f, 0.0f, 1.0f));
+                                   Struct_80007C74(0.0f, 0.0f, 1.0f));
     } else {
         Struct_80007C74 dir = -Struct_80007C74(1.0f, 0.0f, 0.0f);
         float rumble = fn_801CCA9C();
         float push = fn_blend(1.2f, 0.8f, rumble) * unk790.fn_801B9DC4();
-        if (push * sqrtf(dir.fn_lengthSq()) <= 0.05f) {
+        if (push * fn_length(dir) <= 0.05f) {
             return;
         }
         Struct_80007C74 force = dir * push;
-        fn_801CBB44()->fn_801B93A8(&force, &Struct_80007C74(0.0f, 0.0f, 1.0f));
+        fn_801CBB44()->fn_801B93A8(&force, Struct_80007C74(0.0f, 0.0f, 1.0f));
         float speed = sqrtf(unk610.fn_lengthSq());
         speed = unk6D0.unk3C[20] > speed ? unk6D0.unk3C[20] : speed;
         unk610 -= force * dt;
-        fn_limitLength(unk610, speed);
+        if (fn_length(unk610) > speed) {
+            fn_normalize(unk610);
+            unk610 *= speed;
+        }
     }
 }
 
@@ -1004,7 +991,6 @@ void Struct_801C0A78::fn_801C3A20(bool off) {
 
 // Whether something stopped p's object (the movement part's ground, or a burst)
 static inline bool fn_isStopped(const Struct_801C0A78* p) {
-    // NON-MATCHING: first draft
     Struct_800331EC* mover = fn_moverOf(p->fn_object());
     if (mover != 0 && mover->fn_vt104()) {
         return true;
@@ -1015,7 +1001,6 @@ static inline bool fn_isStopped(const Struct_801C0A78* p) {
 // 0x801C3B8C
 // Steps its own movement: floating or standing, turning, slowing down and dying
 void Struct_801C0A78::fn_801C3B8C(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* level = fn_801CBB4C();
     if (unk689 || level == 0) {
         return;
@@ -1027,7 +1012,7 @@ void Struct_801C0A78::fn_801C3B8C(float dt) {
         fn_801C3A20(true);
     }
     bool touched = false;
-    Struct_80007C74 pos = fn_object()->unk6C->unk10.unk30;
+    Struct_80007C74 pos = fn_object()->unk6C->unk10.pos;
     if (!unk848.unkSet || fn_distanceAcross(unk848.unk0, pos) > 0.2f) {
         float y = fn_gameIn(fn_801CBB4C())->fn_801BF47C(pos.x, pos.z);
         unk848.unk0 = Struct_80007C74(pos.x, y, pos.z);
@@ -1048,6 +1033,8 @@ void Struct_801C0A78::fn_801C3B8C(float dt) {
                     accel *= fn_gameIn(level)->unk54;
                 }
                 accel *= fn_blend(1.2f, 0.8f, fn_801CCA9C());
+                // Not used further: only the compare with 0.5 is left of it
+                float capped = fabsf(d) > 0.5f ? 0.5f : fabsf(d);
                 // don't push it past where it's going
                 float ahead = 0.2f * unk610.y;
                 if (d > 0.0f && ahead > d) {
@@ -1055,7 +1042,7 @@ void Struct_801C0A78::fn_801C3B8C(float dt) {
                 } else if (d < 0.0f && ahead < d) {
                     accel = 0.0f;
                 }
-                float speed = fn_max(fn_length(unk610), unk6D0.unk3C[19]);
+                float speed = fn_max(sqrtf(unk610.fn_lengthSq()), unk6D0.unk3C[19]);
                 float t = 1.0f - unk684 / 15.0f;
                 if (accel < 0.0f) {
                     float limit = fn_801CA12C();
@@ -1077,7 +1064,7 @@ void Struct_801C0A78::fn_801C3B8C(float dt) {
             }
         }
         if (unk880 != 0 && unk880 != 5) {
-            Struct_80007C74 at = fn_object()->unk6C->unk10.unk20;
+            Struct_80007C74 at = fn_object()->unk6C->unk10.at;
             if (unk818.unkC > 0.0f || fn_dot(at, Struct_80007C74(0.0f, 1.0f, 0.0f)) >= 0.98f) {
                 float a = 0.017453292f * unk6D0.unk3C[5];
                 sin(0.017453292f * unk6D0.unk3C[5] * unk7E8.unkC);
@@ -1137,13 +1124,17 @@ bool Struct_801C0A78::fn_801C4998() {
     return unk68C.unkSet;
 }
 
+// Makes the character stand straight, facing along x
+static inline void fn_level(Struct_801C0A78* c) {
+    fn_8019C114(c->fn_object(), Struct_80007C74(1.0f, 0.0f, 0.0f), Struct_80007C74(0.0f, 1.0f, 0.0f));
+}
+
 // 0x801C49A0
 // Lands it on the ground
 void Struct_801C0A78::fn_801C49A0() {
-    // NON-MATCHING: first draft
     unk68.fn_8001D09C(0.01f);
     unk68C.unkSet = false;
-    fn_8019C114(fn_object(), Struct_80007C74(1.0f, 0.0f, 0.0f), Struct_80007C74(0.0f, 1.0f, 0.0f));
+    fn_level(this);
     unk68C.unkSet = false;
     unk790.fn_801B9A3C();
     unk66C = false;
@@ -1156,12 +1147,12 @@ void Struct_801C0A78::fn_801C49A0() {
 // 0x801C4A68
 // Stops it and hands it back to the movement part
 void Struct_801C0A78::fn_801C4A68() {
-    // NON-MATCHING: first draft
     fn_801C13B0();
     fn_pull(this, true);
     Struct_800331EC* mover = fn_moverOf(fn_object());
     if (mover != 0) {
-        fn_setVelocity(mover, Struct_80007C74(0.0f, 0.0f, 0.0f));
+        Struct_80007C74 zero(0.0f, 0.0f, 0.0f);
+        fn_setVelocity(mover, zero);
         Struct_80007C74 gravity(fn_801CBB44()->unkA8);
         fn_setGravity(mover, gravity);
         mover->fn_vt114(true);
@@ -1201,7 +1192,7 @@ float Struct_801C0A78::fn_801C4D50() {
 float Struct_801C0A78::fn_801C4DAC(const Struct_80007C74& p) {
     float r = unk6D0.unk0 + fn_801C6764();
     Struct_80021F3C* o = fn_801C6378();
-    return o->unk6C->unk10.unk30.x + unk6D0.unk34 - p.x - r;
+    return o->unk6C->unk10.pos.x + unk6D0.unk34 - p.x - r;
 }
 
 // 0x801C4E20
@@ -1245,7 +1236,6 @@ void Struct_801C0A78::fn_801C4F48(bool die) {
 
 // x kept between lo and hi
 static inline float fn_limit(const float& x, const float& lo, const float& hi) {
-    // NON-MATCHING: first draft
     if (x < lo) {
         return lo;
     }
@@ -1258,7 +1248,6 @@ static inline float fn_limit(const float& x, const float& lo, const float& hi) {
 // 0x801C50B4
 // Keeps it in the plane and on the screen, and turns it while an animation plays over it
 void Struct_801C0A78::fn_801C50B4(float dt) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* obj = fn_object();
     if (obj->unk60[0] == 0 || (obj->unk60[0]->unk24 & 1) != 1) {
         return;
@@ -1268,7 +1257,7 @@ void Struct_801C0A78::fn_801C50B4(float dt) {
         return;
     }
     Struct_80007C74 mid = fn_801CBB44()->fn_801B8DF0();
-    float dz = fn_object()->unk6C->unk10.unk30.z;
+    float dz = fn_object()->unk6C->unk10.pos.z;
     dz -= fn_801CBB44()->unkB4.z;
     if (unk659) {
         if (dz < -0.05f) {
@@ -1303,19 +1292,20 @@ void Struct_801C0A78::fn_801C50B4(float dt) {
     if (!unk68C.unkSet) {
         return;
     }
-    Struct_80007C74 dir(unk694.x, 0.0f, unk694.z);
+    Struct_80007C74 dir = unk694;
     if (unk68C == 12) {
         dir.x = -dir.x;
         dir.z = -dir.z;
     }
+    dir.y = 0.0f;
     if (fn_isZero(dir)) {
         dir.x = 1.0f;
     }
     fn_normalize(dir);
     Struct_80104D88_Matrix m;
     m = fn_matrix(fn_object());
-    Struct_80007C74 up(m.unk0.unk10);
-    Struct_80007C74 at(m.unk0.unk20);
+    Struct_80007C74 up(m.unk0.up);
+    Struct_80007C74 at(m.unk0.at);
     if (unk6AC == 0) {
         float angle = acosf(fn_clamp(fn_dot(up, Struct_80007C74(0.0f, 1.0f, 0.0f)), -1.0f, 1.0f));
         Struct_8001C9D4* a = fn_801C496C();
@@ -1341,10 +1331,9 @@ void Struct_801C0A78::fn_801C50B4(float dt) {
     }
     bool apply = true;
     if (unk6A8 == 1) {
-        Struct_80007C74 to = dir;
-        if (fn_801B8720(&m.unk0, &to, dt * unk6A0)) {
+        if (fn_801B8720(&m.unk0, &Struct_80007C74(dir), dt * unk6A0)) {
             unk6A8 = 2;
-            at = m.unk0.unk20;
+            at = m.unk0.at;
             if (!(fn_near(dir, at, 0.05f) &&
                   fn_near(Struct_80007C74(0.0f, 1.0f, 0.0f), up, 0.05f))) {
                 apply = false;
@@ -1354,9 +1343,7 @@ void Struct_801C0A78::fn_801C50B4(float dt) {
     }
     Struct_80007C74 axis(0.0f, 0.0f, 1.0f);
     if (unk6AC == 1) {
-        Struct_80007C74 to(0.0f, 1.0f, 0.0f);
-        Struct_80007C74 from = up;
-        if (fn_801B82DC(&m.unk0, &from, &to, &axis, dt * unk6A4)) {
+        if (fn_801B82DC(&m.unk0, &Struct_80007C74(up), &Struct_80007C74(0.0f, 1.0f, 0.0f), &axis, dt * unk6A4)) {
             unk6AC = 2;
         }
     }
@@ -1369,12 +1356,12 @@ void Struct_801C0A78::fn_801C50B4(float dt) {
 // 0x801C59FC
 // Puts it back on the screen's edge, above the ground
 void Struct_801C0A78::fn_801C59FC() {
-    // NON-MATCHING: first draft
     Struct_8000DCDC left = fn_801C6334();
-    Struct_80007C74 pos = fn_object()->unk6C->unk10.unk30;
-    pos.z = 0.0f;
-    float x = pos.x;
+    float x = fn_object()->unk6C->unk10.pos.x;
     float t;
+    Struct_80007C74 pos = fn_object()->unk6C->unk10.pos;
+    pos.x = x;
+    pos.z = 0.0f;
     if (fn_planeCross(left, pos, Struct_80007C74(-1.0f, 0.0f, 0.0f), &t)) {
         x -= t;
     }
@@ -1385,9 +1372,9 @@ void Struct_801C0A78::fn_801C59FC() {
     Struct_8005DF84* world = obj->unk50;
     if (world != 0) {
         Struct_80104D88_Matrix m = fn_matrix(obj);
-        m.unk0.unk30.x = x;
-        m.unk0.unk30.y = y;
-        m.unk0.unk30.z = 0.0f;
+        m.unk0.pos.x = x;
+        m.unk0.pos.y = y;
+        m.unk0.pos.z = 0.0f;
         world->fn_8005F8B8(obj, obj->unk60[0], &m.unk0);
     }
 }
@@ -1416,7 +1403,6 @@ void Struct_801C0A78::fn_801C5BD4() {
 // 0x801C5D54
 // Steps it while it's on the ground: pumping takes off, and the screen's edge pushes it on
 void Struct_801C0A78::fn_801C5D54(float dt) {
-    // NON-MATCHING: first draft
     Struct_800331EC* mover = fn_moverOf(fn_object());
     fn_801CBB44()->fn_801B8DF0();
     if (!mover->fn_vt104() && unk834 < 2.0f) {
@@ -1491,64 +1477,37 @@ Struct_80021F3C* Struct_801C0A78::fn_801C6378() {
     return level != 0 ? fn_gameIn(level)->fn_801BCF10() : 0;
 }
 
+// Turns one row of a matrix about the up axis, by the angle that has cosine c and sine s
+static inline void fn_turnRow(RwV3d& r, float c, float s) {
+    float x = r.x;
+    r.x = r.x * c + r.z * s;
+    r.z = x * -s + r.z * c;
+}
+
 // 0x801C63B0
 // Turns it by angle about one of its axes (0: across, 1: up, 2: forwards)
 void Struct_801C0A78::fn_801C63B0(float angle, int axis) {
-    // NON-MATCHING: first draft
     Struct_80104D88_Matrix m;
     m = fn_gameMatrix(fn_object()->unk6C->unk10);
     switch (axis) {
-    case 0: {
-        float s = sin(angle);
-        float c = cos(angle);
-        float u;
-        u = m.unk0.unk10.x;
-        m.unk0.unk10.x = u * c + m.unk0.unk20.x * s;
-        m.unk0.unk20.x = u * -s + m.unk0.unk20.x * c;
-        u = m.unk0.unk10.y;
-        m.unk0.unk10.y = u * c + m.unk0.unk20.y * s;
-        m.unk0.unk20.y = u * -s + m.unk0.unk20.y * c;
-        u = m.unk0.unk10.z;
-        m.unk0.unk10.z = u * c + m.unk0.unk20.z * s;
-        m.unk0.unk20.z = u * -s + m.unk0.unk20.z * c;
+    case 0:
+        fn_turnX(m.unk0, angle);
         break;
-    }
     case 1: {
-        Struct_80007C74 pos = m.unk0.unk30;
-        fn_vec(m.unk0.unk30) = lbl_804C0F60;
-        float s = sin(angle);
-        float c = cos(angle);
-        float u;
-        u = m.unk0.unk0.x;
-        m.unk0.unk0.x = u * c + m.unk0.unk0.z * s;
-        m.unk0.unk0.z = u * -s + m.unk0.unk0.z * c;
-        u = m.unk0.unk10.x;
-        m.unk0.unk10.x = u * c + m.unk0.unk10.z * s;
-        m.unk0.unk10.z = u * -s + m.unk0.unk10.z * c;
-        u = m.unk0.unk20.x;
-        m.unk0.unk20.x = u * c + m.unk0.unk20.z * s;
-        m.unk0.unk20.z = u * -s + m.unk0.unk20.z * c;
-        u = m.unk0.unk30.x;
-        m.unk0.unk30.x = u * c + m.unk0.unk30.z * s;
-        m.unk0.unk30.z = u * -s + m.unk0.unk30.z * c;
-        fn_vec(m.unk0.unk30) = pos;
+        Struct_80007C74 pos = m.unk0.pos;
+        fn_vec(m.unk0.pos) = lbl_804C0F60;
+        float s = sinf(angle);
+        float c = cosf(angle);
+        fn_turnRow(m.unk0.right, c, s);
+        fn_turnRow(m.unk0.up, c, s);
+        fn_turnRow(m.unk0.at, c, s);
+        fn_turnRow(m.unk0.pos, c, s);
+        fn_vec(m.unk0.pos) = pos;
         break;
     }
-    case 2: {
-        float s = sin(angle);
-        float c = cos(angle);
-        float r;
-        r = m.unk0.unk0.x;
-        m.unk0.unk0.x = r * c + m.unk0.unk10.x * s;
-        m.unk0.unk10.x = r * -s + m.unk0.unk10.x * c;
-        r = m.unk0.unk0.y;
-        m.unk0.unk0.y = r * c + m.unk0.unk10.y * s;
-        m.unk0.unk10.y = r * -s + m.unk0.unk10.y * c;
-        r = m.unk0.unk0.z;
-        m.unk0.unk0.z = r * c + m.unk0.unk10.z * s;
-        m.unk0.unk10.z = r * -s + m.unk0.unk10.z * c;
+    case 2:
+        fn_turnZ(m.unk0, angle);
         break;
-    }
     }
     RwMatrixOptimize(&m.unk0, 0);
     fn_setFrame(fn_object(), &m.unk0);
@@ -1573,20 +1532,24 @@ float Struct_801C0A78::fn_801C6764() {
     return fn_801CBB44()->fn_801B8D74();
 }
 
+static inline float fn_heightOf(const Struct_801B8A2C* c) {
+    return c->unkE8;
+}
+
 // 0x801C6788
 // Moves it by its velocity, stopping at the level and the things in the way
 void Struct_801C0A78::fn_801C6788(float dt) {
-    // NON-MATCHING: first draft
     Struct_80009A94<Struct_80026CAC> list(unk65C);
     unk65C.fn_resize(0);
     Struct_80021F3C* obj = fn_object();
     if (obj->unk50->unk58 == 0 || obj->unk2C == 0 || obj->unk2C->unk14 == 0) {
         return;
     }
-    if (obj->unk50 == 0) {
+    // (the original tests the world here, after it's been used)
+    if (fn_object()->unk50 == 0) {
         return;
     }
-    Struct_80007C74 change = unk610 - unk61C;
+    Struct_80007C74 change(unk610.x - unk61C.x, unk610.y - unk61C.y, unk610.z - unk61C.z);
     if (!fn_isZero(unk634)) {
         unk628 += change - unk634;
         fn_clear(unk634);
@@ -1611,19 +1574,22 @@ void Struct_801C0A78::fn_801C6788(float dt) {
     Struct_80007C74 p = from + unk784 * t;
     if (best.unkSet) {
         fn_801C93A8(&best.unk0);
-        Struct_80007C74 back = -unk784;
+        Struct_80007C74 back(-unk784.x, -unk784.y, -unk784.z);
         if (back.fn_lengthSq() >= 1.0e-4f) {
-            fn_normalize(back);
+            fn_normalize(&back);
             p += back * 0.01f;
         }
     }
-    Struct_80007C74 delta = p - from;
+    float y = p.y - from.y;
+    float x = p.x - from.x;
+    float z = p.z - from.z;
     if (unk880 == 0) {
-        delta.z = 0.0f;
+        z = 0.0f;
     }
-    fn_801C6DC4(&delta);
+    fn_801C6DC4(&Struct_80007C74(x, y, z));
     if (unk89A) {
-        float y = from.y - fn_801CBB44()->unkE8 + 0.25f;
+        float y = from.y - fn_heightOf(fn_801CBB44());
+        y += 0.25f;
         float ground = fn_gameIn(fn_801CBB4C())->fn_801BF47C(from.x, from.z);
         if (y < ground && !fn_801CA85C()) {
             unk66C = true;
@@ -1738,7 +1704,6 @@ bool Struct_801C0A78::fn_801C73DC(const Struct_80007C74* normal, Struct_801C7A2C
 bool Struct_801C0A78::fn_801C7A2C(const Struct_80007C74* from, const Struct_8000A870* hit,
                                   const Struct_80009A94<Struct_80026CAC>* list,
                                   Struct_801C7A2C_Hit* result, bool* found) {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = 0;
     if (hit->unk24 != 0 && hit->unk24->unkC != 0) {
         o = hit->unk24->unkC->unk4;
@@ -1756,8 +1721,8 @@ bool Struct_801C0A78::fn_801C7A2C(const Struct_80007C74* from, const Struct_8000
             result->unk0 = o;
             result->unk4 = hit->unkC;
             result->unk10 = hit->unk0;
-            result->unk1C = *from;
             f = 0.95f * hit->unk18;
+            result->unk1C = *from;
         } else {
             return fn_801C73DC(&hit->unk0, result);
         }
@@ -1774,7 +1739,6 @@ bool Struct_801C0A78::fn_801C7A2C(const Struct_80007C74* from, const Struct_8000
 
 // How much faster a bump sends it off, limited by how much step it has left
 static inline float fn_bounce(float speed, float mul, float add, float* left) {
-    // NON-MATCHING: first draft
     float s = speed * mul + add;
     float d = s - speed;
     if (d > 0.0f) {
@@ -1789,8 +1753,7 @@ static inline float fn_bounce(float speed, float mul, float add, float* left) {
 
 // Starts a call of o's script function name, if it has one
 static inline bool fn_beginEvent(Struct_80021F3C* o, const char* name) {
-    // NON-MATCHING: first draft
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(o->unk24);
+    Struct_8004729C* script = o->unk24;
     if (script != 0 && gmCallScript::BeginObject(name, &script->unk18, script->fn_8004724C())) {
         gmCallScript::Thread()->m_user = (int)o;
         return true;
@@ -1801,19 +1764,20 @@ static inline bool fn_beginEvent(Struct_80021F3C* o, const char* name) {
 // 0x801C7BB0
 // Bounces it off an object, unless the object's script says not to
 void Struct_801C0A78::fn_801C7BB0(Struct_80021F3C* other, const Struct_80007C74* point,
-                                  Struct_80007C74* normal) {
-    // NON-MATCHING: first draft
-    normal->z = 0.0f;
-    fn_normalize(*normal);
-    Struct_80007C74 n = *normal;
+                                  Struct_80007C74 normal) {
+    normal.z = 0.0f;
+    fn_normalize(normal);
+    Struct_80007C74 n = normal;
     Struct_80007C74 before = unk610;
-    float lengthSq = n.fn_lengthSq();
-    float speedSq = before.fn_lengthSq();
+    // How squarely it hits. Not used (the original works out the two lengths and never uses them
+    // either; the rest of the formula is a guess)
+    float facing = fabsf(fn_dot(n, before)) / (fn_length(n) * fn_length(before));
     bool respond = true;
     if (fn_beginEvent(fn_object(), "OnObjectCollide")) {
-        gmCallScript::AddParamUser(static_cast<Struct_8004729C*>(other->unk24)->fn_8004724C());
+        gmCallScript::AddParamUser(other->unk24->fn_8004724C());
         gmCallScript::AddParamUser(gmVector3_Create(gmCallScript::Thread()->GetMachine(), &point->x));
-        gmCallScript::AddParamFloat(sqrtf((before - unk610).fn_lengthSq()));
+        const Struct_80007C74& change = before - unk610;
+        gmCallScript::AddParamFloat(fn_length(change));
         int ret;
         gmCallScript::SetReturnInt(ret);
         gmCallScript::End();
@@ -1823,19 +1787,18 @@ void Struct_801C0A78::fn_801C7BB0(Struct_80021F3C* other, const Struct_80007C74*
     }
     float newSpeed;
     if (respond) {
-        newSpeed = fn_bounce(sqrtf(speedSq), unk6D0.unk18, unk6D0.unk14, &unk684);
+        newSpeed = fn_bounce(fn_length(before), unk6D0.unk18, unk6D0.unk14, &unk684);
     } else {
-        newSpeed = fn_bounce(sqrtf(speedSq), 1.0f, 0.5f, &unk684);
+        newSpeed = fn_bounce(fn_length(before), 1.0f, 0.5f, &unk684);
     }
-    float length = sqrtf(lengthSq);
+    float length = n.fn_length();
     if (length == 0.0f) {
         n.x = n.y = n.z = 0.0f;
     } else {
         n *= 1.0f / length;
     }
-    Struct_80007C74 v = n * newSpeed;
-    fn_801C9868(&v, false);
-    if (fn_dot(*normal, Struct_80007C74(0.0f, 1.0f, 0.0f)) >= 0.97f && fabsf(unk610.x) < 0.25f) {
+    fn_801C9868(&(n * newSpeed), false);
+    if (fn_dot(normal, Struct_80007C74(0.0f, 1.0f, 0.0f)) >= 0.97f && fabsf(unk610.x) < 0.25f) {
         Struct_80007C74 push(0.25f - fabsf(unk610.x), 0.0f, 0.0f);
         if (unk610.x < 0.0f) {
             fn_801C9868(&push, false);
@@ -1843,11 +1806,24 @@ void Struct_801C0A78::fn_801C7BB0(Struct_80021F3C* other, const Struct_80007C74*
             fn_801C9868(&push, false);
         }
     }
-    if (respond && other->fn_vt44() == 0x40u) {
+    if (respond && other->fn_vt44() == 0x40) {
         Struct_80021F3C* level = fn_801CBB4C();
         if (level != 0 && fn_gameIn(level) != 0) {
-            fn_gameIn(level)->fn_801BEC58(sqrtf(speedSq), other);
+            float impact = fn_length(before);
+            fn_gameIn(level)->fn_801BEC58(impact, other);
         }
+    }
+}
+
+// How fast c is going
+static inline float fn_speedOf(const Struct_801C0A78* c) {
+    return fn_length(c->unk610);
+}
+
+// Adds o to what a character is touching
+static inline void fn_touch(Struct_80009A94<Struct_80026CAC>& list, Struct_80021F3C* o) {
+    if (list.fn_find(o->unk58) == -1) {
+        list.fn_80009A94(o->unk58);
     }
 }
 
@@ -1855,12 +1831,8 @@ void Struct_801C0A78::fn_801C7BB0(Struct_80021F3C* other, const Struct_80007C74*
 // Bumps two characters off each other, and tells their scripts
 void Struct_801C0A78::fn_801C8740(Struct_80021F3C* other, const Struct_80007C74* point,
                                   const Struct_80007C74* from, const Struct_80007C74* pos) {
-    // NON-MATCHING: first draft
-    if (other->unk2C == 0) {
-        return;
-    }
-    Struct_801C0A78* p = static_cast<Struct_801C0A78*>(other->unk34);
-    if (p == 0) {
+    Struct_801C0A78* p;
+    if (other->unk2C == 0 || (p = static_cast<Struct_801C0A78*>(other->unk34)) == 0) {
         return;
     }
     Struct_80007C74 v = unk610;
@@ -1871,17 +1843,12 @@ void Struct_801C0A78::fn_801C8740(Struct_80021F3C* other, const Struct_80007C74*
     fn_normalize(odir);
     Struct_80007C74 n = *pos - *from;
     fn_normalize(n);
-    float s = sqrtf(unk610.fn_lengthSq());
-    float os = sqrtf(p->unk610.fn_lengthSq());
+    float s = fn_speedOf(this);
+    float os = fn_speedOf(p);
     fn_801C9514(s, &n, &dir, p);
-    Struct_80007C74 nn = -n;
-    p->fn_801C9514(os, &nn, &odir, this);
-    if (unk65C.fn_find(p->fn_object()->unk58) == -1) {
-        unk65C.fn_80009A94(p->fn_object()->unk58);
-    }
-    if (p->unk65C.fn_find(fn_object()->unk58) == -1) {
-        p->unk65C.fn_80009A94(fn_object()->unk58);
-    }
+    p->fn_801C9514(os, &-n, &odir, this);
+    fn_touch(unk65C, p->fn_object());
+    fn_touch(p->unk65C, fn_object());
     fn_801CD788(fn_object(), "OnPlayerCollide", p->fn_object(), *point, sqrtf((v - unk610).fn_lengthSq()));
     fn_801CD788(p->fn_object(), "OnPlayerCollide", fn_object(), *point, sqrtf((ov - p->unk610).fn_lengthSq()));
     if (unk830 != 0) {
@@ -1903,7 +1870,6 @@ void Struct_801C0A78::fn_801C8740(Struct_80021F3C* other, const Struct_80007C74*
 // 0x801C93A8
 // Deals with what it has hit, once a frame for each object
 void Struct_801C0A78::fn_801C93A8(const Struct_801C7A2C_Hit* hit) {
-    // NON-MATCHING: first draft
     if (hit->unk0 == 0) {
         return;
     }
@@ -1916,8 +1882,7 @@ void Struct_801C0A78::fn_801C93A8(const Struct_801C7A2C_Hit* hit) {
         Struct_80007C74 mid = p->fn_801B8DF0();
         fn_801C8740(p, &hit->unk4, &hit->unk1C, &mid);
     } else {
-        Struct_80007C74 n = hit->unk10;
-        fn_801C7BB0(hit->unk0, &hit->unk4, &n);
+        fn_801C7BB0(hit->unk0, &hit->unk4, Struct_80007C74(hit->unk10));
     }
 }
 
@@ -1925,7 +1890,6 @@ void Struct_801C0A78::fn_801C93A8(const Struct_801C7A2C_Hit* hit) {
 // Shares a bump between it and another character
 void Struct_801C0A78::fn_801C9514(float speed, const Struct_80007C74* n, const Struct_80007C74* dir,
                                   Struct_801C0A78* other) {
-    // NON-MATCHING: first draft
     float d = fabsf(fn_dot(*n, *dir));
     Struct_80007C74 w = *n * d * speed;
     float len = sqrtf(w.fn_lengthSq());
@@ -1941,30 +1905,31 @@ void Struct_801C0A78::fn_801C9514(float speed, const Struct_80007C74* n, const S
     fn_normalize(w);
     w *= s;
     other->fn_801C9868(&w, false);
-    Struct_80007C74 m(-w.x, -w.y, -w.z);
-    fn_801C9868(&m, false);
+    fn_801C9868(&-w, false);
 }
 
 // 0x801C9868
 // Adds a push to its velocity while it's in the air, and shows the bump
 void Struct_801C0A78::fn_801C9868(const Struct_80007C74* v, bool limit) {
-    // NON-MATCHING: first draft
     if (unk659) {
         return;
     }
-    Struct_80007C74 before = unk610;
+    Struct_80007C74 before;
+    before.x = unk610.x;
+    before.y = unk610.y;
+    before.z = unk610.z;
     unk610 += *v;
-    float speed = fn_length(unk610);
-    if (limit && speed > fn_length(before) && speed > 1.0e-6f) {
+    float speed = sqrtf(unk610.fn_lengthSq());
+    if (limit && speed > sqrtf(before.fn_lengthSq()) && speed > 1.0e-6f) {
         fn_normalize(unk610);
         unk610 *= fn_length(before);
     }
-    if (sqrtf(unk610.fn_lengthSq()) > 15.0f) {
+    if (fn_length(unk610) > 15.0f) {
         fn_normalize(unk610);
         unk610 *= 15.0f;
     }
-    float change = sqrtf((before - unk610).fn_lengthSq());
-    if (fn_dot(*v, fn_object()->unk6C->unk10.unk20) < 0.0f) {
+    float change = fn_distance(before, unk610);
+    if (fn_dot(*v, fn_object()->unk6C->unk10.at) < 0.0f) {
         fn_801CA0CC(change, 8);
     } else {
         fn_801CA0CC(change, 9);
@@ -2015,9 +1980,8 @@ float Struct_801C0A78::fn_801CA170() {
 // 0x801CA204
 // How much it slows down this frame
 float Struct_801C0A78::fn_801CA204(float dt) {
-    // NON-MATCHING: first draft
     float a = unk6D0.unk3C[12];
-    float s = 1.0f + unk790.fn_801B9D94() * (a - 1.0f);
+    float s = fn_blend(1.0f, a, unk790.fn_801B9D94());
     float k = unk6D0.unk3C[13];
     float base = unk6D0.unk3C[14];
     return s * (dt * (k * fn_length(unk610) + base));
@@ -2026,7 +1990,6 @@ float Struct_801C0A78::fn_801CA204(float dt) {
 // 0x801CA374
 // Pumps the pants, if it's ready to be pumped
 bool Struct_801C0A78::fn_801CA374() {
-    // NON-MATCHING: first draft
     unk644 = 0.0f;
     if (unk640 > 0.0f) {
         return false;
@@ -2036,12 +1999,13 @@ bool Struct_801C0A78::fn_801CA374() {
     }
     unk8A4 = 0.0f;
     unk640 = unk6D0.unk28;
-    unk790.fn_801B9D44(fn_blend(1.2f, 0.8f, fn_801CCA9C()) * unk6D0.unk2C);
+    float power = fn_blend(1.2f, 0.8f, fn_801CCA9C());
+    unk790.fn_801B9D44(power * unk6D0.unk2C);
     unk6B0 = true;
     unk6B1 = false;
     if (unk659 && !fn_801CA85C()) {
         fn_801CA63C(true);
-        Struct_80007C74 at = fn_object()->unk6C->unk10.unk20;
+        Struct_80007C74 at = fn_object()->unk6C->unk10.at;
         fn_normalize(at);
         const Struct_80007C74& v = at * fn_moverOf(fn_object())->fn_vtAC();
         unk610 = v * 0.75f;
@@ -2068,7 +2032,7 @@ void Struct_801C0A78::fn_801CA63C(bool jumping) {
     }
     unk6B2 = jumping;
     Struct_800331EC* mover = fn_moverOf(fn_object());
-    Struct_8001DA18* anim = static_cast<Struct_8001DA18*>(fn_object()->unk30);
+    Struct_8001DA18* anim = fn_animOf(fn_object());
     if (jumping) {
         unk6B3 = false;
         if (anim != 0 && mover != 0) {
@@ -2099,7 +2063,7 @@ bool Struct_801C0A78::fn_801CA85C() {
 void Struct_801C0A78::fn_801CA864(float dt, float rate, const Struct_80007C74* dir) {
     float turn = 1.0f;
     float tilt = 1.0f;
-    Struct_80007C74 at = fn_object()->unk6C->unk10.unk20;
+    Struct_80007C74 at = fn_object()->unk6C->unk10.at;
     float len = sqrtf(dir->x * dir->x + dir->z * dir->z);
     if (len > 0.05f) {
         float a = fn_8018D2C8(at.x, at.z, dir->x, dir->z);
@@ -2115,7 +2079,7 @@ void Struct_801C0A78::fn_801CA864(float dt, float rate, const Struct_80007C74* d
     float dirLen = sqrtf(dir->x * dir->x + dir->z * dir->z);
     float b = fn_8018D2C8(atLen, at.y, dirLen, dir->y);
     if (fabsf(b) > 0.15707964f) {
-        if (fn_object()->unk6C->unk10.unk10.y < 0.0f) {
+        if (fn_object()->unk6C->unk10.up.y < 0.0f) {
             tilt = -tilt;
         }
         b = fn_limit(tilt * (-rate * dt), -b, b);
@@ -2126,7 +2090,6 @@ void Struct_801C0A78::fn_801CA864(float dt, float rate, const Struct_80007C74* d
 // 0x801CACEC
 // Steps the flight it dies with: down, away from the screen, back on and round
 void Struct_801C0A78::fn_801CACEC(float dt) {
-    // NON-MATCHING: first draft
     Struct_80007C74 mid = fn_801CBB44()->fn_801B8DF0();
     unk790.fn_801B9DCC(0.0f);
     switch (unk880) {
@@ -2142,12 +2105,13 @@ void Struct_801C0A78::fn_801CACEC(float dt) {
     }
     case 2: {
         fn_801CA864(dt, 0.017453292f * unk6D0.unk3C[5], &Struct_80007C74(0.0f, 0.0f, -1.0f));
+        float z = fn_object()->unk6C->unk10.pos.z;
         float edge = -fabsf(unk6D0.unk3C[8]);
-        if (fn_object()->unk6C->unk10.unk30.z < edge) {
+        if (z < edge) {
             unk880++;
             unk884 = 0.0f;
-            Struct_80007C74 pos(fn_object()->unk6C->unk10.unk30.x,
-                                fn_object()->unk6C->unk10.unk30.y, edge);
+            Struct_80007C74 pos = fn_object()->unk6C->unk10.pos;
+            pos.z = edge;
             Struct_8000DCDC left = fn_801C6334();
             float t;
             if (fn_planeCross(left, pos, Struct_80007C74(-1.0f, 0.0f, 0.0f), &t)) {
@@ -2156,7 +2120,7 @@ void Struct_801C0A78::fn_801CACEC(float dt) {
                 Struct_80021F3C* obj = fn_object();
                 if (obj->unk50 != 0) {
                     Struct_80031DC8_Matrix m = obj->unk6C->unk10;
-                    fn_vec(m.unk30) = pos;
+                    fn_vec(m.pos) = pos;
                     obj->unk50->fn_8005F8B8(obj, obj->unk60[0], &m);
                 }
             }
@@ -2172,9 +2136,9 @@ void Struct_801C0A78::fn_801CACEC(float dt) {
         if (f > 1.0f) {
             unk880++;
         } else {
-            float a = 3.1415927f * (2.0f * f) + 4.712389f;
-            float s = sin(a);
-            float c = cos(a);
+            float a = f * 3.1415927f * 2.0f + 4.712389f;
+            float s = sinf(a);
+            float c = cosf(a);
             fn_8019C114(fn_object(), Struct_80007C74(c, s, 0.0f), Struct_80007C74(-s, c, 0.0f));
         }
         break;
@@ -2194,7 +2158,6 @@ void Struct_801C0A78::fn_801CACEC(float dt) {
 // 0x801CB24C
 // Tells the scripts when it touches something of the level's
 void Struct_801C0A78::fn_801CB24C() {
-    // NON-MATCHING: first draft
     Struct_80021F3C* level = fn_801CBB4C();
     Struct_8005DF84* world = lbl_804E67C8;
     if (level == 0 || world == 0) {
@@ -2205,16 +2168,15 @@ void Struct_801C0A78::fn_801CB24C() {
         Struct_801BCA70* game = fn_gameIn(level);
         Struct_80007C74 mid = fn_801CBB44()->fn_801B8DF0();
         float r = fn_801CBB44()->fn_801B8D74();
-        bool onGround = unk659;
-        float half = 0.5f * r;
+        bool onGround = fn_isOnGround();
         for (unsigned int i = 0; i < game->unk3C.unk4; i++) {
-            Struct_80021F3C* o = fn_getObject(game->unk3C.unk0[i]);
+            Struct_80021F3C* o = fn_findObject(game->unk3C.unk0[i]);
             if (o != 0 && o->unk2C != 0) {
                 Struct_80009DAC* c = o->unk2C->unk14;
                 if (o->unk38->unk30 == world->unk8) {
                     float radius = r;
                     if (onGround && c->unk48 == 1) {
-                        radius = half;
+                        radius = 0.5f * r;
                     }
                     if (c->fn_8000A5A4(&mid.x, 0, radius)) {
                         if (!unk89B) {
@@ -2232,7 +2194,6 @@ void Struct_801C0A78::fn_801CB24C() {
 // 0x801CB418
 // Steers it, by its pad, by itself or by the scripts
 void Struct_801C0A78::fn_801CB418(float dt) {
-    // NON-MATCHING: first draft
     Struct_800331EC* mover = fn_moverOf(fn_object());
     if (mover == 0) {
         return;
@@ -2256,13 +2217,10 @@ void Struct_801C0A78::fn_801CB418(float dt) {
         if (!fn_isZero(unk6B4) && fn_801C31D8()) {
             Struct_80031DC8_Matrix m = fn_object()->unk6C->unk10;
             float step = 0.017453292f * unk6D0.unk3C[16] * dt;
-            Struct_80007C74 up(0.0f, 1.0f, 0.0f);
-            Struct_80007C74 to = unk6B4;
-            Struct_80007C74 at = m.unk20;
-            if (fn_801B82DC(&m, &at, &to, &up, step)) {
-                Struct_80007C74 side(-unk6B4.y, unk6B4.x, 0.0f);
-                Struct_80007C74 top = m.unk10;
-                if (fn_801B82DC(&m, &top, &side, &unk6B4, step)) {
+            if (fn_801B82DC(&m, &Struct_80007C74(m.at), &Struct_80007C74(unk6B4),
+                            &Struct_80007C74(0.0f, 1.0f, 0.0f), step)) {
+                if (fn_801B82DC(&m, &Struct_80007C74(m.up), &Struct_80007C74(-unk6B4.y, unk6B4.x, 0.0f), &unk6B4,
+                                step)) {
                     fn_clear(unk6B4);
                 }
             }
@@ -2270,7 +2228,7 @@ void Struct_801C0A78::fn_801CB418(float dt) {
             fn_setFrame(fn_object(), &m);
         }
         if (unk148 >= 0) {
-            Struct_8010BFDC* view = lbl_804E6A20->fn_get(unk14C);
+            Struct_8010BFDC* view = fn_view(unk14C);
             Struct_80023FF8* camera = view != 0 ? view->fn_8010C1A0() : 0;
             Struct_80029550* pad = lbl_804E675C->fn_vt0C(unk148, 4);
             if (pad != 0) {
@@ -2413,9 +2371,11 @@ void Struct_801C0A78::fn_801CBF14(float dt) {
 // 0x801CC1C4
 // Plays the animations: floating, flying, or walking by how fast it goes
 void Struct_801C0A78::fn_801CC1C4(float dt, Struct_800331EC* mover, Struct_8001DA18* anim) {
-    // NON-MATCHING: first draft
-    if (unk678 > 0.0f && (unk678 -= dt) <= 0.0f) {
-        unk67C.unkSet = false;
+    if (unk678 > 0.0f) {
+        unk678 -= dt;
+        if (unk678 <= 0.0f) {
+            unk67C.unkSet = false;
+        }
     }
     if ((fn_801C31D8() && !unk6B2) || unk68C.unkSet) {
         fn_801CBF14(dt);
@@ -2426,9 +2386,11 @@ void Struct_801C0A78::fn_801CC1C4(float dt, Struct_800331EC* mover, Struct_8001D
         unk670 = 0;
     }
     float speed = sqrtf(fn_801CBB44()->fn_801B9264().fn_lengthSq());
-    float rate = 0.0f;
-    if (0.0f < dt) {
+    float rate;
+    if (dt > 0.0f) {
         rate = speed / dt;
+    } else {
+        rate = 0.0f;
     }
     if (unk6B2) {
         if (fn_8019B028(&unk39C[10], &unk6B3, 0)) {
@@ -2556,10 +2518,14 @@ int fn_801CD038(gmThread* a_thread) {
     return GM_OK;
 }
 
+// o's script parameter key ("" if it has none)
+static inline const char* fn_paramOf(Struct_80021F3C* o, const char* key) {
+    return o->unk24->fn_800476D4(key, "");
+}
+
 // 0x801CD124
 // Scripts: the points a trigger's zone is worth
 int fn_801CD124(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     Struct_801C0A78* part = fn_playerOf(a_thread);
     if (part == 0) {
         return GM_EXCEPTION;
@@ -2573,8 +2539,7 @@ int fn_801CD124(gmThread* a_thread) {
     if (world == 0) {
         return GM_EXCEPTION;
     }
-    const char* s = static_cast<Struct_8004729C*>(trigger->unk24)
-                        ->fn_800476D4(fn_801BE394(0).fn_80069074(), "");
+    const char* s = fn_paramOf(trigger, fn_801BE394(0).fn_80069074());
     if (s == 0 || strlen(s) == 0) {
         return GM_EXCEPTION;
     }
@@ -2582,7 +2547,7 @@ int fn_801CD124(gmThread* a_thread) {
     if (o == 0) {
         return GM_EXCEPTION;
     }
-    int n = static_cast<Struct_8004729C*>(o->unk24)->fn_80047610(lbl_804E5CF8, lbl_804E5D58);
+    int n = fn_variable(o, lbl_804E5CF8, 0);
     if (n <= 0) {
         return GM_EXCEPTION;
     }
@@ -2637,12 +2602,6 @@ void fn_801CD4B8(gmMachine* a_machine) {
 
 // 0x801CD4E8
 // The part has no properties to set from text
-bool Struct_801C0A78::fn_vt38(const char* name, const char* value) {
-    return false;
-}
-
-// 0x801CDD34
-Struct_8001C9D4* Struct_801C0A78::fn_vt54(int* count) {
-    *count = 13;
-    return unk39C;
+int Struct_801C0A78::fn_vt38(const char* name, const char* value) {
+    return 0;
 }

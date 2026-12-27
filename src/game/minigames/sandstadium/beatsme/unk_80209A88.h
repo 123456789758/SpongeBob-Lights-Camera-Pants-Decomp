@@ -5,6 +5,8 @@
 
 // Beats Me: The object players join the beat match as (unk_80209A88.cpp). The names are made up.
 
+class Struct_8020DAE8;
+
 // A player of the beat match (type 0x6A)
 class Struct_80209A88 : public Struct_800B73C8 {
 public:
@@ -20,14 +22,13 @@ public:
 
     // 0x80209C90
     // Its mode part
-    Struct_8002CE84* fn_80209C90();
+    Struct_8020DAE8* fn_80209C90();
     // 0x80209C98
     void fn_80209C98();
 };
 
-// The player handle is for, looked up by a copy of it (0 if that's been freed)
-inline Struct_80209A88* fn_getPlayer(const Struct_80026CAC& handle) {
-    Struct_80026CAC h(handle);
+// The player h is a handle to (0 if that's been freed)
+inline Struct_80209A88* fn_getPlayer(Struct_80026CAC h) {
     Struct_80021F3C* o = fn_getObject(h);
     if (o != 0) {
         return static_cast<Struct_80209A88*>(o);

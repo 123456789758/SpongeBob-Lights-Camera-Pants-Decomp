@@ -6,7 +6,7 @@
 // Small helpers the game code shares: playing sounds and animations, steering points and
 // directions, turning objects to face a way. Placeholder names throughout.
 
-struct RwMatrix;
+struct RwMatrixTag;
 struct Struct_80007BC8;
 struct Struct_80009DAC;
 struct Struct_8001C9D4;
@@ -47,7 +47,7 @@ bool fn_8019B82C(const Struct_80007C74* pos, const Struct_80007C74* dir, const S
 // The angle between a and b
 float fn_8019BAF8(const Struct_80007C74* a, const Struct_80007C74* b);
 // Turns v by m
-void fn_8019BD48(const RwMatrix* m, Struct_80007C74* v);
+void fn_8019BD48(const RwMatrixTag* m, Struct_80007C74* v);
 // Moves pos towards target, by at most step
 void fn_8019BE64(Struct_80007C74* pos, const Struct_80007C74* target, float step);
 // Makes o look along at, with up as its up

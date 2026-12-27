@@ -2,7 +2,7 @@
 // animations, and timed script calls) from an XML file, waits for the players' instruments to be
 // ready, then plays: it runs the timed calls and scrolls each player's notes down a stave on the
 // screen. The file name and the names in it are made up.
-// NON-MATCHING: 11 functions
+#include "engine/util/unk_8005CC4C.h"
 #include "game/system/unk_800CB2A0.h"
 #include "game/minigames/sandstadium/rockbottom/unk_80195A7C.h"
 #include "game/minigames/sandstadium/rockbottom/unk_80198F7C.h"
@@ -24,44 +24,30 @@
 #include <string.h>
 
 // The object h is a handle to
-static inline Struct_80021F3C* fn_object(const Struct_80026CAC& handle)
+static inline Struct_80021F3C* fn_object(Struct_80026CAC h)
 {
-    Struct_80026CAC h(handle);
     return fn_getObject(h);
 }
 
-// The limits the stage's settings are kept in
-float lbl_804E5C68 = 1.0f;  // how far up a tail is drawn
-float lbl_804E5C64 = 1.0f;
-float lbl_804E5C60 = 0.0f;
-float lbl_804E5C5C = 1.0f;
-float lbl_804E5C58 = 0.0f;
-float lbl_804E5C54 = 1.0f;
-float lbl_804E5C50 = 0.0f;
-float lbl_804E5C4C = 1.0f;
-float lbl_804E5C48 = 0.0f;
-float lbl_804E5C44 = 0.0f;
-float lbl_804E5C40 = 1.0f;
+// The object's script
+static inline Struct_8004729C* fn_script(Struct_80021F3C* o)
+{
+    return o->unk24;
+}
 
 // The bigger of v and lo
 static float fn_atLeast(float v, const float& lo)
 {
-    // NON-MATCHING: first draft
     if (v > lo) {
         return v;
     }
     return lo;
 }
 
-// The number after the separator p is at, moving p to its end
-static inline int fn_number(const char*& p)
+// The smaller of two numbers
+static inline float fn_min(const float& a, const float& b)
 {
-    // NON-MATCHING: first draft
-    int n = 0;
-    while (*++p != 0 && *p >= '0' && *p <= '9') {
-        n = n * 10 + *p - '0';
-    }
-    return n;
+    return a < b ? a : b;
 }
 
 // 0x80195A7C
@@ -77,7 +63,6 @@ Struct_80195B74::~Struct_80195B74()
 // 0x80195B74
 Struct_80195B74* fn_80195B74(Struct_80021F3C* o, Struct_801956F0_Data* data)
 {
-    // NON-MATCHING: first draft
     Struct_80195B74* part = (Struct_80195B74*)fn_800959F4(sizeof(Struct_80195B74), 0);
     new (part) Struct_80195B74;
     part->fn_80195D04(o, data);
@@ -90,24 +75,24 @@ void Struct_80195B74::fn_80195D04(Struct_80021F3C* o, Struct_801956F0_Data* data
 {
     fn_vt10(o);
     fn_80195EE0(data->unk64);
-    unk2C = 1.0f / fn_atLeast(data->unk68, lbl_804E5C40);
-    unk30 = fn_atLeast(data->unk6C, lbl_804E5C44);
-    float a = fn_clamp(data->unk70, lbl_804E5C48, lbl_804E5C4C);
+    unk2C = 1.0f / fn_atLeast(data->unk68, 1.0f);
+    unk30 = fn_atLeast(data->unk6C, 0.0f);
+    float a = fn_clamp(data->unk70, 0.0f, 1.0f);
     unk34[0].unk0 = 1.0f;
     unk34[0].unk4 = 1.0f;
     unk34[0].unk8 = 1.0f;
     unk34[0].unkC = a;
-    a = fn_clamp(data->unk74, lbl_804E5C50, lbl_804E5C54);
+    a = fn_clamp(data->unk74, 0.0f, 1.0f);
     unk34[3].unk0 = 0.906f;
     unk34[3].unk4 = 0.067f;
     unk34[3].unk8 = 0.184f;
     unk34[3].unkC = a;
-    a = fn_clamp(data->unk78, lbl_804E5C58, lbl_804E5C5C);
+    a = fn_clamp(data->unk78, 0.0f, 1.0f);
     unk34[1].unk0 = 0.078f;
     unk34[1].unk4 = 0.82f;
     unk34[1].unk8 = 0.078f;
     unk34[1].unkC = a;
-    a = fn_clamp(data->unk7C, lbl_804E5C60, lbl_804E5C64);
+    a = fn_clamp(data->unk7C, 0.0f, 1.0f);
     unk34[2].unk0 = 0.906f;
     unk34[2].unk4 = 0.067f;
     unk34[2].unk8 = 0.184f;
@@ -123,11 +108,24 @@ void Struct_80195B74::fn_80195D04(Struct_80021F3C* o, Struct_801956F0_Data* data
     fn_80198378(lbl_804E6770);
 }
 
+// Reads the number after the separator p is at into n (from 0), moving p to its end
+static inline void fn_readNumber(const char*& p, int& n)
+{
+    while (*++p != 0 && *p >= '0' && *p <= '9') {
+        n = n * 10 + *p - '0';
+    }
+}
+
+// An attribute of an element (0 if it hasn't got it)
+static inline const char* fn_attr(Struct_8009F0C0* c, const char* name)
+{
+    return c->unk8.fn_8009EB0C(name);
+}
+
 // 0x80195EE0
 // Reads the song (version 4) from its XML file
 void Struct_80195B74::fn_80195EE0(const char* path)
 {
-    // NON-MATCHING: first draft
     Struct_8009F1C0 doc;
     Struct_80099910 file;
     if (file.fn_800999C8(path, 1) && doc.fn_8009F884(&file)) {
@@ -138,7 +136,8 @@ void Struct_80195B74::fn_80195EE0(const char* path)
         }
         unk74 = root->unk8.fn_8009EB0C("music");
         Struct_8009F0C0* sections = root->fn_8009F040("Sections");
-        for (Struct_8009F0C0* e = sections->fn_800A0220(); e != 0; e = e->fn_8009F0C0()) {
+        Struct_8009F0C0* e;
+        for (e = sections->fn_800A0220(); e != 0; e = e->fn_8009F0C0()) {
             Struct_801956F0_Section& s = unk80.fn_add();
             s.unk0 = atof(e->unk8.fn_8009EB0C("startTime"));
             s.unk4 = atof(e->unk8.fn_8009EB0C("endTime"));
@@ -148,23 +147,25 @@ void Struct_80195B74::fn_80195EE0(const char* path)
         for (Struct_8009F0C0* i = instruments->fn_800A0220(); i != 0; i = i->fn_8009F0C0()) {
             Struct_801956F0_Instrument* in = unk90.fn_add();
             in->unk0 = i->unk8.fn_8009EB0C("sound");
+            unsigned int added;
+            unsigned int total;
+            Struct_8009F0C0* c;
             Struct_8009F0C0* buttons = i->fn_8009F040("Buttons");
             if (buttons != 0) {
                 int level = 0;
                 for (Struct_8009F0C0* d = buttons->fn_800A0220(); d != 0; d = d->fn_8009F0C0()) {
-                    unsigned int total = 0;
-                    unsigned int added = 0;
-                    for (Struct_8009F0C0* c = d->fn_800A0220(); c != 0; c = c->fn_8009F0C0()) {
-                        total += atoi(c->unk8.fn_8009EB0C("count"));
+                    added = total = 0;
+                    for (c = d->fn_800A0220(); c != 0; c = c->fn_8009F0C0()) {
+                        total += atoi(fn_attr(c, "count"));
                     }
                     Struct_80009A94<Struct_801956F0_Note>& notes = in->unk8[level];
                     notes.fn_resize(total);
-                    for (Struct_8009F0C0* c = d->fn_800A0220(); c != 0; c = c->fn_8009F0C0()) {
+                    for (c = d->fn_800A0220(); c != 0; c = c->fn_8009F0C0()) {
                         const Struct_801956F0_Section& s =
-                            unk80[atoi(c->unk8.fn_8009EB0C("section"))];
+                            unk80[atoi(fn_attr(c, "section"))];
                         float start = s.unk0;
                         float beat = s.unk8;
-                        const char* p = c->unk8.fn_8009EB0C("data");
+                        const char* p = fn_attr(c, "data");
                         if (p == 0) {
                             continue;
                         }
@@ -174,10 +175,11 @@ void Struct_80195B74::fn_80195EE0(const char* path)
                                 button -= 7;
                             }
                             p++;
-                            int at = fn_number(p);
+                            int at = 0;
+                            fn_readNumber(p, at);
                             int length = 0;
                             if (*p == ':') {
-                                length = fn_number(p);
+                                fn_readNumber(p, length);
                             }
                             if (length > 0) {
                                 length--;
@@ -200,31 +202,32 @@ void Struct_80195B74::fn_80195EE0(const char* path)
             }
             Struct_8009F0C0* anims = i->fn_8009F040("Anims");
             if (anims != 0) {
-                unsigned int total = 0;
-                int n = 0;
-                for (Struct_8009F0C0* c = anims->fn_800A0220(); c != 0; c = c->fn_8009F0C0()) {
-                    total += atoi(c->unk8.fn_8009EB0C("count"));
+                added = total = 0;
+                for (e = anims->fn_800A0220(); e != 0; e = e->fn_8009F0C0()) {
+                    total += atoi(fn_attr(e, "count"));
                 }
                 Struct_80009A94<Struct_801956F0_Sound>& sounds = in->unk38;
                 sounds.fn_resize(total);
-                for (Struct_8009F0C0* c = anims->fn_800A0220(); c != 0; c = c->fn_8009F0C0()) {
+                for (e = anims->fn_800A0220(); e != 0; e = e->fn_8009F0C0()) {
                     const Struct_801956F0_Section& s =
-                        unk80[atoi(c->unk8.fn_8009EB0C("section"))];
+                        unk80[atoi(fn_attr(e, "section"))];
                     float start = s.unk0;
                     float beat = s.unk8;
-                    const char* p = c->unk8.fn_8009EB0C("data");
+                    const char* p = fn_attr(e, "data");
                     if (p == 0) {
                         continue;
                     }
                     do {
                         int anim = 0;
                         while (*p >= '0' && *p <= '9') {
-                            anim = anim * 10 + *p++ - '0';
+                            anim = anim * 10 + *p - '0';
+                            p++;
                         }
-                        sounds[n].unk0 = anim;
-                        unsigned int at = fn_number(p);
-                        sounds[n].unk4 = at * beat + start;
-                        n++;
+                        sounds[added].unk0 = anim;
+                        int at = 0;
+                        fn_readNumber(p, at);
+                        sounds[added].unk4 = at * beat + start;
+                        added++;
                     } while (*p++ == ',');
                 }
             }
@@ -233,10 +236,10 @@ void Struct_80195B74::fn_80195EE0(const char* path)
         if (events != 0 && events->unk8.fn_8009EB0C("count") != 0) {
             unkA0.fn_resize(atoi(events->unk8.fn_8009EB0C("count")));
             int n = 0;
-            for (Struct_8009F0C0* c = events->fn_800A0220(); c != 0; c = c->fn_8009F0C0()) {
-                Struct_801956F0_Event& ev = unkA0.unk0[n++];
-                ev.unk0 = atof(c->unk8.fn_8009EB0C("time"));
-                ev.unk4 = c->unk8.fn_8009EB0C("data");
+            for (e = events->fn_800A0220(); e != 0; e = e->fn_8009F0C0()) {
+                Struct_801956F0_Event& ev = unkA0[n++];
+                ev.unk0 = atof(e->unk8.fn_8009EB0C("time"));
+                ev.unk4 = e->unk8.fn_8009EB0C("data");
             }
         }
     }
@@ -247,6 +250,17 @@ void Struct_80195B74::fn_vt0C()
 {
     this->~Struct_80195B74();
     fn_80095A24(this);
+}
+
+// 0x801966EC
+bool Struct_80195B74::fn_vt14()
+{
+    return true;
+}
+
+// 0x801966F4
+void Struct_80195B74::fn_vt18()
+{
 }
 
 // 0x801966F8
@@ -268,10 +282,7 @@ void Struct_80195B74::fn_vt2C(float dt)
 // 0x80196774
 void Struct_80195B74::fn_vt44(float dt)
 {
-    // NON-MATCHING: first draft
-    for (int i = 0; i < 4; i++) {
-        unkB4[i].fn_801977BC(dt);
-    }
+    fn_scrollStaves(dt);
 }
 
 // 0x801967D0
@@ -285,7 +296,7 @@ void Struct_80195B74::fn_vt48(float dt)
     int count = world->unk18C.unk4;
     for (int i = 0; i < count; i++) {
         Struct_80021F3C* o = fn_object(world->unk18C[i]);
-        if (o->fn_vt44() == 0x5BU && !static_cast<Struct_80198178*>(o->unk34)->unkA01) {
+        if (o->fn_vt44() == 0x5B && !static_cast<Struct_80198178*>(o->unk34)->unkA01) {
             return;
         }
     }
@@ -296,25 +307,24 @@ void Struct_80195B74::fn_vt48(float dt)
 // Plays: the players, the timed calls, and the staves
 void Struct_80195B74::fn_vt4C(float dt)
 {
-    // NON-MATCHING: first draft
     unk28 += dt;
     Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
     int count = world->unk18C.unk4;
     for (int i = 0; i < count; i++) {
         Struct_80021F3C* o = fn_object(world->unk18C[i]);
-        if (o->fn_vt44() == 0x5BU) {
+        if (o->fn_vt44() == 0x5B) {
             static_cast<Struct_80198178*>(o->unk34)->fn_80199A3C();
         }
     }
     while (unkB0 < unkA0.unk4 && unkA0.unk0[unkB0].unk0 < unk28) {
-        Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+        Struct_8004729C* script = fn_script(Struct_80023F8C::unk4);
         if (script != 0) {
             Struct_8009A2A8 name;
             Struct_8009A2A8 arg;
             name = unkA0.unk0[unkB0].unk4;
             int space = name.fn_8009B318(' ');
             if (space >= 0) {
-                arg = name.fn_8009AB30(space);
+                arg = name.fn_8009AB30(space + 1);
                 arg.fn_8009AFB8();
                 name.fn_8009B250(space, -1);
             }
@@ -329,42 +339,51 @@ void Struct_80195B74::fn_vt4C(float dt)
         }
         unkB0++;
     }
-    for (int j = 0; j < 4; j++) {
-        unkB4[j].fn_801977BC(dt);
-    }
+    fn_scrollStaves(dt);
+}
+
+// Whether a player has done well so far, or badly (inlined below, so they aren't in the game on
+// their own; the names are ours)
+static bool fn_isHigh(float progress)
+{
+    return progress > 0.8f;
+}
+static bool fn_isLow(float progress)
+{
+    return progress < 0.2f;
 }
 
 // 0x80196CC0
 // Starts the music and puts up each player's stave
 void Struct_80195B74::fn_80196CC0()
 {
-    // NON-MATCHING: first draft
     unk36C = 2;
     unk28 = 0.0f;
     unkB0 = 0;
     unk7C->fn_80047BE8();
     Struct_801E1A2C* screen = fn_801F66E8()->unk54;
+    int instrument;
+    int level;
     Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
     int count = world->unk18C.unk4;
     for (int i = 0; i < count; i++) {
         Struct_80021F3C* o = fn_object(world->unk18C[i]);
-        if (o->fn_vt44() != 0x5BU) {
+        if (o->fn_vt44() != 0x5B) {
             continue;
         }
         Struct_80198178* player = static_cast<Struct_80198178*>(o->unk34);
         player->fn_801994D0();
-        int instrument = player->unk9DC;
+        instrument = player->unk9DC;
         if (instrument >= 0 && instrument < (int)unk90.unk4) {
             float progress = player->unk150;
-            int level;
-            if (progress < 0.2f) {
+            if (fn_isLow(progress)) {
                 level = 0;
-            } else if (progress > 0.8f) {
+            } else if (fn_isHigh(progress)) {
                 level = 2;
             } else {
                 level = 1;
             }
-            int place = static_cast<Struct_8004729C*>(o->unk24)->fn_80047610("m_posID", 0);
+            int place = o->unk24->fn_80047610("m_posID", 0);
             if (place > 0) {
                 Struct_8009A2A8 name;
                 name.fn_8009B4D8("Stave%d", place);
@@ -382,20 +401,19 @@ void Struct_80195B74::fn_80196CC0()
 // Stops, takes the staves down and calls OnFinish
 void Struct_80195B74::fn_80196E8C()
 {
-    // NON-MATCHING: first draft
     unk36C = 0;
     Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
     int count = world->unk18C.unk4;
     for (int i = 0; i < count; i++) {
         Struct_80021F3C* o = fn_object(world->unk18C[i]);
-        if (o->fn_vt44() == 0x5BU) {
+        if (o->fn_vt44() == 0x5B) {
             static_cast<Struct_80198178*>(o->unk34)->fn_80199514();
         }
     }
     for (int j = 0; j < 4; j++) {
         unkB4[j].fn_801976FC();
     }
-    Struct_8004729C* script = static_cast<Struct_8004729C*>(Struct_80023F8C::unk4->unk24);
+    Struct_8004729C* script = fn_script(Struct_80023F8C::unk4);
     if (script != 0) {
         if (gmCallScript::BeginObject("OnFinish", &script->unk18, script->fn_8004724C(), false)) {
             gmCallScript::Thread()->m_user = (int)Struct_80023F8C::unk4;
@@ -418,6 +436,34 @@ static void fn_80197158(Struct_800477D4* s, void* data, int x)
     }
 }
 
+// 0x801971A4
+Struct_801971A4::Struct_801971A4()
+{
+    unkC = 0;
+    unk14 = 0;
+    unk10 = 0;
+    for (int i = 0; i < 10; i++) {
+        unk5C[i] = 0;
+        unk84[i] = 0;
+    }
+    for (int j = 0; j < 4; j++) {
+        unk2C[j] = 0;
+        unk3C[j] = 0;
+        unk4C[j] = 0;
+    }
+}
+
+// 0x80197280
+Struct_801971A4::~Struct_801971A4()
+{
+}
+
+// The screen a widget is on
+static inline Struct_801E1A2C* fn_screenOf(Struct_801E8300* w)
+{
+    return w->unk4;
+}
+
 // Makes a sprite and puts it on the screen at index
 static inline Struct_801F4F98* fn_addSprite(Struct_801E1A2C* screen, const Struct_8009A2A8& name,
                                             int index)
@@ -433,7 +479,6 @@ static inline Struct_801F4F98* fn_addSprite(Struct_801E1A2C* screen, const Struc
 void Struct_801971A4::fn_801972E4(Struct_80195B74* stage, Struct_801F4F98* widget,
                                   Struct_80009A94<Struct_801956F0_Note>* notes, float time)
 {
-    // NON-MATCHING: first draft
     unkC = stage;
     unk4 = time;
     unk14 = widget;
@@ -472,7 +517,7 @@ void Struct_801971A4::fn_801972E4(Struct_80195B74* stage, Struct_801F4F98* widge
             unk4C[i] = 0;
         }
     }
-    Struct_801E1A2C* list = unk14->unk4;
+    Struct_801E1A2C* list = fn_screenOf(unk14);
     unsigned int index = list->unk4.fn_find(unk14);
     for (int i = 0; i < 10; i++) {
         Struct_801F4F98* w = fn_addSprite(list, Struct_8009A2A8("tail"), ++index);
@@ -500,7 +545,6 @@ void Struct_801971A4::fn_801972E4(Struct_80195B74* stage, Struct_801F4F98* widge
 // 0x801976FC
 void Struct_801971A4::fn_801976FC()
 {
-    // NON-MATCHING: first draft
     if (unk14 == 0) {
         return;
     }
@@ -509,7 +553,7 @@ void Struct_801971A4::fn_801976FC()
         unk3C[j] = 0;
         unk4C[j] = 0;
     }
-    Struct_801E1A2C* list = unk14->unk4;
+    Struct_801E1A2C* list = fn_screenOf(unk14);
     for (int i = 0; i < 10; i++) {
         list->fn_801E1C90(unk5C[i]);
         list->fn_801E1C90(unk84[i]);
@@ -526,24 +570,69 @@ static inline void fn_setColor(Struct_801F_Color& out, float r, float g, float b
     out.unk3 = 255.0f * a;
 }
 
+static inline void fn_colorSprite(Struct_801F4F98* w, Struct_801F_Color color)
+{
+    w->fn_801E8E20(&color, 0.0f);
+}
+
+// When a note is over
+static inline float fn_noteEnd(const Struct_801956F0_Note& note) {
+    return note.unk0 + note.unk4;
+}
+
+// How many notes a song part has
+static inline unsigned int fn_noteCount(const Struct_80009A94<Struct_801956F0_Note>* notes) {
+    return notes->unk4;
+}
+
+// A sprite's size
+static inline const Struct_801F_Size& fn_size(const Struct_801F4F98* s)
+{
+    return s->unk40;
+}
+
+static inline float fn_width(const Struct_801F4F98* s)
+{
+    return fn_size(s).unk0;
+}
+
+static inline float fn_height(const Struct_801F4F98* s)
+{
+    return fn_size(s).unk4;
+}
+
+// How much of the screen the notes cross each second
+static inline float fn_speed(const Struct_80195B74* stage)
+{
+    return stage->unk2C;
+}
+
+// How long past a note it can still be hit
+static inline float fn_hitTime(const Struct_80195B74* stage)
+{
+    return stage->unk30;
+}
+
 // 0x801977BC
 // Moves the song on by dt and places a sprite for each note (and tail) on the screen
 void Struct_801971A4::fn_801977BC(float dt)
 {
-    // NON-MATCHING: first draft
     if (unk14 == 0) {
         return;
     }
+    unsigned int i;
+    unsigned int b;
+    Struct_801F4F98* w;
     unk4 += dt;
-    unsigned int count = unk10->unk4;
-    while (unk8 < count && (unk10->unk0[unk8].unk0 + unk10->unk0[unk8].unk4 + unkC->unk30 <= unk4 ||
+    unsigned int count = fn_noteCount(unk10);
+    while (unk8 < count && (fn_noteEnd(unk10->unk0[unk8]) + fn_hitTime(unkC) <= unk4 ||
                             unk10->unk0[unk8].unkC <= 0.0f)) {
         unk8++;
     }
     if (unk8 == count) {
-        for (unsigned int i = 0; i < 10; i++) {
-            unk5C[i]->fn_vt28(false);
-            unk84[i]->fn_vt28(false);
+        for (b = 0; b < 10; b++) {
+            unk5C[b]->fn_vt28(false);
+            unk84[b]->fn_vt28(false);
         }
         return;
     }
@@ -551,31 +640,29 @@ void Struct_801971A4::fn_801977BC(float dt)
     int tails = 0;
     unk14->unk4->unk1C->fn_vt80();
     bool left = unk14->unk24 < 0.5f;
-    for (unsigned int i = unk8; i < count && heads < 10; i++) {
-        Struct_801956F0_Note& note = unk10->unk0[i];
+    for (i = unk8; i < count && heads < 10; i++) {
+        Struct_801956F0_Note& note = (*unk10)[i];
         unsigned int buttons = note.unk8;
-        if (note.unkA > 1 && unkC->unk30 > 0.0f) {
-            note.unkC -= dt / unkC->unk30;
+        if (note.unkA > 1 && fn_hitTime(unkC) > 0.0f) {
+            note.unkC -= dt / fn_hitTime(unkC);
             if (note.unkC <= 0.0f) {
                 continue;
             }
         }
-        float speed = unkC->unk2C;
-        float headAt = (note.unk0 - unk4) * speed;
+        float headAt = (note.unk0 - unk4) * fn_speed(unkC);
         if (headAt >= 1.0f) {
             break;
         }
         if (note.unkA < 2 && headAt < 0.0f) {
             headAt = 0.0f;
         }
-        float width = unk14->unk40.unk0;
-        float x = headAt * unk0 * width;
         float tailAt;
         float tailX;
+        float x = headAt * unk0 * fn_width(unk14);
         if (note.unk4 > 0.0f) {
-            tailAt = (note.unk0 + note.unk4 - unk4) * speed;
-            float shown = tailAt < lbl_804E5C68 ? tailAt : lbl_804E5C68;
-            tailX = unk0 * shown * width;
+            tailAt = (note.unk0 + note.unk4 - unk4) * fn_speed(unkC);
+            float shown = fn_min(tailAt, 1.0f);
+            tailX = unk0 * shown * fn_width(unk14);
         } else {
             tailAt = headAt;
             tailX = x;
@@ -583,13 +670,13 @@ void Struct_801971A4::fn_801977BC(float dt)
         if (tailAt < headAt) {
             continue;
         }
-        for (unsigned int b = 0; b < 4 && heads < 10; b++) {
+        for (b = 0; b < 4 && heads < 10; b++) {
             if ((~buttons & (1 << b)) || unk2C[b] == 0) {
                 continue;
             }
             if (headAt >= 0.0f || note.unkA == 3) {
                 if (note.unkA != 1) {
-                    Struct_801F4F98* w = unk5C[heads++];
+                    w = unk5C[heads++];
                     w->fn_801F5DC8(0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 3);
                     if (note.unkA == 3) {
                         if (b == 3) {
@@ -601,8 +688,7 @@ void Struct_801971A4::fn_801977BC(float dt)
                         w->fn_801F5CB0(unk3C[b]->unk74);
                     }
                     w->unk68 = 4;
-                    Struct_801F_Color color = unk3C[b]->unk50;
-                    w->fn_801E8E20(&color, 0.0f);
+                    fn_colorSprite(w, unk3C[b]->unk50);
                     w->fn_801E8CDC(note.unkC * unk3C[b]->unk54, 0.0f);
                     w->fn_801F61FC(unk3C[b]->unk90.unk0, unk3C[b]->unk90.unk4);
                     w->fn_vt28(true);
@@ -610,7 +696,7 @@ void Struct_801971A4::fn_801977BC(float dt)
                     unk2C[b]->fn_vt38(w);
                 }
             } else if (note.unkA == 2 && tailAt > headAt && unk4C[b] != 0) {
-                Struct_801F4F98* w = unk5C[heads++];
+                w = unk5C[heads++];
                 if (left) {
                     w->unk68 = 1;
                     w->fn_801F5DC8(0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 3);
@@ -619,12 +705,11 @@ void Struct_801971A4::fn_801977BC(float dt)
                     w->fn_801F5DC8(0.0f, 0.0f, 0.5f, 1.0f, 0.0f, 3);
                 }
                 w->fn_801F5CB0(unk4C[b]->unk74);
-                const Struct_801956F0_Color& c = unkC->unk34[note.unkA];
-                float alpha = c.unkC;
+                Struct_801956F0_Color c = unkC->unk34[note.unkA];
                 Struct_801F_Color color;
-                fn_setColor(color, c.unk0, c.unk4, c.unk8, alpha);
+                fn_setColor(color, c.unk0, c.unk4, c.unk8, c.unkC);
                 w->fn_801E8E20(&color, 0.0f);
-                w->fn_801E8CDC(note.unkC * (alpha * unk4C[b]->unk54), 0.0f);
+                w->fn_801E8CDC(note.unkC * (c.unkC * unk4C[b]->unk54), 0.0f);
                 w->fn_801F61FC(unk4C[b]->unk90.unk0, unk4C[b]->unk90.unk4);
                 w->fn_vt28(true);
                 w->fn_801E8F3C(x, 0.0f, 0.0f, 3);
@@ -633,16 +718,15 @@ void Struct_801971A4::fn_801977BC(float dt)
             if (tailAt > headAt && unk4C[b] != 0) {
                 Struct_801F4F98* t = unk84[tails];
                 t->fn_801F5CB0(unk4C[b]->unk74);
-                const Struct_801956F0_Color& c = unkC->unk34[note.unkA];
-                float alpha = c.unkC;
+                Struct_801956F0_Color c = unkC->unk34[note.unkA];
                 Struct_801F_Color color;
-                fn_setColor(color, c.unk0, c.unk4, c.unk8, alpha);
+                fn_setColor(color, c.unk0, c.unk4, c.unk8, c.unkC);
                 t->fn_801E8E20(&color, 0.0f);
-                t->fn_801E8CDC(note.unkC * (alpha * unk4C[b]->unk54), 0.0f);
+                t->fn_801E8CDC(note.unkC * (c.unkC * unk4C[b]->unk54), 0.0f);
                 t->fn_vt28(true);
                 t->fn_801E8F3C(x, 0.0f, 0.0f, 3);
-                float height = unk4C[b]->unk40.unk4;
-                float length = fabsf(tailX - x) + unk4C[b]->unk40.unk0;
+                float height = fn_height(unk4C[b]);
+                float length = fabsf(tailX - x) + fn_width(unk4C[b]);
                 if (left) {
                     t->fn_801F5DC8(0.0f, 0.0f, 2.0f * length / height, 1.0f, 0.0f, 3);
                 } else {
@@ -659,11 +743,42 @@ void Struct_801971A4::fn_801977BC(float dt)
             }
         }
     }
-    for (unsigned int i = heads; i < 10 && unk5C[i]->unk6D; i++) {
+    for (i = heads; i < 10 && unk5C[i]->unk6D; i++) {
         unk5C[i]->fn_vt28(false);
     }
-    for (unsigned int i = tails; i < 10 && unk84[i]->unk6D; i++) {
+    for (i = tails; i < 10 && unk84[i]->unk6D; i++) {
         unk84[i]->fn_vt28(false);
+    }
+}
+
+// Gets the players' instruments ready for the stage's song
+static inline void fn_readyPlayers(Struct_80195B74* stage)
+{
+    Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
+    int count = world->unk18C.unk4;
+    for (int i = 0; i < count; i++) {
+        Struct_80021F3C* p = fn_object(world->unk18C[i]);
+        if (p->fn_vt44() == 0x5B) {
+            static_cast<Struct_80198178*>(p->unk34)->fn_801992CC(stage);
+        }
+    }
+}
+
+// The winner celebrates and the other players don't
+static inline void fn_setWinner(Struct_80021F3C* winner)
+{
+    Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
+    int count = world->unk18C.unk4;
+    for (int i = 0; i < count; i++) {
+        Struct_80021F3C* p = fn_object(world->unk18C[i]);
+        if (p->fn_vt44() == 0x5B) {
+            Struct_80198178* player = static_cast<Struct_80198178*>(p->unk34);
+            if (p == winner) {
+                player->fn_80199568(31);
+            } else if (player->unk9D0 != 31) {
+                player->fn_80199568(32);
+            }
+        }
     }
 }
 
@@ -671,13 +786,11 @@ void Struct_801971A4::fn_801977BC(float dt)
 // RS_Begin(): loads the music and gets the players ready
 int fn_80198028(gmThread* a_thread)
 {
-    // NON-MATCHING: first draft
-    int i;
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
-    if (o == 0 || o->fn_vt44() != 0x5CU || o->unk34 == 0) {
+    Struct_80195B74* stage;
+    if (o == 0 || o->fn_vt44() != 0x5C || (stage = static_cast<Struct_80195B74*>(o->unk34)) == 0) {
         return GM_EXCEPTION;
     }
-    Struct_80195B74* stage = static_cast<Struct_80195B74*>(o->unk34);
     stage->unk36C = 1;
     stage->unk7C = lbl_804E67C8->unk64->fn_80048FD4(stage->unk74, false, 0.0f);
     if (stage->unk7C != 0) {
@@ -685,14 +798,7 @@ int fn_80198028(gmThread* a_thread)
         Struct_800477D4* music = stage->unk7C;
         music->fn_whenDone(fn_80197158, stage);
     }
-    Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
-    int count = world->unk18C.unk4;
-    for (i = 0; i < count; i++) {
-        Struct_80021F3C* p = fn_object(world->unk18C[i]);
-        if (p->fn_vt44() == 0x5BU) {
-            static_cast<Struct_80198178*>(p->unk34)->fn_801992CC(stage);
-        }
-    }
+    fn_readyPlayers(stage);
     return GM_OK;
 }
 
@@ -701,7 +807,7 @@ int fn_80198028(gmThread* a_thread)
 int fn_80198178(gmThread* a_thread)
 {
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
-    if (o == 0 || o->fn_vt44() != 0x5CU || o->unk34 == 0) {
+    if (o == 0 || o->fn_vt44() != 0x5C || o->unk34 == 0) {
         return GM_EXCEPTION;
     }
     static_cast<Struct_80195B74*>(o->unk34)->fn_80196E8C();
@@ -712,28 +818,15 @@ int fn_80198178(gmThread* a_thread)
 // RS_SetWinner(player): the winner celebrates and the others don't
 int fn_801981F8(gmThread* a_thread)
 {
-    // NON-MATCHING: first draft
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
-    if (o == 0 || o->fn_vt44() != 0x5CU || o->unk34 == 0) {
+    if (o == 0 || o->fn_vt44() != 0x5C || o->unk34 == 0) {
         return GM_EXCEPTION;
     }
     GM_CHECK_USER_PARAM(Struct_80021F3C*, lbl_804E6800, winner, 0);
-    if (winner->fn_vt44() != 0x5BU) {
+    if (winner->fn_vt44() != 0x5B) {
         return GM_EXCEPTION;
     }
-    Struct_800CB2A0* world = static_cast<Struct_800CB2A0*>(lbl_804E67C8);
-    int count = world->unk18C.unk4;
-    for (int i = 0; i < count; i++) {
-        Struct_80021F3C* const p = fn_object(world->unk18C[i]);
-        if (p->fn_vt44() == 0x5BU) {
-            Struct_80198178* player = static_cast<Struct_80198178*>(p->unk34);
-            if (p == winner) {
-                player->fn_80199568(31);
-            } else if (player->unk9D0 != 31) {
-                player->fn_80199568(32);
-            }
-        }
-    }
+    fn_setWinner(winner);
     return GM_OK;
 }
 
@@ -742,18 +835,6 @@ void fn_80198378(gmMachine* a_machine)
 {
     extern gmFunctionEntry lbl_8039DB28[3];
     a_machine->RegisterTypeLibrary(lbl_804E6800, lbl_8039DB28, 3);
-}
-
-// 0x80198F08
-void Struct_801E8300::fn_vt28(bool visible)
-{
-    unk6D = visible;
-}
-
-// 0x80198F10
-int Struct_801E8300::fn_vt2C()
-{
-    return 4;
 }
 
 // The script functions the stage registers

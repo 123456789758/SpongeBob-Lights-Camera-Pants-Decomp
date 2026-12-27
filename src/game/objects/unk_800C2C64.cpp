@@ -4,7 +4,6 @@
 // the climber's object plays as it hangs, climbs, slides and swings, and a list of objects the
 // script is told about when they touch the climber. Then the scripts' functions for it (they work
 // on the object that has the part, and on the climber). The names are made up.
-// NON-MATCHING: 4 functions
 #include "game/objects/unk_800C2C64.h"
 #include "game/effects/unk_800A6FC4.h"
 #include "game/util/unk_80104D88_Matrix.h"
@@ -15,6 +14,7 @@
 #include "engine/objects/parts/unk_800446B4.h"
 #include "engine/files/unk_80063AFC.h"
 #include "engine/math/unk_8009D3A8.h"
+#include "engine/world/unk_8005C3B0.h"
 #include "gmCallScript.h"
 #include "gmThread.h"
 #include "gmMachine.h"
@@ -35,7 +35,7 @@ float lbl_804E5754 = 0.0f;
 #pragma explicit_zero_data off
 float lbl_804E5758 = 1.0f;
 
-// The pair of numbers that say the stick isn't pushed (unk_8009C08C.cpp)
+// The pair of numbers that say the stick isn't pushed (unk_8009D394.cpp)
 
 // (this unit has its own copy)
 inline Struct_80007C74::Struct_80007C74() {}
@@ -53,7 +53,6 @@ Struct_800C2C64::~Struct_800C2C64() {
 // 0x800C2D28
 // Makes the part for o from its data
 Struct_8002CE84* fn_800C2D28(Struct_80021F3C* o, Struct_800C2D28_Data* data) {
-    // NON-MATCHING: first draft
     Struct_800C2C64* p = (Struct_800C2C64*)fn_800959F4(sizeof(Struct_800C2C64), 0);
     new (p) Struct_800C2C64;
     p->fn_vt10(o);
@@ -66,7 +65,7 @@ Struct_8002CE84* fn_800C2D28(Struct_80021F3C* o, Struct_800C2D28_Data* data) {
     p->unk2C->fn_800C4FF4(data->unkA8);
     p->unk2C->fn_800C4FFC(data->unkAC);
     p->unk2C->fn_800C5020(&data->unk8C);
-    p->unk30 = new Struct_80011A9C(data->unk9C, &data->unk8C, data->unk98, data->unkA0);
+    p->unk30 = new Struct_80011A9C(data->unk9C, &data->unk8C, data->unkA0, data->unk98);
     p->unk38 = data->unkA0;
     p->unk3C = (float)data->unk9C * data->unkA0;
     return p;
@@ -89,9 +88,20 @@ static inline int fn_limit(int n, int lo, int hi) {
     return n;
 }
 
+// Sets v to (x, y, z)
+static inline void fn_set(Struct_80007C74& v, float x, float y, float z) {
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+
+// Sets out to a vector at right angles to a and b
+static inline void fn_setCross(Struct_80007C74& out, const Struct_80007C74& a, const Struct_80007C74& b) {
+    fn_set(out, a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+
 // 0x800C2FAC
 void Struct_800C2C64::fn_vt2C(float dt) {
-    // NON-MATCHING: first draft
     if (unk28 || fn_800C3744()) {
         unk2C->fn_800C4AE8(dt);
         unk30->fn_80011E50(dt);
@@ -99,29 +109,29 @@ void Struct_800C2C64::fn_vt2C(float dt) {
         float down = unk2C->fn_800C50AC();
         float len = unk38;
         int n = (int)(down / len);
-        if (unk2C->fn_800C50AC() - (float)n * len > 0.5f * len) {
+        if (unk2C->fn_800C50AC() - (float)n * len > len / 2) {
             n++;
         }
         n = fn_limit(n, lbl_804E5748, (int)unk30->unk0.unk4 - 1);
         for (int i = 1; i <= n; i++) {
-            float step = unk38;
-            unk30->unk0[i] = unk30->unk4C + -unk2C->fn_800C50FC(false) * (float)i * step;
+            unk30->unk0[i] = unk30->unk4C + -unk2C->fn_800C50FC(false) * (float)i * unk38;
         }
         if (unk2C->fn_800C50AC() > 0.01f) {
             // Moves the object to where the end of the rope is
             Struct_80104D88_Matrix m(fn_matrix(fn_object()));
             Struct_80007C74 up(0.0f, 0.0f, 1.0f);
-            Struct_80007C74 right = fn_cross(up, unk2C->fn_800C50FC(false));
+            Struct_80007C74 right;
+            fn_setCross(right, up, unk2C->fn_800C50FC(false));
             Struct_80007C74 top = fn_cross(right, up);
-            m.unk0.unk0.x = right.x;
-            m.unk0.unk0.y = right.y;
-            m.unk0.unk0.z = right.z;
-            m.unk0.unk10.x = top.x;
-            m.unk0.unk10.y = top.y;
-            m.unk0.unk10.z = top.z;
-            m.unk0.unk20.x = up.x;
-            m.unk0.unk20.y = up.y;
-            m.unk0.unk20.z = up.z;
+            m.unk0.right.x = right.x;
+            m.unk0.right.y = right.y;
+            m.unk0.right.z = right.z;
+            m.unk0.up.x = top.x;
+            m.unk0.up.y = top.y;
+            m.unk0.up.z = top.z;
+            m.unk0.at.x = up.x;
+            m.unk0.at.y = up.y;
+            m.unk0.at.z = up.z;
             Struct_80007C74 hold = lbl_804C0F60;
             Struct_8002CF54* tree = fn_object()->fn_80022E30();
             if (tree != 0) {
@@ -131,11 +141,8 @@ void Struct_800C2C64::fn_vt2C(float dt) {
                 }
             }
             Struct_80007C74 pos = unk30->unk4C + -unk2C->fn_800C50FC(false) * unk2C->fn_800C50AC() - hold;
-            m.unk0.unk30.x = pos.x;
-            m.unk0.unk30.y = pos.y;
-            m.unk0.unk30.z = pos.z;
-            m.unk0.unkC &= ~0x20000;
-            RwFrameTransform(fn_object()->unk6C, &m.unk0, 0);
+            fn_setPos(m, pos);
+            fn_place(fn_object(), m);
         }
         unk40.fn_8001CE00(fn_object()->unk30);
         unk118[0].unkC = 1.0f;
@@ -222,8 +229,8 @@ bool Struct_800C2C64::fn_800C3744() {
     if (anchor == 0) {
         return false;
     }
-    RwMatrix* ltm = RwFrameGetLTM(anchor->unk6C);
-    Struct_80007C74 top(ltm->unk30);
+    RwMatrixTag* ltm = RwFrameGetLTM(anchor->unk6C);
+    Struct_80007C74 top(ltm->pos);
     float total = unk38 * (float)unk30->unk0.unk4;
     Struct_80007C74 bottom = top - Struct_80007C74(0.0f, total, 0.0f);
     unk30->fn_80011D38(&top, &bottom);
@@ -256,21 +263,21 @@ static inline bool fn_boxesTouch(const Struct_80007C74& a, const Struct_80007C74
 
 // 0x800C38F4
 void Struct_800C2C64::fn_800C38F4() {
-    // NON-MATCHING: first draft
     for (int i = 0; i < (int)unk238.unk4; i++) {
-        Struct_80021F3C* other = fn_getObject(unk238.unk0[i].unk4);
+        Struct_80021F3C* other = fn_findObject(unk238.unk0[i].unk4);
         if (other == 0) {
             fn_removeTrack(i);
             i--;
         } else {
-            Struct_80030D80* mine = fn_object()->unk2C;
             Struct_80030D80* theirs = other->unk2C;
+            Struct_80030D80* mine = fn_object()->unk2C;
             Struct_80007C74 myPos = fn_posOf(fn_object());
             myPos += mine->unk8 * 0.5f;
             Struct_80007C74 mySize = mine->unk14->unk3C;
-            Struct_80007C74 theirPos = fn_posOf(other) + theirs->unk8 * 0.5f;
+            Struct_80007C74 theirPos = fn_posOf(other);
+            theirPos += theirs->unk8 * 0.5f;
             if (fn_boxesTouch(myPos, mySize, theirPos, theirs->unk14->unk3C + unk238.unk0[i].unk8)) {
-                Struct_8004729C* script = static_cast<Struct_8004729C*>(fn_object()->unk24);
+                Struct_8004729C* script = fn_object()->unk24;
                 if (script != 0) {
                     // The script hears that the object touched the climber
                     if (gmCallScript::BeginObject(unk238.unk0[i].unk0.fn_80069074(), &script->unk18,
@@ -331,7 +338,6 @@ int fn_800C3E30(gmThread* a_thread) {
 // 0x800C40DC
 // RemoveTrackingObject(object): stops tracking the object
 int fn_800C40DC(gmThread* a_thread) {
-    // NON-MATCHING: first draft
     GM_CHECK_NUM_PARAMS(1);
     GM_CHECK_USER_PARAM(Struct_80021F3C*, lbl_804E6800, target, 0);
     Struct_80021F3C* o = (Struct_80021F3C*)a_thread->ThisUser_NoChecks();
@@ -344,7 +350,7 @@ int fn_800C40DC(gmThread* a_thread) {
     }
     Struct_80026CAC h(target);
     for (int i = 0; i < (int)rope->unk238.unk4; i++) {
-        if (rope->unk238.unk0[i].unk4.unk0 == h.unk0) {
+        if (rope->unk238[i].unk4 == h) {
             rope->fn_removeTrack(i);
             break;
         }
@@ -452,7 +458,7 @@ int fn_800C46AC(gmThread* a_thread) {
     if (rope == 0) {
         return GM_EXCEPTION;
     }
-    a_thread->PushFloat(57.29578f * rope->unk2C->fn_800C5378());
+    a_thread->PushFloat(57.295776f * rope->unk2C->fn_800C5378());
     return GM_OK;
 }
 

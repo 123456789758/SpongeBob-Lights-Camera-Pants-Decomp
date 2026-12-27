@@ -21,7 +21,7 @@ bool Struct_800E3840::fn_vt24(Struct_8005DF84* world, Struct_80022270* data) {
     Struct_800B608C::fn_vt24(world, data);
     unk34 = fn_800DF6D0(this, reinterpret_cast<Struct_800DF6D0_Data*>(data));
     if (unk38 != 0) {
-        unk38->unk28 = (void (*)())&fn_800DFB28;
+        unk38->unk28 = &fn_800DFB28;
     }
     return true;
 }
