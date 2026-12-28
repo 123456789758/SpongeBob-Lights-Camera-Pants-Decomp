@@ -34,8 +34,18 @@ files, but linked from the original objects ([see below](#renderware)).
 
 The game code is THQ Studio Australia's engine ([`src/engine`](src/engine), 1983 functions) and the
 game built on it ([`src/game`](src/game), 6887). All of it is written out in C++, except one text
-drawing function (`fn_800B4C64`) that was hand-written assembly in the original. The original names
-aren't known, so files, classes and functions are named after their addresses.
+drawing function (`DrawTextToFrameBuffer`) that was hand-written assembly in the original.
+
+Only some of the original names are known. The real ones are those the game itself spells (in its scripts,
+strings and error messages); the others are made up. The comment at the top of each file says whether
+the file's name is real and which names in it are, and a `// real (...)` tag marks a real name where
+it's declared. What isn't understood yet keeps a name made from its address or offset (`fn_<address>`,
+`unk<offset>`).
+
+Some of the original code has undefined behavior, such as values read before they're set. Where fixing
+it would change the compiled code, the safe version is behind `#if AVOID_UB`. That's off by default; to
+turn it on, add `-DAVOID_UB=1` to `cflags_base` in [`configure.py`](configure.py) (the build then no
+longer matches).
 
 `ninja` prints these numbers at the end of every build; `build/GQQE78/report.json` has them per
 file and per function.

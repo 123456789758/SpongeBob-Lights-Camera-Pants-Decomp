@@ -4,6 +4,9 @@ object: sys/main.dol
 hash: D725B027B32A4AD7DF4813751A94A57DE27612CA
 symbols: config/GQQE78/symbols.txt
 splits: config/GQQE78/splits.txt
+# As dtk's own, but every section starts at a multiple of 32, also when the code's size isn't the original's:
+# the disc drive only reads to such addresses, so after a reset such a section would be loaded 16 bytes too low.
+ldscript_template: config/GQQE78/ldscript.tpl
 # Change this to match the linker version.
 # See config.example.yml for a list.
 mw_comment_version: 11
