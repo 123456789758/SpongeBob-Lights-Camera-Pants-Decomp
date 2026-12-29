@@ -27,6 +27,9 @@
 #include "game/UnlockIds.h"
 #include <new>
 #include <string.h>
+#if QUICK_MENU_SCROLLING
+#include "game/menus/QuickMenuScrolling.h"
+#endif
 
 extern "C" int stricmp(const char* a_first, const char* a_second);
 
@@ -106,6 +109,11 @@ static CharacterInfo* s_unusedCharacters[4] = {
     GetCharacter(1),
 };
 
+#if E3_DEMO_MODE
+// How many human players (1 to 4) character select waits for in E3 demo mode
+static const int E3_NUM_PLAYERS = 1;
+#endif
+
 // 0x80293A48
 SBCharSelectModule::SBCharSelectModule() {
     m_savedOverlayStyle = 0;
@@ -124,6 +132,10 @@ SBCharSelectModule::SBCharSelectModule() {
     m_isSetFromProfile = false;
     unk211 = false;
     m_characterSelectNumPlayers = 0;
+#if E3_DEMO_MODE
+    // E3 mode has no screen that asks
+    m_characterSelectNumPlayers = E3_NUM_PLAYERS;
+#endif
     m_wasHeadingVisible = false;
     unk214 = -1;
     m_chooser = -1;
@@ -1301,40 +1313,64 @@ bool CharSelectInput::Read(float a_dt, int a_pad) {
             break;
         case STICK_UP:
             if (stickY <= -0.2f) {
+#if QUICK_MENU_SCROLLING
+                if (IsMenuRepeatDue(m_holdTime[a_pad], a_dt)) {
+                    m_pressed[a_pad] |= UP;
+                }
+#else
                 if ((m_holdTime[a_pad] += a_dt) >= 0.25f) {
                     m_pressed[a_pad] |= UP;
                     m_holdTime[a_pad] = 0.0f;
                 }
+#endif
             } else {
                 m_stickHeld[a_pad] = STICK_CENTRE;
             }
             break;
         case STICK_DOWN:
             if (stickY >= 0.2f) {
+#if QUICK_MENU_SCROLLING
+                if (IsMenuRepeatDue(m_holdTime[a_pad], a_dt)) {
+                    m_pressed[a_pad] |= DOWN;
+                }
+#else
                 if ((m_holdTime[a_pad] += a_dt) >= 0.25f) {
                     m_pressed[a_pad] |= DOWN;
                     m_holdTime[a_pad] = 0.0f;
                 }
+#endif
             } else {
                 m_stickHeld[a_pad] = STICK_CENTRE;
             }
             break;
         case STICK_LEFT:
             if (stickX <= -0.2f) {
+#if QUICK_MENU_SCROLLING
+                if (IsMenuRepeatDue(m_holdTime[a_pad], a_dt)) {
+                    m_pressed[a_pad] |= LEFT;
+                }
+#else
                 if ((m_holdTime[a_pad] += a_dt) >= 0.25f) {
                     m_pressed[a_pad] |= LEFT;
                     m_holdTime[a_pad] = 0.0f;
                 }
+#endif
             } else {
                 m_stickHeld[a_pad] = STICK_CENTRE;
             }
             break;
         case STICK_RIGHT:
             if (stickX >= 0.2f) {
+#if QUICK_MENU_SCROLLING
+                if (IsMenuRepeatDue(m_holdTime[a_pad], a_dt)) {
+                    m_pressed[a_pad] |= RIGHT;
+                }
+#else
                 if ((m_holdTime[a_pad] += a_dt) >= 0.25f) {
                     m_pressed[a_pad] |= RIGHT;
                     m_holdTime[a_pad] = 0.0f;
                 }
+#endif
             } else {
                 m_stickHeld[a_pad] = STICK_CENTRE;
             }
@@ -1347,7 +1383,12 @@ bool CharSelectInput::Read(float a_dt, int a_pad) {
 // 0x80298880
 void SBCharSelectModule::Leave() {
     m_isEveryoneDone = false;
+#if E3_DEMO_MODE
+    // the menu script goes back to the title on this
+    Send("timeoutToTitle");
+#else
     Send("fail");
+#endif
     unk209 = true;
     m_phase = PHASE_LEFT;
     static_cast<FrontEndScreen*>(m_list)->SetState(3);

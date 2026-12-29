@@ -353,6 +353,11 @@ void IMovePhysics::Update(float a_dt) {
             QuatFromMatrix(&rotation, &matrix, 1);
             InvertQuat(m_rootTurn);
             MultiplyQuat(&rotation, &m_rootTurn);
+#if FIX_BUGS
+            // The turn is off: nothing to take back until the animation gives a new one
+            m_rootTurn.imag.x = m_rootTurn.imag.y = m_rootTurn.imag.z = 0.0f;
+            m_rootTurn.real = 1.0f;
+#endif
             Vector3 pos(matrix.pos);
             MatrixFromQuat(&matrix, &rotation);
             matrix.pos.x = pos.x;

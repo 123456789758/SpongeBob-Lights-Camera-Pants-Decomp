@@ -146,7 +146,7 @@ public:
     /* 0x3F0 */ float unk3F0;              // set to 0, never read
     /* 0x3F4 */ float unk3F4;              // set to 0, never read
     /* 0x3F8 */ float unk3F8;              // set to 0, never read
-    /* 0x3FC */ GameObjectHandle m_targetPearl;  // never set
+    /* 0x3FC */ GameObjectHandle m_targetPearl;  // only set with FIX_BUGS
     /* 0x400 */ float unk400;            // set to 0, never read
     /* 0x404 */ float unk404;            // set to 0, never read
     /* 0x408 */ float m_botSmackChance;  // that the AI aims a pearl it reflects

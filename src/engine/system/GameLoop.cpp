@@ -10,6 +10,9 @@
 #include "engine/objects/GameObjectMaker.h"
 #include "engine/rendering/RenderSystem.h"
 #include "engine/files/ResourceSystem.h"
+#if FASTER_LOADING
+#include "engine/files/DiscCache.h"
+#endif
 #include "engine/util/SharedString.h"
 #include "engine/util/Clock.h"
 #include "engine/memory/EngineHeap.h"
@@ -32,6 +35,12 @@
 #include "engine/files/RwStreamTypes.h"
 #include "engine/system/RwVideoMode.h"
 #include "game/system/GameObjectType.h"
+#if SCRIPT_MESSAGES_ON_SCREEN
+#include "engine/macros.h"
+#endif
+#if SCRIPT_MESSAGES_ON_SCREEN && ON_SCREEN_DEBUG_TEXT
+#include <math.h>
+#endif
 
 // From RenderWare (only the parts used)
 struct RwFrame;
@@ -128,6 +137,74 @@ Screen* g_screens[10];
 Stopwatch g_smoothingTimer;
 Stopwatch g_workTimer;
 
+#if SCRIPT_MESSAGES_ON_SCREEN
+// The scripts' last messages, and where they're shown
+static char s_scriptMessages[12][64];
+static int s_oldestScriptMessage;  // the next to be replaced
+static const float SCRIPT_MESSAGE_X = 24.0f;
+static const float SCRIPT_MESSAGE_Y = 40.0f;  // of the first
+static const float SCRIPT_MESSAGE_LINE_HEIGHT = 16.0f;
+
+void AddScriptMessage(const char* a_text) {
+    if (*a_text == '\0') {
+        return;
+    }
+    char* message = s_scriptMessages[s_oldestScriptMessage];
+    int i;
+    for (i = 0; i < ARRAY_SIZE(s_scriptMessages[0]) - 1 && a_text[i] != '\0'; i++) {
+        // a line break would draw over the next message
+        message[i] = a_text[i] < ' ' ? ' ' : a_text[i];
+    }
+    message[i] = '\0';
+    s_oldestScriptMessage = (s_oldestScriptMessage + 1) % ARRAY_SIZE(s_scriptMessages);
+}
+#endif
+
+#if SCRIPT_MESSAGES_ON_SCREEN && ON_SCREEN_DEBUG_TEXT
+// Whether this frame's debug text is in the way of a message at a_y
+static bool IsDebugTextNear(float a_y) {
+    for (unsigned int i = 0; i < g_debugText->m_size; i++) {
+        if (fabsf(g_debugText->m_data[i].m_y - a_y) < SCRIPT_MESSAGE_LINE_HEIGHT) {
+            return true;
+        }
+    }
+    return false;
+}
+#endif
+
+#if SCRIPT_MESSAGES_ON_SCREEN
+// Oldest first
+static void QueueScriptMessages() {
+    float y = SCRIPT_MESSAGE_Y;
+    for (int i = 0; i < ARRAY_SIZE(s_scriptMessages); i++) {
+        const char* message = s_scriptMessages[(s_oldestScriptMessage + i) % ARRAY_SIZE(s_scriptMessages)];
+        if (*message == '\0') {
+            continue;
+        }
+#if ON_SCREEN_DEBUG_TEXT
+        while (IsDebugTextNear(y)) {
+            y += SCRIPT_MESSAGE_LINE_HEIGHT;
+        }
+#endif
+        QueueString(message, 0, SCRIPT_MESSAGE_X, y);
+        y += SCRIPT_MESSAGE_LINE_HEIGHT;
+    }
+}
+#endif
+
+#if ON_SCREEN_DEBUG_TEXT
+void AddDebugText(float a_x, float a_y, const char* a_text) {
+    if (g_debugText == 0) {
+        return;
+    }
+    DebugTextLine line;
+    line.m_text = a_text;
+    line.m_x = a_x;
+    line.m_y = a_y;
+    g_debugText->Add(line);
+}
+#endif
+
 // 0x8002096C
 bool InitGame() {
     if (g_gameStarted != 0) {
@@ -160,6 +237,9 @@ bool InitGame() {
     RegisterGameObjectType(GOT_CUT_SCENE_OBJECT, new GameObjectMakerFor<CutSceneObject>);
     g_input = CreateInput();
     g_soundSystem = CreateSoundSystem();
+#if FASTER_LOADING
+    g_discCache.Start();
+#endif
     g_moviePlayer = CreateMoviePlayer();
     g_secondMoviePlayer = 0;
     g_memoryCard = CreateMemoryCard();
@@ -228,6 +308,9 @@ void ShutdownGame() {
             g_input->Release();
             g_input = 0;
         }
+#if FASTER_LOADING
+        g_discCache.Stop();
+#endif
         if (g_soundSystem != 0) {
             g_soundSystem->Release();
             g_soundSystem = 0;
@@ -303,7 +386,15 @@ void UpdateGame(float a_dt) {
     }
     SetTextColor(0xFF, 0xFF, 0xFF, 0xFF);
     SetTextCamera(g_rwCamera);
+#if SCRIPT_MESSAGES_ON_SCREEN || ON_SCREEN_DEBUG_TEXT
+    // boot.fon isn't loaded, which would leave the text in whatever font was used last
+    SetTextFont("sbhud.fon");
+#else
     SetTextFont("boot.fon");
+#endif
+#if SCRIPT_MESSAGES_ON_SCREEN
+    QueueScriptMessages();
+#endif
     for (unsigned int i = 0; i < g_debugText->m_size; i++) {
         DebugTextLine* line = &g_debugText->m_data[i];
         QueueString(line->m_text.m_chars, 0, line->m_x, line->m_y);

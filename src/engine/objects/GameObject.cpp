@@ -97,8 +97,15 @@ void GameObject::Destroy() {
 // 0x80022270
 bool GameObject::Init(World* a_world, ObjectData* a_data) {
     m_world = a_world;
+#if FIX_BUGS
+    if (a_data != 0) {
+        m_name = a_data->m_name;
+        TakeResources(m_world->GetPackResources(a_data->m_packIndex));
+    }
+#else
     m_name = a_data->m_name;
     TakeResources(m_world->GetPackResources(a_data->m_packIndex));
+#endif
     m_frame = RwFrameCreate();
     //! @bug: a_data is checked only here, after it's been read. Nothing uses this: every object is
     //! made from data

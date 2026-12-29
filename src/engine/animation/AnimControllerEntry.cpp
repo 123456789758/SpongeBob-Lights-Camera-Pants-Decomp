@@ -247,7 +247,11 @@ void AnimController::UnloadSet() {
                 //! @bug: the entries are 12 bytes (as in OnLoaded) but stepped 8 here, so after the first the
                 //! wrong strings are compared and some of the set's animations aren't detached. No effect in
                 //! the game: a set only goes with its object, and Reset then clears every entry
+#if FIX_BUGS
+                const char* name = ((AnimSetAnim*)set->m_anims)[i].m_name;
+#else
                 const char* name = ((AnimSetName*)set->m_anims)[i].m_name;
+#endif
                 for (unsigned int j = 0; j < m_entries.m_size; j++) {
                     if (stricmp(name, m_entries.m_data[j]->m_name.m_chars) == 0) {
                         if (m_entries.m_data[j]->m_blend != 0) {
@@ -437,6 +441,10 @@ int gmfAnimControllerPlayCustomAnim(gmThread* a_thread) {
                         //! @bug: a resource with no animation leaves the entry in place: the controller's own
                         //! animations stay off and every later custom one fails. Doesn't happen in the game: every
                         //! animation the scripts play this way is on the disc
+#if FIX_BUGS
+                        delete controller->m_custom.m_entry;
+                        controller->m_custom.m_entry = 0;
+#endif
                         return GM_EXCEPTION;
                     }
                     a_thread->PushUser(controller->m_custom.m_done.GetUserObject());

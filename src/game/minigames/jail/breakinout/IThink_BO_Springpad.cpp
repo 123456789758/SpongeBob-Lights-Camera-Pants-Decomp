@@ -63,6 +63,14 @@ static inline bool IsStopped(IMove* a_move) {
     return mover->GetFlags() == 0 || mover->GetFlags() == MOVE_STATE_TURN_TO_TARGET;
 }
 
+#if FIX_BUGS
+// Whether the stuck check is holding the mover still. The mover's next update clears the flag
+// that says so, which leaves it looking stopped
+static inline bool IsHeld(const BO_StuckCheck& a_check) {
+    return a_check.m_isSet && a_check.m_heldTime > 0.5f;
+}
+
+#endif
 // The inmate's script event for landing on a springpad; the springpad plays its bounce with it
 const char* g_BO_springpadBounceEvent = "OnSpringPadBounce";
 
@@ -180,8 +188,14 @@ void IThink_BO_Springpad::UpdateMovement(float a_dt) {
     case STATE_SPOOKED:
         if (IsStopped(mover) && m_safeSpot != 0) {
             Vector3 spot = *m_safeSpot;
+#if FIX_BUGS
+            if ((!m_isGoingRound && !IsHeld(m_stuckCheck) && IsSameVector(*mover->GetTarget(), spot)) ||
+                FlatDistance(spot, position) < 0.3f)
+#else
             if ((!m_isGoingRound && IsSameVector(*mover->GetTarget(), spot)) ||
-                FlatDistance(spot, position) < 0.3f) {
+                FlatDistance(spot, position) < 0.3f)
+#endif
+            {
                 SetState(STATE_HIDING, false);
             } else {
                 mover->SetFlags(MOVE_STATE_TO_TARGET);
@@ -281,7 +295,12 @@ void IThink_BO_Springpad::UpdateMoving(float a_dt) {
         }
     }
     if (IsStopped(GetGameObject()->m_move)) {
-        if ((!m_isGoingRound && IsSameVector(*mover->GetTarget(), spot)) || isThere) {
+#if FIX_BUGS
+        if ((!m_isGoingRound && !IsHeld(m_stuckCheck) && IsSameVector(*mover->GetTarget(), spot)) || isThere)
+#else
+        if ((!m_isGoingRound && IsSameVector(*mover->GetTarget(), spot)) || isThere)
+#endif
+        {
             SetState(STATE_READY, false);
         } else {
             mover->SetFlags(MOVE_STATE_TO_TARGET);

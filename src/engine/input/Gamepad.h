@@ -65,10 +65,18 @@ public:
             //! game has keys at 0 and at its length
             if (a_time <= GetTime(0)) {
                 elapsed = a_time + (m_length - GetTime(i));
+#if FIX_BUGS
+                span = (m_length - GetTime(i)) + GetTime(0);
+#else
                 span = (m_length - GetTime(i)) + GetTime(i);
+#endif
             } else {
                 elapsed = a_time - GetTime(i);
+#if FIX_BUGS
+                span = (m_length - GetTime(i)) + GetTime(0);
+#else
                 span = (m_length - GetTime(i)) + GetTime(i);
+#endif
             }
         } else {
             elapsed = a_time - GetTime(i);

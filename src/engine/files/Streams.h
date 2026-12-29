@@ -180,6 +180,9 @@ public:
     /* 0x10 */ void* m_file;
     /* 0x14 */ unsigned int m_start;  // where it starts in its archive (0 if it isn't in one)
     /* 0x18 */ unsigned int m_size;
+#if FASTER_LOADING
+    bool m_useDiscCache;  // asynchronous reads go through the disc cache
+#endif
 };
 
 // The archives (ArchiveFile.cpp): frees them all, opens one, closes one

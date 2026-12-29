@@ -47,8 +47,13 @@ TextObject::~TextObject() {
     //! @bug: Resize(0) is inside the loop, so only the first line is freed and the others leak
     for (unsigned int i = 0; i < m_lines.m_size; i++) {
         MemFree(m_lines.m_data[i]);
+#if !FIX_BUGS
         m_lines.Resize(0);
+#endif
     }
+#if FIX_BUGS
+    m_lines.Resize(0);
+#endif
 }
 
 // 0x800B8698
@@ -114,7 +119,7 @@ bool TextObject::Init(World* a_world, ObjectData* a_data) {
 // 0x800B8EBC
 void TextObject::AddLine(const unsigned short* a_line) {
     //! @bug: one byte too few: the 16-bit terminator's second byte is written past the block
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     unsigned short* copy = (unsigned short*)MemAlloc((WideStringLength(a_line) + 1) * 2, 0);
 #else
     unsigned short* copy = (unsigned short*)MemAlloc(WideStringLength(a_line) * 2 + 1, 0);

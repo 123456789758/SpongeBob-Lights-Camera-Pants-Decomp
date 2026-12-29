@@ -29,8 +29,13 @@ CameraMode* CreateChaseCameraMode(Camera* a_camera, PartData* a_data) {
         mode->m_speedDistance = chaseData->m_speedDistance;
         mode->m_cameraLerpTime = chaseData->m_cameraLerpTime;
         mode->m_distance = chaseData->m_distance;
-        //! @bug: overwritten below: m_lookHeight was meant, which stays 1 (mg_0028's cameras have 2.5)
+        //! @bug: overwritten below: m_lookHeight was meant, which stays 1 (mg_0028's cameras have 2.5).
+        //! Not part of FIX_BUGS, as the car is then lower on the screen, behind the lap counter
+#if FLOOR_IT_CAMERA_FIX
+        mode->m_lookHeight = chaseData->m_lookHeight;
+#else
         mode->m_cameraHeight = chaseData->m_lookHeight;
+#endif
         mode->m_cameraHeight = chaseData->m_cameraHeight;
     }
     return mode;

@@ -318,6 +318,11 @@ void IMoveBiPed::Update(float a_dt) {
         rootTurn->imag.z *= inv;
         rootTurn->real *= inv;
         MultiplyQuat(&rotation, rootTurn);
+#if FIX_BUGS
+        // The turn is off: nothing to take back until the animation gives a new one
+        m_rootTurn.imag.x = m_rootTurn.imag.y = m_rootTurn.imag.z = 0.0f;
+        m_rootTurn.real = 1.0f;
+#endif
         float px = m_matrix.pos.x;
         float py = m_matrix.pos.y;
         float pz = m_matrix.pos.z;
@@ -555,6 +560,11 @@ void IMoveBiPed::Turn(float a_dt) {
                 }
                 Brake(a_dt);
                 m_isBrakingToTurn = true;
+#if FIX_BUGS
+                if (m_deceleration == 0.0f) {
+                    break;  // braking changes nothing
+                }
+#endif
             }
         } while (dist < radius);
     }
@@ -1444,7 +1454,11 @@ int gmfIMoveBiPedApplyPhysicsImpulseObject(gmThread* a_thread) {
     GameObject* object = (GameObject*)a_thread->ThisUser_NoChecks();
     //! @bug: reads object->m_world before checking the object for NULL. Nothing uses this: only
     //! players that exist call it
+#if FIX_BUGS
+    GameObject* from = object != 0 ? object->m_world->FindObject(name) : 0;
+#else
     GameObject* from = object->m_world->FindObject(name);
+#endif
     if (object != 0 && from != 0 && HasMovePart(object, 3)) {
         Vector3 fromPos(from->m_frame->modelling.pos);
         Vector3 away(object->m_frame->modelling.pos);
@@ -1537,7 +1551,11 @@ int gmfIMoveBiPedEnablePathSearching(gmThread* a_thread) {
         if (on != 0) {
             //! @bug: drops all the other flags where it should add MOVE_OPT_PATH_SEARCH ("off" clears only
             //! that one). Nothing uses this: no script calls it
+#if FIX_BUGS
+            GetBiPed(object)->AddScriptFlags(MOVE_OPT_PATH_SEARCH);
+#else
             GetBiPed(object)->SetScriptFlags(MOVE_OPT_PATH_SEARCH);
+#endif
         } else {
             GetBiPed(object)->ClearScriptFlags(MOVE_OPT_PATH_SEARCH);
         }

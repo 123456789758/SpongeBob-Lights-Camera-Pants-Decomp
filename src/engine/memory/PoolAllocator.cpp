@@ -62,7 +62,11 @@ void PoolAllocator::Free(void* a_block) {
         Bucket** slot = ((Bucket***)a_block)[-1];
         (*slot)->Free(a_block);
         //! @bug: allocating adds 32 << size, so this leaves half of it counted. Nothing reads the count
+#if FIX_BUGS
+        m_bytesUsed -= 32 << (slot - m_buckets);
+#else
         m_bytesUsed -= 16 << (slot - m_buckets);
+#endif
     }
 }
 

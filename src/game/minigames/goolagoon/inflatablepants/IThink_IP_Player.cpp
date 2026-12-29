@@ -1679,6 +1679,9 @@ void IThink_IP_Player::BounceOffObject(GameObject* a_object, const Vector3* a_po
         //! @bug: both branches push right: on top of an object, a drift of 0.1 left becomes 0.05 right,
         //! where the push left would have made it 0.25 left
         if (m_velocity.x < 0.0f) {
+#if FIX_BUGS
+            push.x = -push.x;
+#endif
             AddPush(&push, false);
         } else {
             AddPush(&push, false);

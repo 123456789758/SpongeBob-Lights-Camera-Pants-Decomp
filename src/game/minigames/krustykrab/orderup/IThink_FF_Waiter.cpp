@@ -252,6 +252,12 @@ void IThink_FF_Waiter::StepIdle(float a_dt) {
             }
             //! @bug: a button pressed in the same frame as the stick acts on the spot just headed
             //! for: the action starts at once, and the move is dropped partway
+#if FIX_BUGS
+            // No button counts in the frame the stick starts a move
+            if (m_state == STATE_MOVE) {
+                return;
+            }
+#endif
             if (m_spot == SPOT_COUNTER && m_order != 0) {
                 ClearPresses();
                 bool pressed = false;
@@ -364,6 +370,9 @@ void IThink_FF_Waiter::StepScriptedMove(float a_dt) {
         } else if (UpdateMove(a_dt)) {
             //! @bug: m_spot isn't set to SPOT_START. No visible effect: the scripts only walk the
             //! players back at half time, and then make new ones
+#if FIX_BUGS
+            m_spot = SPOT_START;
+#endif
             FF_Place* spot = m_spots[SPOT_START];
             SetObjectTransform(object, spot->m_transform);
             m_step++;
@@ -542,6 +551,9 @@ void IThink_FF_Waiter::StepEnterOrder(float a_dt) {
                         gmCallScript::Thread()->m_user = (int)object;
                         gmCallScript::End();
                     }
+#if FIX_BUGS
+                    return;
+#endif
                 }
                 if (pad->JustPressed(FF_BUTTON_ORDER_1)) {
                     pressed = true;
@@ -890,7 +902,7 @@ int gmfFF_Waiter_SetComboLength(gmThread* a_thread) {
     GM_CHECK_INT_PARAM(length, 0);
     //! @bug: not limited: a length over 10 runs past m_combo and m_pressed. No script calls this
     //! function
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     if (length > IThink_FF_Waiter::MAX_COMBO) {
         length = IThink_FF_Waiter::MAX_COMBO;
     }

@@ -27,6 +27,11 @@ int SD_PickMove(int a_min, int a_max, int a_avoid) {
     //! @bug: RandRange can give its upper end (when rand() is 32767), so this can give a_max + 1:
     //! a dance of the next size, or, for a large one, 13, the "Wrong" animation.
     int move = (int)RandRange((float)a_min, (float)(a_max + 1));
+#if FIX_BUGS
+    if (move > a_max) {
+        move = a_max;
+    }
+#endif
     if (move == a_avoid) {
         if (move == a_min) {
             move++;
@@ -90,6 +95,10 @@ IThink_SD_Manager* CreateIThink_SD_Manager(GameObject* a_object, ObjectData* a_d
     manager->SetOwner(a_object);
     manager->SetUp(data, false);
     manager->m_danceFile = data->m_danceFile;
+#if JIG_TEST_DANCE
+    // the developers' animation test, which nothing else loads
+    manager->m_danceFile = "sp_debug.xml";
+#endif
     manager->m_iconName = data->m_iconName;
     for (int i = 0; i < ARRAY_SIZE(manager->m_staves); i++) {
         manager->m_staves[i] = data->m_staves[i];
@@ -385,8 +394,15 @@ void IThink_SD_Manager::BuildTimeline(unsigned int a_index) {
                               : 0.0f;
     halfPointAnim *= 0.5f;
     if (atoi(m_events.m_data[i].m_args.CStr()) > 0) {
-        // a numbered move, as in sp_debug.xml, which nothing loads (leftover)
+        // a numbered move, as in the developers' test, sp_debug.xml (leftover: only JIG_TEST_DANCE
+        // loads it)
+        //! @bug: RandRange can give 8 here too (when rand() is 32767), which is no button.
         int button = (int)RandRange(0.0f, 8.0f);
+#if FIX_BUGS
+        if (button >= SD_NUM_BUTTON_KINDS) {
+            button = SD_NUM_BUTTON_KINDS - 1;
+        }
+#endif
         m_buttons.Insert(0, button);
         for (int place = 0; place < SD_NUM_PLACES; place++) {
             IThink_SD_Player* dancer = GetDancer(place);
@@ -441,6 +457,11 @@ void IThink_SD_Manager::BuildTimeline(unsigned int a_index) {
             } else {
                 button = (int)RandRange(0.0f, 8.0f);
             }
+#if FIX_BUGS
+            if (button >= SD_NUM_BUTTON_KINDS) {
+                button = SD_NUM_BUTTON_KINDS - 1;
+            }
+#endif
             m_buttons.Insert(0, button);
         }
         for (int place = 0; place < SD_NUM_PLACES; place++) {
@@ -707,6 +728,10 @@ int gmfSD_SetNumButtons(gmThread* a_thread) {
     }
     GM_CHECK_INT_PARAM(numButtons, 0);
     manager->m_numButtons = numButtons;
+#if JIG_TEST_DANCE
+    // the test's moves are too close together to fit more
+    manager->m_numButtons = 1;
+#endif
     return GM_OK;
 }
 

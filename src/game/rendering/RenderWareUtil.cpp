@@ -432,6 +432,12 @@ RpAtomic* SetAtomicTint(RpAtomic* a_atomic, void* a_data) {
         //! @bug: a_rgba is NULL when a model or a clump effect stops being tinted, and is read here for
         //! every particle of an emitter in its clump. Nothing uses this: every tint the game takes off
         //! is on a model without particles
+#if FIX_BUGS
+        // no tint to put on: the particles keep their colors until they die
+        if (rgba == 0) {
+            return a_atomic;
+        }
+#endif
         ParticleEmitter* emitter = RpPrtStdAtomicGetEmitter(a_atomic);
 #if AVOID_UB
         // without a PTank the offset is -1: there are no particles to recolor
@@ -470,6 +476,14 @@ static inline const unsigned char* GetSecondKeyData(RtAnimInterpolator* a_interp
     return static_cast<const unsigned char*>(a_interpolator->pCurrentAnim->pFrames)
            + a_interpolator->currentAnimKeyFrameSize + sizeof(void*);
 }
+
+#if FIX_BUGS
+// The same for any key frame
+static inline const unsigned char* GetKeyData(RtAnimInterpolator* a_interpolator, int a_index) {
+    return static_cast<const unsigned char*>(a_interpolator->pCurrentAnim->pFrames)
+           + a_index * a_interpolator->currentAnimKeyFrameSize + sizeof(void*);
+}
+#endif
 
 // 0x800AE9F4
 // Orders two materials by texture, color, surface, animations, effects and pipeline (0 if alike;
@@ -549,8 +563,13 @@ int CompareMaterials(RpMaterial* a_first, RpMaterial* a_second, unsigned char a_
                     //! @bug: k is not used, so every pass compares the second key frame: animations
                     //! that differ only in other key frames count as the same. No effect in the game: only Don the
                     //! Whale's eyelids in the cutscenes are such a pair that is shown, and no scene moves them
+#if FIX_BUGS
+                    int difference = memcmp(GetKeyData(interpA, k), GetKeyData(interpB, k),
+                                            interpA->pCurrentAnim->interpInfo->animKeyFrameSize - sizeof(void*));
+#else
                     int difference = memcmp(GetSecondKeyData(interpA), GetSecondKeyData(interpB),
                                             interpA->pCurrentAnim->interpInfo->animKeyFrameSize - sizeof(void*));
+#endif
                     if (difference != 0) {
                         return difference;
                     }

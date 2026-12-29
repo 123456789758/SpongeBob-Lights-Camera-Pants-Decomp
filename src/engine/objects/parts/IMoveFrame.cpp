@@ -325,7 +325,7 @@ void IMoveFrame::Update(float a_dt) {
                 }
                 //! @bug: on the frame it wraps round, keyThen stays -1 and m_keys[-1] is read. Nothing uses
                 //! this: no path in the game has a wait time
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
                 if (keyNow != keyThen && keyThen >= 0)
 #else
                 if (keyNow != keyThen)
@@ -699,10 +699,17 @@ int gmfIMoveFrameStart(gmThread* a_thread) {
         part->m_ease = ease;
         //! @bug: loop does nothing: there-and-back is read from MOVE_OPT_THERE_AND_BACK, not this state flag.
         //! In The Tide Piper the cages, started with 0, go round the arena instead of back and forth
+#if FIX_BUGS
+        part->ClearScriptFlags(MOVE_OPT_THERE_AND_BACK);
+        if (loop == 0) {
+            part->AddScriptFlags(MOVE_OPT_THERE_AND_BACK);
+        }
+#else
         part->ClearFlags(MOVE_STATE_FRAME_UNK40);
         if (loop == 0) {
             part->SetFlags(MOVE_STATE_FRAME_UNK40);
         }
+#endif
         part->m_waitTime = wait;
         part->Send("START");
         return GM_OK;

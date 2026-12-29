@@ -29,7 +29,7 @@ bool HLCPlayerPants::Init(World* world, ObjectData* data)
     m_reach = pantsData->m_reach;
     //! @bug: the pants' data in the level ends at 0x84, so these two read the start of their model's
     //! data, which follows it (nothing reads the copies)
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     unk7C = 0.0f;
     unk80 = 0.0f;
 #else

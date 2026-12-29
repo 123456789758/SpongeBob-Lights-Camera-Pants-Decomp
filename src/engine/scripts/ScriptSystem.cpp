@@ -18,6 +18,9 @@
 #include "gmArrayLib.h"
 #include "dolphin/os.h"
 #include "engine/world/ObjectWorld.h"
+#if SCRIPT_MESSAGES_ON_SCREEN || ON_SCREEN_DEBUG_TEXT
+#include "engine/system/GameLoop.h"
+#endif
 #include <string.h>
 
 extern "C" {
@@ -101,7 +104,12 @@ int ResourceStreamClose(void* a_data) {
 // The script machine
 
 // Prints a line from the scripts (the printing itself is compiled out)
-static inline void PrintScriptText(const char* a_text) {
+#if SCRIPT_MESSAGES_ON_SCREEN || SCRIPT_MESSAGES_TO_LOG
+static inline void PrintScriptText(const char* a_text, bool a_isError = false)
+#else
+static inline void PrintScriptText(const char* a_text)
+#endif
+{
     String line(a_text);
     const char* end = line.m_chars + line.Length() - strlen("\n");
     bool newline = false;
@@ -114,6 +122,14 @@ static inline void PrintScriptText(const char* a_text) {
     if (line.Length() != 0 && strcmp(line.m_chars, "\n") != 0 && *line.m_chars == '\n') {
         line.TrimLeftChar('\n');
     }
+#if SCRIPT_MESSAGES_TO_LOG
+    OSReport(a_isError ? "SCRIPT ERROR: %s\n" : "%s\n", line.m_chars);
+#endif
+#if SCRIPT_MESSAGES_ON_SCREEN
+    if (!a_isError) {
+        AddScriptMessage(line.m_chars);
+    }
+#endif
 }
 
 // 0x80069398
@@ -136,7 +152,11 @@ static bool OnScriptMachineCommand(gmMachine* a_machine, gmMachineCommand a_comm
         bool first = true;
         const char* entry;
         while ((entry = a_machine->GetLog().GetEntry(first)) != 0) {
+#if SCRIPT_MESSAGES_ON_SCREEN || SCRIPT_MESSAGES_TO_LOG
+            PrintScriptText(entry, true);
+#else
             PrintScriptText(entry);
+#endif
         }
         a_machine->GetLog().Reset();
         break;
@@ -565,8 +585,15 @@ static int gmfGetGroupObjects(gmThread* a_thread) {
 }
 
 // 0x8006AF48
-// DebugText(): nothing
+// DebugText(): nothing without ON_SCREEN_DEBUG_TEXT
 static int gmfDebugText(gmThread* a_thread) {
+#if ON_SCREEN_DEBUG_TEXT
+    // DebugText(x, y, text): the scripts' calls remain
+    const char* text = a_thread->ParamString(2, "");
+    if (*text != '\0') {
+        AddDebugText(a_thread->ParamFloat(0), a_thread->ParamFloat(1), text);
+    }
+#endif
     return GM_OK;
 }
 
@@ -580,7 +607,11 @@ static int gmfSetUVAnimSpeed(gmThread* a_thread) {
     if (name != 0 && *name != '\0') {
         //! @bug: unlike the other functions, doesn't check that there is a world. Nothing uses this: it's
         //! only called while a level runs
+#if FIX_BUGS
+        object = g_world != 0 ? g_world->FindObject(name) : 0;
+#else
         object = g_world->FindObject(name);
+#endif
     }
     if (anim != 0 && *anim == '\0') {
         anim = 0;

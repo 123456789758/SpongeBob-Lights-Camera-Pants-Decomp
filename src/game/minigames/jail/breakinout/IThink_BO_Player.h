@@ -277,6 +277,9 @@ public:
     /* 0x8B4 */ SoundInstance* m_runSound;
     /* 0x8B8 */ Signal m_signal;  // the signals scripts wait on
     /* 0x8C8 */ bool m_areStridesSet;
+#if FIX_BUGS
+    Vector3 m_frameStep;  // how far it moved in the last frame
+#endif
 };
 
 IThink_BO_Player* CreateIThink_BO_Player(GameObject* a_object, ObjectData* a_data);

@@ -60,6 +60,9 @@ int WaypointGraph::FindNearestWaypoint(const Vector3* a_position, Zone* a_zone, 
         //! @bug: the range ends where it starts, so nothing is searched when a sector is given. Nothing
         //! uses this: every caller passes no sector (-1)
         sectorIndex = end;
+#if FIX_BUGS
+        end++;  // the one sector
+#endif
     }
     for (; sectorIndex < end; sectorIndex++) {
         sector = &m_sectors[sectorIndex];

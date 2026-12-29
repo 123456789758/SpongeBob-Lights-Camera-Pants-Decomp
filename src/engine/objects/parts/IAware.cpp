@@ -199,8 +199,9 @@ void IAwareManager::Look(IAware* a_part) {
                 }
                 //! @bug: at distance 0 toOther becomes 0 * (1 / 0) = NaN, so both cone tests pass. No effect in
                 //! the game: all cones are 360 degrees
-#if AVOID_UB
-                // no direction to divide out when they're in the same place; both cone tests pass
+#if AVOID_UB || FIX_BUGS
+                // no direction to divide out when they're in the same place (without FIX_BUGS both cone
+                // tests then pass)
                 if (dist != 0.0f) {
                     toOther *= 1.0f / dist;
                 }
@@ -209,7 +210,7 @@ void IAwareManager::Look(IAware* a_part) {
 #endif
                 // It must be in the looker's view cone, and the looker in its cone
                 float cosAt = Dot(at, toOther);
-#if AVOID_UB
+#if AVOID_UB && !FIX_BUGS
                 if (dist != 0.0f && cosAt < GetHalfConeCos(a_part->m_viewAngle))
 #else
                 if (cosAt < GetHalfConeCos(a_part->m_viewAngle))
@@ -217,7 +218,7 @@ void IAwareManager::Look(IAware* a_part) {
                 {
                     continue;
                 }
-#if AVOID_UB
+#if AVOID_UB && !FIX_BUGS
                 if (dist != 0.0f && Dot(otherAt, -toOther) < GetHalfConeCos(node->m_value->m_seenAngle))
 #else
                 if (Dot(otherAt, -toOther) < GetHalfConeCos(node->m_value->m_seenAngle))

@@ -427,6 +427,11 @@ int IThink_PH_Player::PickTrick() {
         if (RandRange(0.0f, 1.0f) > GetCurveValue(PH_CURVE_BOT_BOOST_INTELLIGENCE, false, m_difficulty)) {
             for (int i = 0; i < ARRAY_SIZE(m_botTricks); i++) {
                 m_botTricks[i] = (int)RandRange(0.0f, 3.0f);
+#if FIX_BUGS
+                if (m_botTricks[i] >= PH_TRICK_COUNT) {
+                    m_botTricks[i] = PH_TRICK_COUNT - 1;
+                }
+#endif
                 if (i != 0 && m_botTricks[i] == m_botTricks[i - 1]) {
                     m_botTricks[i] = (m_botTricks[i] + 1) % PH_TRICK_COUNT;
                 }
@@ -441,7 +446,7 @@ int IThink_PH_Player::PickTrick() {
                 //! @bug: RandRange includes its maximum (when rand() is 32767), so a pick can be 3. Here
                 //! that reads past lengths; in the random picks above it makes a trick of no kind.
                 int choice = (int)RandRange(0.0f, 3.0f);
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
                 if (choice >= PH_TRICK_COUNT) {
                     choice = PH_TRICK_COUNT - 1;
                 }

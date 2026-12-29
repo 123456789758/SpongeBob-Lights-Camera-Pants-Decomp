@@ -47,7 +47,11 @@ void Rope::Reset(Vector3* a_start, Vector3* a_end) {
     for (unsigned int i = 0; i < count; i++) {
         //! @bug: divides by the number of points, not one less, so the last point falls short of a_end.
         //! Nothing uses this: its one caller is the hanging rope, which no level places
+#if FIX_BUGS
+        float fraction = count > 1 ? (float)i / (float)(count - 1) : 0.0f;
+#else
         float fraction = (float)i / (float)count;
+#endif
         m_points[i] = *a_start * (1.0f - fraction) + *a_end * fraction;
         m_oldPoints[i] = m_points[i];
     }

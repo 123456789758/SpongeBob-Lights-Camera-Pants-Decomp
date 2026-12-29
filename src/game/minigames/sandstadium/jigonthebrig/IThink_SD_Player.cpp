@@ -315,6 +315,10 @@ void IThink_SD_Player::StartDance(int a_move) {
     m_move = a_move;
     if (m_isDebugDance) {
         m_numDebugDances++;
+#if JIG_TEST_DANCE
+        // the test's moves come in order, but their numbers never get here
+        m_move = m_numDebugDances;
+#endif
         if (m_state != SD_DANCER_IDLE) {
             return;
         }

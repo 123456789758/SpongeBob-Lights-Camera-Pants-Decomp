@@ -49,7 +49,7 @@ enum MoveStateFlags {
     MOVE_STATE_STOP_TO_TURN = 0x4,    // biped: the target is too far round to walk and turn
     MOVE_STATE_HARD_BRAKE = 0x8,      // biped: too fast for that, so it brakes hard
     MOVE_STATE_SPLINE_BOUNCE = 0x40,  // spline: runs back from an end, else it stops there
-    MOVE_STATE_FRAME_UNK40 = 0x40     // frame: set by IMoveFrameStart, never read
+    MOVE_STATE_FRAME_UNK40 = 0x40     // frame: set by IMoveFrameStart without FIX_BUGS, never read
 };
 
 // IMove::m_scriptFlags: how a mover moves
@@ -61,7 +61,7 @@ enum MoveOptFlags {
     MOVE_OPT_ROOT_MOVE = 0x10,       // biped, physics: moved by the animation's root
     MOVE_OPT_ROOT_TURN = 0x20,       // biped, physics: turned by the animation's root
     MOVE_OPT_THERE_AND_BACK = 0x40,  // frame: goes back along its keys rather than looping
-    MOVE_OPT_SPLINE_UNK40 = 0x40,    // spline: set from the object's data, never read
+    MOVE_OPT_SPLINE_UNK40 = 0x40,    // spline: set from the object's data without FIX_BUGS, never read
     MOVE_OPT_PATH_SEARCH = 0x80,     // biped: goes along waypoints (IMoveBiPedEnablePathSearching)
     MOVE_OPT_UNK100 = 0x100,         // never set (a biped would give up with "CLOSE ENOUGH")
     MOVE_OPT_NO_FACING = 0x200,      // fly: straight to the target without turning to it

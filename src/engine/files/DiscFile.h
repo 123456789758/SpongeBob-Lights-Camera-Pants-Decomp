@@ -38,6 +38,9 @@ public:
     /* 0x44 */ int m_isAsync;
     /* 0x48 */ DiscReadNode* m_firstRead;
     /* 0x4C */ DiscReadNode* m_lastRead;
+#if FASTER_LOADING
+    int m_cacheArea;  // DiscCache::Area
+#endif
 };
 
 // A hash table from file names to their numbers on the disc

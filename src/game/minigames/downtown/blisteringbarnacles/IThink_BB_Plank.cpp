@@ -636,7 +636,11 @@ void IThink_BB_Plank::UpdateFlyingBarnacles(float a_dt) {
                         //! @bug: passes the barnacle twice where the player's script takes
                         //! (barnacle, bucket). Nothing uses this: the script reads neither.
                         AddObjectParam(GetObject(barnacle->m_object));
+#if FIX_BUGS
+                        AddObjectParam(GetObject(m_rig.m_bucketObject));
+#else
                         AddObjectParam(GetObject(barnacle->m_object));
+#endif
                         gmCallScript::End();
                     }
                 }

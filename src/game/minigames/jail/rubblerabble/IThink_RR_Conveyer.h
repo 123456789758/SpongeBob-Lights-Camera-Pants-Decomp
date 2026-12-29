@@ -127,6 +127,9 @@ public:
     /* 0xC4 */ Array<RR_Rock*> m_lowerRocks;   // through it, on the lower belt
     /* 0xD4 */ Array<RR_Rock*> m_debris;       // flying off
     /* 0xE4 */ RR_Rock* m_jammedRock;
+#if FIX_BUGS
+    int m_jamThreadId; // the thread running the script's OnJammed for the jammed rock
+#endif
 };
 
 IThink_RR_Conveyer* CreateIThink_RR_Conveyer(GameObject* a_object, IThink_RR_ConveyerData* a_data);

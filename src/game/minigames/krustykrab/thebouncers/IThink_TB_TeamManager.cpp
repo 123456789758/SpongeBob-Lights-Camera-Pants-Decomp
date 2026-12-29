@@ -258,8 +258,14 @@ static inline bool ArePlayersIdle(IThink_TB_TeamManager* a_team)
 {
     //! @bug: tests the first player twice and the second never. No effect in the finished game:
     //! the script freezes the players over a second before it swaps them, and a hop takes 0.1 s
+#if FIX_BUGS
     if (IsIdle(a_team->m_firstPlayer) &&
-        IsInState(PlayerOf(a_team->m_firstPlayer)->GetMachine(), "Idle")) {
+        IsInState(PlayerOf(a_team->m_secondPlayer)->GetMachine(), "Idle"))
+#else
+    if (IsIdle(a_team->m_firstPlayer) &&
+        IsInState(PlayerOf(a_team->m_firstPlayer)->GetMachine(), "Idle"))
+#endif
+    {
         return true;
     }
     return false;

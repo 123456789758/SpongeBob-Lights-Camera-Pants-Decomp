@@ -341,6 +341,11 @@ int gmfJJ_CreateJellyfish(gmThread* a_thread) {
     GameObject* jellyfish = part->CreateJellyfish(*position, size);
     //! @bug: jellyfish isn't checked for NULL until after its mover is read, so a size other than 0 to 2
     //! crashes. Nothing in the game passes one
+#if FIX_BUGS
+    if (jellyfish == 0) {
+        return GM_EXCEPTION;
+    }
+#endif
     IMoveFly* mover = static_cast<IMoveFly*>(jellyfish->m_move);
     if (mover != 0) {
         mover->SetFlags(MOVE_STATE_TO_TARGET);

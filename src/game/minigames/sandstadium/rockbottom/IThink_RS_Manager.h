@@ -238,6 +238,10 @@ inline float RS_GetCurveValue(const Curve* a_curve, float a_time)
         nextKey = 0;
         //! @bug: past the last key the value still blends towards the first key, over the wrong span.
         //! Nothing uses this: every curve in the game has keys at 0 and at its length
+#if FIX_BUGS
+        // It doesn't loop: the first key's value before it, the last key's after it
+        return a_curve->m_keys.m_data[a_time < a_curve->GetTime(0) ? 0 : key].m_value;
+#else
         if (a_time <= a_curve->GetTime(0)) {
             elapsed = a_time + (a_curve->m_length - a_curve->GetTime(key));
             span = (a_curve->m_length - a_curve->GetTime(key)) + a_curve->GetTime(key);
@@ -245,6 +249,7 @@ inline float RS_GetCurveValue(const Curve* a_curve, float a_time)
             elapsed = a_time - a_curve->GetTime(key);
             span = (a_curve->m_length - a_curve->GetTime(key)) + a_curve->GetTime(key);
         }
+#endif
     } else {
         elapsed = a_time - a_curve->GetTime(key);
         span = a_curve->GetTime(nextKey) - a_curve->GetTime(key);

@@ -583,6 +583,14 @@ bool RayHitsBox(const Vector3Inline* a_center, const Vector3Inline* a_extent, co
     float farTime;
     float swap;
     float speed;
+#if FIX_BUGS
+    // Parallel to an axis and beside the box on it: passes it
+    if ((fabsf(a_direction->x) <= 1e-6f && fabsf(offset.x) > a_extent->x) ||
+        (fabsf(a_direction->y) <= 1e-6f && fabsf(offset.y) > a_extent->y) ||
+        (fabsf(a_direction->z) <= 1e-6f && fabsf(offset.z) > a_extent->z)) {
+        return false;
+    }
+#endif
     speed = a_direction->x;
     if (fabsf(speed) > 1e-6f) {
         inverse = 1.0f / speed;

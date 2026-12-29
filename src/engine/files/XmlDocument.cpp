@@ -204,7 +204,11 @@ inline void XmlElement::AddText(const char* a_text) {
         memcpy(joined + oldLength, a_text, addedLength);
         //! @bug: the terminator goes over the last character, not after it. Nothing uses this: no
         //! element in the game's files has two pieces of text
+#if FIX_BUGS
+        joined[oldLength + addedLength] = 0;
+#else
         joined[oldLength + addedLength - 1] = 0;
+#endif
         m_document->m_allocator.Free(m_text);
         m_text = joined;
     }

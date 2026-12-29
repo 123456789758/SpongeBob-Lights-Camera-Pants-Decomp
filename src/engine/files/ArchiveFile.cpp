@@ -4,6 +4,9 @@
 #include "engine/files/Streams.h"
 #include "engine/memory/EngineHeap.h"
 #include "engine/files/DiscFile.h"
+#if FASTER_LOADING
+#include "engine/files/DiscCache.h"
+#endif
 #include <string.h>
 
 // The archives
@@ -93,6 +96,9 @@ ArchiveFile::ArchiveFile() {
     m_start = 0;
     m_size = 0;
     m_flags = 0;
+#if FASTER_LOADING
+    m_useDiscCache = false;
+#endif
 }
 
 // 0x8009994C
@@ -119,6 +125,11 @@ bool ArchiveFile::Open(const char* a_name, unsigned int a_mode) {
     }
     if (a_mode & ARCHIVE_OPEN_ASYNC) {
         m_file = OpenDiscFileAsync(a_name);
+#if FASTER_LOADING
+        if (m_file != 0 && m_useDiscCache) {
+            ((DiscFile*)m_file)->m_cacheArea = DiscCache::GetArea(a_name);
+        }
+#endif
         m_flags |= STREAM_UNK40000000 | STREAM_CAN_GET_SIZE | STREAM_CAN_READ_ASYNC;
     } else if (a_mode & ARCHIVE_OPEN_READ) {
         m_file = OpenDiscFile(a_name, FILE_OPEN_READ);
@@ -163,7 +174,11 @@ int ArchiveFile::Seek(int a_offset, int a_whence) {
                     a_whence = 0;
                     //! @bug: from the end, this adds the offset where SeekDiscFile (for files outside
                     //! an archive) subtracts it (nothing uses this)
+#if FIX_BUGS
+                    a_offset = m_size - a_offset;
+#else
                     a_offset = m_size + a_offset;
+#endif
                     a_offset = m_start + a_offset;
                 } else if (a_whence != 1) {
                     m_error = STREAM_BAD_WHENCE;

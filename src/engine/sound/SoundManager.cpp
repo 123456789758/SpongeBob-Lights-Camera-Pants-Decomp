@@ -593,6 +593,10 @@ void SoundManager::QueueVO(const String& a_name, int a_priority, float a_wait, c
     }
     //! @bug: a voice-over dropped here still counts as played (one that expires in the queue doesn't)
     if (a_wait < 1e-06f) {
+#if FIX_BUGS
+        // Dropped: it doesn't count as played, like one that expires in the queue
+        m_voHistory.Find(a_name)->m_playCount--;
+#endif
         return;
     }
     // It waits behind the ones at least as important

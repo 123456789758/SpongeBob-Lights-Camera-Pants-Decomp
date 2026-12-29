@@ -146,6 +146,11 @@ static inline void RemoveName(StringArray& a_names, unsigned int a_index)
 void SpinnerWidget::RemoveWidget(const String& a_name)
 {
     int index = GetIndexOfWidget(a_name);
+#if FIX_BUGS
+    if (index == -1) {
+        return;
+    }
+#endif
     if (index == m_spinnerIndex) {
         m_spinnerIndex = 0;
     } else if (index < m_spinnerIndex) {
@@ -193,7 +198,7 @@ String SpinnerWidget::GetWidgetAtIndex(int a_index)
     //! @bug: index == m_size passes this check and reads past the last name (GetCurrentWidget
     //! does so on an empty spinner). The one script call is on the player number spinner, which is
     //! never empty, so nothing does this.
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     if (a_index < 0 || a_index >= (int)m_widgetNames.m_size)
 #else
     if (a_index < 0 || a_index > (int)m_widgetNames.m_size)

@@ -486,6 +486,9 @@ static int s_mediumLevel = BM_TRACKS_MEDIUM;
 int IThink_BM_Manager::PickLevel(const Array<GameObjectHandle>& a_players, int a_round)
 {
     int level = BM_TRACKS_MEDIUM;
+#if FIX_BUGS
+    bool hasMedium = false;
+#endif
     for (unsigned int i = 0; i < a_players.m_size; i++) {
         float skill = BM_GetPlayerPart(a_players.m_data[i])->m_difficulty;
         if (skill < 0.25f) {
@@ -497,8 +500,17 @@ int IThink_BM_Manager::PickLevel(const Array<GameObjectHandle>& a_players, int a
             level = MinInt(level, s_hardLevel);
         } else {
             level = MinInt(level, s_mediumLevel);
+#if FIX_BUGS
+            hasMedium = true;
+#endif
         }
     }
+#if FIX_BUGS
+    // BM_TRACKS_HARD comes before BM_TRACKS_MEDIUM, but a medium player mustn't get the hard tracks
+    if (hasMedium && level == BM_TRACKS_HARD) {
+        level = BM_TRACKS_MEDIUM;
+    }
+#endif
     switch (a_round) {
     case 0:
         return level;

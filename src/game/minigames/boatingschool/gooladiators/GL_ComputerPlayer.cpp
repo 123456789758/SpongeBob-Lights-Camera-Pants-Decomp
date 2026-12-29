@@ -672,7 +672,11 @@ void GL_ComputerPlayer::LookForItem() {
                 //! @bug: this is the computer player's own box, not the power-up's (checked above), so it
                 //! would also go for one in the air or outside the arena. Nothing uses this: there are no
                 //! power-ups in the finished game.
+#if FIX_BUGS
+                box = item->m_collide->m_object;
+#else
                 box = GetPlayerObject()->m_collide->m_object;
+#endif
                 if (GetDistanceFromCentre(&box->m_center) >= g_glArenaRadius) {
                     return;
                 }

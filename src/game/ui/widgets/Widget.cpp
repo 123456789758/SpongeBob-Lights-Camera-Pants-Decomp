@@ -538,7 +538,7 @@ Widget* Widget::GetChildByName(const String& a_name) {
 Widget* Widget::GetChildByIndex(int a_index) {
     //! @bug: lets a_index equal the number of children through, which reads past the last one. No
     //! script or caller passes it.
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     if (a_index >= 0 && a_index < (int)m_children.m_size)
 #else
     if (a_index >= 0 && a_index <= (int)m_children.m_size)

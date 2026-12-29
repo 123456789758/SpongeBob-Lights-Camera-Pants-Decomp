@@ -174,7 +174,11 @@ void IThink_BM_Player::FitAnimSpeed(AnimControllerEntry* a_anim, float a_time) {
         contact += 0.1f;
         //! @bug: the speed wanted is multiplied by m_playSpeed, so once one animation has raised
         //! it, the later ones raise it more. Nothing in the game needs a speed above 1.
+#if FIX_BUGS
+        float speed = contact / a_time;
+#else
         float speed = contact * m_playSpeed / a_time;
+#endif
         if (m_playSpeed > speed) {
             speed = m_playSpeed;
         }

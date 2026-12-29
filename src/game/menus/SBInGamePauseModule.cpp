@@ -14,6 +14,9 @@
 #include "engine/memory/EngineHeap.h"
 #include "engine/macros.h"
 #include <stdio.h>
+#if QUICK_MENU_SCROLLING
+#include "game/menus/QuickMenuScrolling.h"
+#endif
 
 #pragma explicit_zero_data on
 
@@ -456,37 +459,61 @@ bool PauseMenuInput::Read(float a_dt, int a_port, int a_mask) {
         }
     } else if (m_isHeld[0]) {
         if (moveY <= -0.2f) {
+#if QUICK_MENU_SCROLLING
+            if (IsMenuRepeatDue(m_repeatTime, a_dt)) {
+                m_pressed |= UP;
+            }
+#else
             if ((m_repeatTime += a_dt) >= 0.4f) {
                 m_pressed |= UP;
                 m_repeatTime = 0.0f;
             }
+#endif
         } else {
             m_isHeld[0] = false;
         }
     } else if (m_isHeld[1]) {
         if (moveY >= 0.2f) {
+#if QUICK_MENU_SCROLLING
+            if (IsMenuRepeatDue(m_repeatTime, a_dt)) {
+                m_pressed |= DOWN;
+            }
+#else
             if ((m_repeatTime += a_dt) >= 0.4f) {
                 m_pressed |= DOWN;
                 m_repeatTime = 0.0f;
             }
+#endif
         } else {
             m_isHeld[1] = false;
         }
     } else if (m_isHeld[2]) {
         if (moveX <= -0.2f) {
+#if QUICK_MENU_SCROLLING
+            if (IsMenuRepeatDue(m_repeatTime, a_dt)) {
+                m_pressed |= LEFT;
+            }
+#else
             if ((m_repeatTime += a_dt) >= 0.4f) {
                 m_pressed |= LEFT;
                 m_repeatTime = 0.0f;
             }
+#endif
         } else {
             m_isHeld[2] = false;
         }
     } else if (m_isHeld[3]) {
         if (moveX >= 0.2f) {
+#if QUICK_MENU_SCROLLING
+            if (IsMenuRepeatDue(m_repeatTime, a_dt)) {
+                m_pressed |= RIGHT;
+            }
+#else
             if ((m_repeatTime += a_dt) >= 0.4f) {
                 m_pressed |= RIGHT;
                 m_repeatTime = 0.0f;
             }
+#endif
         } else {
             m_isHeld[3] = false;
         }

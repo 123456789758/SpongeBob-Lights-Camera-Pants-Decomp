@@ -10,7 +10,7 @@
 
 // Goo-ladiators: the manager of the arena (a large platform surrounded by goo): the riders, the
 // pinballs (tyres that bump them) and their shadows, the power-ups (leftover, never made), and goo
-// streams that meet (which never happens, by a bug).
+// streams that meet (which, without FIX_BUGS, never happens, by a bug).
 // The file name is made up (the original's isn't known). The names are made up (IThink_GL_Manager
 // after the level's GL_Manager object).
 

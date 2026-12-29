@@ -65,7 +65,7 @@ IThink_MOP_Player::IThink_MOP_Player()
     m_isHeightPending = true;
     m_movementState = false;
     m_switchTimer = 0.0f;
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     m_state = STATE_SCRIPTED;  // unset until the factory asks for STATE_PLAYING, which reads it
 #endif
 }
@@ -487,6 +487,9 @@ void IThink_MOP_Player::UpdateAI(float a_dt) {
             //! rolls again every 2 seconds, not only for a new or deflected pearl.
             if ((bestHandle.m_value != m_targetPearl.m_value || bestPearl->m_hasTurned == 1) &&
                 m_switchTimer > 2.0f) {
+#if FIX_BUGS
+                m_targetPearl = bestHandle;  // one roll for each pearl
+#endif
                 if (RandRange(0.0f, 1.0f) > m_botError) {
                     if (hasPrevious) {
                         bestX = previousX;
@@ -549,6 +552,11 @@ void IThink_MOP_Player::SmackPearl() {
             pearlObject = GetObject(pearl->m_object);
             //! @bug: pearlObject is used here and only checked for NULL further down. Nothing destroys the object
             //! of a listed pearl, so it doesn't show
+#if FIX_BUGS
+            if (pearlObject == 0) {
+                continue;
+            }
+#endif
             Matrix pearlMatrix = pearlObject->m_frame->modelling;
             Vector3 pearlPosition = pearlMatrix.pos;
             float distance = Distance(pearlPosition, position);

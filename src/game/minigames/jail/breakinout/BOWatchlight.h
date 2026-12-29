@@ -26,7 +26,11 @@ public:
     // 0x80225C30
     //! @bug: gives the inmates' type, not GOT_BO_WATCHLIGHT (0x75), which it's registered as. The
     //! light's script functions test for GOT_BO_JAILFISH, so they work; no contact list holds a light.
+#if FIX_BUGS
+    virtual unsigned int GetType() { return GOT_BO_WATCHLIGHT; }
+#else
     virtual unsigned int GetType() { return GOT_BO_JAILFISH; }
+#endif
 };
 
 #endif

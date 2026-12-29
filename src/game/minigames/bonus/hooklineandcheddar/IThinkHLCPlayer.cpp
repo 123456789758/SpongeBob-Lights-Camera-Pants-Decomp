@@ -202,7 +202,7 @@ IThinkHLCPlayer::IThinkHLCPlayer()
     //! @bug: m_evadeDelay isn't set (the memory isn't cleared), so how long the computer player waits
     //! before it first tries to get out from under another player's loaded line depends on what was
     //! in that memory
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     m_evadeDelay = 0.0f;
 #endif
 }

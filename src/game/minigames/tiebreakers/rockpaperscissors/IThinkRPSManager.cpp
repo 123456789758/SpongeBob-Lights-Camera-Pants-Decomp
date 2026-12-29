@@ -363,7 +363,8 @@ void IThinkRPSManager::CheckStageSkip() {
 }
 
 // 0x8021CAC8
-// Gives the stage to whoever is ahead (at random with no rounds won)
+// Gives the stage to whoever is ahead (at random with no rounds won, and with FIX_BUGS whenever
+// they're level)
 void IThinkRPSManager::SkipStage() {
     IThinkRPSPlayer* leftPlayer = GetPlayer(m_leftPlayer);
     IThinkRPSPlayer* rightPlayer = GetPlayer(m_rightPlayer);
@@ -373,7 +374,12 @@ void IThinkRPSManager::SkipStage() {
     int winner;
     //! @bug: when both have won the same number of rounds but not none (1 and 1), the right player
     //! always gets the stage instead of one picked at random
-    if (leftRounds != 0 || (rightRounds != 0 && leftRounds != rightRounds)) {
+#if FIX_BUGS
+    if (leftRounds != rightRounds)
+#else
+    if (leftRounds != 0 || (rightRounds != 0 && leftRounds != rightRounds))
+#endif
+    {
         winner = leftRounds > rightRounds ? m_leftPlayer : m_rightPlayer;
     } else {
         winner = rand() % 2 == 0 ? m_leftPlayer : m_rightPlayer;

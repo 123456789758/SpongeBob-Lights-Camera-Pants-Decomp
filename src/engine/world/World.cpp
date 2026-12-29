@@ -29,6 +29,9 @@
 #include "engine/camera/RwCameraView.h"
 #include "engine/world/RpLight.h"
 #include "engine/world/ObjectWorld.h"
+#if HALF_LENGTH_MINIGAMES
+#include "game/system/SBGameGroup.h"  // HalveMedalScores
+#endif
 #include <math.h>
 #include <string.h>
 
@@ -934,8 +937,13 @@ bool World::MoveObject(GameObject* a_object, Zone* a_zone, RwMatrixTag* a_matrix
                     if (!m_collisionWorld->AddObjectAtFreeSpot(collide->m_object, &bigReach, (unsigned int)a_zone)) {
                         //! @bug: the game hangs here if no place is found. No case is known: the spots tried reach 10
                         //! units out
+#if FIX_BUGS
+                        // It goes where it was put, overlapping what's there
+                        m_collisionWorld->AddObject(collide->m_object, (unsigned int)a_zone, false);
+#else
                         for (;;) {
                         }
+#endif
                     }
                 }
             } else {
@@ -956,6 +964,9 @@ bool LoadBootScript() {
     }
     if (DoSyncFile("boot.gm", true)) {
         g_bootScriptLoaded = true;
+#if HALF_LENGTH_MINIGAMES
+        HalveMedalScores();
+#endif
     }
     return g_bootScriptLoaded;
 }

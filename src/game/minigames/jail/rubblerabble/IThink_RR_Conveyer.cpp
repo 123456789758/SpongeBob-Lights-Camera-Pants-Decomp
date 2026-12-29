@@ -94,6 +94,9 @@ IThink_RR_Conveyer* CreateIThink_RR_Conveyer(GameObject* a_object, IThink_RR_Con
     think->m_settings.m_maxOffsetZ = a_data->m_maxOffsetZ;
     think->m_settings.m_scoreDelay = a_data->m_scoreDelay;
     think->m_jammedRock = 0;
+#if FIX_BUGS
+    think->m_jamThreadId = GM_INVALID_THREAD;
+#endif
     BindRRConveyerLib(g_scriptMachine);
     return think;
 }
@@ -249,6 +252,10 @@ void IThink_RR_Conveyer::UpdateBeltRocks(float a_dt) {
                                                 gmCallScript::AddParamNull();
                                             }
                                             gmCallScript::AddParamFloat(rock->m_size);
+#if FIX_BUGS
+                                            // taken before End(): the thread may still be waiting when it returns
+                                            m_jamThreadId = gmCallScript::Thread()->GetId();
+#endif
                                             gmCallScript::End();
                                         }
                                     }
@@ -316,6 +323,10 @@ void IThink_RR_Conveyer::UpdateBeltRocks(float a_dt) {
                                                 gmCallScript::AddParamNull();
                                             }
                                             gmCallScript::AddParamFloat(rock->m_size);
+#if FIX_BUGS
+                                            // taken before End(): the thread may still be waiting when it returns
+                                            m_jamThreadId = gmCallScript::Thread()->GetId();
+#endif
                                             gmCallScript::End();
                                         }
                                     }
@@ -531,6 +542,12 @@ void IThink_RR_Conveyer::HitRocks(GameObject* a_player, float a_force) {
                         }
                     }
                 }
+#if FIX_BUGS
+                // The script took this rock off the belt: test the one moved into its place
+                if (i < (int)m_beltRocks.m_size && m_beltRocks[i] != rock) {
+                    i--;
+                }
+#endif
             }
         }
     }
@@ -724,6 +741,18 @@ int gmfRR_Conveyer_UnregisterRock(gmThread* a_thread) {
         if (LookUpHandle(rock->m_object) == rockObject) {
             if (rock == conveyer->m_jammedRock) {
                 conveyer->m_jammedRock = 0;
+                //! @bug: the jammed rock can be taken off while the conveyer's OnJammed script still waits
+                //! for the camera shake's track to load. OnUnjammed then runs first, and OnJammed goes on
+                //! after it: it stops the crushers and moves the lever again, and if the rock isn't
+                //! destroyed yet, starts the screen flash and the alarms. All that stays until the next jam
+                //! is cleared. (With the rock destroyed, the game can crash instead: see CallOnEjected.)
+#if FIX_BUGS
+                // ends OnJammed, which has done nothing yet while it waits (an ended thread's id finds
+                // nothing)
+                if (conveyer->m_jamThreadId != a_thread->GetId()) {
+                    a_thread->GetMachine()->KillThread(conveyer->m_jamThreadId);
+                }
+#endif
                 IScript* script = conveyer->IComponent::m_owner->m_script;
                 if (script != 0) {
                     if (gmCallScript::BeginObject("OnUnjammed", &script->m_table,

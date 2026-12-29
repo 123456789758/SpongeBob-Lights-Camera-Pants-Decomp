@@ -21,7 +21,7 @@ inline Vector3::Vector3() {}
 static inline void Unscale(Vector3& a_axis, float a_scale) {
     if (a_scale == 0.0f) {
         a_axis.x = a_axis.y = a_axis.z = 0.0f;
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
         return;
 #endif
     }

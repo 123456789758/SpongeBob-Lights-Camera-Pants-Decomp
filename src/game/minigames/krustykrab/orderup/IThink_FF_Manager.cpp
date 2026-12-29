@@ -721,7 +721,7 @@ int gmfFF_SetItemMaximum(gmThread* a_thread) {
     GM_CHECK_INT_PARAM(count, 1);
     //! @bug: food 3 passes the check and writes past m_maxFood, into m_maxOrderSize. No script calls
     //! this function
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     if (food >= 0 && food < ARRAY_SIZE(manager->m_maxFood) && count >= 0)
 #else
     if (food >= 0 && food < 4 && count >= 0)

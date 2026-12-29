@@ -149,7 +149,12 @@ int UpdateResourceLoading() {
         //! @bug: inverted: with the buffer lent and nothing queued this says there is more to load,
         //! and the loop in ShutdownResourceSystem (shutdown) would never end. Nothing uses this: the
         //! game only shuts down if its first level can't be loaded
-        if (g_resourceLoader->m_queue.IsEmpty()) {
+#if FIX_BUGS
+        if (!g_resourceLoader->m_queue.IsEmpty())
+#else
+        if (g_resourceLoader->m_queue.IsEmpty())
+#endif
+        {
             return 1;
         }
         return 0;
@@ -176,6 +181,9 @@ int UpdateResourceLoading() {
 void InitResourceSystem() {
     ResourceLoader* loader = new ResourceLoader;
     g_resourceLoader = loader;
+#if FASTER_LOADING
+    loader->m_file.m_useDiscCache = true;  // unlike the films'
+#endif
     OSInitThreadQueue(&loader->m_threadQueue);
     g_resourceLoader->m_mainThread = OSGetCurrentThread();
     OSPriority priority = OSGetThreadPriority(g_resourceLoader->m_mainThread);
@@ -548,7 +556,7 @@ int UpdateLoading() {
                     resource->m_data = resource->m_type->m_load(0, resource->m_fileData, resource->m_fileDataSize,
                                                                 (const char*)resource->m_loaderArg, &resource->m_size);
                     resource->m_type->FinishLoading(resource);
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
                     // it's all read, but m_bytesLeft was never set, and it may have been freed
                     g_resourceLoader->m_reading = 0;
                     resource = 0;
@@ -567,7 +575,7 @@ int UpdateLoading() {
                     g_resourceLoader->m_reading->m_fileData = 0;
                 }
                 g_resourceLoader->m_reading->m_type->FinishLoading(g_resourceLoader->m_reading);
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
                 // nothing is left to read, and it may have been freed
                 g_resourceLoader->m_reading = 0;
                 resource = 0;
@@ -865,8 +873,10 @@ void ResourceFile::WaitForLoad() {
     while (m_state == 1) {
         UpdateResourceLoading();
         timer.Restart();
+#if !FASTER_LOADING
         while (timer.Elapsed() < 0.033333335f) {
         }
+#endif
         WaitForDisc(timer.Elapsed());
     }
 }

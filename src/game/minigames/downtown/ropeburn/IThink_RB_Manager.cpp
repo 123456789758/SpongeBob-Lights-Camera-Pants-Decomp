@@ -531,7 +531,12 @@ bool IThink_RB_Manager::FindReturnPlace(Vector3* a_out, const Vector3& a_positio
         //! (side -1), with the level's manager at x = 1.28, the search stops at x = 1.52, not -1.52. No
         //! effect in the game: batteries come at least 1.4 apart, so that stretch has room, or has it
         //! again a moment later
-        while (side * place.x < 0.5f * side * m_places.m_beltLength + middle.x) {
+#if FIX_BUGS
+        while (side * place.x < 0.5f * m_places.m_beltLength + side * middle.x)
+#else
+        while (side * place.x < 0.5f * side * m_places.m_beltLength + middle.x)
+#endif
+        {
             unsigned int i;
             bool clear = true;
             for (i = 0; i < m_batteries.m_size; i++) {
@@ -637,6 +642,9 @@ int gmfRB_Manager_UnregisterBattery(gmThread* a_thread) {
                                 }
                                 break;
                             }
+#if FIX_BUGS
+                            break;  // this terminal has no winch
+#endif
                         }
                     }
                 }

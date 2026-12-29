@@ -258,6 +258,13 @@ void IThink_TB_ObjectManager::UpdateSpawning(float a_dt, float a_gap)
         //! it can throw it and SpawnObject would then fail. No effect: the scripts set every delay
         //! to 0
         memset(isFree, 1, sizeof(isFree));
+#if FIX_BUGS
+        for (int i = 0; i < ARRAY_SIZE(isFree); i++) {
+            if (owner->m_spawnTimers[i] < owner->m_spawnDelays[i]) {
+                isFree[i] = false;
+            }
+        }
+#endif
         if (m_arrivalCounts[TB_ARRIVALS_CURRENT] != 0) {
             for (int i = 0; i < ARRAY_SIZE(isFree); i++) {
                 if (owner->m_spawnTimers[i] >= owner->m_spawnDelays[i]) {

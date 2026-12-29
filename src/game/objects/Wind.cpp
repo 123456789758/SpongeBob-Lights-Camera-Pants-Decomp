@@ -269,7 +269,7 @@ void IRenderWind::UpdateStreaks() {
             //! @bug: a variance of 1 passes the test, then 1 >> 1 is 0: a modulo by zero (the
             //! channel gets all of rand(), so it ends up at 255). Same for green, blue and alpha.
             //! Nothing in the game does this: no level places a Wind.
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
             if (m_windObject->m_settings.m_streakColorVariance.red > 1)
 #else
             if (m_windObject->m_settings.m_streakColorVariance.red != 0)
@@ -277,7 +277,7 @@ void IRenderWind::UpdateStreaks() {
             {
                 red += rand() % (m_windObject->m_settings.m_streakColorVariance.red >> 1);
             }
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
             if (m_windObject->m_settings.m_streakColorVariance.green > 1)
 #else
             if (m_windObject->m_settings.m_streakColorVariance.green != 0)
@@ -285,7 +285,7 @@ void IRenderWind::UpdateStreaks() {
             {
                 green += rand() % (m_windObject->m_settings.m_streakColorVariance.green >> 1);
             }
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
             if (m_windObject->m_settings.m_streakColorVariance.blue > 1)
 #else
             if (m_windObject->m_settings.m_streakColorVariance.blue != 0)
@@ -293,7 +293,7 @@ void IRenderWind::UpdateStreaks() {
             {
                 blue += rand() % (m_windObject->m_settings.m_streakColorVariance.blue >> 1);
             }
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
             if (m_windObject->m_settings.m_streakColorVariance.alpha > 1)
 #else
             if (m_windObject->m_settings.m_streakColorVariance.alpha != 0)
@@ -306,7 +306,17 @@ void IRenderWind::UpdateStreaks() {
             streak->m_color.blue = ClampChannel(blue, g_minStreakBlue, g_maxStreakBlue);
             streak->m_color.alpha = ClampChannel(alpha, g_minStreakAlpha, g_maxStreakAlpha);
         }
-        for (WindList<WindStreak>::Iterator it(m_streaks.m_last); it.m_node != 0; it.Prev()) {
+#if FIX_BUGS
+        // the older entry is noted first, as Erase moves the iterator to the newer one
+        WindList<WindStreak>::Node* older;
+        for (WindList<WindStreak>::Iterator it(m_streaks.m_last); it.m_node != 0; it.m_node = older)
+#else
+        for (WindList<WindStreak>::Iterator it(m_streaks.m_last); it.m_node != 0; it.Prev())
+#endif
+        {
+#if FIX_BUGS
+            older = it->m_prev;
+#endif
             it->m_age += dt;
             if (it->m_age >= it->m_life) {
                 MemFree(it->m_points);
@@ -437,7 +447,16 @@ void IRenderWind::UpdateDrops() {
         }
         m_dropCount += count;
     }
-    for (WindList<WindDrop>::Iterator it(m_drops.m_last); it.m_node != 0; it.Prev()) {
+#if FIX_BUGS
+    WindList<WindDrop>::Node* older;
+    for (WindList<WindDrop>::Iterator it(m_drops.m_last); it.m_node != 0; it.m_node = older)
+#else
+    for (WindList<WindDrop>::Iterator it(m_drops.m_last); it.m_node != 0; it.Prev())
+#endif
+    {
+#if FIX_BUGS
+        older = it->m_prev;
+#endif
         it->m_age += dt;
         if (it->m_age >= it->m_life) {
             //! @bug: as in UpdateStreaks: when the newest drop expires, the older ones are skipped

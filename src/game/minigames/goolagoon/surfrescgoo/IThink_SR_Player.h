@@ -71,7 +71,7 @@ public:
         m_hookStartPos.x = m_hookStartPos.y = m_hookStartPos.z = 0.0f;
         m_isScriptedPending = false;
         // the factory's ScriptedStateEnable reads m_state before anything sets it
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
         m_state = STATE_WALKING;
 #endif
     }

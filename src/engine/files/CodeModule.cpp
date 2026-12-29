@@ -293,6 +293,11 @@ bool CodeModule::Load(Stream* a_stream, const char*) {
         }
     }
 fail:
+#if FIX_BUGS
+    // Frees what was loaded so far and takes its symbols out of the table
+    m_isLoaded = true;
+    Unload();
+#endif
     if (data != 0) {
 #if AVOID_UB
         delete[] data;

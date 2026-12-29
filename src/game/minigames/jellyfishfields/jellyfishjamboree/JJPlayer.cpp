@@ -23,6 +23,9 @@
 extern "C" {
 RwMatrixTag* RwMatrixOptimize(RwMatrixTag* a_matrix, const void* a_tolerance);
 RwMatrixTag* RwMatrixTranslate(RwMatrixTag* a_matrix, const RwV3d* a_translation, int a_combine);
+#if FIX_BUGS
+RwV3d* RwV3dTransformVector(RwV3d* a_out, const RwV3d* a_in, const RwMatrixTag* a_matrix);
+#endif
 }
 
 void JJ_PreDrawPlayer(IRender* a_render);
@@ -168,7 +171,12 @@ void JJ_ReachPole(GameObject* a_player, float a_distance) {
     Normalize(aim);
     //! @bug: tests aim.y, which is always positive, not the pole's y, so a level or downward pole
     //! near enough to aim isn't turned away (nothing uses the telescopic pole)
-    if (Dot(direction, aim) <= 0.7f || aim.y <= 0.0f) {
+#if FIX_BUGS
+    if (Dot(direction, aim) <= 0.7f || direction.y <= 0.0f)
+#else
+    if (Dot(direction, aim) <= 0.7f || aim.y <= 0.0f)
+#endif
+    {
         AsJJPlayer(a_player)->m_isPoleOut = false;
         return;
     }
@@ -253,6 +261,10 @@ void JJPlayer::SweepNet(float a_step) {
         //! @bug: the pole's direction is the model's, not turned with the player, so the net is swept
         //! the wrong way unless the player faces +z (nothing uses the telescopic pole)
         RwV3d poleAxis = matrix->at;
+#if FIX_BUGS
+        // Turned with the player
+        RwV3dTransformVector(&poleAxis, &matrix->at, RwFrameGetLTM(m_frame));
+#endif
         const Vector3 netPosition = m_animate->GetBonePosition(m_netPoleBone, false);
         float netX;
         float netZ;

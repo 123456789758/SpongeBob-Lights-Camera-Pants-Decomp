@@ -233,7 +233,7 @@ Vector3 IAnimate::GetBonePosition(int a_bone, bool a_local) {
     ApplyPose();
     //! @bug: lets through a_bone equal to the node count (one past the end), and negative ones.
     //! Nothing uses this: every bone the game asks for exists
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     if (a_bone >= 0 && AnimBlender::m_hierarchy->numNodes > a_bone)
 #else
     if (AnimBlender::m_hierarchy->numNodes >= a_bone)
@@ -262,7 +262,7 @@ BoneMatrix IAnimate::GetBoneMatrix(int a_bone, bool a_local) {
     ApplyPose();
     //! @bug: lets through a_bone equal to the node count (one past the end), and negative ones.
     //! Nothing uses this: every bone the game asks for exists
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     if (a_bone >= 0 && AnimBlender::m_hierarchy->numNodes > a_bone)
 #else
     if (AnimBlender::m_hierarchy->numNodes >= a_bone)

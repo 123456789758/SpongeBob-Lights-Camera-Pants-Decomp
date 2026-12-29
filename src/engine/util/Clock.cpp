@@ -64,7 +64,7 @@ char* FormatDateTime(DateTime* a_date, const char* a_format, char* a_out) {
         if (*a_format == '%') {
             //! @bug: a format ending in '%' skips its terminator and reads on past it. Nothing uses this: the
             //! one format used is "%d %b %y, %I:%M%p"
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
             if (a_format[1] == '\0') {
                 break;
             }

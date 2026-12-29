@@ -718,7 +718,12 @@ void JJBot::LookForAction(float a_deltaTime) {
     GetPlayerObject();
     IThink_JJ_Player* part = GetPlayerThink();
     GameObject* jellyfish = FindJellyfish();
-    if (ShouldReturn(jellyfish) && HasClearSling()) {
+#if FIX_BUGS
+    if (ShouldReturn(jellyfish))
+#else
+    if (ShouldReturn(jellyfish) && HasClearSling())
+#endif
+    {
         if (m_moveMode != JJ_BOT_MOVE_DODGE) {
             if (part->m_powerup == JJ_POWERUP_AUTO_TARGETER) {
                 m_holdsSling = true;

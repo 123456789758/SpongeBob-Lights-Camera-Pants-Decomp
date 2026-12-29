@@ -418,6 +418,14 @@ static RwStream* MaterialDataRead(RwStream* a_stream, int a_length, void* a_mate
             unsigned char byte;
             //! @bug: the fields are ORed onto the constructor's defaults, so a version 3 source
             //! blend of 5 loads as 7. Nothing uses this: the game's materials are version 5.
+#if FIX_BUGS
+            // the stored values replace the defaults
+            SetBits(*flags, MATERIAL_SRC_BLEND_SHIFT, 4, 0);
+            SetBits(*flags, MATERIAL_DEST_BLEND_SHIFT, 4, 0);
+            SetBits(*flags, MATERIAL_ALPHA_FUNC_SHIFT, 4, 0);
+            SetBits(*flags, MATERIAL_ALPHA_REF_SHIFT, 8, 0);
+            SetBits(*flags, MATERIAL_ANIM_TYPE_SHIFT, 2, 0);
+#endif
             RwStreamReadInt32(a_stream, &value, 4);
             *flags |= value << MATERIAL_SRC_BLEND_SHIFT;
             RwStreamReadInt32(a_stream, &value, 4);

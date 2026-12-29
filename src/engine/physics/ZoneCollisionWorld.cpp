@@ -301,6 +301,9 @@ void ZoneCollisionWorld::LoadMaterials() {
                     material.m_reflect = false;
                 }
                 value = element->m_attributes.Get("Friction");
+#if FIX_BUGS
+                material.m_friction = 1.0f;  // unless the material gives one
+#endif
                 //! @bug: a material without "Friction" gets the one before's (the first one, garbage). No effect in
                 //! the game: "shrinkmirror" gets ice's, but no surface is made of it
                 if (value.Length() != 0) {

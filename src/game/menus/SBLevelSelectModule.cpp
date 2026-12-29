@@ -30,6 +30,12 @@
 #include "engine/input/Input.h"
 #include "game/system/CallScriptFunction.h"
 #include "game/UnlockIds.h"
+#if ALPHABETICAL_MINIGAMES
+#include "engine/text/StringTable.h"
+#endif
+#if QUICK_MENU_SCROLLING
+#include "game/menus/QuickMenuScrolling.h"
+#endif
 
 void DrawLoadingFrame();
 extern unsigned char g_isGroupFinished;
@@ -478,12 +484,17 @@ void SBLevelSelectModule::SetState(int a_state)
         if (screen != 0) {
             SBCharSelectModule* module = GetCharSelect(screen);
             if (module != 0) {
+#if E3_DEMO_MODE
+                // always to character select: E3 mode has no main menu to go back to
+                m_nextAction = NEXT_CHAR_SELECT;
+#else
                 if (!module->m_isDone) {
                     module->Send("fail");
                     m_nextAction = NEXT_FRONT_END;
                 } else {
                     m_nextAction = NEXT_CHAR_SELECT;
                 }
+#endif
             }
         }
         break;
@@ -807,6 +818,60 @@ bool SBLevelSelectModule::DeleteWidgets()
     return true;
 }
 
+#if ALPHABETICAL_MINIGAMES
+// A mini-game's title as the carousel shows it, in the game's language
+static const unsigned short* GetGameTitle(int a_game)
+{
+    static const unsigned short s_noTitle = 0;
+    const unsigned short* title;
+    if (!GetTableString(GetMiniGame(a_game)->m_nameTextId, &title, 0)) {
+        title = &s_noTitle;
+    }
+    return title;
+}
+
+static inline int FoldCase(unsigned short a_char)
+{
+    return a_char >= 'a' && a_char <= 'z' ? a_char - 'a' + 'A' : a_char;
+}
+
+// Whether a game's title sorts before another's
+static bool IsTitleBefore(int a_game, int a_other)
+{
+    const unsigned short* title = GetGameTitle(a_game);
+    const unsigned short* other = GetGameTitle(a_other);
+    while (*title != 0 && FoldCase(*title) == FoldCase(*other)) {
+        title++;
+        other++;
+    }
+    return FoldCase(*title) < FoldCase(*other);
+}
+
+// Sorts the list by title, with the first title fourth: the carousel starts there, on
+// its middle thumbnail
+static void SortByTitle(Array<int>& a_games)
+{
+    const int MIDDLE_THUMBNAIL = 3;
+    int count = a_games.m_size;
+    for (int i = 1; i < count; i++) {
+        int game = a_games.m_data[i];
+        int place = i;
+        for (; place > 0 && IsTitleBefore(game, a_games.m_data[place - 1]); place--) {
+            a_games.m_data[place] = a_games.m_data[place - 1];
+        }
+        a_games.m_data[place] = game;
+    }
+    // the last ones go round to the front
+    for (int i = 0; i < MIDDLE_THUMBNAIL && count > 1; i++) {
+        int last = a_games.m_data[count - 1];
+        for (int place = count - 1; place > 0; place--) {
+            a_games.m_data[place] = a_games.m_data[place - 1];
+        }
+        a_games.m_data[0] = last;
+    }
+}
+#endif
+
 // 0x802727BC
 // The picked group's games in story mode, otherwise all of them
 void SBLevelSelectModule::BuildGameList()
@@ -832,6 +897,9 @@ void SBLevelSelectModule::BuildGameList()
         for (int i = 1; i < count; i++) {
             m_games.Add(i);
         }
+#if ALPHABETICAL_MINIGAMES
+        SortByTitle(m_games);
+#endif
     }
 }
 
@@ -1019,6 +1087,12 @@ void SBLevelSelectModule::LayoutCarousel(float a_dt)
                 }
                 if (moved != m_menu.m_thumbnails.m_data[index]) {
                     float time = GetSlideTime();
+#if QUICK_MENU_SCROLLING
+                    // unless the talent scout makes it shorter still
+                    if (time > SELECTOR_SLIDE_TIME) {
+                        time = SELECTOR_SLIDE_TIME;
+                    }
+#endif
                     m_menu.m_thumbnails.m_data[index]->m_picture->SetPosition(positionX, 0.22f, time, 2);
                     int game = GetMiniGameIndex(m_menu.m_thumbnails.m_data[index]->m_game->m_id);
                     m_menu.m_thumbnails.m_data[index]->m_picture->SetVisible(true);
@@ -1256,7 +1330,12 @@ bool SBLevelSelectModule::UpdateTimedStates(float a_dt)
         return true;
     }
     if (GetState() == STATE_BROWSE && GetNextAction() == NEXT_SLIDE) {
-        if (m_stepTimer >= 0.3f) {
+#if QUICK_MENU_SCROLLING
+        if (m_stepTimer >= SELECTOR_STEP_TIME)
+#else
+        if (m_stepTimer >= 0.3f)
+#endif
+        {
             m_stepTimer = 0.0f;
             m_nextAction = NEXT_IDLE;
         } else {

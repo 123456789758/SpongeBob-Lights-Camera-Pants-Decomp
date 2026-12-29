@@ -45,7 +45,7 @@ struct TPKingJellyfishData : public ScriptedObjectData {
     /* 0xC8 */ float m_netterDistWeight;
     /* 0xCC */ float m_netterFacingWeight;
     /* 0xD0 */ float m_netterKingFacingWeight;
-    // Init puts all four into unkCC; the last three are meant for the members of the same names
+    // Without FIX_BUGS, Init puts all four into unkCC; the last three are meant for the members of the same names
     /* 0xD4 */ float unkD4;  // only copied to unkCC
     /* 0xD8 */ float m_piperDistWeight;
     /* 0xDC */ float m_piperFacingWeight;
@@ -83,9 +83,15 @@ bool TPKingJellyfish::Init(World* a_world, ObjectData* a_data)
     //! @bug: all four go into unkCC, so m_piperDistWeight, m_piperFacingWeight and
     //! m_piperKingFacingWeight are never set: the King scores pipers with leftover memory
     unkCC = kingData->unkD4;
+#if FIX_BUGS
+    m_piperDistWeight = kingData->m_piperDistWeight;
+    m_piperFacingWeight = kingData->m_piperFacingWeight;
+    m_piperKingFacingWeight = kingData->m_piperKingFacingWeight;
+#else
     unkCC = kingData->m_piperDistWeight;
     unkCC = kingData->m_piperFacingWeight;
     unkCC = kingData->m_piperKingFacingWeight;
+#endif
     m_zapStayTime = kingData->m_zapStayTime;
     m_think = CreateIThink_TP_KingJellyfish(this, a_data);
     return true;

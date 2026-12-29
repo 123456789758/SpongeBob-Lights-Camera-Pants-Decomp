@@ -118,7 +118,7 @@ void IThink_SR_Manager::UpdateItems(float a_dt) {
             //! sunk this reads m_bands[4].m_end, just past the think part, and counts m_band further
             //! up while that's smaller. It happens to every item that drifts all the way out; nothing
             //! else reads the band of a sinking item
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
             if (item->m_band < ARRAY_SIZE(m_bands) && pos.z - m_startZ > m_bands[item->m_band].m_end)
 #else
             if (pos.z - m_startZ > m_bands[item->m_band].m_end)

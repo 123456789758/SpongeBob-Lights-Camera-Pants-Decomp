@@ -1021,7 +1021,7 @@ int gmfTextureWidgetSetTextureUV(gmThread* a_thread) {
             float v0;
             float u1;
             float v1;
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
             // start as the whole texture
             u0 = 0.0f;
             v0 = 0.0f;
@@ -1569,7 +1569,11 @@ int gmfSpinnerWidgetGetArrowPadding(gmThread* a_thread) {
         GM_CHECK_NUM_PARAMS(0);
         //! @bug: pushes the current widget's name, not the arrow padding. No script calls
         //! GetArrowPadding, so nothing uses this.
+#if FIX_BUGS
+        a_thread->PushFloat(widget->m_arrowPadding);
+#else
         a_thread->PushNewString(widget->GetCurrentWidget().CStr());
+#endif
         return GM_OK;
     }
     return GM_EXCEPTION;

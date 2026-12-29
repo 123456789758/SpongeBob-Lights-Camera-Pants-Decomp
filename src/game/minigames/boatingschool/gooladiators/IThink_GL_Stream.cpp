@@ -484,7 +484,7 @@ static void StreamAnimationEventCallback(void* a_data, AnimControllerEntry* a_en
 // 0x8016CD68
 float IThink_GL_Stream::GetCurveValue(int a_curve, bool a_isHalved, float a_time) {
     //! @bug: lets 2 to 4 through, past the two curves of m_curves (nothing passes those).
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     if (a_curve < 0 || a_curve >= ARRAY_SIZE(m_curves))
 #else
     if (a_curve < 0 || a_curve > 4)

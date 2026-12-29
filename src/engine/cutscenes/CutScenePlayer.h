@@ -9,6 +9,11 @@
 #include "engine/memory/EngineHeap.h"
 #include "engine/objects/parts/IMoveFrame.h"
 #include "engine/util/HeapList.h"
+#if FASTER_LOADING
+#include "engine/sound/StringArray.h"
+
+class ResourceFile;
+#endif
 
 // The file name is made up (the original's isn't known).
 // The cut scenes (CutScenePlayer.cpp): a cut scene object's player, streaming the scene's file in
@@ -244,6 +249,16 @@ public:
     bool Stop();
     // Starts playing the object's scene with the given fades and name swaps
     bool CutScenePlay(unsigned int a_fadeFlags, const char* a_names);
+#if FASTER_LOADING
+    // Loads the scene and reads its start before CutScenePlay is called, which then needs no names. It
+    // has to be updated until then
+    void ReadAhead(const char* a_names);
+    bool IsReadingAhead() const { return m_isReadingAhead; }
+    // Whether it's playing and has read enough for something else to be read
+    bool HasReadEnough() const;
+    // Whether it can start playing
+    bool HasReadStart() const { return m_state == CUTSCENE_BUFFERING && m_isBufferFull; }
+#endif
     // Draws the set and the actors
     bool DrawScene();
     // Pauses it or carries on
@@ -259,6 +274,20 @@ public:
     bool CreateSet();
     // Streams the file in
     bool Stream();
+#if FASTER_LOADING
+    void SetNames(const char* a_names);
+    // Makes the scene's lights and runs its script's Begin event
+    void BeginScene();
+    // Goes on streaming into the cut scenes' own buffer, and gives the loader's back once nothing in it
+    // is needed
+    void UseCutSceneBuffer();
+    void ReturnUnusedReadBuffer();
+    bool IsInStreamBuffer(unsigned int a_chunk);
+    // Reads all the tracks needed of the chunk read last (false if there are none)
+    bool ReadTracks();
+    // As ArchiveFile::CheckRead, for the reads of the stream
+    int CheckStreamReads();
+#endif
     // The name a_name is swapped for
     const String& GetSwapName(const char* a_name);
     // Reads the shot in chunk a_chunk (returning its length), and starts the next shot a_time in
@@ -370,6 +399,14 @@ public:
         /* 0x19C */ unsigned int m_fogColor;
         /* 0x19C */ unsigned char m_fogColorBytes[4];
     };
+#if FASTER_LOADING
+    bool m_isReadingAhead;
+    bool m_isBufferFull;   // or as full as it has to be to start
+    bool m_hasReadBuffer;  // the resource loader's buffer is lent to it
+    ResourceFile* m_font;  // the loading text's, held while reading ahead
+    StringArray m_lightNames;
+    Array<unsigned int> m_trackRequests;
+#endif
 };
 
 #endif

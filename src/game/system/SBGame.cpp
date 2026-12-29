@@ -41,6 +41,9 @@
 #include <new>
 #include <stdlib.h>
 #include <string.h>
+#if QUICK_MENU_SCROLLING
+#include "game/menus/QuickMenuScrolling.h"
+#endif
 
 // The interface object, the level's and common files, the demo state, where the front end starts,
 // whether the picked game group is finished, the game's data and the language
@@ -707,40 +710,64 @@ bool UpdateMenuNav(MenuNav* a_nav, float a_dt) {
             break;
         case 1:
             if (stickY <= -0.2f) {
+#if QUICK_MENU_SCROLLING
+                if (IsMenuRepeatDue(a_nav->m_repeatTime, a_dt)) {
+                    a_nav->m_pressed |= 1 << MENU_UP;
+                }
+#else
                 if ((a_nav->m_repeatTime += a_dt) >= 0.25f) {
                     a_nav->m_pressed |= 1 << MENU_UP;
                     a_nav->m_repeatTime = 0.0f;
                 }
+#endif
             } else {
                 a_nav->m_direction = 0;
             }
             break;
         case 2:
             if (stickY >= 0.2f) {
+#if QUICK_MENU_SCROLLING
+                if (IsMenuRepeatDue(a_nav->m_repeatTime, a_dt)) {
+                    a_nav->m_pressed |= 1 << MENU_DOWN;
+                }
+#else
                 if ((a_nav->m_repeatTime += a_dt) >= 0.25f) {
                     a_nav->m_pressed |= 1 << MENU_DOWN;
                     a_nav->m_repeatTime = 0.0f;
                 }
+#endif
             } else {
                 a_nav->m_direction = 0;
             }
             break;
         case 3:
             if (stickX <= -0.2f) {
+#if QUICK_MENU_SCROLLING
+                if (IsMenuRepeatDue(a_nav->m_repeatTime, a_dt)) {
+                    a_nav->m_pressed |= 1 << MENU_LEFT;
+                }
+#else
                 if ((a_nav->m_repeatTime += a_dt) >= 0.25f) {
                     a_nav->m_pressed |= 1 << MENU_LEFT;
                     a_nav->m_repeatTime = 0.0f;
                 }
+#endif
             } else {
                 a_nav->m_direction = 0;
             }
             break;
         case 4:
             if (stickX >= 0.2f) {
+#if QUICK_MENU_SCROLLING
+                if (IsMenuRepeatDue(a_nav->m_repeatTime, a_dt)) {
+                    a_nav->m_pressed |= 1 << MENU_RIGHT;
+                }
+#else
                 if ((a_nav->m_repeatTime += a_dt) >= 0.25f) {
                     a_nav->m_pressed |= 1 << MENU_RIGHT;
                     a_nav->m_repeatTime = 0.0f;
                 }
+#endif
             } else {
                 a_nav->m_direction = 0;
             }

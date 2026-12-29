@@ -173,7 +173,12 @@ void FSClimbingHoldManager::FindHoldsAround(const GameObjectHandle& a_hold, Game
             //! @bug: tests the middle hold's model, not this one's, so a hidden hold next to a
             //! visible one would be found. Nothing uses this: the scripts only hide a whole zone's
             //! holds at once
-            if (center->m_render->m_enabled && !think->IsTaken()) {
+#if FIX_BUGS
+            if (object->m_render->m_enabled && !think->IsTaken())
+#else
+            if (center->m_render->m_enabled && !think->IsTaken())
+#endif
+            {
                 Vector3 offset = think->GetPosition();
                 offset -= centerPosition;
                 float length = sqrtf(offset.LengthSquared());

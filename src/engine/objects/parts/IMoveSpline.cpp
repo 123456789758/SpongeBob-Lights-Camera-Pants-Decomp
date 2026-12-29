@@ -55,7 +55,11 @@ IMove* CreateIMoveSpline(GameObject* a_object, PartData* a_data) {
         if (data->m_bounces) {
             //! @bug: has no effect: Update tests MOVE_STATE_SPLINE_BOUNCE, not this script flag. Nothing to see in
             //! the game: only the whirlpools of Jellyfish Jamboree set it, and their paths are closed
+#if FIX_BUGS
+            part->SetFlags(MOVE_STATE_SPLINE_BOUNCE);
+#else
             part->SetScriptFlags(MOVE_OPT_SPLINE_UNK40);
+#endif
         }
         if (!data->m_isRunning) {
             part->SetGoing(true);
@@ -449,7 +453,14 @@ int gmfIMoveSplineStop(gmThread* a_thread) {
             Spline* path = part->GetSpline();
             //! @bug: the path isn't checked for NULL (Update and the others do check it). Doesn't happen in
             //! the game: both scripts that call this have a path set
+#if FIX_BUGS
+            // Without a path it stops where it is
+            if (path != 0) {
+                path->Advance(part->m_currentSpeed * time, &part->m_targetPosition);
+            }
+#else
             path->Advance(part->m_currentSpeed * time, &part->m_targetPosition);
+#endif
             float decel;
             if (time < 0.01f) {
                 decel = 0.0f;

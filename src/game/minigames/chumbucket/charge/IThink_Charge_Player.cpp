@@ -854,6 +854,9 @@ int gmfCharge_RemoveCheckpoint(gmThread* a_thread) {
                         //! @bug: m_checkpointWaits keeps its entry, so the checkpoints after this one
                         //! get each other's waits. Nothing uses this: no script calls it.
                         part->m_checkpoints.Erase(i);
+#if FIX_BUGS
+                        part->m_checkpointWaits.Erase(i);
+#endif
                     }
                     break;
                 }

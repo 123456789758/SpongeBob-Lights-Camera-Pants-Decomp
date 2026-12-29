@@ -133,7 +133,7 @@ LSBot::LSBot() : unk34(0), m_hasLoadPoint(false) {
         m_leanSpeeds[i] = 0.0f;
     }
     m_leanSpeedIndex = 0;
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     m_buttons = 0;
 #endif
 }
@@ -767,7 +767,11 @@ Vector3 LSBot::PickFreePoint(float a_minX, float a_maxX) {
             break;
         }
         //! @bug: sets x to 0.8 instead of adding 0.8 to it
+#if FIX_BUGS
+        point.x = isNearMin ? point.x + 0.8f : point.x - 0.8f;
+#else
         point.x = isNearMin ? 0.8f : point.x - 0.8f;
+#endif
     }
     point.x = ClampToRange(point.x, a_minX, a_maxX);
     return point;

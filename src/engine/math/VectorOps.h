@@ -66,7 +66,7 @@ inline void VectorDivide(Vector3* a_vector, float a_length) {
     //! one caller checks the length first
     if (a_length == 0.0f) {
         a_vector->x = a_vector->y = a_vector->z = 0.0f;
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
         return;
 #endif
     }

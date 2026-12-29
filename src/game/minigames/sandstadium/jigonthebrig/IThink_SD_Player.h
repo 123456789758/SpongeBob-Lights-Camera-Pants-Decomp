@@ -91,7 +91,7 @@ public:
         m_set.m_openButton = 0;
         m_isStickHeld = false;
         // the factory's SetState reads m_state before anything sets it
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
         m_state = SD_DANCER_IDLE;
 #endif
     }
@@ -142,7 +142,7 @@ public:
     /* 0x3E4 */ int m_lastMove;        // the last dance picked for a set done right
     /* 0x3E8 */ bool m_isStickHeld;
     /* 0x3E9 */ bool m_isDebugDance;   // only numbered moves set it (leftover)
-    /* 0x3EC */ int m_numDebugDances;  // not read
+    /* 0x3EC */ int m_numDebugDances;  // read only with JIG_TEST_DANCE
     /* 0x3F0 */ AnimControllerEntry m_anims[SD_NUM_ANIMS];
 };
 

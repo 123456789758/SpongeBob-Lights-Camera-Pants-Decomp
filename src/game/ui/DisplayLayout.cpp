@@ -468,6 +468,21 @@ bool DisplayLayout::CacheResource(const char* a_name, const char* a_type)
     //! @bug: when a font fails to load, these returns leave priority loading on (set above), and
     //! the resource that was taken isn't given back. Nothing uses this: every font asked for is on
     //! the disc
+#if FIX_BUGS
+    if (resource != 0) {
+        resource->WaitForLoad();
+        if (resource->GetState() != 0) {
+            resource->Release();
+            resource = 0;
+        }
+    }
+    if (resource == 0) {
+        if (strcmp(ext.CStr(), "fon") == 0) {
+            SetPriorityLoading(false);
+        }
+        return false;
+    }
+#else
     if (resource != 0) {
         resource->WaitForLoad();
         if (resource->GetState() != 0) {
@@ -476,6 +491,7 @@ bool DisplayLayout::CacheResource(const char* a_name, const char* a_type)
     } else {
         return false;
     }
+#endif
     if (strcmp(ext.CStr(), "fon") == 0) {
         SetPriorityLoading(false);
     }

@@ -4,6 +4,9 @@
 // made up; the functions not named yet keep their address names.
 #include "engine/files/DiscFile.h"
 #include "engine/util/SharedString.h"
+#if FASTER_LOADING
+#include "engine/files/DiscCache.h"
+#endif
 #include "dolphin/os.h"
 #include <stdio.h>
 #include <string.h>
@@ -121,7 +124,12 @@ void StartNextRead(char a_next) {
             }
         }
         DiscRead* read = s_firstRead;
-        if (!DVDReadAsyncPrio(read->m_file, read->m_buffer, read->m_readSize, read->m_offset, OnReadDone, 2)) {
+#if FASTER_LOADING
+        if (!g_discCache.Read(read->m_file, read->m_buffer, read->m_readSize, read->m_offset, OnReadDone))
+#else
+        if (!DVDReadAsyncPrio(read->m_file, read->m_buffer, read->m_readSize, read->m_offset, OnReadDone, 2))
+#endif
+        {
             read->m_state = 0;
             StartNextRead(1);
         }
@@ -160,7 +168,7 @@ void CloseDiscFile(void* a_file) {
     //! @bug: a read still queued on the file isn't dropped, and is later started on the freed file
     //! (a cutscene freed while it reads its header doesn't wait for the read). Doesn't happen in
     //! the game: the scripts always let a cutscene start and end before it's freed
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS || FASTER_LOADING
     // waits for them
     for (DiscReadNode* node = ((DiscFile*)a_file)->m_firstRead; node != 0; node = node->m_next) {
         while (node->m_read->m_state == 1) {
@@ -169,6 +177,9 @@ void CloseDiscFile(void* a_file) {
     }
 #endif
     DVDClose((DiscFile*)a_file);
+#if FASTER_LOADING
+    g_discCache.WaitForFile((DiscFile*)a_file);
+#endif
     MemFree(a_file);
 }
 
@@ -306,6 +317,9 @@ void* OpenDiscFileAsync(const char* a_name) {
     }
     file->m_size = file->length;
     file->m_isAsync = 1;
+#if FASTER_LOADING
+    file->m_cacheArea = DiscCache::AREA_NONE;
+#endif
     file->m_lastRead = 0;
     file->m_firstRead = 0;
     return file;
@@ -336,7 +350,9 @@ int QueueDiscRead(void* a_buffer, int a_offset, int a_size, void* a_file) {
     read->m_readSize = size;
     //! @bug: interrupts stay on, so OnReadDone (the drive's callback) can empty the queue after
     //! this line: idle is then stale, and this read and all later ones are never started
+#if !(FIX_BUGS || FASTER_LOADING)
     bool idle = s_firstRead == 0;
+#endif
     DiscReadNode* node = (DiscReadNode*)MemAlloc(sizeof(DiscReadNode), 0);
     node->m_next = 0;
     node->m_read = read;
@@ -349,12 +365,20 @@ int QueueDiscRead(void* a_buffer, int a_offset, int a_size, void* a_file) {
         file->m_lastRead = node;
     }
     read->m_next = 0;
+#if FIX_BUGS || FASTER_LOADING
+    // OnReadDone (the drive's interrupt) mustn't change the queue until the read is in it
+    BOOL enabled = OSDisableInterrupts();
+    bool idle = s_firstRead == 0;
+#endif
     if (s_firstRead == 0) {
         s_firstRead = read;
     } else {
         s_lastRead->m_next = read;
     }
     s_lastRead = read;
+#if FIX_BUGS || FASTER_LOADING
+    OSRestoreInterrupts(enabled);
+#endif
     if (idle) {
         StartNextRead(0);
     }

@@ -123,8 +123,17 @@ void WindFollower::OnLoaded() {
             //! @bug: reuses the outer loop's i, so it ends here: with two or more emitters without
             //! particle sizes, those after the first get no new tank and no settings. Nothing in the
             //! game does this: no level places a WindFollower.
-            for (i = 0; i < tanks.m_size; i++) {
+#if FIX_BUGS
+            for (unsigned int j = 0; j < tanks.m_size; j++)
+#else
+            for (i = 0; i < tanks.m_size; i++)
+#endif
+            {
+#if FIX_BUGS
+                RpAtomic* ptank = tanks.m_data[j];
+#else
                 RpAtomic* ptank = tanks.m_data[i];
+#endif
                 RwV2d size = {m_particleWidth, m_particleHeight};
                 PTANK_DATA(ptank)->publicData.cSize = size;
                 // RenderWare's flag for a changed size

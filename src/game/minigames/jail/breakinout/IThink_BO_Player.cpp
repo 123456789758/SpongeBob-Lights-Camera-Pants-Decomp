@@ -121,6 +121,9 @@ IThink_BO_Player::IThink_BO_Player()
     m_trolleyOffset = Vector3(0.0f, 0.7f, 0.5f);
     SetIdentity(m_lastFrame.m_matrix);
     SetIdentity(m_frameMovement.m_matrix);
+#if FIX_BUGS
+    m_frameStep = Vector3(0.0f, 0.0f, 0.0f);
+#endif
     m_group = 0;
     m_blockMask = 0;
     m_isRestoringCollision = false;
@@ -1187,9 +1190,15 @@ void IThink_BO_Player::PushAway(float a_dt, const Vector3* a_direction) {
     //! @bug: m_frameMovement's position is how far it moved only if it hasn't turned; a turn adds a
     //! swing about the world's origin, so a turning player can be sent to the middle wrongly (or not
     //! be sent there when something holds it).
+#if FIX_BUGS
+    if (!IsZero(m_lastPush) &&
+        m_lastPush.x * m_frameStep.x + m_lastPush.y * m_frameStep.y + m_lastPush.z * m_frameStep.z <= 0.0f)
+#else
     if (!IsZero(m_lastPush) &&
         m_lastPush.x * m_frameMovement.m_matrix.pos.x + m_lastPush.y * m_frameMovement.m_matrix.pos.y +
-        m_lastPush.z * m_frameMovement.m_matrix.pos.z <= 0.0f) {
+        m_lastPush.z * m_frameMovement.m_matrix.pos.z <= 0.0f)
+#endif
+    {
         RwMatrixTag& frame = GetPlayerObject()->m_frame->modelling;
         const RwV3d& middle = GetManager()->GetThink()->GetMiddle();
         push = GetUnit(Vector3(middle.x - frame.pos.x, middle.y - frame.pos.y, middle.z - frame.pos.z));
@@ -1532,6 +1541,11 @@ void IThink_BO_Player::TrackFrameMovement() {
     m_frameMovement = m_lastFrame;
     MatrixInvert(&m_frameMovement.m_matrix);
     MatrixAppend(&m_frameMovement.m_matrix, &GetPlayerObject()->m_frame->modelling);
+#if FIX_BUGS
+    const RwV3d& now = GetPlayerObject()->m_frame->modelling.pos;
+    const RwV3d& last = m_lastFrame.m_matrix.pos;
+    m_frameStep = Vector3(now.x - last.x, now.y - last.y, now.z - last.z);
+#endif
     m_lastFrame = GetRenderMatrix(GetPlayerObject());
 }
 

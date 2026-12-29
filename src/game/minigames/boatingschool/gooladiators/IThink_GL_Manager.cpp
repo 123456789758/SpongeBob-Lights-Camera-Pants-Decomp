@@ -1,6 +1,6 @@
 // Goo-ladiators: the arena's manager. It drops the pinballs (tyres that bump the riders) and their
 // shadows, has the hooks lift them away again, keeps the list of power-ups (leftover, never made),
-// and checks whether two riders' goo streams meet (it never gets that far, see CountStreamStep).
+// and checks whether two riders' goo streams meet (only with FIX_BUGS does it get that far, see CountStreamStep).
 // Also the script functions for these.
 // The file name is made up (the original's isn't known). The names are made up, except the script
 // functions'.
@@ -133,7 +133,9 @@ IThink_GL_Stream* IThink_GL_Manager::GetRiderStream(int a_index) const {
 
 // 0x8014B108
 void IThink_GL_Manager::Update(float a_dt) {
+#if !FIX_BUGS
     m_streamStepCount = 0;
+#endif
     for (GL_PowerUpNode* node = m_powerUps.m_first; node != 0;) {
         if (GetObject(node->m_object) == 0) {
             m_powerUps.Erase(node);
@@ -194,9 +196,17 @@ void IThink_GL_Manager::Update(float a_dt) {
 void IThink_GL_Manager::CountStreamStep() {
     //! @bug: each rider steps its stream once a frame and Update() resets the count, so it never gets
     //! to twice the riders: goo streams pass through each other and OnStreamStreamCollide never runs.
+#if FIX_BUGS
+    // Once every rider's stream has stepped, wherever the manager comes in the update order
+    if (++m_streamStepCount == (int)m_riders.m_size) {
+        m_streamStepCount = 0;
+        CollideStreams();
+    }
+#else
     if (++m_streamStepCount == (int)(m_riders.m_size * 2)) {
         CollideStreams();
     }
+#endif
 }
 
 // 0x8014B52C
@@ -207,6 +217,12 @@ void IThink_GL_Manager::CollideStreams() {
             continue;
         }
         for (int j = i + 1; j < m_riders.m_size; j++) {
+#if FIX_BUGS
+            // An earlier pair may have pulled it back
+            if (!streamA->IsOut()) {
+                break;
+            }
+#endif
             IThink_GL_Stream* streamB = GetRiderStream(j);
             if (streamB == 0 || !streamB->IsOut()) {
                 continue;

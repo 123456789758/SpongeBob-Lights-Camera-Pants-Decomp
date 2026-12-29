@@ -1484,7 +1484,7 @@ bool CollisionWorld::CarryObject(CollisionObject* a_object, const Transform* a_m
         //! @bug: not set if no face found counts towards it, but still used to back out. Nothing uses
         //! this: no moving mesh in the game pushes or carries anything
         Vector3 wayOut;
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
         wayOut.x = wayOut.y = wayOut.z = 0.0f;
 #endif
         for (unsigned int i = 0; i < m_nearby.m_size; i++) {
@@ -1644,6 +1644,9 @@ void CollisionWorld::LeaveTriggers(CollisionObject* a_object) {
         if (!trigger->Touches(a_object)) {
             trigger->RemoveObject(a_object);
             a_object->RemoveTrigger(trigger);
+#if FIX_BUGS
+            i--;  // the last one has moved into this place
+#endif
         }
     }
 }
@@ -1671,6 +1674,9 @@ void CollisionWorld::RemoveObjectsFromTrigger(CollisionTrigger* a_trigger) {
         if (object->m_queryStamp != m_queryStamp || !a_trigger->Touches(object)) {
             a_trigger->RemoveObject(object);
             object->RemoveTrigger(a_trigger);
+#if FIX_BUGS
+            i--;  // the last one has moved into this place
+#endif
         }
     }
 }

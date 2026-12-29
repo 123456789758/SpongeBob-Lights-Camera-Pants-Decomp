@@ -291,9 +291,16 @@ bool SweepSpherePolygon(const Vector3Inline* a_start, const Vector3Inline* a_end
         return false;
     }
     if (a_hitNormal != 0) {
+#if FIX_BUGS
+        // From the contact to the center as it is when they touch
+        Vector3Inline touchCenter;
+        PointAlong(&touchCenter, a_start, &move, *a_time);
+        *a_hitNormal = touchCenter - contact;
+#else
         a_hitNormal->x = a_start->x - contact.x;
         a_hitNormal->y = a_start->y - contact.y;
         a_hitNormal->z = a_start->z - contact.z;
+#endif
         NormalizeInPlace(a_hitNormal);
     }
     return true;
@@ -347,7 +354,11 @@ bool SegmentHitsSphere(const Vector3Inline* a_center, const Vector3Inline* a_sta
             return true;
         }
         *a_point = *a_start + move * leave;
+#if FIX_BUGS
+        *a_time = leave;
+#else
         *a_time = enter;
+#endif
         return true;
     }
     float enter = -approach / moveSq;
@@ -398,7 +409,17 @@ bool SweepSphereSegment(float a_radius, const Vector3Inline* a_start, const Vect
     }
     if (SphereTouchesSegment(a_start, a_radius, a_segmentStart, a_segmentEnd)) {
         *a_time = 0.0f;
+#if FIX_BUGS
+        // The segment's nearest point, which is in the sphere
+        Vector3Inline segment = *a_segmentEnd - *a_segmentStart;
+        float lengthSq = Dot(segment, segment);
+        float projection = Dot(segment, *a_start - *a_segmentStart);
+        float fraction = projection < 0.0f ? 0.0f : (projection > lengthSq ? lengthSq : projection);
+        fraction /= lengthSq;  // not 0: SphereTouchesSegment gives false for a segment of no length
+        PointAlong(a_contact, a_segmentStart, &segment, fraction);
+#else
         *a_contact = *a_segmentStart;
+#endif
         return true;
     }
 

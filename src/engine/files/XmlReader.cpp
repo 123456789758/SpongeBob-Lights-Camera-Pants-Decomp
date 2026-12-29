@@ -495,7 +495,7 @@ int XmlParse(XmlReader* a_reader, const char* a_text, unsigned int a_size, int a
                 if (top == 0 || *top != HashName(state->m_name.m_data)) {
                     //! @bug: a wrong end tag named with over about 70 characters overflows m_error. Nothing uses
                     //! this: the game's files have no wrong end tags
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
                     snprintf(state->m_error, sizeof(state->m_error),
                              "end tag %s does not match start tag, line %d, col %d",
                              state->m_name.m_data, state->m_line, state->m_column);

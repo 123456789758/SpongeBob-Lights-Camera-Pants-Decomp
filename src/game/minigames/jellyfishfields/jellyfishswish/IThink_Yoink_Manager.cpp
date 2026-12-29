@@ -168,7 +168,13 @@ bool IThink_Yoink_Manager::IsSwimming(GameObject* a_jellyfish) {
     for (int i = 0; i < m_jellyfish.m_size; i++) {
         //! @bug: a_jellyfish isn't looked at: true while any jellyfish swims. When another player
         //! catches the one an AI is after, the AI keeps going for it.
-        if (m_jellyfish.m_data[i]->m_state == Yoink_Jellyfish::SWIMMING) {
+#if FIX_BUGS
+        if (m_jellyfish.m_data[i]->m_state == Yoink_Jellyfish::SWIMMING &&
+            GetObject(m_jellyfish.m_data[i]->m_object) == a_jellyfish)
+#else
+        if (m_jellyfish.m_data[i]->m_state == Yoink_Jellyfish::SWIMMING)
+#endif
+        {
             found = true;
             break;
         }

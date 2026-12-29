@@ -55,7 +55,7 @@ void IThink_PH_Manager::Update(float a_dt) {
 bool IThink_PH_Manager::FindRampAt(Vector3Inline* a_position, int a_lane, PH_RampHit* a_out) {
     //! @bug: lets lane 4 through, past the end of m_ramps (FindNextRamp too). Nothing uses this:
     //! the game's players are in lanes 0 to 3.
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     if (a_lane < 0 || a_lane >= ARRAY_SIZE(m_ramps))
 #else
     if (a_lane < 0 || a_lane > 4)
@@ -92,7 +92,7 @@ bool IThink_PH_Manager::FindRampAt(Vector3Inline* a_position, int a_lane, PH_Ram
 
 // 0x801D21E8
 bool IThink_PH_Manager::FindNextRamp(Vector3Inline* a_position, int a_lane, Vector3Inline* a_out) {
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     if (a_lane < 0 || a_lane >= ARRAY_SIZE(m_ramps))
 #else
     if (a_lane < 0 || a_lane > 4)

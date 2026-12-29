@@ -1243,7 +1243,12 @@ void IThink_BlisteringBarnaclesPlayer::UpdatePosition(float a_dt) {
     CopyVector(position, owner->m_frame->modelling.pos);
     GameObject* plankObject = GetObject(m_settings.m_plank);
     // Which side it's on
-    if (m_side < 0) {
+#if FIX_BUGS
+    if (m_side < 0 && plankObject != 0)
+#else
+    if (m_side < 0)
+#endif
+    {
         //! @bug: plankObject is read here but only checked for NULL below: without an object of the
         //! plank's name this reads through NULL. Nothing uses this: the level has both planks.
         if (position.x < plankObject->m_frame->modelling.pos.x) {

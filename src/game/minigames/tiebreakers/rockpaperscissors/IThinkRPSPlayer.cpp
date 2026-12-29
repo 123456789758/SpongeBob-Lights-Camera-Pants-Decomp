@@ -183,6 +183,9 @@ void IThinkRPSPlayer::NewRound(bool a_isNewStage) {
         object->m_render->Enable(false);
     }
     m_hand = RPS_HAND_NONE;
+#if FIX_BUGS
+    m_strikedEarly = false;
+#endif
     SetState("None", true, 0.0f);
 }
 
@@ -249,6 +252,14 @@ void IThinkRPSPlayer::StepCountDown(float a_dt) {
             //! @bug: a press before the strike window opens is kept and judged like any other (the
             //! script's OnStrikeEarly is never called): no sound, no second try, and "Press now"
             //! still appears for the player
+#if FIX_BUGS
+            // Too early: the script's sound, and another try
+            if (time < strikeStart && hand != RPS_HAND_NONE) {
+                CallScript("OnStrikeEarly", 0, 0);
+                m_strikedEarly = true;
+                hand = RPS_HAND_NONE;
+            }
+#endif
             m_hand = hand;
             if (time >= strikeEnd) {
                 m_hand = RPS_HAND_LATE;
@@ -353,7 +364,8 @@ int gmfRPS_Player_GetHand(gmThread* a_thread) {
 }
 
 // 0x8021F774
-// RPS_Player_GetStrikedEarly(): always 0 (the scripts don't call it)
+// RPS_Player_GetStrikedEarly(): whether the player pressed too early, always 0 without FIX_BUGS
+// (the scripts don't call it)
 int gmfRPS_Player_GetStrikedEarly(gmThread* a_thread) {
     GameObject* object = (GameObject*)a_thread->ThisUser_NoChecks();
     if (object == 0) {

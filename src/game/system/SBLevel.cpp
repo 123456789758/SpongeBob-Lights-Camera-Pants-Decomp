@@ -29,6 +29,11 @@
 #include "engine/macros.h"
 #include "gmArrayLib.h"
 #include "gmCallScript.h"
+#if FASTER_LOADING
+#include "engine/cutscenes/CutSceneObject.h"
+#include "engine/files/DiscCache.h"
+#include "engine/world/ObjectWorld.h"
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -174,6 +179,9 @@ SBLevel::SBLevel() : m_textureAliases(0x40), m_isScoringDisabled(false), m_frame
     m_music = 0;
     m_sound = 0;
     m_errorPadIndex = -1;
+#if FASTER_LOADING
+    m_segmentIndex = -1;
+#endif
 }
 
 // 0x800CB384
@@ -216,6 +224,9 @@ bool SBLevel::Unload() {
 // 0x800CB590
 void SBLevel::Update(float a_dt) {
     World::Update(a_dt);
+#if FASTER_LOADING
+    ReadMovieAhead(a_dt);
+#endif
     switch (m_framesSinceLoad) {
     case 0:
         m_framesSinceLoad = 1;
@@ -852,12 +863,91 @@ void SBLevel::PlayMovie() {
     }
 }
 
+#if FASTER_LOADING
+bool HasCutSceneBuffer();
+
+// NULL if the object is gone
+static inline CutScenePlayer* GetSegmentPlayer(const GameObjectHandle& a_handle) {
+    GameObject* object = LookUpHandle(a_handle);
+    return object != 0 ? static_cast<CutScenePlayer*>(object->m_think) : 0;
+}
+
+static void UpdateReadingAhead(const GameObjectHandle& a_handle, float a_dt) {
+    CutScenePlayer* player = GetSegmentPlayer(a_handle);
+    if (player != 0 && player->IsReadingAhead()) {
+        player->Update(a_dt);
+    }
+}
+
+void SBLevel::ReadMovieAhead(float a_dt) {
+    UpdateReadingAhead(m_segmentObject, a_dt);
+    UpdateReadingAhead(m_nextSegmentObject, a_dt);
+    if (m_currentMovie == 0 || m_segmentIndex < 0 || g_cutSceneObject == 0 || !HasCutSceneBuffer()) {
+        return;
+    }
+    CutScenePlayer* player = static_cast<CutScenePlayer*>(g_cutSceneObject->m_think);
+    if (player->m_state != CUTSCENE_PLAYING) {
+        return;
+    }
+    // The first segment's start stays in the sound memory, for going back to it
+    g_discCache.SetKeepingReads(false);
+    int next = m_segmentIndex + 1;
+    if (next == m_currentMovie->m_segments.m_size || LookUpHandle(m_nextSegmentObject) != 0 ||
+        !player->HasReadEnough()) {
+        return;
+    }
+    MovieSegment* segment = m_currentMovie->GetSegment(next);
+    if (!segment->m_isPlayable) {
+        return;
+    }
+    // What only the last segment needed is still there
+    FreeUnusedResources(0);
+    // As the movie's script makes it, which only does if there's none
+    const char* name = segment->m_strings->GetString(segment->m_name);
+    GameObject* object = CreateObject(name, name, 0, true);
+    if (object != 0) {
+        m_nextSegmentObject = object->m_handle;
+        String roles("");
+        for (int i = 0; i < ARRAY_SIZE(segment->m_roleNames); i++) {
+            const char* role = GetRoleName(segment, i);
+            if (*role != '\0') {
+                if (roles.Length() != 0) {
+                    roles += ",";
+                }
+                roles += role;
+                roles += "=";
+                roles += GetPlayerName(segment, i);
+            }
+        }
+        GetSegmentPlayer(m_nextSegmentObject)->ReadAhead(roles.m_chars);
+    }
+}
+#endif
+
 // 0x800CD74C
 // Calls CallbackMoviePlayDataTransfer with a segment's name and roles
 void SBLevel::GetMovieSegmentData(int a_index) {
     if (m_currentMovie == 0) {
         return;
     }
+#if FASTER_LOADING
+    // The script only destroys the objects it made (without the buffer, none are made here)
+    GameObject* last = LookUpHandle(m_segmentObject);
+    if (last != 0) {
+        QueueDestroy(this, last);
+    }
+    GameObject* next = LookUpHandle(m_nextSegmentObject);
+    if (next != 0 && a_index != m_segmentIndex + 1) {
+        QueueDestroy(this, next);
+        m_nextSegmentObject = GameObjectHandle();
+    }
+    m_segmentObject = m_nextSegmentObject;
+    m_nextSegmentObject = GameObjectHandle();
+    m_segmentIndex = a_index;
+    if (HasCutSceneBuffer()) {
+        g_discCache.SetKeepingReads(a_index == 0);
+    }
+#endif
     GameObject* target = LookUpHandle(m_moviePlaybackObject);
     if (target == 0) {
         return;
@@ -1017,7 +1107,11 @@ static int gmfMusicManagerPlaySound(gmThread* a_thread) {
     GM_INT_PARAM(restore, 2, 1);
     //! @bug: reads parameter 2 again, so a 4th parameter (pause the music) is ignored. No script
     //! passes one.
+#if FIX_BUGS
+    GM_INT_PARAM(pauseMusic, 3, 1);
+#else
     GM_INT_PARAM(pauseMusic, 2, 1);
+#endif
     SBLevel* level = GetLevel();
     if (level != 0) {
         SoundInstance* sound = level->PlaySound(time, name, restore != 0, pauseMusic != 0);
@@ -1466,6 +1560,13 @@ static int gmfSBLevelIsWithinScreenSafe(gmThread* a_thread) {
             GM_CHECK_USER_PARAM(GameObject*, GM_GAMEOBJECT, object, 0);
             //! @bug: object isn't checked for NULL (see gmfSBLevelGetScreenPos). No script is known to
             //! pass a destroyed object here.
+#if FIX_BUGS
+            // a destroyed object isn't on the screen
+            if (object == 0) {
+                a_thread->PushInt(0);
+                return GM_OK;
+            }
+#endif
             position = RwFrameGetLTM(object->m_frame)->pos;
         }
         int camera = 0;
@@ -1502,6 +1603,14 @@ static int gmfSBLevelGetScreenPos(gmThread* a_thread) {
             //! conveyer's OnJammed script waits for the camera shake's track to load, then asks
             //! where the jammed rock is on the screen. If the rock was pulled out with the lever
             //! (or broken) and destroyed during that wait, it's gone by now.
+#if FIX_BUGS
+            // the answer for a position that isn't seen (Rubble Rabble doesn't get here any more: see
+            // gmfRR_Conveyer_UnregisterRock)
+            if (object == 0) {
+                a_thread->PushNull();
+                return GM_OK;
+            }
+#endif
             position = RwFrameGetLTM(object->m_frame)->pos;
         }
         int camera = 0;
@@ -1557,14 +1666,14 @@ static int gmfSBLevelSetProgressiveScore(gmThread* a_thread) {
                         float previous = g_gameData->GetProfile()->GetPlayer(i)->GetProgressiveScore("");
                         score -= previous;
                         score *= limit->m_scoreMultipliers[0];
-                        if (score > limit->m_maxScore) {
-                            score = limit->m_maxScore;
+                        if (score > limit->GetMaxScore()) {
+                            score = limit->GetMaxScore();
                         }
                         score += previous;
                     } else {
                         score *= limit->m_scoreMultipliers[g_gameData->m_unlocks.m_playThruType];
-                        if (score > limit->m_maxScore) {
-                            score = limit->m_maxScore;
+                        if (score > limit->GetMaxScore()) {
+                            score = limit->GetMaxScore();
                         }
                     }
                 }

@@ -124,6 +124,29 @@ void QuatFromTo(RtQuat* a_quat, const RwV3d* a_from, const RwV3d* a_to) {
     halfway.y += a_to->y;
     halfway.z += a_to->z;
     float length = sqrtf(halfway.x * halfway.x + halfway.y * halfway.y + halfway.z * halfway.z);
+#if FIX_BUGS
+    // Opposite (but for rounding): a half turn about an axis at right angles to them, the nearest one
+    // to upright unless they are nearly upright themselves
+    const float oppositeLength = 1e-5f;
+    const float uprightY = 0.99f;
+    if (length < oppositeLength) {
+        bool isUpright = fabsf(a_from->y) > uprightY;
+        RwV3d axis;
+        axis.x = isUpright ? 1.0f : 0.0f;
+        axis.y = isUpright ? 0.0f : 1.0f;
+        axis.z = 0.0f;
+        float along = isUpright ? a_from->x : a_from->y;  // the axis's part along a_from
+        axis.x -= along * a_from->x;
+        axis.y -= along * a_from->y;
+        axis.z -= along * a_from->z;
+        float axisScale = 1.0f / sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+        a_quat->imag.x = axis.x * axisScale;
+        a_quat->imag.y = axis.y * axisScale;
+        a_quat->imag.z = axis.z * axisScale;
+        a_quat->real = 0.0f;
+        return;
+    }
+#endif
     //! @bug: opposite directions give a zero halfway vector, so the zero quaternion comes out instead
     //! of a half turn (a flyer whose target is exactly behind it doesn't turn that frame)
     if (length == 0.0f) {
@@ -190,13 +213,23 @@ void QuatToAngles(const RtQuat* a_quat, RwV3d* a_angles) {
     //! @bug: only +90 degrees about y is special-cased; at -90 both atan2s get (nearly) zeros. No
     //! effect in the game: an object turned only about y comes out as the same rotation, and none
     //! the scripts ask is tilted as well
-    if (fabsf(a_angles->y - 1.5707964f) < 1e-12) {
+#if FIX_BUGS
+    if (fabsf(fabsf(a_angles->y) - 1.5707964f) < 1e-12)
+#else
+    if (fabsf(a_angles->y - 1.5707964f) < 1e-12)
+#endif
+    {
         a_angles->x = 0.0f;
+#if FIX_BUGS
+        // With no turn about x left, up gives the one about z, sign and all
+        a_angles->z = atan2(-matrix.up.x, matrix.up.y);
+#else
         a_angles->y = 1.5707964f;
 #if AVOID_UB
         a_angles->z = acos(Clamp(matrix.up.y, -1.0f, 1.0f));
 #else
         a_angles->z = acos(matrix.up.y);
+#endif
 #endif
     } else {
         a_angles->x = atan2(matrix.up.z, matrix.at.z);

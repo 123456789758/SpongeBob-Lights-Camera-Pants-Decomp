@@ -7,6 +7,9 @@
 #include "gmLibHooks.h"
 #include "gmStreamBuffer.h"
 #include "gmTableObject.h"
+#if HALF_LENGTH_MINIGAMES
+#include "game/system/HalfLengthScripts.h"
+#endif
 
 extern gmMachine* g_scriptMachine;
 
@@ -23,6 +26,9 @@ gmFunctionObject* LoadScript(void*, void*, unsigned int a_size, const char* a_na
     gmFunctionObject* function;
     if (magic == 'gml0') {
         // A compiled script
+#if HALF_LENGTH_MINIGAMES
+        HalveScriptTimes(a_name, stream.GetUnsafeData());
+#endif
         function = gmLibHooks::BindLib(*g_scriptMachine, stream, a_name);
     } else {
         int errors = 0;

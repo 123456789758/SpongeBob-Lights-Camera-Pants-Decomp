@@ -416,6 +416,12 @@ int gmfTrackCam_SetPlayPos(gmThread* a_thread) {
     }
     GM_CHECK_FLOAT_PARAM(pos, 0);
     float fraction = Clamp(pos, g_minPlayPos, g_maxPlayPos);
+#if FIX_BUGS
+    // without a track there's no position to set
+    if (trackCamera->m_track == 0) {
+        return GM_OK;
+    }
+#endif
     //! @bug: with no track loaded m_track is NULL and this crashes; nothing in the scripts calls it.
     trackCamera->m_trackTime = Lerp(0.0f, trackCamera->m_track->m_length, fraction);
     trackCamera->m_hasJumped = true;

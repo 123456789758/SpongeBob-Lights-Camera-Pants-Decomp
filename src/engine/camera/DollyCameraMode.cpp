@@ -75,7 +75,17 @@ void DollyCameraMode::Update(float a_dt) {
             //! @bug: a destroyed tracked object gives NULL here, which is read from. Doesn't happen in the game:
             //! Tethered & Weathered's script stops tracking the players before it swaps them, and
             //! Blistering Barnacles' camera is gone before a big barnacle can be plucked
+#if FIX_BUGS
+            GameObject* object = GetTrackedObject(camera, i);
+            if (object == 0) {
+                // Taken out of the list: the next one has moved into its place
+                i--;
+                continue;
+            }
+            RwMatrixTag* ltm = RwFrameGetLTM(object->m_frame);
+#else
             RwMatrixTag* ltm = RwFrameGetLTM(GetTrackedObject(camera, i)->m_frame);
+#endif
             Vector3 offset(m_target.x - ltm->pos.x, m_target.y - ltm->pos.y,
                            m_target.z - ltm->pos.z);
             float distanceSq = offset.LengthSquared();

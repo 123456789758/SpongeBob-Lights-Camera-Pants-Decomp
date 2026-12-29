@@ -23,7 +23,7 @@ void BindICollideLib(gmMachine* a_machine, int a_type);
 // Shakes the object's model by a random offset, fading in and out
 struct IMoveJitter {
 #if AVOID_UB
-    // m_lastOffset is otherwise read before it's set when m_interval is below 0.01
+    // without FIX_BUGS m_lastOffset is otherwise read before it's set when m_interval is below 0.01
     IMoveJitter() {
         m_time = -1.0f;
         m_lastOffset.x = m_lastOffset.y = m_lastOffset.z = 0.0f;

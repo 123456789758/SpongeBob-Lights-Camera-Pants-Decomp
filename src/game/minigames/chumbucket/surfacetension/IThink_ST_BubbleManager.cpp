@@ -308,7 +308,11 @@ void IThink_ST_BubbleManager::UpdatePointBubbles(float a_dt) {
                 Matrix matrix = object->GetMatrix();
                 //! @bug: the wrong way round (matrix.pos = pos was meant), so the bubble isn't moved to
                 //! m_topHeight; it stays just below it
+#if FIX_BUGS
+                matrix.pos = pos;
+#else
                 pos = matrix.pos;
+#endif
                 matrix.flags &= ~MATRIX_IDENTITY;
                 RwFrameTransform(object->m_frame, &matrix, 0);
                 bubble->m_state = ST_STATE_DRIFTING;

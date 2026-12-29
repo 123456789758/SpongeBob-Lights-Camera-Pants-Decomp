@@ -175,6 +175,9 @@ IThink_TW_KitePlayer::IThink_TW_KitePlayer() {
     m_driftTarget.y = 0.0f;
     m_driftTarget.x = 0.0f;
     m_stunTimer = 0.0f;
+#if FIX_BUGS
+    m_fallTimer = 0.0f;
+#endif
     m_steerDirection = 0.0f;
     unk568 = 0;
     m_push.z = 0.0f;
@@ -417,7 +420,11 @@ void IThink_TW_KitePlayer::Update(float a_dt) {
             m_looseVelocity.x = m_looseVelocity.y = m_looseVelocity.z = 0.0f;
             //! @bug: m_stunTime also times the fall, which loses the stun duration from the data:
             //! after a fall, a stun lasts as long as that fall did. Nothing uses this: nothing zaps the kite.
+#if FIX_BUGS
+            m_fallTimer = 0.0f;
+#else
             m_stunTime = 0.0f;
+#endif
             IScript* script = self->m_script;
             if (script != 0 && gmCallScript::BeginObject("OnMinimumHeight", &script->m_table,
                                                          script->GetUserObject())) {
@@ -455,8 +462,14 @@ void IThink_TW_KitePlayer::Update(float a_dt) {
                 gmCallScript::End();
             }
         } else {
+#if FIX_BUGS
+            m_fallTimer += a_dt;
+            if (m_fallTimer > m_fallDelay)
+#else
             m_stunTime += a_dt;
-            if (m_stunTime > m_fallDelay) {
+            if (m_stunTime > m_fallDelay)
+#endif
+            {
                 m_looseVelocity.y -= a_dt * m_fallGravity;
                 Push(m_looseVelocity * a_dt);
             }
@@ -838,6 +851,9 @@ void IThink_TW_KitePlayer::UpdateAI(bool* a_turn, bool* a_drop, float* a_steerX,
         if (m_clamCount < m_maxClams) {
             float nearest = 100000.0f;
             float targetY;
+#if FIX_BUGS
+            float bestY = 0.0f;  // the chosen clam's height
+#endif
             for (i = 0; i < manager->m_clams.m_size; i++) {
                 TW_Clam& clam = manager->m_clams[i];
                 GameObject* object = LookUpObject(clam.m_object);
@@ -850,10 +866,16 @@ void IThink_TW_KitePlayer::UpdateAI(bool* a_turn, bool* a_drop, float* a_steerX,
                         timeToReach < nearest) {
                         nearest = timeToReach;
                         best = i;
+#if FIX_BUGS
+                        bestY = targetY;
+#endif
                     }
                 }
             }
             if (best >= 0) {
+#if FIX_BUGS
+                targetY = bestY;
+#endif
                 float slack = 0.5f * manager->m_clamCatchRadius;
                 float wantY = myY + m_catchHeight;
                 if (targetY > wantY + slack) {

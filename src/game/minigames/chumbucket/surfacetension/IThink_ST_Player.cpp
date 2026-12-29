@@ -846,6 +846,9 @@ void IThink_ST_Player::StepHoleRecover(float a_dt) {
             m_trapTime = 0.0f;
             //! @bug: this skips trap step 0, which clears m_struggles: after breaking out of an
             //! earlier bubble by pressing, its presses still count, and one more can pop this one
+#if FIX_BUGS
+            m_struggles = 0.0f;
+#endif
             m_trapStep = 1;
             m_state = STATE_TRAPPED;
         }

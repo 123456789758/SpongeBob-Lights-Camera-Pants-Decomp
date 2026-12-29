@@ -451,7 +451,11 @@ void WorldRenderer::FillScreen(const float* a_color) {
     //! @bug: the height is taken from the width, so a viewport that is higher than it is wide (as in
     //! the side-by-side split screen) is only covered down to as far as it is wide. Nothing uses
     //! this: the minigames with such views don't fade them.
+#if FIX_BUGS
+    float height = m_camera->frameBuffer->height;
+#else
     float height = m_camera->frameBuffer->width;
+#endif
     ScreenPrimitivePass* pass = static_cast<ScreenPrimitivePass*>(m_passes.m_data[PASS_FLASH]);
     pass->QueueRenderState(1, 0);    // no texture
     pass->QueueRenderState(10, 5);   // source blend

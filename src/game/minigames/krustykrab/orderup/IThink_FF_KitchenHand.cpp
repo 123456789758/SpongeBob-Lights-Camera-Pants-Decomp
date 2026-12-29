@@ -261,9 +261,25 @@ void IThink_FF_KitchenHand::StepIdle() {
                     MoveToNextPlace(true);
                 }
             }
+#if EASIER_ORDER_UP
+            // the cancel button takes the last food back off the tray
+            if (pad->JustPressed(FF_BUTTON_CANCEL) && m_tray != 0 && m_tray->m_items.m_size > 0) {
+                int food;
+                GameObject* item = LookUpHandle(m_tray->RemoveFood(&food));
+                if (item != 0) {
+                    item->Destroy();
+                }
+            }
+#endif
             //! @bug: pressed in the same frame as the stick, the button acts on the place just headed
             //! for: the work starts there, and the move is dropped partway
-            if (pad->JustPressed(FF_BUTTON_ACTION)) {
+#if FIX_BUGS
+            // Not in the frame the stick starts a move
+            if (m_state != STATE_MOVE && pad->JustPressed(FF_BUTTON_ACTION))
+#else
+            if (pad->JustPressed(FF_BUTTON_ACTION))
+#endif
+            {
                 UsePlace(m_place);
             }
         } else {
@@ -343,6 +359,9 @@ void IThink_FF_KitchenHand::StepScriptedMove(float a_dt) {
         } else if (UpdateMove(a_dt)) {
             //! @bug: m_place isn't set to PLACE_FRIES. No visible effect: the scripts only walk the
             //! players back at half time, and then make new ones
+#if FIX_BUGS
+            m_place = PLACE_FRIES;
+#endif
             RwMatrixTag* matrix = &m_places[PLACE_FRIES]->m_transform.m_matrix;
             PlaceObject(object, matrix);
             m_step++;
@@ -402,7 +421,12 @@ void IThink_FF_KitchenHand::StepDrinkBench(float a_dt) {
         if (m_padIndex >= 0) {
             Gamepad* pad = g_input->GetPad(m_padIndex, INPUT_GAME);
             if (pad != 0) {
-                if (pad->IsHeld(FF_BUTTON_ACTION)) {
+#if EASIER_ORDER_UP
+                // the press that started the food is enough
+#else
+                if (pad->IsHeld(FF_BUTTON_ACTION))
+#endif
+                {
                     m_drinkBench.m_progressTime += a_dt;
                     if (!m_drinkBench.m_isWorking) {
                         CallInteractEvent("Start", FF_DRINK);
@@ -527,7 +551,12 @@ void IThink_FF_KitchenHand::StepBurgerBench(float a_dt) {
         if (m_padIndex >= 0) {
             Gamepad* pad = g_input->GetPad(m_padIndex, INPUT_GAME);
             if (pad != 0) {
-                if (pad->IsHeld(FF_BUTTON_ACTION)) {
+#if EASIER_ORDER_UP
+                // the press that started the food is enough
+#else
+                if (pad->IsHeld(FF_BUTTON_ACTION))
+#endif
+                {
                     m_burgerBench.m_progressTime += a_dt;
                     if (!m_burgerBench.m_isWorking) {
                         CallInteractEvent("Start", FF_BURGER);
@@ -645,7 +674,12 @@ void IThink_FF_KitchenHand::StepFriesBench(float a_dt) {
         if (m_padIndex >= 0) {
             Gamepad* pad = g_input->GetPad(m_padIndex, INPUT_GAME);
             if (pad != 0) {
-                if (pad->IsHeld(FF_BUTTON_ACTION)) {
+#if EASIER_ORDER_UP
+                // the press that started the food is enough
+#else
+                if (pad->IsHeld(FF_BUTTON_ACTION))
+#endif
+                {
                     m_friesBench.m_progressTime += a_dt;
                     if (!m_friesBench.m_isWorking) {
                         CallInteractEvent("Start", FF_FRIES);

@@ -274,7 +274,11 @@ static inline float GetGoalSum() {
         SBGameGroup* group = g_gameData->GetProfile()->m_groups.m_data[index];
         for (int i = 0; i < group->m_gameCount; i++) {
             ScoreLimit* tune = GetGameRecord(g_gameData, group->m_games[i]->m_id);
+#if HALF_LENGTH_MINIGAMES
+            sum += tune->GetMaxScore() * tune->m_goalShares[level];
+#else
             sum += tune->m_maxScore * tune->m_goalShares[level];
+#endif
         }
     }
     return sum;
@@ -288,11 +292,32 @@ static inline float GetGoalMaxScore() {
         SBGameGroup* group = g_gameData->GetProfile()->m_groups.m_data[index];
         for (int i = 0; i < group->m_gameCount; i++) {
             ScoreLimit* tune = GetGameRecord(g_gameData, group->m_games[i]->m_id);
-            weight += tune->m_maxScore;
+            weight += tune->GetMaxScore();
         }
     }
     return weight;
 }
+
+#if HALF_LENGTH_MINIGAMES
+// Puts a_number in place of the number in a widget's text
+static void ReplaceNumber(TextWidget* a_widget, int a_number) {
+    const char* text = a_widget->GetText()->CStr();
+    const char* start = text;
+    while (*start != 0 && (*start < '0' || *start > '9')) {
+        start++;
+    }
+    if (*start == 0) {
+        return;
+    }
+    const char* end = start;
+    while (*end >= '0' && *end <= '9') {
+        end++;
+    }
+    String changed;
+    changed.Format("%.*s%d%s", start - text, text, a_number, end);
+    a_widget->SetText(changed);
+}
+#endif
 
 // 0x8025A604
 bool SBTallyModule::Start() {
@@ -406,6 +431,10 @@ bool SBTallyModule::Start() {
             if (m_widgets.m_rolePoints != 0) {
                 m_widgets.m_rolePoints->SetFont("sbtallytitle.fon");
                 m_widgets.m_rolePoints->SetTextId(g_rolePointsTextIds[medal]);
+#if HALF_LENGTH_MINIGAMES
+                // The string names the original's points
+                ReplaceNumber(m_widgets.m_rolePoints, static_cast<int>(sum + 0.5f));
+#endif
                 m_widgets.m_rolePoints->SetPosRelativeToParent(true, true);
                 m_widgets.m_rolePoints->SetParentAnchor(0.5f, 0.0f);
                 m_widgets.m_rolePoints->m_justify = JT_MIDDLE_LEFT;

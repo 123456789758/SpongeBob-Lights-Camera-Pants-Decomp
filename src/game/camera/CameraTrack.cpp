@@ -63,7 +63,7 @@ bool CameraTrack::GetAt(float a_time, Vector3* a_position, RtQuat* a_rotation, f
     if (time > m_keys[last].m_time) {
         return false;
     }
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     // a track with one key has no pair of keys to blend
     if (last == 0) {
         CopyKey(m_keys[0], a_position, a_rotation, a_fov);
@@ -110,6 +110,9 @@ static void* LoadCamTrackFile(void* a_unused1, void* a_unused2, int a_fileSize, 
         //! @bug: a file that doesn't start with 'CTX1' leaves the stream open. Nothing uses this:
         //! every track file starts with it
         if (magic != 'CTX1') {
+#if FIX_BUGS
+            RwStreamClose(stream, &g_resourceStream);
+#endif
             return 0;
         }
         unsigned short count;

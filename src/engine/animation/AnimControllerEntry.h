@@ -86,7 +86,7 @@ struct AnimControllerOwner {
 void* FindPackDesc(void* a_data, const char* a_name);
 
 // An animation set: a module exports it under the set's name
-struct AnimSetName {  // an entry, as UnloadSet reads it
+struct AnimSetName {  // an entry, as UnloadSet reads it without FIX_BUGS
     /* 0x00 */ const char* m_name;
     /* 0x04 */ int unk4;  // never read
 };

@@ -13,6 +13,10 @@
 #include "gmMachine.h"
 #include "gmThread.h"
 #include "gmUserObject.h"
+#if HALF_LENGTH_MINIGAMES
+#include "gmStringObject.h"
+#include "gmTableObject.h"
+#endif
 #include <dolphin/os.h>
 #include <new>
 #include <stdio.h>
@@ -273,12 +277,24 @@ bool SBGameGroup::AddGame(const char* a_id) {
         //! @bug: ends the name at 0x1F, not at 0x3F, and the two lines below end the id again instead
         //! of the help and instructions ids. The text ids are short and strncpy pads with zeros, so
         //! nothing comes of it.
+#if FIX_BUGS
+        entry->m_gameNameStringId[sizeof(entry->m_gameNameStringId) - 1] = 0;
+#else
         entry->m_gameNameStringId[0x1F] = 0;
+#endif
         strncpy(entry->m_gameHelpStringId, info->m_helpTextId, sizeof(entry->m_gameHelpStringId) - 1);
+#if FIX_BUGS
+        entry->m_gameHelpStringId[sizeof(entry->m_gameHelpStringId) - 1] = 0;
+#else
         entry->m_id[0x1F] = 0;
+#endif
         strncpy(entry->m_gameInstructionsStringId, info->m_instructionsTextId,
                 sizeof(entry->m_gameInstructionsStringId) - 1);
+#if FIX_BUGS
+        entry->m_gameInstructionsStringId[sizeof(entry->m_gameInstructionsStringId) - 1] = 0;
+#else
         entry->m_id[0x1F] = 0;
+#endif
         entry->m_gameHasMultiCharacter = info->m_hasMultiCharacter;
         m_games.Add(entry);
         m_gameCount = m_games.m_size;
@@ -970,6 +986,23 @@ Unlocks::Unlocks() {
     FillPrizeTable();
 }
 
+#if UNLOCK_EVERYTHING
+// Unlocks every mini-game with all three awards, and with them the extras; story mode keeps its
+// place. It stays if the game's saved.
+static void UnlockAll(Unlocks& a_unlocks) {
+    int count = GetMiniGameCount();
+    for (int i = 0; i < count; i++) {
+        a_unlocks.m_games[i].m_unlocked = true;
+        a_unlocks.m_games[i].m_bronze = true;
+        a_unlocks.m_games[i].m_silver = true;
+        a_unlocks.m_games[i].m_gold = true;
+    }
+    for (int i = 0; i < ARRAY_SIZE(a_unlocks.m_counts); i++) {
+        a_unlocks.m_counts[i] = count;
+    }
+}
+#endif
+
 // 0x80100EF0
 void Unlocks::SerializeUnlocks(StreamBuffer* a_stream) {
     if (a_stream->m_isWriting) {
@@ -1008,6 +1041,9 @@ void Unlocks::SerializeUnlocks(StreamBuffer* a_stream) {
         unsigned int type = 0;
         ReadValue(a_stream, type);
         m_playThruType = type;
+#if UNLOCK_EVERYTHING
+        UnlockAll(*this);
+#endif
     }
 }
 
@@ -1034,6 +1070,9 @@ void Unlocks::UnlockStartingGames() {
     for (int i = 0; i < ARRAY_SIZE(games); i++) {
         UnlockGame(GetMiniGameIndex(games[i]));
     }
+#if UNLOCK_EVERYTHING
+    UnlockAll(*this);
+#endif
 }
 
 // 0x801014C0
@@ -1320,7 +1359,7 @@ MovieSegment* Movie::GetSegment(unsigned int a_index) {
     //! @bug: lets a_index == the number of segments through, one past the last one. Only the
     //! GetMovieSegmentData script function could pass it, and CallbackPlayMovie stops before it,
     //! so nothing does.
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     if (a_index == m_segments.m_size) {
         return 0;
     }
@@ -1485,6 +1524,67 @@ void SBGameData::SerializeScoreLimits(StreamBuffer* a_stream) {
     }
 }
 
+#if HALF_LENGTH_MINIGAMES
+// These have no time limit, so they last as long as in the original
+static const char* s_untimedMiniGames[] = {
+    "mg_0005",  // Inflatable Pants
+    "mg_0011",  // Blistering Barnacles
+    "mg_0013",  // Rock Bottom
+    "mg_0028",  // Floor It
+    "mg_0033",  // Jig on the Brig
+    "mg_0036",  // Beats Me
+    "mg_0098",  // Two Up
+    "mg_0099",  // Rock, Paper, Scissors
+};
+
+static bool IsHalfLength(int a_game) {
+    for (int i = 0; i < ARRAY_SIZE(s_untimedMiniGames); i++) {
+        if (GetMiniGameIndex(s_untimedMiniGames[i]) == a_game) {
+            return false;
+        }
+    }
+    return true;
+}
+
+float ScoreLimit::GetMaxScore() const {
+    // The points a role needs are a share of this
+    return IsHalfLength(m_game) ? m_maxScore / 2.0f : m_maxScore;
+}
+
+extern gmMachine* g_scriptMachine;
+
+// boot.gm's g_Unlockables holds, per mini-game ("mg_43" is mg_0043), the score (type 1) or the count
+// of some feat (type 0) each medal needs. Half as much is needed, rounded up (0 stays 0).
+void HalveMedalScores() {
+    static const char* s_medals[] = {"bronze", "silver", "gold"};
+    gmVariable table = g_scriptMachine->GetGlobals()->Get(g_scriptMachine, "g_Unlockables");
+    if (table.m_type != GM_TABLE) {
+        return;
+    }
+    gmTableObject* unlockables = (gmTableObject*)table.m_value.m_ref;
+    gmTableIterator it;
+    for (gmTableNode* node = unlockables->GetFirst(it); node != 0; node = unlockables->GetNext(it)) {
+        if (node->m_key.m_type != GM_STRING || node->m_value.m_type != GM_TABLE) {
+            continue;
+        }
+        gmStringObject* key = (gmStringObject*)node->m_key.m_value.m_ref;
+        gmTableObject* needed = (gmTableObject*)node->m_value.m_value.m_ref;
+        char name[16];
+        sprintf(name, "mg_%04d", atoi(key->GetString() + 3));
+        if (!IsHalfLength(GetMiniGameIndex(name))) {
+            continue;
+        }
+        for (int i = 0; i < ARRAY_SIZE(s_medals); i++) {
+            gmVariable value = needed->Get(g_scriptMachine, s_medals[i]);
+            if (value.m_type == GM_INT) {
+                value.SetInt((value.m_value.m_int + 1) / 2);
+                needed->Set(g_scriptMachine, s_medals[i], value);
+            }
+        }
+    }
+}
+#endif
+
 // 0x80103AE8
 void SBGameData::CreateScoreLimit(int a_game, float a_bestScore, float a_bronzeMultiplier,
                                   float a_silverMultiplier, float a_goldMultiplier, float a_bronzeShare,
@@ -1529,7 +1629,11 @@ bool SBGameData::GetGroupWinner(String* a_name) {
         for (int i = 0; i < picked->m_gameCount; i++) {
             const char* id = picked->m_games[i]->m_id;
             ScoreLimit* limit = FindScoreLimit(GetMiniGameIndex(id));
+#if HALF_LENGTH_MINIGAMES
+            tuned += limit->GetMaxScore() * limit->m_goalShares[difficulty];
+#else
             tuned += limit->m_maxScore * limit->m_goalShares[difficulty];
+#endif
             for (int player = 0; player < ARRAY_SIZE(totals); player++) {
                 totals[player] += g_gameData->GetProfile()->GetPlayer(player)->GetProgressiveScore(id);
             }

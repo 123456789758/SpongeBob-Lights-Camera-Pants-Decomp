@@ -204,9 +204,17 @@ bool OrientedBoxesOverlap(const OrientedBox* a_first, const OrientedBox* a_secon
 //! box trigger
 bool SphereTouchesOrientedBox(float a_radius, const Vector3Inline* a_center, const OrientedBox* a_box) {
     Vector3Inline local;
+#if FIX_BUGS
+    // How far along each of the box's axes, from the box's center (where the loop below measures from)
+    Vector3Inline offset = *a_center - a_box->m_center;
+    local.x = a_box->m_center.x + Dot(a_box->m_axes[0], offset);
+    local.y = a_box->m_center.y + Dot(a_box->m_axes[1], offset);
+    local.z = a_box->m_center.z + Dot(a_box->m_axes[2], offset);
+#else
     local.x = a_center->x * a_box->m_axes[0].x + a_center->y * a_box->m_axes[1].x + a_center->z * a_box->m_axes[2].x;
     local.y = a_center->x * a_box->m_axes[0].y + a_center->y * a_box->m_axes[1].y + a_center->z * a_box->m_axes[2].y;
     local.z = a_center->x * a_box->m_axes[0].z + a_center->y * a_box->m_axes[1].z + a_center->z * a_box->m_axes[2].z;
+#endif
     float distanceSq = 0.0f;
     for (int i = 0; i < 3; i++) {
         float low = a_box->m_center[i] - a_box->m_halfExtents[i];

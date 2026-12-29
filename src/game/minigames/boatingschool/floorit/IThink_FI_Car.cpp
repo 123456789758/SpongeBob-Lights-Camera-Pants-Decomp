@@ -878,8 +878,12 @@ void IThink_FI_Car::Move(float a_dt)
                     Vector3 point;
                     //! @bug: m_wallSphere was set to -1 above, so this reads m_spheres[-1] (part of
                     //! m_matrix): the point is made of the car's forward axis, not the place where
-                    //! the cars touch (m_carSphere). Both cars spin by about the wrong point.
-#if AVOID_UB
+                    //! the cars touch (m_carSphere). Both cars spin by about the wrong point. Not part of
+                    //! FIX_BUGS, as bumps then turn the cars far more.
+#if FLOOR_IT_SPIN_FIX
+                    point = m_spheres[m_motion.m_carSphere].m_to * fraction;
+                    point += m_spheres[m_motion.m_carSphere].m_from * (1.0f - fraction);
+#elif AVOID_UB
                     // what the game gets: hitTime is 0 here, so only m_from counts, and that of
                     // m_spheres[-1] is m_matrix.m_at
                     point = Vector3(m_matrix.m_at);
@@ -1115,7 +1119,11 @@ void IThink_FI_Car::Drive(float a_dt)
                 if (m_motion.m_powerSlideTime < 0.000001f) {
                     //! @bug: the car script's handler is named OnPowerSlideBegin, so it never runs: there's no
                     //! voice line when a power slide starts.
+#if FIX_BUGS
+                    CallScript("OnPowerSlideBegin");
+#else
                     CallScript("OnPowerSlideStart");
+#endif
                 }
                 m_motion.m_powerSlideTime = m_powerSlideDuration;
                 m_motion.m_isBraking = true;

@@ -172,7 +172,7 @@ int HVQM4PlayerEx::ReadRecord() {
         //! @bug: Read returns -1 at the end of the file, which compares as a huge unsigned number, so
         //! a movie cut short isn't noticed here and record is used without having been read. Nothing
         //! uses this: every movie on the disc is whole
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
         if (m_reader.Read(&record, sizeof(record)) < (int)sizeof(record))
 #else
         if (m_reader.Read(&record, sizeof(record)) < sizeof(record))
@@ -185,7 +185,7 @@ int HVQM4PlayerEx::ReadRecord() {
             return 0;
         }
         data = m_data;
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
         if (m_reader.Read(data, size) < (int)size || size < 1)
 #else
         if (m_reader.Read(data, size) < size || size < 1)

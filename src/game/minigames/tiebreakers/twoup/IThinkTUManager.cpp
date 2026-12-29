@@ -272,6 +272,9 @@ void IThinkTUManager::SetWinningCombination(int a_combination) {
     }
     for (int i = 0; i < (int)m_players.m_size; i++) {
         if (GetPlayer(i)->m_wins == TU_WINS_NEEDED) {
+#if FIX_BUGS
+            m_canSkip = false;
+#endif
             CallScript("OnGameFinished", GetListObject(m_players, i), 0, 0);
             SetState("None", true, 0.0f);
             return;
@@ -322,6 +325,9 @@ void IThinkTUManager::SkipGame() {
     }
     //! @bug: nothing clears m_canSkip, so pressing skip again while the winner is shown (or after a
     //! computer player has won without a skip) calls these again: the script runs a second ending
+#if FIX_BUGS
+    m_canSkip = false;
+#endif
     CallScript("OnAIStageSkip", GetListObject(m_players, leader), 0, 0);
     CallScript("OnGameFinished", GetListObject(m_players, leader), 0, 0);
     SetState("None", true, 0.0f);

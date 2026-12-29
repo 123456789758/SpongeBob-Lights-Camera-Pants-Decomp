@@ -314,7 +314,12 @@ bool Viewport::SwitchCamera(GameObject* a_object, float a_time) {
         if (a_time >= 0.1f) {
             //! @bug: last is NULL if the viewport had no camera, and is read all the same. Nothing
             //! uses this: the one caller switches away from a camera that is on the viewport.
-            if (last->m_zoneCount != 0) {
+#if FIX_BUGS
+            if (last != 0 && last->m_zoneCount != 0)
+#else
+            if (last->m_zoneCount != 0)
+#endif
+            {
                 camera->SetZones(last->m_zones, last->m_zoneCount);
             }
         }

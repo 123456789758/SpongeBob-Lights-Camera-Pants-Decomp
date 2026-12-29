@@ -37,6 +37,11 @@ FxEffect* ReadFxEffect(RwStream* a_stream) {
     FxEffect* effect = NewFxEffect(type);
     //! @bug: for a type that isn't 1 or 2 effect is NULL, and calling Read through it crashes. The
     //! game's fx files only have those two types.
+#if FIX_BUGS
+    if (effect == 0) {
+        return 0;
+    }
+#endif
     if (!effect->Read(a_stream, false)) {
         delete effect;
         effect = 0;

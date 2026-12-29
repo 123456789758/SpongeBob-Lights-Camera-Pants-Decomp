@@ -112,7 +112,7 @@ bool IFx::Setup(GameObject* a_object, PartData* a_data) {
 // 0x80043454
 void IFx::Release() {
     if (m_data != 0) {
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
         // the beam's names are strings
         if (m_data->m_type == 1) {
             static_cast<IFxBeamData*>(m_data)->~IFxBeamData();
@@ -367,7 +367,7 @@ void IFx::P2PSetParams(const char* a_from, const char* a_to, const RwV3d* a_from
         GameObject* object;
         if (a_from != 0 && a_from[0] != '\0' && (object = IComponent::m_owner->m_world->FindObject(a_from)) != 0) {
             beam->m_objects[0] = GameObjectHandle(object);
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
             beam->m_fromNameCopy = a_from;  // a_from may not last
             beam->m_fromName = beam->m_fromNameCopy.m_chars;
 #else
@@ -376,7 +376,7 @@ void IFx::P2PSetParams(const char* a_from, const char* a_to, const RwV3d* a_from
         }
         if (a_to != 0 && a_to[0] != '\0' && (object = IComponent::m_owner->m_world->FindObject(a_to)) != 0) {
             beam->m_objects[1] = GameObjectHandle(object);
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
             beam->m_toNameCopy = a_to;
             beam->m_toName = beam->m_toNameCopy.m_chars;
 #else

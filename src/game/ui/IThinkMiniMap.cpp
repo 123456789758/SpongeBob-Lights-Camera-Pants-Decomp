@@ -124,6 +124,12 @@ void IThinkMiniMap::SortItems()
         //! @bug: items are never removed: once a sorted item's object is destroyed, this is NULL and both
         //! branches read through it. Nothing uses the sorting, though.
         GameObject* object = GetObject(item->m_object);
+#if FIX_BUGS
+        // the item of a destroyed object keeps its weight (its widget gets hidden)
+        if (object == 0) {
+            continue;
+        }
+#endif
         if (useAxis) {
             const RwV3d& pos = object->m_frame->modelling.pos;
             float offsetX = pos.x - m_sortOrigin.m_vector.x;

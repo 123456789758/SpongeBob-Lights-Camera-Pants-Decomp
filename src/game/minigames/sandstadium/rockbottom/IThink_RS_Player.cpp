@@ -314,7 +314,11 @@ void IThink_RS_Player::Play()
                     gmCallScript::AddParamInt(RS_PRESS_NO_NOTE);
                     //! @bug: passes m_notePresses (0 by now) instead of pressed: once a player's last
                     //! note is over, the HUD no longer shows the buttons they press going down
+#if FIX_BUGS
+                    gmCallScript::AddParamInt(pressed);
+#else
                     gmCallScript::AddParamInt(m_notePresses);
+#endif
                     gmCallScript::AddParamInt(m_posID);
                     gmCallScript::AddParamFloat(0.0f);
                     gmCallScript::End();

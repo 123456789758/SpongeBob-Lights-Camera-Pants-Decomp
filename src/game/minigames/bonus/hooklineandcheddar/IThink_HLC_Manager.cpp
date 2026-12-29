@@ -21,7 +21,7 @@
 extern gmType GM_VECTOR3;
 inline Vector3::Vector3() {}
 
-// The mine loop's index doesn't go below these after a mine's taken out
+// Without FIX_BUGS, the mine loop's index doesn't go below these after a mine's taken out
 #pragma explicit_zero_data on
 int g_HLC_goneMineMinIndex = 0;
 int g_HLC_sunkMineMinIndex = 0;
@@ -556,7 +556,11 @@ void IThink_HLC_Manager::UpdateMines(float dt) {
         GameObject* mine = LookUpHandle(m_mines[i]);
         if (mine == 0) {
             m_mines.RemoveAt(i);
+#if FIX_BUGS
+            i--;
+#else
             i = Max(i - 1, g_HLC_goneMineMinIndex);
+#endif
             continue;
         }
         Vector3 minePosition(RwFrameGetLTM(mine->m_frame)->pos);
@@ -571,7 +575,11 @@ void IThink_HLC_Manager::UpdateMines(float dt) {
             m_mines.RemoveAt(i);
             //! @bug: after the first mine is taken out, the index stays 0 and the loop's i++ skips the
             //! mine that was moved there: it doesn't move or hit anyone for that step
+#if FIX_BUGS
+            i--;
+#else
             i = Max(i - 1, g_HLC_sunkMineMinIndex);
+#endif
             continue;
         }
         for (int j = 0; j < (int)m_players.m_size; j++) {
@@ -589,7 +597,12 @@ void IThink_HLC_Manager::UpdateMines(float dt) {
                 //! player in the same step, its script is called again and another mine (the one now at i,
                 //! if any) leaves the list: that one stops where it is and can't hit anyone
                 m_mines.RemoveAt(i);
+#if FIX_BUGS
+                i--;
+                break;  // the mine has gone off; its blast reaches the other players too
+#else
                 i = Max(i - 1, g_HLC_hitMineMinIndex);
+#endif
             }
         }
     }

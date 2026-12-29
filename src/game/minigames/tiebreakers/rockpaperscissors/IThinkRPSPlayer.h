@@ -90,7 +90,7 @@ public:
     /* 0x41C */ int m_playerIndex;      // the profile's player it is (never read)
     /* 0x420 */ bool m_isLeftPlayer;    // never read
     /* 0x424 */ int m_hand;             // RPS_Hand
-    /* 0x428 */ bool m_strikedEarly;    // the script's name; never set
+    /* 0x428 */ bool m_strikedEarly;    // the script's name; only set with FIX_BUGS
     /* 0x42C */ int m_roundsWon;
 };
 

@@ -443,7 +443,13 @@ void IThink_YoinkPlayer::UpdateJump(float a_dt) {
                     //! Unplugging it during a jump, before the button is let go to swing the net, crashes
                     //! the game here once the player is falling head first. The level has a check for
                     //! unplugged controllers (SBLevel::HasPadError), but nothing uses it
-                    if (!pad->IsHeld(IThink_YoinkPlayer::BUTTON_JUMP) && m_anims[ANIM_SWING_NET].m_anim != 0) {
+#if FIX_BUGS
+                    if (pad != 0 && !pad->IsHeld(IThink_YoinkPlayer::BUTTON_JUMP) &&
+                        m_anims[ANIM_SWING_NET].m_anim != 0)
+#else
+                    if (!pad->IsHeld(IThink_YoinkPlayer::BUTTON_JUMP) && m_anims[ANIM_SWING_NET].m_anim != 0)
+#endif
+                    {
                         m_jump.m_hasSwiped = true;
                         m_jump.m_phase = IThink_YoinkPlayerJump::PHASE_SWIPE;
                         StartAnim(m_anims[ANIM_SWING_NET], animate);
@@ -494,7 +500,11 @@ void IThink_YoinkPlayer::UpdateJump(float a_dt) {
             if (m_jump.m_position.y < m_settings.m_lowerLimit.y) {
                 m_jump.m_phase = IThink_YoinkPlayerJump::PHASE_END_BOUNCE;
                 //! @bug: the player's script names its function OnSlowStop, so it never runs (it only prints)
+#if FIX_BUGS
+                CallScript("OnSlowStop");
+#else
                 CallScript("OnSlowToStop");
+#endif
                 StartAnim(m_anims[ANIM_END_BOUNCE], animate);
             }
             if (m_jump.m_phase != IThink_YoinkPlayerJump::PHASE_FALL) {

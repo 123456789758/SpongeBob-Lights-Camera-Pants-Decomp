@@ -541,7 +541,13 @@ void IThink_MM_Player::StepRepairing(float a_dt) {
         break;
     case REPAIR_PLAYING: {
         float phase = m_repair.m_anim->m_blend != 0 ? m_repair.m_anim->m_blend->GetPhase() : 0.0f;
-        if (phase >= m_repair.m_animEventFactor) {
+#if FIX_BUGS
+        // With an early event, only the first half: in the second it waits for the next time round
+        if (phase >= m_repair.m_animEventFactor && (m_repair.m_animEventFactor >= 0.5f || phase <= 0.5f))
+#else
+        if (phase >= m_repair.m_animEventFactor)
+#endif
+        {
             CallRepairEvent(self, "OnRepairAnimEvent");
             m_repair.m_step = REPAIR_EVENT_SENT;
         }

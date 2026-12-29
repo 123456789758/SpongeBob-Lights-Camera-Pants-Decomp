@@ -278,7 +278,11 @@ void IThink_SeaHorseStampede_Ball::MoveBall(float a_dt) {
             from.y += 0.05f;
             //! @bug: adds from's height (already raised) where the same 0.05f lift was meant: every
             //! frame the sweep for walls ends too high, by the ball's y
+#if FIX_BUGS
+            to.y += 0.05f;
+#else
             to.y += from.y;
+#endif
             if (collision->CastSphere(m_radius, &from, &to, &hit, GROUP_PLAYER,
                                       (unsigned int)IComponent::m_owner->m_zones[0])) {
                 if (CountHolders() < 1) {
@@ -434,7 +438,21 @@ void IThink_SeaHorseStampede_Ball::CheckGoals(float a_dt) {
             }
             //! @bug: m_lastPlayer is 0 if no player has held, passed or shot this ball (a new one
             //! only bumped into the goal), and CallScriptObjectInt then reads through a null pointer
+#if FIX_BUGS
+            // The script needs a player: if none has had the ball, one of the team that scores
+            GameObject* scorer = GetObject(m_teams.m_lastPlayer);
+            for (int i = 0; scorer == 0 && i < m_teams.m_playerCount; i++) {
+                GameObject* player = GetObject(m_teams.m_players[i]);
+                if (player != 0 && GetTeam(player) == k) {
+                    scorer = player;
+                }
+            }
+            if (scorer != 0) {
+                CallScriptObjectInt("OnGoalScored", scorer, k);
+            }
+#else
             CallScriptObjectInt("OnGoalScored", GetObject(m_teams.m_lastPlayer), k);
+#endif
         }
     }
     if (m_motion.m_isShot) {

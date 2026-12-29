@@ -236,10 +236,15 @@ static inline BOManager* FindManager(IThink_BO_Watchlight* a_light) {
     return Deref<BOManager>(a_light->m_manager);
 }
 
-// The think part if the script's object is a watch light (which gives the inmates' type)
+// The think part if the script's object is a watch light (which without FIX_BUGS gives the inmates' type)
 static inline IThink_BO_Watchlight* GetWatchlightThink(gmThread* a_thread) {
     GameObject* object = static_cast<GameObject*>(a_thread->ThisUser_NoChecks());
-    if (object != 0 && object->GetType() == GOT_BO_JAILFISH) {
+#if FIX_BUGS
+    if (object != 0 && object->GetType() == GOT_BO_WATCHLIGHT)
+#else
+    if (object != 0 && object->GetType() == GOT_BO_JAILFISH)
+#endif
+    {
         return static_cast<IThink_BO_Watchlight*>(object->m_think);
     }
     return 0;

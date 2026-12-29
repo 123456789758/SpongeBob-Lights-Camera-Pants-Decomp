@@ -61,7 +61,7 @@ IThink_SeaHorseStampede_Player::IThink_SeaHorseStampede_Player() {
     m_speed = 0.0f;
     m_shootBufferTime = -1.0f;
     m_shotSide = 0.0f;
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     SetZero(&m_prevTarget);
 #endif
 }
@@ -920,9 +920,16 @@ void IThink_SeaHorseStampede_Player::UpdateMoveAnims(IMoveBiPed* a_mover, IAnima
     //! @bug: BeginUpdate has just set every m_weight to -1, so neither test is ever true (m_lastWeight
     //! was meant, and the second of the walk): the thresholds are never lowered for the animation
     //! already playing, and at speeds near them the two can swap every frame
+#if FIX_BUGS
+    if (m_anims[ANIM_RUN].m_lastWeight > 0.0f) {
+        runSpeed -= 0.1f;
+    } else if (m_anims[ANIM_WALK].m_lastWeight > 0.0f)
+#else
     if (m_anims[ANIM_RUN].m_weight > 0.0f) {
         runSpeed -= 0.1f;
-    } else if (m_anims[ANIM_RUN].m_weight > 0.0f) {
+    } else if (m_anims[ANIM_RUN].m_weight > 0.0f)
+#endif
+    {
         walkSpeed -= 0.05f;
     }
     Vector3 velocity = *a_mover->GetActualVelocity();

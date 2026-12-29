@@ -138,6 +138,14 @@ bool UpdateJitter(IMoveJitter* a_jitter, float a_dt) {
     Vector3 size(a_jitter->m_sizeX, a_jitter->m_sizeY, a_jitter->m_sizeZ);
     size *= (float)(1 << a_jitter->m_sizeShift) / 25500.0f;
     float minDistSq = time * (time * (0.36f * size.LengthSquared()));
+#if FIX_BUGS
+    // Without an interval, the last offset is last frame's
+    if (a_jitter->m_interval < 0.01f) {
+        a_jitter->m_lastOffset.x = a_jitter->m_offset.x;
+        a_jitter->m_lastOffset.y = a_jitter->m_offset.y;
+        a_jitter->m_lastOffset.z = a_jitter->m_offset.z;
+    }
+#endif
     //! @bug: with an interval below 0.01, m_lastOffset is read here but was never set. Nothing a
     //! player can see: at worst another random offset is picked
     do {

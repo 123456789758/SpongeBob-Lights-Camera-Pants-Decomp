@@ -28,4 +28,13 @@ void SetActiveScreen(int a_slot);
 void SetScreen(int a_slot, Screen* a_screen);  // puts a screen in a slot
 Screen* GetScreen(int a_slot);                 // the screen in a slot
 
+#if SCRIPT_MESSAGES_ON_SCREEN
+// Keeps a message of the scripts to show at the top of the screen
+void AddScriptMessage(const char* a_text);
+#endif
+#if ON_SCREEN_DEBUG_TEXT
+// Shows a line of text on the screen this frame
+void AddDebugText(float a_x, float a_y, const char* a_text);
+#endif
+
 #endif

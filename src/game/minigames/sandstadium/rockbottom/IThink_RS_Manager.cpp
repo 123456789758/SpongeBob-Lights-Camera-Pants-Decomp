@@ -711,7 +711,7 @@ void RS_Stave::Scroll(float a_dt)
                 sprite->SetPosition(x, 0.0f, 0.0f, EASE_LINEAR);
                 m_buttons[button]->AttachChild(sprite);
             }
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
             if (tailAt > headAt && m_tails[button] != 0 && tails < ARRAY_SIZE(m_tailSprites))
 #else
             if (tailAt > headAt && m_tails[button] != 0)

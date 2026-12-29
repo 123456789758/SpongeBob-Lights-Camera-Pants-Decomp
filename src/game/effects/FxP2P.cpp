@@ -386,10 +386,19 @@ void FxP2P::Draw() {
                 unsigned int rest = count - j - 1;
                 //! @bug: divides by count, not count - 1, so between differing colors every point is scaled by
                 //! (count - 1) / count. In the game only Beats Me's spotlight beam, about a tenth too faint
+#if FIX_BUGS
+                // a line with one point has no steps to divide by
+                unsigned int steps = count > 1 ? count - 1 : 1;
+                red = (j * color[1].red) / steps + (rest * color[0].red) / steps;
+                green = (j * color[1].green) / steps + (rest * color[0].green) / steps;
+                blue = (j * color[1].blue) / steps + (rest * color[0].blue) / steps;
+                alpha = (j * color[1].alpha) / steps + (rest * color[0].alpha) / steps;
+#else
                 red = (j * color[1].red) / count + (rest * color[0].red) / count;
                 green = (j * color[1].green) / count + (rest * color[0].green) / count;
                 blue = (j * color[1].blue) / count + (rest * color[0].blue) / count;
                 alpha = (j * color[1].alpha) / count + (rest * color[0].alpha) / count;
+#endif
             } else {
                 red = color[0].red;
                 green = color[0].green;

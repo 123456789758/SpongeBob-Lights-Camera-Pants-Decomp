@@ -26,7 +26,7 @@ struct IFxBeamData : public IFxData {
     /* 0x18 */ RwV3d m_toOffset;
     /* 0x24 */ const char* m_fromName;
     /* 0x28 */ const char* m_toName;
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     // copies of the names P2PSetParams is given, which may not last (Release frees them)
     String m_fromNameCopy;
     String m_toNameCopy;

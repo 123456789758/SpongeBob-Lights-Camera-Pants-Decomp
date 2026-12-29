@@ -237,7 +237,12 @@ static inline void QueueDestroy(World* a_world, GameObject* a_object)
 // 0x801913F0
 void IThink_JJ_Whirlpool::Update(float a_dt)
 {
-    if (JJ_GetManagerThink(GetManagerObject())->m_scriptedState) {
+#if FIX_BUGS
+    if (GetManagerObject() != 0 && JJ_GetManagerThink(GetManagerObject())->m_scriptedState)
+#else
+    if (JJ_GetManagerThink(GetManagerObject())->m_scriptedState)
+#endif
+    {
         return;
     }
     // It can't catch anything until it's half grown
@@ -264,7 +269,13 @@ void IThink_JJ_Whirlpool::Update(float a_dt)
     if (m_age > m_whirlpoolLifetime && !wasExpired) {
         m_hasJustExpired = true;
         GameObjectHandle handle = IComponent::m_owner->GetHandle();
+#if FIX_BUGS
+        if (GetManagerObject() != 0) {
+            JJ_GetManagerThink(GetManagerObject())->AddOrRemoveWhirlpool(handle, false);
+        }
+#else
         JJ_GetManagerThink(GetManagerObject())->AddOrRemoveWhirlpool(handle, false);
+#endif
     } else {
         m_hasJustExpired = false;
     }
@@ -570,6 +581,11 @@ GameObject* IThink_JJ_Whirlpool::GetManagerObject()
             GameObject* object = IComponent::m_owner->m_world->FindObject(name);
             //! @bug: object isn't checked for NULL, unlike in the player's and jellyfish's copies, so a
             //! level without the manager would crash. The game's level has it
+#if FIX_BUGS
+            if (object == 0) {
+                return 0;
+            }
+#endif
             m_manager = object->GetHandle();
             return object;
         }

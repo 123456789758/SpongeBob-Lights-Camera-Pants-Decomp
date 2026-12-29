@@ -104,7 +104,12 @@ int FileStream::Tell() {
 int FileStream::GetSize() {
     //! @bug: a file whose size it cannot give is reported as -1 (not open), not -10. Nothing uses
     //! this: every file the game opens can give its size
-    if (m_file != 0 && (m_flags & STREAM_CAN_GET_SIZE)) {
+#if FIX_BUGS
+    if (m_file != 0)
+#else
+    if (m_file != 0 && (m_flags & STREAM_CAN_GET_SIZE))
+#endif
+    {
         if (m_flags & STREAM_CAN_GET_SIZE) {
             return GetDiscFileSize(m_file);
         }

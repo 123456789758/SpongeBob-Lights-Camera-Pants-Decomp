@@ -376,7 +376,12 @@ void IThink_JJ_Extractor::TrackJellyfish(GameObject* a_jellyfish) {
             float moveFraction;
             //! @bug: compares a squared distance with the range, so only up to about 1.41 units
             //! pass instead of the 2 of m_jellyfishRange
-            if (m_anims[JJ_EXTRACTOR_ANIM_GRAB].m_blend != 0 && meetDistanceSq <= GetRange()) {
+#if FIX_BUGS
+            if (m_anims[JJ_EXTRACTOR_ANIM_GRAB].m_blend != 0 && meetDistanceSq <= GetRangeSq())
+#else
+            if (m_anims[JJ_EXTRACTOR_ANIM_GRAB].m_blend != 0 && meetDistanceSq <= GetRange())
+#endif
+            {
                 m_isGrabbing = true;
             } else if (IntersectLines2D(armFraction, moveFraction, armEnd.x, armEnd.z, moveNormal.x, moveNormal.z,
                                         jellyfishPos.x, jellyfishPos.z, jellyfishMove.x,

@@ -199,7 +199,12 @@ void LookAtCameraMode::Update(float a_dt) {
     TransformLookAt(&matrix, &pos, &target, &up);
     //! @bug: fabsf(roll) > 0.001f was meant: a negative roll is dropped. Nothing uses this: no camera
     //! drawn in the game with something to look at is placed with one
-    if (fabsf(roll > 0.001f)) {
+#if FIX_BUGS
+    if (fabsf(roll) > 0.001f)
+#else
+    if (fabsf(roll > 0.001f))
+#endif
+    {
         // Turn it about its own z axis
         float sine = sinf(roll);
         float cosine = cosf(roll);

@@ -465,7 +465,13 @@ void IThink_WS_Lifter::StartLift(float a_x, float a_y, float a_rangeX, float a_r
             m_liftAnim = &m_anims[ANIM_PERFECT_LIFT];
         } else if (fabsf(dx) > fabsf(dy)) {
             m_liftAnim = &m_anims[ANIM_WOBBLY_LIFT_L];
-        } else if (fabsf(dx) > fabsf(dy)) {
+        }
+#if FIX_BUGS
+        else if (fabsf(dy) > fabsf(dx))
+#else
+        else if (fabsf(dx) > fabsf(dy))
+#endif
+        {
             m_liftAnim = &m_anims[ANIM_WOBBLY_LIFT_R];
         } else if (RandRange(0.0f, 1.0f) > 0.5f) {
             m_liftAnim = &m_anims[ANIM_WOBBLY_LIFT_L];

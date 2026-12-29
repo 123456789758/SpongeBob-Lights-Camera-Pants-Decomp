@@ -391,7 +391,11 @@ void QueueText(const unsigned short* a_text, int a_align, float a_posX, float a_
         }
         //! @bug: s_letterSpacing isn't added, though the width that places right aligned text
         //! counts it (the boot loading screen draws like this, with 1)
+#if FIX_BUGS
+        pen += glyph->m_advance + s_letterSpacing;
+#else
         pen += glyph->m_advance;
+#endif
     }
 }
 
@@ -604,7 +608,11 @@ void QueueWobblingText(float a_scaleX, float a_scaleY, const unsigned short* a_t
             Vector3 tilted;
             //! @bug: takes right's own y, not that of its unit vector. Nothing uses this: no text in the game
             //! is drawn with the jiggle styles
+#if FIX_BUGS
+            TurnedX(tilted.x, direction.x, direction.y, angle);
+#else
             TurnedX(tilted.x, direction.x, along.y, angle);
+#endif
             TurnedY(tilted.y, direction.x, direction.y, angle);
             direction.x = tilted.x;
             direction.y = tilted.y;
@@ -787,9 +795,19 @@ int WrapText(const unsigned short* a_text, int a_width, TextLineCallback a_callb
                 a_text = wordEnd + 2;
                 break;
             }
+#if FIX_BUGS
+            // A '\r' alone breaks the line too, as it does when drawn
+            if (*wordEnd == '\r') {
+                a_text = wordEnd + 1;
+                break;
+            }
+#endif
         }
         if (!noFont) {
             WideStringLength(line);
+#if FIX_BUGS
+            end = a_text[-1] == '\n' || a_text[-1] == '\r';  // whether a line break ended this line
+#endif
             a_callback(a_user, line, 0, 0, 0, end);
             lines++;
         }
@@ -977,7 +995,7 @@ bool TextFont::Init(Font* a_file) {
             //! page texture also takes away the caller's reference. Nothing uses this: every font on the
             //! disc has all its page textures
             m_file->Release();
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
             m_file = 0;  // so the destructor doesn't give it up again
 #endif
             return false;

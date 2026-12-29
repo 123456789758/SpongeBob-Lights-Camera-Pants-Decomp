@@ -226,6 +226,11 @@ void IThink_TP_Player::AddHonkiness(float a_dt) {
             IThink_TP_Player* other = static_cast<IThink_TP_Player*>(object->m_think);
             //! @bug: counts itself (an object doesn't touch itself) and its partner, so a computer
             //! piper's urge to play builds with no opponent near
+#if FIX_BUGS
+            if (GetScriptInt(object, "m_teamIndex", 0) == GetScriptInt(owner, "m_teamIndex", 0)) {
+                continue;
+            }
+#endif
             if (other != 0 && !other->m_isKnockedDown && !IsTouching(owner->m_collide, object->m_collide)) {
                 Vector3 offset(object->m_frame->modelling.pos.x - ownerX, 0.0f,
                                object->m_frame->modelling.pos.z - ownerZ);
@@ -694,6 +699,11 @@ void IThink_TP_Player::PickPiperTarget(float a_dt) {
             IThink_TP_Player* other = static_cast<IThink_TP_Player*>(object->m_think);
             //! @bug: no team check, so a computer piper can follow its own partner, whom the flute
             //! can't knock down
+#if FIX_BUGS
+            if (GetScriptInt(object, "m_teamIndex", 0) == GetScriptInt(owner, "m_teamIndex", 0)) {
+                continue;
+            }
+#endif
             if (other != 0 && other->m_isPiper == 0 && !other->m_isKnockedDown
                 && !IsTouching(owner->m_collide, object->m_collide)) {
                 float score = 0.0f;
@@ -855,6 +865,11 @@ void IThink_TP_Player::PickNetterTarget(float a_dt) {
                 IThink_TP_Player* other = static_cast<IThink_TP_Player*>(object->m_think);
                 //! @bug: takes the first piper whatever its team (see the break), so one netter shies
                 //! from its own partner and ignores the other team's piper
+#if FIX_BUGS
+                if (GetScriptInt(object, "m_teamIndex", 0) == GetScriptInt(owner, "m_teamIndex", 0)) {
+                    continue;
+                }
+#endif
                 if (other != 0 && other->m_isPiper != 0) {
                     float score = 0.0f;
                     if (handle == m_target) {

@@ -1439,7 +1439,11 @@ void IThink_GL_Player::ClearPush() {
     if (m_push.m_source.m_value != 0) {
         //! @bug: the player script defines .OnRingOutCollisionObjectChanged on the rider's object, but
         //! this calls a global function, so it never runs and its .SetBumped(false) never happens.
+#if FIX_BUGS
+        CallScriptFunction(GetOwnerObject(), "OnRingOutCollisionObjectChanged");
+#else
         GL_CallGlobalScript("OnRingOutCollisionObjectChanged");
+#endif
     }
     m_push.m_source.m_value = 0;
     m_push.m_type = GL_PUSH_NONE;
@@ -1532,7 +1536,11 @@ void IThink_GL_Player::SetPush(int a_type, const GameObjectHandle* a_source,
         m_push.m_order = g_glPushCount++;
         if (!(m_push.m_source == *a_source)) {
             //! @bug: never runs, as in ClearPush()
+#if FIX_BUGS
+            CallScriptFunction(GetOwnerObject(), "OnRingOutCollisionObjectChanged");
+#else
             GL_CallGlobalScript("OnRingOutCollisionObjectChanged");
+#endif
         }
         m_push.m_source = *a_source;
         m_push.m_type = a_type;
@@ -1546,7 +1554,11 @@ void IThink_GL_Player::CopyPush(const IThink_GL_PlayerPush* a_push) {
         m_push.m_velocity = m_velocity;
         if (!(m_push.m_source == a_push->m_source)) {
             //! @bug: never runs, as in ClearPush()
+#if FIX_BUGS
+            CallScriptFunction(GetOwnerObject(), "OnRingOutCollisionObjectChanged");
+#else
             GL_CallGlobalScript("OnRingOutCollisionObjectChanged");
+#endif
         }
         m_push.m_source = a_push->m_source;
         m_push.m_type = a_push->m_type;

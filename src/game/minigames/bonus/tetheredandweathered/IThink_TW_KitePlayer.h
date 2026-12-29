@@ -123,7 +123,7 @@ public:
     /* 0x620 */ float m_driftTimeMax;
     /* 0x624 */ float m_driftRange;
     /* 0x628 */ float m_driftSpeed;
-    /* 0x62C */ float m_stunTime;   // also the fall's timer
+    /* 0x62C */ float m_stunTime;   // also the fall's timer without FIX_BUGS
     /* 0x630 */ float m_fallDelay;  // how long it hangs before it drops
     /* 0x634 */ float unk634;       // loaded from the level, never read
     /* 0x638 */ float m_pushDrag;
@@ -153,6 +153,9 @@ public:
     /* 0x69C */ float unk69C;          // loaded from the level, never read
     /* 0x6A0 */ float unk6A0;          // loaded from the level, never read
     /* 0x6A4 */ float m_aiClimbSpeed;  // used to judge which clams it can reach
+#if FIX_BUGS
+    /* 0x6A8 */ float m_fallTimer;  // of the fall (m_stunTime then keeps the stun's length)
+#endif
 };
 
 // The render part's callback: draws the tail

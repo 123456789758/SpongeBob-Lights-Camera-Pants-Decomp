@@ -343,7 +343,7 @@ void CameraShakeState::Update(float a_dt) {
     // From the time to how strongly it shakes
     //! @bug: with no fade-in and a period under 0.01, CameraShake's first call (a_dt 0) divides
     //! 0 by 0. Nothing uses this: no script calls CameraShake
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     if (time <= m_fadeInTime && m_fadeInTime != 0.0f)
 #else
     if (time <= m_fadeInTime)
@@ -448,7 +448,11 @@ inline Vector3 Camera::GetViewCorner(unsigned char a_corner) {
     if (a_corner <= 3) {
         //! @bug: each near corner gets its own random depth, so the near plane comes out tilted.
         //! Nothing uses this: only the side and top planes are asked for, and they come out right
+#if FIX_BUGS
+        corner.z = m_nearPlane;
+#else
         corner.z = RandRange(m_nearPlane, 2.0f);
+#endif
     } else {
         corner.z = m_farPlane;
     }

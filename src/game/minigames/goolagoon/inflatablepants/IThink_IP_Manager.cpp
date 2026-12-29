@@ -81,9 +81,15 @@ IThink_IP_Manager::IThink_IP_Manager() : IThink(0, UPDATE_IN_SHOWN_ZONE, 0) {
     m_cameraHeight = -1.0f;
     //! @bug: the value and the size are swapped, so nothing is written (the factory sets all three
     //! later, and nothing reads them)
+#if FIX_BUGS
+    memset(&unkC4, 0, sizeof(unkC4));
+    memset(&unkC8, 0, sizeof(unkC8));
+    memset(&unkCC, 0, sizeof(unkCC));
+#else
     memset(&unkC4, sizeof(unkC4), 0);
     memset(&unkC8, sizeof(unkC8), 0);
     memset(&unkCC, sizeof(unkCC), 0);
+#endif
     m_cameraName = 0;
     m_scrollSpeed = 0.0f;
     m_scrollEndX = 9999.0f;

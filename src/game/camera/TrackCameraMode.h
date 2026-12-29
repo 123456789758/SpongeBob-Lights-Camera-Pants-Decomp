@@ -43,7 +43,7 @@ public:
         m_playSpeed = 1.0f;
         m_hasJumped = false;
         m_trackName = "";
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
         // otherwise only set from level data
         m_autoPlay = false;
 #endif

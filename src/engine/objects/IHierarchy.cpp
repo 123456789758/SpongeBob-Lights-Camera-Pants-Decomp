@@ -182,10 +182,17 @@ void IHierarchy::GetBoneMatrix(const char* a_bone, RwMatrixTag* a_matrix) {
     a_matrix->pos.z = 0.0f;
     int bone = FindBoneId(a_bone);
     IAnimate* anim;
+#if FIX_BUGS
+    // From the bone's ID to its index, as Activate does
+    IAnimate* animated = AnimOf(IComponent::m_owner);
+    if (bone >= 0 && animated != 0 && animated->AnimBlender::m_hierarchy != 0) {
+        bone = RpHAnimIDGetIndex(animated->AnimBlender::m_hierarchy, bone);
+    }
+#endif
     //! @bug: the test allows a bone equal to the node count, one past the end. The bone's ID is also
     //! used as its index (Activate converts it), which works because they're equal in the game's models.
     //! Nothing uses this: every bone the game asks for exists
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     if (bone >= 0 && (anim = AnimOf(IComponent::m_owner)) != 0 && anim->AnimBlender::m_hierarchy != 0 &&
         anim->AnimBlender::m_hierarchy->numNodes > bone && anim->m_bindPose != 0)
 #else

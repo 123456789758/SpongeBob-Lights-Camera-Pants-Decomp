@@ -15,6 +15,9 @@
 #include "game/ui/OverlayLayout.h"
 #include "game/ui/widgets/TextWidget.h"
 #include "game/UnlockIds.h"
+#if E3_DEMO_MODE
+#include "game/system/SBScriptLib.h"
+#endif
 #include "engine/system/GameLoop.h"
 #include "engine/sound/StringArray.h"
 #include "engine/memory/EngineHeap.h"
@@ -617,7 +620,16 @@ int gmfSBHUDisplayModuleShowCharSelectModule(gmThread* a_thread)
                         module->m_isSetFromProfile = false;
                     }
                 } else {
+#if E3_DEMO_MODE
+                    // E3 mode's menu never passes the flag: after Another Audition, go straight on to
+                    // the selector with the same characters, once
+                    const int titleEntry = 0;
+                    const int levelSelectEntry = 1;
+                    module->m_isSetFromProfile = g_frontEndEntryPoint == levelSelectEntry;
+                    g_frontEndEntryPoint = titleEntry;
+#else
                     module->m_isSetFromProfile = false;
+#endif
                 }
                 game->SetState(6);
                 a_thread->PushUser(module->GetUserObject());

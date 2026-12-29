@@ -332,6 +332,11 @@ void IThink_BO_Manager::AddInmate(const GameObjectHandle& a_handle) {
 static inline bool UpdateGoRoundTimer(float* a_time, float a_dt) {
     bool isReversed = false;
     *a_time += a_dt;
+#if FIX_BUGS
+    if (*a_time > 5.0f) {
+        *a_time = 0.0f;
+    }
+#endif
     if (*a_time > 2.5f) {
         isReversed = true;
         //! @bug: never true (the test above takes every time over 2.5), so the timer isn't reset: after

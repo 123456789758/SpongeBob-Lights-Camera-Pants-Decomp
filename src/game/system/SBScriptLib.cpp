@@ -493,7 +493,7 @@ int gmfSBAddStoryModeGameGroup(gmThread* a_thread) {
     if (index < 0 || index > GetCutSceneCharacterCount()) {
         return GM_EXCEPTION;
     }
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     if (index == GetCutSceneCharacterCount()) {
         return GM_EXCEPTION;
     }
@@ -614,7 +614,12 @@ int gmfSBUnlockGroup(gmThread* a_thread) {
         if (group != 0) {
             //! @bug: runs to the number of groups, not to the number of games in the group. No script
             //! calls SBUnlockGroup, so nothing uses this.
-            for (int j = 0; j < count; j++) {
+#if FIX_BUGS
+            for (int j = 0; j < (int)group->m_gameCount; j++)
+#else
+            for (int j = 0; j < count; j++)
+#endif
+            {
                 SBGameGroupGame* game = (unsigned int)j < group->m_gameCount ? group->m_games[j] : 0;
                 if (game != 0) {
                     g_gameData->m_unlocks.UnlockGame(GetMiniGameIndex(game->m_id));
@@ -799,7 +804,7 @@ int gmfSBSetPlayThruType(gmThread* a_thread) {
     GM_CHECK_INT_PARAM(type, 0);
     //! @bug: arguments in the wrong order (value goes first): a type below 0 is stored as it is. The
     //! scripts only pass 1 and 2
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     // the type indexes arrays of three
     g_gameData->m_unlocks.m_playThruType = Clamp(type, 0, 2);
 #else
@@ -1147,10 +1152,17 @@ int gmfSBIsPostTripletFirstPlay(gmThread* a_thread) {
 }
 
 // 0x800D93F0
-// Always 0: this isn't the E3 version
+// Always 0 without E3_DEMO_MODE: this isn't the E3 version
 int gmfSBGetE3Mode(gmThread* a_thread) {
     GM_CHECK_NUM_PARAMS(0);
+#if E3_DEMO_MODE
+    // E3 mode has no main menu, which is where the game mode is picked: single audition
+    const int singleAudition = 2;  // an m_profileType
+    g_gameData->m_profileType = singleAudition;
+    a_thread->PushInt(1);
+#else
     a_thread->PushInt(0);
+#endif
     return GM_OK;
 }
 

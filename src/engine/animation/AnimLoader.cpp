@@ -122,7 +122,9 @@ void* LoadAnimation(void* a_unused, void* a_data, int a_fileSize, const char* a_
                 }
                 //! @bug: should be +=: the sizes counted so far are lost. Nothing uses this: the game's
                 //! files have the events before the animation
+#if !FIX_BUGS
                 *a_size = info.length;
+#endif
                 break;
             default:
                 RwStreamSkip(stream, info.length);

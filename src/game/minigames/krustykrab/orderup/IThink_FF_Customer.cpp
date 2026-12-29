@@ -256,7 +256,11 @@ void IThink_FF_Customer::StepWait(float a_dt) {
                 gmCallScript::Thread()->m_user = (int)object;
                 //! @bug: always 1: m_waitAnim has already moved on to a sleepy animation, so it's never
                 //! ANIM_WAIT_ORDER. The script ignores the argument (a_ordering)
+#if FIX_BUGS
+                gmCallScript::AddParamInt(m_waitAnim - 1 != ANIM_WAIT_ORDER);
+#else
                 gmCallScript::AddParamInt(m_waitAnim != ANIM_WAIT_ORDER);
+#endif
                 gmCallScript::End();
             }
         }

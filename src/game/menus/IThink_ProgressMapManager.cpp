@@ -344,7 +344,7 @@ void IThink_ProgressMapManager::CreateLocationWidgets(int a_location, DisplayLay
             }
             //! @bug: winner is -1 until the role is awarded (always so at the hermit's location), so this
             //! reads m_backgroundTexture (the widget is hidden there)
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
             winnerIcon->SetTexture(winner >= 0 ? m_winnerTextures[winner] : m_backgroundTexture);
 #else
             winnerIcon->SetTexture(m_winnerTextures[winner]);

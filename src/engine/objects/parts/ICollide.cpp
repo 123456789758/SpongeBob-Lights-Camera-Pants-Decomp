@@ -462,7 +462,11 @@ int gmfICollideIgnore(gmThread* a_thread) {
     GameObject* object = (GameObject*)a_thread->ThisUser_NoChecks();
     //! @bug: reads object->m_collide before checking the object for NULL. Nothing uses this: only
     //! players that exist call it
+#if FIX_BUGS
+    ICollide* part = object != 0 ? GetCollisionPart(object) : 0;
+#else
     ICollide* part = GetCollisionPart(object);
+#endif
     if (object != 0 && part != 0) {
         if (GM_NUM_PARAMS == 0) {
             part->m_object->ClearIgnored();

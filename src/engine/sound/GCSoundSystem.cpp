@@ -611,6 +611,11 @@ void GCSoundSystem::Update(float a_dt) {
                 //! the second time through, an underrun stops the voices and StopRing can't mark the
                 //! sound to resume: it stays silent until it's paused and resumed
                 sound->m_handle = StartVoice(sound->m_pan, data, sound->m_hasPosition);
+#if FIX_BUGS
+                if (sound->m_handle != 0 && sound->m_handle->m_stream != 0) {
+                    sound->m_handle->m_stream->m_playing = sound;
+                }
+#endif
                 sound->m_isStarting = true;
                 sound->m_changed = CHANGED_ALL;
             } else {

@@ -1030,7 +1030,11 @@ GameObject* IThink_JJ_Jellyfish::GetManagerObject() {
         if (name != 0) {
             //! @bug: looks the default name up, not the one m_managerObjectName gives. Nothing goes
             //! wrong in the game, as the jellyfish's script names OBJ_manager too
+#if FIX_BUGS
+            GameObject* object = IComponent::m_owner->m_world->FindObject(name);
+#else
             GameObject* object = IComponent::m_owner->m_world->FindObject(DefaultManagerName());
+#endif
             if (object != 0) {
                 m_manager = object->m_handle;
                 return object;

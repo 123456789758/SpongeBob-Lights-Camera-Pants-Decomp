@@ -363,9 +363,15 @@ void AddPackedKeys(PackedInterpFrame* a_out, PackedInterpFrame* a_first, PackedI
     a_out->m_position.z = a_first->m_position.z + a_second->m_position.z;
     //! @bug: the scales are added, but SubtractPackedKey gives ratios, so adding a difference that
     //! doesn't scale (1) to a scale of 1 gives 2. Nothing in the game adds key frames.
+#if FIX_BUGS
+    a_out->m_scale.x = a_first->m_scale.x * a_second->m_scale.x;
+    a_out->m_scale.y = a_first->m_scale.y * a_second->m_scale.y;
+    a_out->m_scale.z = a_first->m_scale.z * a_second->m_scale.z;
+#else
     a_out->m_scale.x = a_first->m_scale.x + a_second->m_scale.x;
     a_out->m_scale.y = a_first->m_scale.y + a_second->m_scale.y;
     a_out->m_scale.z = a_first->m_scale.z + a_second->m_scale.z;
+#endif
 }
 
 // 0x802BC0F0

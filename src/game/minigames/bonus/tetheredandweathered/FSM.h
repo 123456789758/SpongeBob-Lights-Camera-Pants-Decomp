@@ -32,7 +32,7 @@ struct FSMDef {
     //! @bug: the copy's reference count is never set (nothing in the game copies one)
     FSMDef(const FSMDef& a_from) {
         m_states = new StringKeyTable<FSMState*>(0x20);
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
         m_refCount = 1;
 #endif
         for (StringKeyTableIter<FSMState*> it(a_from.GetStates()); it.m_node != 0; it.Next()) {

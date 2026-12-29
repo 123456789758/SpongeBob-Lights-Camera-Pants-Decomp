@@ -27,8 +27,16 @@
 #include "gmThread.h"
 #include "engine/macros.h"
 #include "engine/objects/parts/MoveHelpers.h"
+#if QUICK_MENU_SCROLLING
+#include "game/menus/QuickMenuScrolling.h"
+#endif
 
 extern gmFunctionEntry s_IThinkBrowserManagerLib[3];
+
+#if FIX_BUGS
+// The cutscene figurines: the level has csFig_0 to csFig_8, three rows of three
+static const int CS_FIGURINE_COUNT = 9;
+#endif
 
 const char* g_headingFont = "sbHeadings.fon";
 const char* g_numberFont = "sbpausemenu.fon";
@@ -76,7 +84,11 @@ static inline void FitSpotlight(RwMatrixTag* a_matrix, const Vector3& a_scale) {
 IThinkBrowserManager::IThinkBrowserManager() : IThink(0, UPDATE_IN_SHOWN_ZONE, 0) {
     m_firstUnlocked = -1;
     m_selected = 0;
+#if QUICK_MENU_SCROLLING
+    m_moveTime = BROWSER_MOVE_TIME;
+#else
     m_moveTime = 0.5f;
+#endif
     m_isMoving = false;
     m_moveTimer = 0.0f;
     m_isZoomingIn = false;
@@ -146,7 +158,7 @@ IThinkBrowserManager* CreateIThinkBrowserManager(GameObject* a_object, BrowserMa
 void IThinkBrowserManager::Release() {
     this->~IThinkBrowserManager();
     MemFree(this);
-#if !AVOID_UB
+#if !AVOID_UB && !FIX_BUGS
     //! @bug: runs on freed memory (the destructor already deleted the entries, so it finds none)
     DeleteEntries();
 #endif
@@ -567,7 +579,12 @@ void IThinkBrowserManager::CreateEntries() {
         //! @bug: makes no entries, so PerformInit would read entry 0 through the empty list's null
         //! pointer. Nothing uses this: only mg_1007 has this collection, its menu button is made for
         //! "PS2" alone (GetConsoleType says "GC"), and the list of levels has no mg_1007.
+#if FIX_BUGS
+        count = CS_FIGURINE_COUNT;
+        break;
+#else
         return;
+#endif
     }
     for (int i = 0; i < count; i++) {
         BrowserEntry* entry = CreateEntry(i);

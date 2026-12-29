@@ -41,7 +41,7 @@ public:
     /* 0xC4 */ float m_netterFacingWeight;
     /* 0xC8 */ float m_netterKingFacingWeight;
     /* 0xCC */ float unkCC;  // loaded from the level, never read
-    /* 0xD0 */ float m_piperDistWeight;  // these three are never set (see Init)
+    /* 0xD0 */ float m_piperDistWeight;  // these three are only set with FIX_BUGS (see Init)
     /* 0xD4 */ float m_piperFacingWeight;
     /* 0xD8 */ float m_piperKingFacingWeight;
 };

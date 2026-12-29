@@ -222,7 +222,7 @@ String String::Suffix(int a_start) const {
     if (a_start >= Length()) {
         //! @bug: the return is missing: a start past the end reads past the string. Nothing uses this:
         //! every caller starts at the end at most
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
         return String();
 #else
         String();

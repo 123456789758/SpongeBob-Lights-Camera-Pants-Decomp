@@ -68,6 +68,10 @@ public:
     void PlayMovieSegment(const char* a_segmentName);
     void PlayMovie();
     void GetMovieSegmentData(int a_index);
+#if FASTER_LOADING
+    // Reads the movie's next segment ahead while one is playing
+    void ReadMovieAhead(float a_dt);
+#endif
     bool IsSegmentPlayable(const char* a_segmentName);
     bool IsMoviePlayable();
     // Sorts the player objects in the profile's order
@@ -91,6 +95,12 @@ public:
     /* 0x220 */ int m_framesSinceLoad;
     /* 0x224 */ GameObjectHandle m_moviePlaybackObject;
     /* 0x228 */ Movie* m_currentMovie;
+#if FASTER_LOADING
+    // The movie's segment last asked for (-1 if none), and the objects made here for it and the next one
+    int m_segmentIndex;
+    GameObjectHandle m_segmentObject;
+    GameObjectHandle m_nextSegmentObject;
+#endif
 };
 
 void BindSBLevelLib(gmMachine* a_machine);

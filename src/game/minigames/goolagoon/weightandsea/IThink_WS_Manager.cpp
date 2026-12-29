@@ -634,7 +634,11 @@ void IThink_WS_Manager::UpdateReturning(float a_dt, WS_Weight* a_weight, GameObj
         //! @bug: a rolling weight's turn should be the distance it moves over its radius
         //! (speed * a_dt / radius); this adds radius / speed every frame, so faster weights roll
         //! more slowly, and how fast they roll depends on the frame rate
+#if FIX_BUGS
+        a_weight->m_rollAngle += a_weight->m_returnSpeed * a_dt / m_settings.m_weightRadius;
+#else
         a_weight->m_rollAngle += m_settings.m_weightRadius / a_weight->m_returnSpeed;
+#endif
         if (a_weight->m_rollAngle > 6.29f) {
             a_weight->m_rollAngle -= 6.29f;
         }

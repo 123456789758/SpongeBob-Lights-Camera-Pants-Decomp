@@ -725,8 +725,13 @@ void IThink_TB_Object::StepFallToGroundPastTrayHeight(float a_dt) {
 void IThink_TB_Object::EnterFinalBounce() {
     Vector3 from = GetPos();
     float duration = m_lastFlightTime * GetTeamManager()->m_gameSpeedMultiplier;
+#if FIX_BUGS
+    const TBObjectBounce* bounce = &GetItem()->m_bounces[TB_BOUNCE_LAST];
+    StartLeg(duration, bounce->m_height, from, GetObjectManager()->GetEndPos(false), (const Vector3&)bounce->m_spin);
+#else
     StartLeg(duration, GetBounce()->m_height, from, GetObjectManager()->GetEndPos(false),
              (const Vector3&)GetBounce()->m_spin);
+#endif
 }
 
 // 0x801DC410

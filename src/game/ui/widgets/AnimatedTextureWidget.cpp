@@ -57,7 +57,13 @@ void AnimatedTextureWidget::RemoveRenderListElement(int a_frame)
                 m_sequence.EraseOrdered(i);
                 //! @bug: from step 0 this gives -1, and the next update reads m_sequence[-1]
                 //! (nothing uses sequences)
+#if FIX_BUGS
+                if (m_step > 0) {
+                    m_step--;
+                }
+#else
                 m_step--;
+#endif
                 break;
             }
         }
@@ -123,13 +129,21 @@ bool AnimatedTextureWidget::Update(float a_dt)
                     //! @bug: this goes back to the start before the last step is drawn, so it
                     //! never shows; with a single step the next update reads past the end
                     //! (nothing uses sequences)
+#if !FIX_BUGS
                     if (m_step >= (int)(m_sequence.m_size - 1)) {
                         m_step = 0;
                         m_frameTime = 0.0f;
                     }
+#endif
                     ShowFrame(m_sequence.m_data[m_step]->m_frame);
                     m_frameTime = 0.0f;
                     m_step++;
+#if FIX_BUGS
+                    // only after the last step has been shown
+                    if (m_step >= (int)m_sequence.m_size) {
+                        m_step = 0;
+                    }
+#endif
                 } else {
                     m_frameTime += a_dt;
                 }

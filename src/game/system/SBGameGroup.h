@@ -377,6 +377,14 @@ public:
     // LoadBestScore reads the whole record but keeps only the number and the best score
     void SerializeScoreLimit(StreamBuffer* a_stream);
     void LoadBestScore(StreamBuffer* a_stream);
+    // The most points the mini-game gives. m_maxScore is the original's number, also in the save.
+#if HALF_LENGTH_MINIGAMES
+    float GetMaxScore() const;
+#else
+    // by reference, so that the original code comes out as it was (the two sums still need the
+    // member itself)
+    const float& GetMaxScore() const { return m_maxScore; }
+#endif
 
     /* 0x00 */ int m_game;
     /* 0x04 */ float m_bestScore;
@@ -391,6 +399,11 @@ public:
     MovieList(unsigned int a_growStep) { m_growStep = a_growStep; }
     ~MovieList() { Clear(); }
 };
+
+#if HALF_LENGTH_MINIGAMES
+// Halves what the medals need in the mini-games with a time limit. Run after every load of boot.gm.
+void HalveMedalScores();
+#endif
 
 // The game's data, as saved
 class SBGameData {

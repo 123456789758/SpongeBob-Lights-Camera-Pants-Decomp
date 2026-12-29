@@ -121,6 +121,11 @@ parser.add_argument(
     help="builds equivalent (but non-matching) or modded objects",
 )
 parser.add_argument(
+    "--original",
+    action="store_true",
+    help="turn off all of this branch's changes and build the original main.dol",
+)
+parser.add_argument(
     "--warn",
     dest="warn",
     type=str,
@@ -134,6 +139,35 @@ parser.add_argument(
     help="disable progress calculation",
 )
 args = parser.parse_args()
+
+# This branch's changes to the game: 1 turns one on, 0 keeps the original code (`#if <name>` in the source).
+# With all of them off, or with --original, main.dol is byte-identical to the original.
+changes = {
+    # Fixes for the original game's bugs (marked with "//! @bug" in the source)
+    "FIX_BUGS": 1,
+    # Safe versions of code with undefined behavior
+    "AVOID_UB": 1,
+    # Bug fixes that change how Floor It plays (not part of FIX_BUGS)
+    "FLOOR_IT_SPIN_FIX": 1,    # cars spin when they bump into each other, by where they touch
+    "FLOOR_IT_CAMERA_FIX": 0,  # the camera looks as high above the car as the level asks (the car is lower on the screen)
+    # Quality of life
+    "FASTER_LOADING": 1,          # keeps files it has read in unused sound memory, doesn't oversleep, loads the movie ahead
+    "QUICK_MENU_SCROLLING": 1,    # holding a direction moves through the menus faster
+    "ALPHABETICAL_MINIGAMES": 1,  # sorts the audition selector by title
+    "HALF_LENGTH_MINIGAMES": 1,   # halves the minigames' time limits and what roles and medals need
+    "EASIER_ORDER_UP": 1,         # one press makes the food, and Y takes it back off the tray
+    # Extras
+    "UNLOCK_EVERYTHING": 0,          # minigames, awards, pictures and figures (stays in the save once saved)
+    "E3_DEMO_MODE": 0,               # from the title straight to character select, as at a trade show
+    "JIG_TEST_DANCE": 0,             # Jig on the Brig plays the developers' animation test
+    "SCRIPT_MESSAGES_ON_SCREEN": 0,  # shows the scripts' last 12 messages
+    "SCRIPT_MESSAGES_TO_LOG": 0,     # sends the scripts' messages and errors to Dolphin's log
+    "ON_SCREEN_DEBUG_TEXT": 0,       # brings back the scripts' emptied DebugText function
+}
+if args.original:
+    changes = dict.fromkeys(changes, 0)
+if any(changes.values()):
+    args.non_matching = True
 
 config = ProjectConfig()
 config.version = str(args.version)
@@ -226,6 +260,7 @@ cflags_base = [
     f"-i build/{config.version}/include",
     f"-DBUILD_VERSION={version_num}",
     f"-DVERSION_{config.version}",
+    *(f"-D{name}={value}" for name, value in changes.items()),
 ]
 
 # Debug flags
@@ -839,6 +874,7 @@ config.libs = [
             Object(Matching, "engine/files/XmlDocument.cpp"),
             Object(Matching, "engine/system/EngineSystems.cpp"),
             Object(Matching, "engine/files/DiscFile.cpp"),
+            Object(Matching, "engine/files/DiscCache.cpp"),  # only with FASTER_LOADING (link_order_callback)
             Object(Matching, "engine/system/Platform.cpp"),
             Object(Matching, "engine/text/TextRenderer.cpp"),
         ],
@@ -1455,22 +1491,15 @@ config.libs = [
 ]
 
 
-# Optional callback to adjust link order. This can be used to add, remove, or reorder objects.
-# This is called once per module, with the module ID and the current link order.
-#
-# For example, this adds "dummy.c" to the end of the DOL link order if configured with --non-matching.
-# "dummy.c" *must* be configured as a Matching (or Equivalent) object in order to be linked.
+# Links the files that belong to one of this branch's changes, if it's on (they aren't in splits.txt)
 def link_order_callback(module_id: int, objects: List[str]) -> List[str]:
-    # Don't modify the link order for matching builds
-    if not config.non_matching:
-        return objects
     if module_id == 0:  # DOL
-        return objects + ["dummy.c"]
+        if changes["FASTER_LOADING"]:
+            objects = objects + ["engine/files/DiscCache.cpp"]
     return objects
 
 
-# Uncomment to enable the link order callback.
-# config.link_order_callback = link_order_callback
+config.link_order_callback = link_order_callback
 
 
 # Optional extra categories for progress tracking

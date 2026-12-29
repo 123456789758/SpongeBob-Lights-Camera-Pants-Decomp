@@ -120,7 +120,7 @@ IThink_MOP_Clamu::IThink_MOP_Clamu()
     m_angleTimer = 0.0f;
     m_angleInterval = 1.8f;
     m_angleIndex = 0;
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
     m_state = STATE_SCRIPTED;  // unset until the factory asks for STATE_PLAYING, which reads it
 #endif
 }
@@ -698,6 +698,9 @@ void IThink_MOP_Clamu::BounceOffPlayer(MOP_Pearl* a_pearl, GameObject* a_object,
         GameObject* playerObject = GetObject(a_reach.m_player);
         Matrix playerMatrix = playerObject->m_frame->modelling;
         Vector3 normal = Vector3(0.0f, m_groundHeight, 0.0f) - Vector3(playerMatrix.pos);
+#if FIX_BUGS
+        SetUnitLength(normal);
+#endif
         float dot = normal.x * velocity.x + normal.y * velocity.y + normal.z * velocity.z;
         IThink_MOP_Player* player = static_cast<IThink_MOP_Player*>(playerObject->m_think);
         // Turned back off the player

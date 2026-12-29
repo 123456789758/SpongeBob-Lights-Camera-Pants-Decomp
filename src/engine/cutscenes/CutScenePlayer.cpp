@@ -33,6 +33,9 @@
 #include "engine/world/ObjectWorld.h"
 #include "engine/math/MatrixHelpers.h"
 #include "engine/math/VectorSet.h"
+#if FASTER_LOADING
+#include "engine/util/Clock.h"
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -100,6 +103,20 @@ float g_maxCameraKeyBlend = 1.0f;
 static void* s_cutSceneBuffer;
 static int s_cutSceneBufferSize;
 
+#if FASTER_LOADING
+// How much of a scene is read before it starts, in seconds
+static const float s_startLength = 5.0f;
+// How much of the one playing has to be read before the next one is, in seconds
+static const float s_enoughLength = 10.0f;
+// How long a frame may go on reading for that, in seconds
+static const float s_maxReadingTime = 0.01f;
+// Whether the next scene is being read while another plays
+static bool s_isReadingNext;
+
+static inline void FadeTo(Viewport* a_view, float a_time, float a_alpha);
+static inline void FadeIn(Viewport* a_view, float a_time);
+#endif
+
 // 0x80054EDC
 void SetCutSceneBuffer(void* a_data, int a_size) {
     s_cutSceneBuffer = a_data;
@@ -111,6 +128,12 @@ void ClearCutSceneBuffer() {
     s_cutSceneBuffer = 0;
     s_cutSceneBufferSize = 0;
 }
+
+#if FASTER_LOADING
+bool HasCutSceneBuffer() {
+    return s_cutSceneBuffer != 0;
+}
+#endif
 
 // 0x80054EF8
 // Marks an atomic as the set's
@@ -190,7 +213,7 @@ bool CutSceneActor::Step(float a_dt, unsigned int a_flags) {
         //! this: every skeletal animation in the game's scenes has a path
         Vector3 center;
         Vector3 lastCenter(m_sphere.center);
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
         center = lastCenter;
 #endif
         m_onPath = false;
@@ -344,6 +367,13 @@ CutScenePlayer::CutScenePlayer(CutSceneObject* a_object) : IThink(a_object, UPDA
     m_fogColorBytes[2] = 0;
     m_fogColorBytes[3] = 0xFF;
     m_fogDistance = 1.0f;
+#if FASTER_LOADING
+    m_state = CUTSCENE_IDLE;
+    m_isReadingAhead = false;
+    m_isBufferFull = false;
+    m_hasReadBuffer = false;
+    m_font = 0;
+#endif
     Stop();
     BindCutSceneLib();
 }
@@ -381,13 +411,42 @@ bool CutScenePlayer::Stop() {
     if (m_streamState == STREAM_CHUNK || m_streamState == STREAM_TRACKS) {
         int status = 1;
         while (status == 1) {
+#if FASTER_LOADING
+            status = CheckStreamReads();
+#else
             int unused;
             status = m_file.CheckRead(m_request, &unused);
+#endif
         }
     }
     m_file.Close();
-    if (m_streamBuffer != 0) {
+#if FASTER_LOADING
+    if (m_hasReadBuffer) {
         ReturnReadBuffer();
+        m_hasReadBuffer = false;
+    }
+    if (m_font != 0) {
+        m_font->Release();
+        m_font = 0;
+    }
+    if (m_isReadingAhead && HasReadStart() && g_cutSceneObject == 0) {
+        // Update kept the screen black
+        Viewport* view = g_viewportManager->GetFirstViewport();
+        if (view != 0) {
+            FadeIn(view, 0.2f);
+        }
+    }
+    if (m_isReadingAhead) {
+        s_isReadingNext = false;
+    }
+    m_isReadingAhead = false;
+    m_isBufferFull = false;
+    m_lightNames.Clear();
+#endif
+    if (m_streamBuffer != 0) {
+#if !FASTER_LOADING
+        ReturnReadBuffer();
+#endif
         m_streamBuffer = 0;
         m_streamBufferSize = 0;
     }
@@ -497,6 +556,12 @@ bool CutScenePlayer::Stop() {
         UnloadFont("sbloading.fon");
         m_loadedFont = false;
     }
+#if FASTER_LOADING
+    if (g_cutSceneObject != 0) {
+        // Another one is playing while this one is made or destroyed
+        return true;
+    }
+#endif
     g_autoFrameRate = false;
     g_forceHalfRate = false;
     g_animationPaused = false;
@@ -508,6 +573,26 @@ bool CutScenePlayer::CutScenePlay(unsigned int a_fadeFlags, const char* a_names)
     if (g_cutSceneObject == 0 && IComponent::m_owner->m_world->PrepareCutScene()) {
         FreeUnusedResources(0);
         g_cutSceneObject = IComponent::m_owner;
+#if FASTER_LOADING
+        m_fadeFlags = a_fadeFlags;
+        m_lastFade = 0;
+        if (m_isReadingAhead) {
+            m_isReadingAhead = false;
+            s_isReadingNext = false;
+            if (HasReadStart() && (m_fadeFlags & FADE_BEFORE_START) != 0) {
+                m_lastFade = FADE_BEFORE_START;  // the screen is still black
+            }
+            if (m_state > CUTSCENE_READING_HEADER) {
+                BeginScene();
+            }
+            if (m_state == CUTSCENE_BUFFERING) {
+                UseCutSceneBuffer();
+            }
+        } else {
+            m_state = CUTSCENE_OPENING;
+            SetNames(a_names);
+        }
+#else
         m_state = CUTSCENE_OPENING;
         m_fadeFlags = a_fadeFlags;
         m_lastFade = 0;
@@ -523,14 +608,97 @@ bool CutScenePlayer::CutScenePlay(unsigned int a_fadeFlags, const char* a_names)
             int start = eq + 1;
             swap->m_to = parts.m_data[i].Suffix(start);
         }
+#endif
         if (!SetTextFont("sbloading.fon")) {
             m_loadedFont = true;
             LoadFont("sbloading.fon");
         }
+#if FASTER_LOADING
+        if (m_font != 0) {
+            m_font->Release();
+            m_font = 0;
+        }
+#endif
         return true;
     }
     return false;
 }
+
+#if FASTER_LOADING
+void CutScenePlayer::SetNames(const char* a_names) {
+    StringArray parts;
+    String list(a_names);
+    list.Split(&parts, ',', true);
+    for (unsigned int i = 0; i < parts.m_size; i++) {
+        CutSceneNameSwap* swap = m_nameSwaps.Add();
+        int equals = parts.m_data[i].FindFirst('=');
+        swap->m_from = parts.m_data[i].Left(equals);
+        swap->m_to = parts.m_data[i].Suffix(equals + 1);
+    }
+}
+
+void CutScenePlayer::ReadAhead(const char* a_names) {
+    m_state = CUTSCENE_OPENING;
+    m_isReadingAhead = true;
+    SetNames(a_names);
+    // CutScenePlay couldn't load it while the loader's buffer is lent
+    m_font = LoadResource("sbloading.fon", 0);
+}
+
+void CutScenePlayer::BeginScene() {
+    World* world = IComponent::m_owner->m_world;
+    for (unsigned int i = 0; i < m_lightNames.m_size && m_lights.m_size < 4; i++) {
+        GameObject* light = world->CreateObject(m_lightNames.m_data[i].m_chars, 0, "zpw", false);
+        if (light != 0) {
+            if (!(light->m_typeFlags & TYPE_FLAG_LIGHT)) {
+                light->Destroy();
+                continue;
+            }
+            m_lights.Add(light->m_handle);
+        }
+    }
+    IScript* script = GetObjectScript(IComponent::m_owner);
+    if (script != 0) {
+        if (gmCallScript::BeginObject("OnEvent", &script->m_table, script->GetUserObject(), true)) {
+            gmCallScript::Thread()->m_user = (int)IComponent::m_owner;
+            gmCallScript::AddParamString("Begin");
+            gmCallScript::End();
+        }
+    }
+}
+
+bool CutScenePlayer::HasReadEnough() const {
+    return m_state == CUTSCENE_PLAYING && !m_hasReadBuffer &&
+           (m_isBufferFull || m_loadedChunks.Count() * m_chunkLength >= s_enoughLength);
+}
+
+bool CutScenePlayer::IsInStreamBuffer(unsigned int a_chunk) {
+    unsigned char* data = GetChunk(a_chunk)->m_data;
+    return data >= (unsigned char*)m_streamBuffer && data < (unsigned char*)m_streamBuffer + m_streamBufferSize;
+}
+
+void CutScenePlayer::UseCutSceneBuffer() {
+    if (s_cutSceneBuffer != 0) {
+        m_streamBuffer = s_cutSceneBuffer;
+        m_streamBufferSize = s_cutSceneBufferSize;
+        ReturnUnusedReadBuffer();
+    }
+}
+
+void CutScenePlayer::ReturnUnusedReadBuffer() {
+    if (!m_hasReadBuffer || m_streamBuffer != s_cutSceneBuffer) {
+        return;
+    }
+    if (m_loadedChunks.Count() != 0 && !IsInStreamBuffer(m_loadedChunks.m_head->value)) {
+        return;
+    }
+    if (m_streamState != STREAM_IDLE && !IsInStreamBuffer(m_readChunk)) {
+        return;
+    }
+    ReturnReadBuffer();
+    m_hasReadBuffer = false;
+}
+#endif
 
 CutSceneActor::CutSceneActor(CutScenePlayer* a_player) : m_player(a_player) {
     m_clump = 0;
@@ -599,9 +767,17 @@ static inline World* GetWorld(GameObject* a_object) {
 
 // 0x8005660C
 void CutScenePlayer::Update(float a_dt) {
+#if FASTER_LOADING
+    if (m_isReadingAhead) {
+        s_isReadingNext = !HasReadStart();
+    }
+#endif
     int state = m_state;
     if (state == CUTSCENE_OPENING) {
         if (IComponent::m_owner->ResourceUser::m_isLoaded) {
+#if FASTER_LOADING
+            m_file.m_useDiscCache = s_cutSceneBuffer != 0;
+#endif
             if (m_file.Open(static_cast<CutSceneObject*>(IComponent::m_owner)->m_fileName, ARCHIVE_OPEN_ASYNC)) {
                 m_headerBuffer = new unsigned char[0x40];
                 m_headerData = (unsigned int*)(((unsigned int)m_headerBuffer + 0x1F) & ~0x1F);
@@ -711,6 +887,11 @@ void CutScenePlayer::Update(float a_dt) {
                 }
             }
             World* world = GetWorld(IComponent::m_owner);
+#if FASTER_LOADING
+            for (unsigned int j = 0; j < lightCount; j++) {
+                *m_lightNames.Add() = names + lights[j];
+            }
+#else
             if (world != 0) {
                 for (unsigned int j = 0; j < lightCount && m_lights.m_size < 4; j++) {
                     GameObject* light = world->CreateObject(names + lights[j], 0, "zpw", false);
@@ -719,7 +900,7 @@ void CutScenePlayer::Update(float a_dt) {
                         //! and added. Nothing uses this: the scenes only name lights
                         if (!(light->m_typeFlags & TYPE_FLAG_LIGHT)) {
                             light->Destroy();
-#if AVOID_UB
+#if AVOID_UB || FIX_BUGS
                             continue;
 #endif
                         }
@@ -727,11 +908,17 @@ void CutScenePlayer::Update(float a_dt) {
                     }
                 }
             }
+#endif
             m_headerData = 0;
             if (m_headerBuffer != 0) {
                 delete[] m_headerBuffer;
                 m_headerBuffer = 0;
             }
+#if FASTER_LOADING
+            if (!m_isReadingAhead) {
+                BeginScene();
+            }
+#else
             {
                 IScript* script = GetObjectScript(IComponent::m_owner);
                 if (script != 0) {
@@ -742,6 +929,7 @@ void CutScenePlayer::Update(float a_dt) {
                     }
                 }
             }
+#endif
             void* data;
             if (world != 0 && (data = GetWorldData(world)) != 0) {
                 SetPriorityLoading(true);
@@ -802,16 +990,40 @@ void CutScenePlayer::Update(float a_dt) {
     } else if (state == CUTSCENE_GETTING_BUFFER) {
         m_streamBuffer = BorrowReadBuffer(&m_streamBufferSize, false);
         if (m_streamBuffer != 0) {
+#if FASTER_LOADING
+            m_hasReadBuffer = true;
+            if (!m_isReadingAhead) {
+                UseCutSceneBuffer();
+            }
+#else
             if (s_cutSceneBuffer != 0) {
                 m_streamBuffer = s_cutSceneBuffer;
                 m_streamBufferSize = s_cutSceneBufferSize;
             }
+#endif
             m_state = CUTSCENE_BUFFERING;
         }
     } else if (state == CUTSCENE_BUFFERING) {
+#if FASTER_LOADING
+        // A step only starts a read or ends one. The frames matter while another scene is playing
+        bool isOtherPlaying = m_isReadingAhead && g_cutSceneObject != 0;
+        Stopwatch timer;
+        do {
+            Stream();
+        } while (m_state == CUTSCENE_BUFFERING && !m_isBufferFull &&
+                 (isOtherPlaying ? m_streamState == STREAM_IDLE : timer.Elapsed() < s_maxReadingTime));
+        if (m_isReadingAhead && HasReadStart() && g_cutSceneObject == 0) {
+            // It's about to start: no loading screen in between
+            Viewport* view = g_viewportManager->GetFirstViewport();
+            if (view != 0) {
+                FadeTo(view, 0.0f, 1.0f);
+            }
+        }
+#else
         if (!Stream()) {
             Stop();
         }
+#endif
     } else if (state == CUTSCENE_WAITING_FOR_SOUND) {
         // nothing to do (the original tests for it all the same)
     } else if (state == CUTSCENE_FADING_OUT) {
@@ -872,6 +1084,9 @@ void CutScenePlayer::Update(float a_dt) {
                 }
             }
         }
+#if FASTER_LOADING
+        ReturnUnusedReadBuffer();
+#endif
         m_playbackEndStatus = 0;
         if (m_paused && m_loadingTextDelay != -1) {
             if (m_loadingTextDelay != 0) {
@@ -1036,11 +1251,37 @@ bool CutScenePlayer::Stream() {
     bool done = false;
     switch (m_streamState) {
     case STREAM_IDLE: {
+#if FASTER_LOADING
+        // The loader's buffer is too small to catch up later
+        if (m_state == CUTSCENE_BUFFERING && s_cutSceneBuffer != 0 &&
+            m_loadedChunks.Count() * m_chunkLength >= s_startLength) {
+            done = true;
+            break;
+        }
+        if (m_state == CUTSCENE_PLAYING && s_isReadingNext &&
+            m_loadedChunks.Count() * m_chunkLength >= s_startLength) {
+            // Taking turns, the drive would seek all the time
+            break;
+        }
+#endif
         if (m_readChunk < m_chunks.m_size) {
-            if (m_loadedChunks.Count() == 0) {
+#if FASTER_LOADING
+            // What was read ahead can still be in the loader's buffer
+            if (m_loadedChunks.Count() == 0 || !IsInStreamBuffer(m_loadedChunks.m_tail->value))
+#else
+            if (m_loadedChunks.Count() == 0)
+#endif
+            {
                 GetChunk(m_readChunk)->m_data = (unsigned char*)m_streamBuffer;
             } else {
                 unsigned int firstIndex = m_loadedChunks.m_head->value;
+#if FASTER_LOADING
+                HeapList<unsigned int>::Node* node = m_loadedChunks.m_head;
+                while (!IsInStreamBuffer(node->value)) {
+                    node = node->next;
+                }
+                firstIndex = node->value;
+#endif
                 unsigned int lastIndex = m_loadedChunks.m_tail->value;
                 if (GetChunk(firstIndex)->m_data <= GetChunk(lastIndex)->m_data) {
                     GetChunk(m_readChunk)->m_data = GetChunk(lastIndex)->m_data + GetChunk(lastIndex)->m_size;
@@ -1072,8 +1313,12 @@ bool CutScenePlayer::Stream() {
     }
     case STREAM_CHUNK:
     case STREAM_TRACKS: {
+#if FASTER_LOADING
+        int status = CheckStreamReads();
+#else
         int unused;
         int status = m_file.CheckRead(m_request, &unused);
+#endif
         if (status == 1 || (status != 2 && status != 3)) {
             break;
         }
@@ -1088,6 +1333,13 @@ bool CutScenePlayer::Stream() {
             m_readActor = 0;
             chunk = &m_chunks[m_readChunk];
             chunk->m_size = chunk->m_mainSize;
+#if FASTER_LOADING
+            if (ReadTracks()) {
+                m_streamState = STREAM_TRACKS;
+                break;
+            }
+        }
+#else
         } else {
             m_readActor++;
         }
@@ -1121,6 +1373,7 @@ bool CutScenePlayer::Stream() {
             m_streamState = STREAM_TRACKS;
             break;
         }
+#endif
         m_loadedChunks.PushBack(m_readChunk);
         if (m_readChunk == m_readShotEnd && m_readShot < m_shotChunks.m_size) {
             m_readChunk = m_shotChunks.m_data[m_readShot];
@@ -1131,7 +1384,13 @@ bool CutScenePlayer::Stream() {
         break;
     }
     }
-    if (done && m_state == CUTSCENE_BUFFERING) {
+#if FASTER_LOADING
+    m_isBufferFull = done;
+    if (done && m_state == CUTSCENE_BUFFERING && !m_isReadingAhead)
+#else
+    if (done && m_state == CUTSCENE_BUFFERING)
+#endif
+    {
         World* world = IComponent::m_owner->m_world;
         world->BeginCutScene(0);
         if (m_soundName.Length() != 0) {
@@ -1147,6 +1406,42 @@ bool CutScenePlayer::Stream() {
     }
     return m_streamState != 3;  // (there is no state 3)
 }
+
+#if FASTER_LOADING
+bool CutScenePlayer::ReadTracks() {
+    CutSceneShot* shot = m_shots.GetLast();
+    CutSceneChunk* chunk = GetChunk(m_readChunk);
+    unsigned int* offsets = GetTrackTable(this, m_readChunk) + shot->m_cameraCount;
+    unsigned int* sizes = offsets + shot->m_trackCount;
+    for (unsigned int i = 0; i < shot->m_actors.m_size; i++) {
+        const ShotActor& actor = shot->m_actors[i];
+        if (actor.m_streamed && offsets[actor.m_track] != 0) {
+            unsigned int size = (sizes[actor.m_track] + 0x1F) & ~0x1F;
+            m_trackRequests.Add(m_file.ReadAsync(m_readDest, offsets[actor.m_track] + chunk->m_offset, size));
+            offsets[actor.m_track] = m_readDest - chunk->m_data;
+            chunk->m_size += size;
+            m_readDest += size;
+        }
+    }
+    return m_trackRequests.m_size != 0;
+}
+
+int CutScenePlayer::CheckStreamReads() {
+    int unused;
+    if (m_streamState == STREAM_CHUNK) {
+        return m_file.CheckRead(m_request, &unused);
+    }
+    // The last one ends last
+    while (m_trackRequests.m_size != 0) {
+        int status = m_file.CheckRead(m_trackRequests[m_trackRequests.m_size - 1], &unused);
+        if (status == 1) {
+            return 1;
+        }
+        m_trackRequests.Resize(m_trackRequests.m_size - 1);
+    }
+    return 2;
+}
+#endif
 
 // 0x800581F8
 const String& CutScenePlayer::GetSwapName(const char* a_name) {

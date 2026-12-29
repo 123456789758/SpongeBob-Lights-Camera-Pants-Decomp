@@ -10,8 +10,37 @@ Supported versions:
 
 - `GQQE78`: USA
 
-The build produces a byte-identical `main.dol`. The game and its libraries were compiled with
+The build produces a byte-identical `main.dol` (on this branch, with `--original`: see
+[This branch](#this-branch)). The game and its libraries were compiled with
 Metrowerks CodeWarrior (MWCC).
+
+## This branch
+
+This branch, `bugfixes+qol`, adds bug fixes and quality-of-life features to the game. Each is behind a
+switch (an `#if` in the source), and the switches are set in `changes` in
+[`configure.py`](configure.py): 1 turns one on, 0 keeps the original code.
+
+| Switch | Default | What it does |
+|---|---|---|
+| `FIX_BUGS` | on | Fixes the original game's bugs, which are marked `//! @bug` in the source (all but a few) |
+| `AVOID_UB` | on | Uses safe versions of code with undefined behavior |
+| `FLOOR_IT_SPIN_FIX` | on | In Floor It, cars spin when they bump into each other, by where they touch (the original barely turns them) |
+| `FLOOR_IT_CAMERA_FIX` | off | In Floor It, the camera looks as high above the car as the level asks, which puts the car lower on the screen, behind the lap counter |
+| `FASTER_LOADING` | on | Shortens loading: what was read from the disc is kept in unused sound memory and read back from there, and the game no longer sleeps between checks while it waits. The next part of the Mermaid Man and Barnacle Boy movie is loaded while the current one plays |
+| `QUICK_MENU_SCROLLING` | on | Holding a direction moves through the menus faster |
+| `ALPHABETICAL_MINIGAMES` | on | Sorts the minigames in the audition selector by title |
+| `HALF_LENGTH_MINIGAMES` | on | Halves the minigames' time limits, and the points and scores needed for roles and medals |
+| `EASIER_ORDER_UP` | on | In Order Up, one press makes the food, and Y takes it back off the tray |
+| `UNLOCK_EVERYTHING` | off | Unlocks the minigames, awards, pictures and figures (they stay unlocked in a save made with it on) |
+| `E3_DEMO_MODE` | off | Goes from the title straight to character select, as at a trade show |
+| `JIG_TEST_DANCE` | off | Jig on the Brig plays the developers' animation test (the match never ends) |
+| `SCRIPT_MESSAGES_ON_SCREEN` | off | Shows the scripts' last 12 messages on the screen |
+| `SCRIPT_MESSAGES_TO_LOG` | off | Sends the scripts' messages and errors to Dolphin's log |
+| `ON_SCREEN_DEBUG_TEXT` | off | Brings back the scripts' `DebugText` function, which the game has emptied |
+
+`python configure.py --original` turns all of them off and builds the original, byte-identical
+`main.dol`. With any switch on, the checksum isn't checked. The progress below is the original
+build's.
 
 ## Progress
 
@@ -43,9 +72,8 @@ it's declared. What isn't understood yet keeps a name made from its address or o
 `unk<offset>`).
 
 Some of the original code has undefined behavior, such as values read before they're set. Where fixing
-it would change the compiled code, the safe version is behind `#if AVOID_UB`. That's off by default; to
-turn it on, add `-DAVOID_UB=1` to `cflags_base` in [`configure.py`](configure.py) (the build then no
-longer matches).
+it would change the compiled code, the safe version is behind `#if AVOID_UB`. It's on by default on
+this branch.
 
 `ninja` prints these numbers at the end of every build; `build/GQQE78/report.json` has them per
 file and per function.
@@ -168,7 +196,7 @@ and used automatically to run the compilers.
    ninja
    ```
 
-A successful build ends with `build/GQQE78/main.dol: OK`.
+A successful `--original` build ends with `build/GQQE78/main.dol: OK`.
 
 ## Diffing
 
